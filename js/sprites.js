@@ -1,0 +1,699 @@
+'use strict';
+/* ============================================================
+   PIXEL ANGLER — mesin sprite: Grid, shading volume, outline,
+   animasi frame, dan mutasi visual.
+   ============================================================ */
+(function () {
+  const { clamp, hex2rgb, makeRamp, rgb2hsl, hsl2rgb, mix } = PA;
+
+  /* ---------------------------------------------------------
+     GRID: kanvas data (part id per sel) + primitif gambar
+     --------------------------------------------------------- */
+  class Grid {
+    constructor(w, h) {
+      this.w = w; this.h = h;
+      this.p = new Uint8Array(w * h);   // part id
+      this.a = new Uint8Array(w * h);   // aksen 0/1/2
+      this.tov = new Uint8Array(w * h); // override tone (tone+1), 0 = otomatis
+      this.parts = [null];
+      this.acc = [null, null, null];    // part semu untuk aksen (ramp)
+      this.meta = { anim: { type: 'none' } };
+    }
+    part(name, ramp, kind, opt) {
+      const id = this.parts.length;
+      this.parts.push(Object.assign({ id, name, ramp, kind: kind || 'vol', belly: null, top: 'dark' }, opt || {}));
+      return id;
+    }
+    flat(name, hex, opt) { return this.part(name, null, 'flat', Object.assign({ color: hex2rgb(hex) }, opt || {})); }
+    glow(name, hex, opt) { return this.part(name, null, 'glow', Object.assign({ color: hex2rgb(hex) }, opt || {})); }
+    setAcc(i, hex) { this.acc[i] = { name: 'acc' + i, kind: 'vol', ramp: makeRamp(hex) }; }
+    in(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
+    get(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? 0 : this.p[y * this.w + x]; }
+    px(x, y, id, tone) {
+      x = Math.round(x); y = Math.round(y);
+      if (!this.in(x, y)) return;
+      const i = y * this.w + x;
+      this.p[i] = id; this.a[i] = 0;
+      this.tov[i] = tone == null ? 0 : tone + 1;
+    }
+    fill(id, test, toneFn) {
+      for (let y = 0; y < this.h; y++)
+        for (let x = 0; x < this.w; x++)
+          if (test(x + 0.5, y + 0.5)) {
+            const i = y * this.w + x;
+            this.p[i] = id; this.a[i] = 0;
+            const t = toneFn ? toneFn(x + 0.5, y + 0.5) : null;
+            this.tov[i] = t == null ? 0 : t + 1;
+          }
+    }
+    ellipse(cx, cy, rx, ry, id, toneFn) {
+      this.fill(id, (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1, toneFn);
+    }
+    rect(x0, y0, w, h, id, tone) {
+      for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) this.px(x, y, id, tone);
+    }
+    poly(pts, id, toneFn) {
+      const n = pts.length;
+      this.fill(id, (x, y) => {
+        let inside = false;
+        for (let i = 0, j = n - 1; i < n; j = i++) {
+          const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+          if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+        }
+        return inside;
+      }, toneFn);
+    }
+    line(x0, y0, x1, y1, id, th, tone) {
+      th = th || 1;
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2;
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+        if (th <= 1) this.px(x, y, id, tone);
+        else for (let dy = 0; dy < th; dy++) for (let dx = 0; dx < th; dx++) this.px(x - th / 2 + dx + 0.5, y - th / 2 + dy + 0.5, id, tone);
+      }
+    }
+    /* kuas bulat sepanjang titik (untuk ular/kuda laut/tentakel) */
+    brush(path, id, toneFn) {
+      for (let k = 0; k < path.length - 1; k++) {
+        const a = path[k], b = path[k + 1];
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const steps = Math.max(2, Math.ceil(d * 2));
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, r = a[2] + (b[2] - a[2]) * t;
+          const tf = toneFn ? (px, py) => toneFn(px, py, x, y, r, t + k) : null;
+          this.ellipse(x, y, Math.max(r, 0.6), Math.max(r, 0.6), id, tf);
+        }
+      }
+    }
+    mapAcc(fn) {
+      for (let y = 0; y < this.h; y++)
+        for (let x = 0; x < this.w; x++) {
+          const i = y * this.w + x;
+          if (this.p[i]) {
+            const r = fn(x, y, this.parts[this.p[i]], i);
+            if (r != null) this.a[i] = r;
+          }
+        }
+    }
+  }
+  PA.Grid = Grid;
+
+  /* ---------------------------------------------------------
+     RENDER: shading volume + outline  → RGBA (dengan 1px padding)
+     --------------------------------------------------------- */
+  const ACC_TONE = [0, 1, 2, 3, 4, 3, 2];
+
+  function toneOf(g, x, y, part) {
+    const w = g.w, i = y * w + x, id = g.p[i];
+    const ov = g.tov[i];
+    if (ov) return ov - 1;
+    let up = 0, dn = 0;
+    while (g.get(x, y - up - 1) === id) up++;
+    while (g.get(x, y + dn + 1) === id) dn++;
+    const span = up + dn + 1;
+    const l = g.get(x - 1, y) === id, r = g.get(x + 1, y) === id;
+    if (part.kind === 'fin') {
+      let t = 2;
+      if (part.rayFrom) {
+        const a = Math.atan2(y + 0.5 - part.rayFrom[1], x + 0.5 - part.rayFrom[0]);
+        t = Math.floor((a + 6.2832) * (part.rayN || 5)) & 1 ? 3 : 2;
+      } else if (part.ray === 'x') t = x % 2 === 0 ? 3 : 2;
+      else if (part.ray === 'y') t = y % 2 === 0 ? 3 : 2;
+      if (part.sep) {
+        const n4 = [g.get(x - 1, y), g.get(x + 1, y), g.get(x, y - 1), g.get(x, y + 1)];
+        for (const n of n4) if (n && n !== id && g.parts[n].kind === 'vol') return 1;
+      }
+      if (part.top === 'light' && up === 0) t = 3;
+      return t;
+    }
+    if (span <= 2) return up === 0 && span === 2 ? (part.top === 'light' ? 3 : 1) : 2;
+    const v = up / (span - 1);
+    if (part.top === 'light') {
+      // objek bulat: cahaya dari kiri-atas
+      let t = v < 0.2 ? 3 : v < 0.62 ? 2 : v < 0.88 ? 1 : 0;
+      if (up === 0) t = 3;
+      if (!r && t > 1) t -= 1;
+      if (!l && t < 3 && v < 0.5) t += 1;
+      if (v < 0.3 && x % 2 === 0 && up === 1 && !l === false && span > 6) t = Math.min(4, t + 1);
+      return clamp(t, 0, 4);
+    }
+    const belly = !!part.belly;
+    if (span <= 4) return up === 0 ? 1 : dn === 0 ? (belly ? 6 : 1) : 2;
+    let t;
+    if (up === 0 || v < 0.15) t = 1;
+    else if (v < 0.27) t = (x + y) & 1 ? 1 : 2;
+    else if (v < 0.56) t = 2;
+    else if (v < 0.66) t = belly ? ((x + y) & 1 ? 5 : 2) : 2;
+    else if (v < 0.88) t = belly ? 5 : (x + y) & 1 ? 2 : 3;
+    else t = belly ? 6 : 1;
+    if (dn === 0) t = belly ? 6 : 1;
+    // kilap punggung
+    if (part.sheen && span >= 7 && v >= 0.2 && v < 0.34 && x >= part.sheen[0] && x <= part.sheen[1]) {
+      t = 3;
+      if (v < 0.27 && x % 3 === 0) t = 4;
+    }
+    return t;
+  }
+
+  function colorOf(part, tone, accPart) {
+    if (part.kind === 'flat' || part.kind === 'glow') return part.color;
+    if (accPart) return accPart.ramp[ACC_TONE[tone]];
+    if (tone <= 4) return part.ramp[tone];
+    if (part.belly) return tone === 5 ? part.belly[2] : part.belly[1];
+    return tone === 5 ? part.ramp[3] : part.ramp[1];
+  }
+
+  function olColor(part) {
+    if (part.ol) return part.ol;
+    if (!part.ramp) return part.color.map((v) => v * 0.45);
+    const [h, s, l] = rgb2hsl(part.ramp[0]);
+    return (part.ol = hsl2rgb(h, s * 0.85, l * 0.62));
+  }
+
+  PA.renderGrid = function (g, opt) {
+    opt = opt || {};
+    const w = g.w, h = g.h, W = w + 2, H = h + 2;
+    const rgba = new Uint8ClampedArray(W * H * 4);
+    const pp = new Uint8Array(W * H), tt = new Uint8Array(W * H);
+    const rc = opt.recolor;
+    const parts = g.parts.map((p) => {
+      if (!p) return null;
+      const o = rc ? rc(p, g) : null;
+      return o ? Object.assign({}, p, o) : p;
+    });
+    const accs = g.acc.map((p) => {
+      if (!p) return null;
+      const o = rc ? rc(p, g) : null;
+      return o ? Object.assign({}, p, o) : p;
+    });
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x, id = g.p[i];
+        if (!id) continue;
+        const part = parts[id];
+        const tone = part.kind === 'flat' || part.kind === 'glow' ? 2 : toneOf(g, x, y, part);
+        const ac = g.a[i] && part.kind !== 'flat' && part.kind !== 'glow' ? accs[g.a[i]] : null;
+        const c = colorOf(part, tone, ac);
+        const o = ((y + 1) * W + x + 1);
+        rgba[o * 4] = c[0]; rgba[o * 4 + 1] = c[1]; rgba[o * 4 + 2] = c[2];
+        rgba[o * 4 + 3] = Math.round(255 * (part.alpha == null ? 1 : part.alpha));
+        pp[o] = id; tt[o] = tone;
+      }
+    // outline
+    if (opt.outline !== false) {
+      const base = pp.slice();
+      for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++) {
+          const o = y * W + x;
+          if (base[o]) continue;
+          let nid = 0;
+          if (y > 0 && base[o - W]) nid = base[o - W];
+          else if (x > 0 && base[o - 1]) nid = base[o - 1];
+          else if (y < H - 1 && base[o + W]) nid = base[o + W];
+          else if (x < W - 1 && base[o + 1]) nid = base[o + 1];
+          if (!nid) continue;
+          const part = parts[nid];
+          if (part.noOl) continue;
+          const c = opt.olColor || olColor(part);
+          rgba[o * 4] = c[0]; rgba[o * 4 + 1] = c[1]; rgba[o * 4 + 2] = c[2];
+          rgba[o * 4 + 3] = Math.round(255 * (part.alpha == null ? 1 : part.alpha) * (opt.olAlpha == null ? 1 : opt.olAlpha));
+          tt[o] = 9; // tanda outline
+        }
+    }
+    return { w: W, h: H, rgba, pp, tt, parts, g };
+  };
+
+  /* ---------------------------------------------------------
+     FRAME ANIMASI: ekor goyang / kepakan / denyut / gelombang
+     --------------------------------------------------------- */
+  const MARGIN = 3;
+  PA.MARGIN = MARGIN;
+
+  function shearFrame(src, W, H, anim, k, n) {
+    const dst = new Uint8ClampedArray(src.length);
+    const ph = (Math.PI * 2 * k) / n;
+    const type = anim.type || 'none';
+    const amp = anim.amp == null ? 1 : anim.amp;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        let dx = 0, dy = 0;
+        if (type === 'tail') {
+          const tx = anim.tailX + MARGIN;
+          if (x < tx) dy = Math.round(Math.sin(ph) * amp * Math.pow(Math.min(1, (tx - x) / (anim.tailSpan || tx)), 1.1));
+        } else if (type === 'flap') {
+          const cx = W / 2;
+          dy = -Math.round(Math.sin(ph) * amp * Math.pow(Math.abs(x - cx) / cx, 1.4) * 1.6);
+        } else if (type === 'wave') {
+          const wy = anim.waveY + MARGIN;
+          if (y > wy) dx = Math.round(Math.sin(ph + y * 0.55) * amp * Math.min(1, (y - wy) / 5));
+        } else if (type === 'pulse') {
+          const wy = anim.waveY + MARGIN;
+          if (y > wy) dx = Math.round(Math.sin(ph + y * 0.5) * amp * Math.min(1, (y - wy) / 4));
+          dy = Math.round(Math.sin(ph) * 0.0);
+        } else if (type === 'bob') {
+          dy = Math.round(Math.sin(ph) * amp);
+        } else if (type === 'curl') {
+          // kuda laut: ekor menggulung sedikit
+          const wy = anim.waveY + MARGIN;
+          if (y > wy) dx = Math.round(Math.sin(ph) * amp * ((y - wy) / (H - wy)));
+        }
+        const sx = x - dx, sy = y - dy;
+        if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
+        const s = (sy * W + sx) * 4, d = (y * W + x) * 4;
+        dst[d] = src[s]; dst[d + 1] = src[s + 1]; dst[d + 2] = src[s + 2]; dst[d + 3] = src[s + 3];
+      }
+    return dst;
+  }
+
+  function addMargin(res, m) {
+    const W = res.w + m * 2, H = res.h + m * 2;
+    const out = new Uint8ClampedArray(W * H * 4);
+    const pp = new Uint8Array(W * H), tt = new Uint8Array(W * H);
+    for (let y = 0; y < res.h; y++)
+      for (let x = 0; x < res.w; x++) {
+        const s = y * res.w + x, d = (y + m) * W + x + m;
+        out.set(res.rgba.subarray(s * 4, s * 4 + 4), d * 4);
+        pp[d] = res.pp[s]; tt[d] = res.tt[s];
+      }
+    return Object.assign({}, res, { w: W, h: H, rgba: out, pp, tt });
+  }
+
+  /* Utilitas post-proses */
+  function helpers(res) {
+    const { w: W, h: H, rgba, pp, tt } = res;
+    const alphaAt = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : rgba[(y * W + x) * 4 + 3]);
+    return {
+      W, H, rgba, pp, tt, alphaAt,
+      solid: (x, y) => alphaAt(x, y) > 0 && tt[y * W + x] !== 9,
+      body: (x, y) => x >= 0 && y >= 0 && x < W && y < H && pp[y * W + x] > 0 && tt[y * W + x] !== 9 && res.parts[pp[y * W + x]].kind !== 'glow' && res.parts[pp[y * W + x]].kind !== 'flat',
+      set(x, y, c, a) {
+        if (x < 0 || y < 0 || x >= W || y >= H) return;
+        const i = (y * W + x) * 4;
+        rgba[i] = c[0]; rgba[i + 1] = c[1]; rgba[i + 2] = c[2]; rgba[i + 3] = a == null ? 255 : a;
+      },
+      setIfEmpty(x, y, c, a) {
+        if (x < 0 || y < 0 || x >= W || y >= H) return;
+        const i = (y * W + x) * 4;
+        if (rgba[i + 3] > 0) return;
+        rgba[i] = c[0]; rgba[i + 1] = c[1]; rgba[i + 2] = c[2]; rgba[i + 3] = a == null ? 255 : a;
+      },
+      get(x, y) { const i = (y * W + x) * 4; return [rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]]; },
+      glow(c, a, r) {
+        const add = [];
+        for (let y = 0; y < H; y++)
+          for (let x = 0; x < W; x++) {
+            if (alphaAt(x, y) > 0) continue;
+            let near = false;
+            for (let dy = -r; dy <= r && !near; dy++)
+              for (let dx = -r; dx <= r; dx++) if ((dx || dy) && Math.abs(dx) + Math.abs(dy) <= r && alphaAt(x + dx, y + dy) > 40) { near = true; break; }
+            if (near) add.push([x, y]);
+          }
+        add.forEach(([x, y]) => this.set(x, y, c, a));
+      },
+    };
+  }
+
+  const rgb = hex2rgb;
+  const GOLD = ['#4a2606', '#9a5a14', '#e2a32c', '#ffd566', '#fff2b0'].map(rgb);
+  const CHILI = ['#3a0806', '#7a1410', '#c2281a', '#ee4a28', '#ff8a4a'].map(rgb);
+  const CHILI_F = ['#2e0604', '#661008', '#a81e12', '#d4381c', '#f87438'].map(rgb);
+  const CHILI_B = ['#5a100a', '#a02012', '#d83a1e', '#f86a34', '#ffb070'].map(rgb);
+  const GOLD_B = ['#5a3208', '#b8721f', '#f4c24a', '#ffe38a', '#fff8cc'].map(rgb);
+
+  /* mutasi → fungsi visual. recolor(part)→override | post(res,rnd,H) | frame(buf,res,k,n) */
+  const fin = (p) => p.name.indexOf('fin') === 0 || p.name === 'tail' || p.name === 'dorsal' || p.name === 'anal' || p.name === 'pect';
+  const volish = (p) => p.kind === 'vol' || p.kind === 'fin';
+  const tint = (ramp, h, sMul, lMul, lAdd) => PA.mapRamp(ramp, (hh, s, l) => [h == null ? hh : h, s * sMul, clamp(l * (lMul == null ? 1 : lMul) + (lAdd || 0), 0, 0.97)]);
+
+  const MUTFX = {
+    albino: {
+      recolor: (p) => {
+        if (p.name === 'eyeP') return { color: rgb('#b8203c') };
+        if (!volish(p)) return null;
+        const r = fin(p) ? makeRamp('#ffd9e4') : makeRamp('#f3e3e9');
+        return { ramp: r, belly: makeRamp('#ffffff') };
+      },
+    },
+    melanistic: {
+      recolor: (p) => {
+        if (!volish(p)) return null;
+        const r = makeRamp(fin(p) ? '#262336' : '#33304a');
+        return { ramp: r, belly: makeRamp('#413d5c') };
+      },
+    },
+    golden: {
+      recolor: (p) => (volish(p) ? { ramp: fin(p) ? GOLD_B : GOLD, belly: GOLD_B } : null),
+      post(res, rnd) {
+        const h = helpers(res);
+        for (let n = 0; n < 5; n++) {
+          const x = Math.floor(rnd() * h.W), y = Math.floor(rnd() * h.H);
+          if (h.body(x, y)) h.set(x, y, rgb('#fffbe0'));
+        }
+      },
+    },
+    neon: {
+      recolor: (p) => {
+        if (!volish(p)) return null;
+        return { ramp: PA.mapRamp(p.ramp, (h, s, l, i) => [h, 1, [0.14, 0.3, 0.5, 0.66, 0.82][i]]), belly: p.belly ? PA.mapRamp(p.belly, (h, s, l, i) => [h, 0.95, [0.3, 0.48, 0.66, 0.8, 0.9][i]]) : null };
+      },
+      post(res) {
+        const h = helpers(res);
+        // halo neon: warna dominan tubuh
+        let sr = 0, sg = 0, sb = 0, n = 0;
+        for (let i = 0; i < h.W * h.H; i++) if (h.rgba[i * 4 + 3] > 200 && h.tt[i] === 2) { sr += h.rgba[i * 4]; sg += h.rgba[i * 4 + 1]; sb += h.rgba[i * 4 + 2]; n++; }
+        if (n) h.glow([sr / n, sg / n, sb / n], 70, 2);
+      },
+    },
+    frozen: {
+      recolor: (p) => (volish(p) ? { ramp: tint(p.ramp, 198, 0.7, 1.05, 0.06), belly: p.belly ? tint(p.belly, 198, 0.5, 1.05, 0.1) : null } : null),
+      post(res, rnd) {
+        const h = helpers(res);
+        const ice = [rgb('#eefaff'), rgb('#bfe9ff')];
+        for (let y = 1; y < h.H - 1; y++)
+          for (let x = 0; x < h.W; x++) {
+            if (!h.body(x, y)) continue;
+            if (!h.solid(x, y - 1) && rnd() < 0.75) h.set(x, y, ice[rnd() < 0.5 ? 0 : 1]);
+            else if (!h.solid(x, y + 1) && x % 4 === 1) {
+              h.set(x, y + 1, rgb('#cdeeff'));
+              if (rnd() < 0.6) h.set(x, y + 2, rgb('#eefaff'));
+            }
+          }
+        for (let n = 0; n < 4; n++) {
+          const x = Math.floor(rnd() * h.W), y = Math.floor(rnd() * h.H);
+          if (h.body(x, y)) h.set(x, y, rgb('#ffffff'));
+        }
+      },
+    },
+    magma: {
+      recolor: (p) => (volish(p) ? { ramp: PA.rampFromList(['#0f0b0b', '#221716', '#352421', '#4d3128', '#6e4532']), belly: PA.rampFromList(['#150f0e', '#2a1c1a', '#40291f', '#5b382a', '#7a4c36']) } : null),
+      post(res) {
+        const h = helpers(res);
+        const nz = PA.noise2('magma' + h.W);
+        for (let y = 0; y < h.H; y++)
+          for (let x = 0; x < h.W; x++) {
+            if (!h.body(x, y)) continue;
+            const v = Math.abs(nz(x * 0.3, y * 0.3) - 0.5);
+            if (v < 0.03) h.set(x, y, rgb('#ffd24a'));
+            else if (v < 0.065) h.set(x, y, rgb('#ff7a1f'));
+            else if (v < 0.085 && (x + y) % 2 === 0) h.set(x, y, rgb('#b8431a'));
+          }
+        h.glow(rgb('#ff6a1a'), 60, 1);
+      },
+    },
+    electric: {
+      recolor: (p) => (volish(p) ? { ramp: tint(p.ramp, 52, 1.1, 1.18, 0.05), belly: p.belly ? tint(p.belly, 52, 0.9, 1.1, 0.1) : null } : null),
+      post(res) { helpers(res).glow(rgb('#fff27a'), 55, 1); },
+      frame(buf, res, k, n) {
+        // busur listrik lembut (maks ~2.5 Hz)
+        const h = helpers(Object.assign({}, res, { rgba: buf }));
+        const rnd = PA.rng('arc' + k + res.w);
+        const cols = [rgb('#fffbd0'), rgb('#ffe14a')];
+        for (let a = 0; a < 2; a++) {
+          let x = Math.floor(rnd() * (h.W - 6)) + 3, y = 2;
+          // cari tepi atas
+          while (y < h.H - 2 && !h.solid(x, y)) y++;
+          if (y >= h.H - 2) continue;
+          y -= 1;
+          for (let s = 0; s < 4; s++) {
+            h.setIfEmpty(x, y, cols[s % 2]);
+            x += rnd() < 0.5 ? -1 : 1; y -= 1;
+            h.setIfEmpty(x, y, cols[(s + 1) % 2]);
+          }
+        }
+      },
+    },
+    crystal: {
+      recolor: (p) => (volish(p) ? { ramp: PA.rampFromList(['#2a4f8c', '#4c86d0', '#8cd0f0', '#c8f2ff', '#ffffff']), belly: PA.rampFromList(['#3a60a0', '#6aa4e0', '#b0e6ff', '#dcf8ff', '#ffffff']), alpha: 0.9 } : null),
+      post(res, rnd) {
+        const h = helpers(res);
+        for (let y = 0; y < h.H; y++)
+          for (let x = 0; x < h.W; x++) {
+            if (!h.body(x, y)) continue;
+            const a = (x * 2 + y) % 9, b = (x - y * 2 + 90) % 11;
+            if (a === 0) h.set(x, y, rgb('#e8fbff'), 235);
+            else if (b === 0) h.set(x, y, rgb('#5a8fe0'), 235);
+          }
+        for (let n = 0; n < 3; n++) {
+          const x = Math.floor(rnd() * h.W), y = Math.floor(rnd() * h.H);
+          if (h.body(x, y)) { h.set(x, y, rgb('#ffffff')); h.set(x + 1, y, rgb('#d6f6ff')); h.set(x - 1, y, rgb('#d6f6ff')); h.set(x, y - 1, rgb('#d6f6ff')); h.set(x, y + 1, rgb('#d6f6ff')); }
+        }
+      },
+    },
+    shadow: {
+      recolor: (p) => {
+        if (p.name === 'eyeP') return { color: rgb('#ff5fd0') };
+        if (p.name === 'eyeW') return { color: rgb('#3b2a66') };
+        return volish(p) ? { ramp: PA.rampFromList(['#07040d', '#130a24', '#22123f', '#35205f', '#53388f']), belly: PA.rampFromList(['#0d0718', '#1a0f33', '#2a1a4d', '#3e2a70', '#5c449e']) } : null;
+      },
+      post(res, rnd) {
+        const h = helpers(res);
+        const add = [];
+        for (let y = 0; y < h.H; y++) for (let x = 0; x < h.W; x++) if (!h.solid(x, y) && h.alphaAt(x, y) === 0) {
+          const near = h.solid(x - 1, y) || h.solid(x + 1, y) || h.solid(x, y - 1) || h.solid(x, y + 1);
+          if (near && rnd() < 0.55) add.push([x, y, 150]);
+          else if (!near && (h.alphaAt(x, y + 1) === 0) && rnd() < 0.05 && (h.solid(x, y + 2) || h.solid(x - 2, y) || h.solid(x + 2, y))) add.push([x, y, 90]);
+        }
+        add.forEach(([x, y, a]) => h.set(x, y, rgb('#5a3aa8'), a));
+      },
+    },
+    rainbow: {
+      post(res) { MUTFX.rainbow.frame(res.rgba, res, 0, 4); },
+      frame(buf, res, k, n) {
+        const W = res.w;
+        for (let i = 0; i < buf.length / 4; i++) {
+          if (buf[i * 4 + 3] === 0 || res.tt[i] === 9) continue;
+          const part = res.parts[res.pp[i]];
+          if (part && (part.kind === 'flat' || part.kind === 'glow')) continue;
+          const x = i % W, y = (i / W) | 0;
+          const [, s, l] = rgb2hsl([buf[i * 4], buf[i * 4 + 1], buf[i * 4 + 2]]);
+          const c = hsl2rgb((x * 7 + y * 3 + k * (360 / n)) % 360, Math.max(0.55, s) * 0.92, clamp(l * 0.98 + 0.03, 0.2, 0.86));
+          buf[i * 4] = c[0]; buf[i * 4 + 1] = c[1]; buf[i * 4 + 2] = c[2];
+        }
+      },
+    },
+    cosmic: {
+      recolor: (p) => (volish(p) ? { ramp: PA.rampFromList(['#080720', '#14104a', '#2a2182', '#4c3cc0', '#8a78ee']), belly: PA.rampFromList(['#0f0c38', '#201868', '#3a2ca0', '#6552d8', '#a898ff']) } : null),
+      post(res, rnd) {
+        const h = helpers(res);
+        const nz = PA.noise2('cosmos' + h.W);
+        for (let y = 0; y < h.H; y++)
+          for (let x = 0; x < h.W; x++) {
+            if (!h.body(x, y)) continue;
+            const v = nz(x * 0.2, y * 0.26);
+            if (v > 0.64) { const c = h.get(x, y); const m = mix(c, rgb('#ff6fd0'), 0.5); h.set(x, y, m); }
+            else if (v < 0.28) { const c = h.get(x, y); const m = mix(c, rgb('#3fd2ff'), 0.4); h.set(x, y, m); }
+            const r = rnd();
+            if (r < 0.06) h.set(x, y, rgb('#ffffff'));
+            else if (r < 0.09) h.set(x, y, rgb('#ffe9a0'));
+          }
+        h.glow(rgb('#7a5cff'), 60, 1);
+      },
+      frame(buf, res, k) {
+        const h = helpers(Object.assign({}, res, { rgba: buf }));
+        const rnd = PA.rng('tw' + k);
+        for (let n = 0; n < 4; n++) {
+          const x = Math.floor(rnd() * h.W), y = Math.floor(rnd() * h.H);
+          if (h.body(x, y)) h.set(x, y, rgb('#ffffff'));
+        }
+      },
+    },
+    sakura: {
+      recolor: (p) => (volish(p) ? { ramp: PA.rampFromList(['#7a3358', '#c25a84', '#f4a6c2', '#ffd3e2', '#fff2f7']), belly: PA.rampFromList(['#a24a70', '#e07ca0', '#ffc2d6', '#ffe0ea', '#ffffff']) } : null),
+      post(res, rnd) {
+        const h = helpers(res);
+        const col = [rgb('#ffc0d6'), rgb('#ff93b9')];
+        for (let n = 0; n < 4; n++) {
+          const x = 2 + Math.floor(rnd() * (h.W - 4)), y = 2 + Math.floor(rnd() * (h.H - 4));
+          if (!h.solid(x, y) && !h.solid(x + 1, y) && !h.solid(x, y + 1)) { h.set(x, y, col[0]); h.set(x + 1, y, col[1]); h.set(x, y + 1, col[1]); }
+        }
+      },
+    },
+    radioactive: {
+      recolor: (p) => (volish(p) ? { ramp: PA.rampFromList(['#0f3010', '#24701c', '#6ccc2e', '#bcf060', '#f0ffa8']), belly: PA.rampFromList(['#17481a', '#369a28', '#8ee046', '#d2f880', '#f8ffc0']) } : null),
+      post(res, rnd) {
+        const h = helpers(res);
+        for (let y = 0; y < h.H; y++) for (let x = 0; x < h.W; x++) if (h.body(x, y) && rnd() < 0.05) h.set(x, y, rgb('#f4ff7a'));
+        h.glow(rgb('#9aff3a'), 70, 2);
+      },
+    },
+    ghost: {
+      recolor: (p) => {
+        if (p.name === 'eyeP') return { color: rgb('#3a4a7a') };
+        return volish(p) ? { ramp: PA.rampFromList(['#7f93b8', '#a9bede', '#d4e2f4', '#eaf3ff', '#ffffff']), belly: PA.rampFromList(['#9fb2d4', '#c4d6ee', '#e4eefa', '#f6fbff', '#ffffff']), alpha: 0.7, ol: rgb('#6f84aa') } : null;
+      },
+      post(res) {
+        const h = helpers(res);
+        for (let y = 0; y < h.H; y++) for (let x = 0; x < h.W; x++) { const i = (y * h.W + x) * 4; if (h.rgba[i + 3]) h.rgba[i + 3] = Math.round(h.rgba[i + 3] * (0.45 + 0.55 * (x / h.W))); }
+      },
+    },
+    glitch: {
+      post(res, rnd) { MUTFX.glitch.frame(res.rgba, res, 0, 4); },
+      frame(buf, res, k, n) {
+        const W = res.w, H = res.h;
+        const rnd = PA.rng('gl' + (k % 2) + W);
+        const copy = buf.slice();
+        const bands = 3;
+        for (let b = 0; b < bands; b++) {
+          const y0 = 2 + Math.floor(rnd() * (H - 6)), hh = 1 + Math.floor(rnd() * 3), dx = (rnd() < 0.5 ? -1 : 1) * (2 + Math.floor(rnd() * 2));
+          for (let y = y0; y < Math.min(H, y0 + hh); y++)
+            for (let x = 0; x < W; x++) {
+              const sx = x - dx, d = (y * W + x) * 4;
+              if (sx < 0 || sx >= W) { buf[d + 3] = 0; continue; }
+              const s = (y * W + sx) * 4;
+              buf[d] = copy[s]; buf[d + 1] = copy[s + 1]; buf[d + 2] = copy[s + 2]; buf[d + 3] = copy[s + 3];
+            }
+        }
+        const src = buf.slice();
+        for (let y = 0; y < H; y++)
+          for (let x = 1; x < W - 1; x++) {
+            const i = (y * W + x) * 4;
+            if (src[i + 3] > 0 && src[i - 4 + 3] === 0 && (y + k) % 3 === 0) { const j = i - 4; buf[j] = 61; buf[j + 1] = 245; buf[j + 2] = 255; buf[j + 3] = 170; }
+            if (src[i + 3] > 0 && src[i + 4 + 3] === 0 && (y + k) % 3 === 1) { const j = i + 4; buf[j] = 255; buf[j + 1] = 61; buf[j + 2] = 240; buf[j + 3] = 170; }
+          }
+      },
+    },
+    ancient: {
+      recolor: (p) => (volish(p) ? { ramp: PA.rampFromList(['#2a2a27', '#4a4a43', '#76766a', '#9a9a88', '#c8c8b0']), belly: PA.rampFromList(['#32322e', '#58584e', '#85857a', '#aaaa98', '#d4d4bc']) } : null),
+      post(res) {
+        const h = helpers(res);
+        const nz = PA.noise2('anc' + h.W), nz2 = PA.noise2('moss' + h.H);
+        for (let y = 0; y < h.H; y++)
+          for (let x = 0; x < h.W; x++) {
+            if (!h.body(x, y)) continue;
+            if (Math.abs(nz(x * 0.35, y * 0.35) - 0.5) < 0.03) h.set(x, y, rgb('#25251f'));
+            else if (nz2(x * 0.3, y * 0.3) > 0.66 && !h.solid(x, y - 1) === false && y < h.H * 0.6) h.set(x, y, rgb((x + y) % 2 ? '#5a8a3c' : '#7aa850'));
+          }
+      },
+    },
+    lumi: {
+      recolor: (p) => (volish(p) ? { ramp: tint(p.ramp, null, 0.9, 0.78, -0.02), belly: p.belly ? tint(p.belly, null, 0.9, 0.78) : null } : null),
+      post(res) {
+        const h = helpers(res);
+        const rows = {};
+        for (let y = 0; y < h.H; y++) for (let x = 0; x < h.W; x++) if (h.body(x, y) && res.tt[y * h.W + x] === 2) rows[y] = (rows[y] || 0) + 1;
+        let best = 0, by = 0; for (const y in rows) if (rows[y] > best) { best = rows[y]; by = +y; }
+        for (let x = 0; x < h.W; x++) if (h.body(x, by) && x % 3 === 0) { h.set(x, by, rgb('#c8ffff')); h.setIfEmpty(x, by - 1, rgb('#4de0f0'), 120); h.setIfEmpty(x, by + 1, rgb('#4de0f0'), 120); }
+        h.glow(rgb('#44d8ee'), 50, 2);
+      },
+    },
+    sambel: {
+      recolor: (p) => {
+        if (!volish(p)) return null;
+        return { ramp: fin(p) ? CHILI_F : CHILI, belly: CHILI_B };
+      },
+      post(res, rnd) {
+        const h = helpers(res);
+        const seed = rgb('#ffe9a0'), dark = rgb('#3a0a08'), gloss = rgb('#ffa070'), dr = [rgb('#a81a12'), rgb('#d62a1a'), rgb('#ff5a30')];
+        for (let y = 0; y < h.H; y++)
+          for (let x = 0; x < h.W; x++) {
+            if (!h.body(x, y)) continue;
+            const r = rnd();
+            if (r < 0.045) h.set(x, y, seed);
+            else if (r < 0.075) h.set(x, y, dark);
+            else if (!h.solid(x, y - 1) && x % 5 === 1) h.set(x, y, gloss);
+          }
+        for (let x = 0; x < h.W; x++)
+          for (let y = 0; y < h.H - 4; y++) {
+            if (h.body(x, y) && !h.solid(x, y + 1) && x % 3 === 0 && rnd() < 0.45) {
+              const len = 1 + Math.floor(rnd() * 3);
+              for (let j = 1; j <= len; j++) h.setIfEmpty(x, y + j, dr[Math.min(j - 1, 1)]);
+              h.setIfEmpty(x, y + len + 1, dr[2]);
+            }
+          }
+      },
+      frame(buf, res, k) {
+        const h = helpers(Object.assign({}, res, { rgba: buf }));
+        const rnd = PA.rng('sbl' + k + res.w);
+        for (let n = 0; n < 3; n++) {
+          const x = Math.floor(rnd() * h.W), y = Math.floor(rnd() * h.H);
+          if (h.body(x, y)) h.set(x, y, rgb('#ffd0a8'));
+        }
+      },
+    },
+    giant: {}, tiny: {},
+  };
+  PA.MUTFX = MUTFX;
+
+  /* ---------------------------------------------------------
+     CACHE & API
+     --------------------------------------------------------- */
+  const gridCache = new Map();
+  const spriteCache = new Map();
+  const urlCache = new Map();
+
+  function gridFor(id, spec) {
+    let e = gridCache.get(id);
+    if (!e) {
+      e = PA.builders[spec.b || 'fish'](spec, id);
+      gridCache.set(id, e);
+    }
+    return e;
+  }
+
+  function toCanvas(rgba, W, H) {
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), W, H), 0, 0);
+    return c;
+  }
+
+  /* Bangun sprite (semua frame) untuk spesies + mutasi visual */
+  PA.buildSprite = function (key, spec, mutId) {
+    const ck = key + '|' + (mutId || '');
+    let s = spriteCache.get(ck);
+    if (s) return s;
+    const e = gridFor(key, spec);
+    const fx = mutId && MUTFX[mutId] ? MUTFX[mutId] : null;
+    let res = PA.renderGrid(e.g, { recolor: fx && fx.recolor ? fx.recolor : null, olColor: fx && fx.recolor && mutId === 'ghost' ? rgb('#6f84aa') : null });
+    res = addMargin(res, MARGIN);
+    const bgRes = e.bg ? addMargin(PA.renderGrid(e.bg, {}), MARGIN) : null;
+    if (fx && fx.post) fx.post(res, PA.rng(key + mutId), e.g);
+    const n = 4, frames = [];
+    const anim = e.g.meta.anim || { type: 'none' };
+    for (let k = 0; k < n; k++) {
+      let buf = res.rgba.slice();
+      if (fx && fx.frame) fx.frame(buf, res, k, n);
+      if (anim.type !== 'none') buf = shearFrame(buf, res.w, res.h, anim, k, n);
+      if (bgRes) {
+        const base = bgRes.rgba.slice();
+        if (e.bgFrame) e.bgFrame(base, bgRes, k, n);
+        for (let i = 0; i < buf.length; i += 4) {
+          const a = buf[i + 3] / 255;
+          if (a <= 0) continue;
+          if (a >= 1) { base[i] = buf[i]; base[i + 1] = buf[i + 1]; base[i + 2] = buf[i + 2]; base[i + 3] = 255; continue; }
+          const da = base[i + 3] / 255, oa = a + da * (1 - a);
+          for (let c = 0; c < 3; c++) base[i + c] = (buf[i + c] * a + base[i + c] * da * (1 - a)) / oa;
+          base[i + 3] = oa * 255;
+        }
+        buf = base;
+      }
+      frames.push(toCanvas(buf, res.w, res.h));
+    }
+    s = { frames, w: res.w, h: res.h, key, mut: mutId || null, anchor: e.g.meta.anchor || null };
+    spriteCache.set(ck, s);
+    return s;
+  };
+
+  /* helper berbasis data: sprite ikan + mutasi (fx bawaan spesies bila tak bermutasi) */
+  PA.fishSprite = function (fish, mutId) {
+    const m = mutId && PA.MUTFX[mutId] ? mutId : fish.sp.fx || null;
+    return PA.buildSprite(fish.id, fish.sp, m);
+  };
+  PA.fishURL = function (fish, mutId) {
+    const m = mutId && PA.MUTFX[mutId] ? mutId : fish.sp.fx || null;
+    return PA.spriteURL(fish.id, fish.sp, m);
+  };
+  PA.spriteURL = function (key, spec, mutId) {
+    const ck = key + '|' + (mutId || '');
+    let u = urlCache.get(ck);
+    if (!u) {
+      u = PA.buildSprite(key, spec, mutId).frames[0].toDataURL();
+      urlCache.set(ck, u);
+    }
+    return u;
+  };
+  PA.clearSpriteCache = () => { spriteCache.clear(); urlCache.clear(); };
+  PA.toCanvas = toCanvas;
+})();

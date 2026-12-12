@@ -1,0 +1,535 @@
+'use strict';
+/* ============================================================
+   PIXEL ANGLER — logika game: state, peluang, memancing, ekonomi
+   ============================================================ */
+(function () {
+  const D = PA.D;
+  const { clamp } = PA;
+  const G = (PA.G = {});
+  const SAVE_KEY = 'pixelangler.save.v1';
+  const DAY_LEN = 420; // detik per hari-game
+
+  /* ---------- event kecil ---------- */
+  const L = {};
+  G.on = (e, f) => ((L[e] = L[e] || []).push(f), f);
+  G.emit = (e, d) => (L[e] || []).forEach((f) => { try { f(d); } catch (err) { console.error(err); } });
+
+  /* ---------- state ---------- */
+  function newState() {
+    return {
+      v: 1, name: 'Pemancing', coins: 60, lvl: 1, xp: 0, sp: 0, stars: 0,
+      skills: {}, rods: ['bambu'], rod: 'bambu', baits: { roti: 12 }, bait: 'roti',
+      loc: 'danau', locs: ['danau'], bag: [], bagUp: 0, uid: 1, dex: {}, ach: {},
+      stats: { casts: 0, catches: 0, muts: 0, earned: 0, byRar: {}, perfect: 0, sinceAdmin: 0, escapes: 0, play: 0, best: 0, bestFish: null },
+      quests: { day: '', list: [] },
+      aq: [], aqSlots: 4, aqLast: Date.now(),
+      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, dev: false, scale: 0 },
+      seenTut: false,
+    };
+  }
+  G.state = newState();
+
+  G.load = function () {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) G.state = merge(newState(), JSON.parse(raw));
+    } catch (e) { console.warn('save rusak', e); }
+    return G.state;
+  };
+  function merge(base, src) {
+    for (const k in src) {
+      if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k]) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) merge(base[k], src[k]);
+      else base[k] = src[k];
+    }
+    return base;
+  }
+  G.save = function () {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.state)); return true; } catch (e) { return false; }
+  };
+  G.exportSave = () => btoa(unescape(encodeURIComponent(JSON.stringify(G.state))));
+  G.importSave = function (str) {
+    try {
+      const obj = JSON.parse(decodeURIComponent(escape(atob(str.trim()))));
+      if (!obj || typeof obj !== 'object' || obj.v !== 1 || !obj.rods) return false;
+      G.state = merge(newState(), obj); G.save(); return true;
+    } catch (e) { return false; }
+  };
+  G.reset = function () { G.state = newState(); G.save(); G.emit('reset'); };
+
+  /* ---------- lingkungan: waktu & cuaca ---------- */
+  G.env = { t: 0.18, weather: 'clear', wTimer: 120, wAmt: 0 };
+  G.hour = () => (G.env.t * 24 + 6) % 24;
+  G.isNight = () => { const h = G.hour(); return h >= 19.5 || h < 5; };
+  G.daylight = function () {
+    const h = G.hour();
+    if (h >= 7 && h <= 17) return 1;
+    if (h > 17 && h < 20) return 1 - (h - 17) / 3;
+    if (h >= 5 && h < 7) return (h - 5) / 2;
+    return 0;
+  };
+  G.fmtClock = () => { const h = G.hour(); return String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor((h % 1) * 60)).padStart(2, '0'); };
+
+  /* ---------- statistik turunan ---------- */
+  const sk = (id) => G.state.skills[id] || 0;
+  G.skill = sk;
+  G.rodOf = () => D.ROI[G.state.rod] || D.RODS[0];
+  G.locOf = () => D.LI[G.state.loc] || D.LOCS[0];
+  G.baitOf = () => { const s = G.state; return s.bait && s.baits[s.bait] > 0 ? D.BI[s.bait] : null; };
+
+  G.calc = function (perfect) {
+    const s = G.state, rod = G.rodOf(), loc = G.locOf(), bait = G.baitOf();
+    const st = s.stars || 0;
+    let luck = 1 + rod.luck + sk('luck') * 0.04 + s.lvl * 0.004 + loc.luck + st * 0.03 + (perfect ? 0.1 : 0) + (G.env.weather === 'rain' ? 0.05 : 0);
+    let speed = 1 + rod.speed + sk('speed') * 0.05 + (G.env.weather === 'rain' ? 0.1 : 0);
+    let mut = 0.03 + rod.mut + sk('mut') * 0.006;
+    let val = 1 + rod.val + sk('merch') * 0.05 + st * 0.05;
+    let trash = 1 - sk('hunter') * 0.08;
+    let admin = rod.admin * Math.pow(1.25, sk('admin')) * (1 + st * 0.02) * (loc.id === 'hampa' ? 1.5 : 1);
+    if (bait) {
+      luck += bait.luck; speed += bait.speed; mut += bait.mut || 0; val += bait.val || 0;
+      trash *= 1 - bait.trash; admin *= bait.admin || 1;
+      if (bait.water && bait.water === loc.water) luck += bait.wluck || 0;
+    }
+    const strength = 1 + sk('str') * 0.04;
+    const ctrl = rod.ctrl + sk('ctrl') * 0.03 + (s.set.assist || 0) * 0.07;
+    const odds = clamp(D.ADMIN_BASE_ODDS / admin, D.ADMIN_MIN_ODDS, D.ADMIN_BASE_ODDS);
+    const godds = clamp(D.GREAT_BASE_ODDS / admin, D.GREAT_MIN_ODDS, D.GREAT_BASE_ODDS);
+    return {
+      luck, speed, mut: Math.min(mut, 0.6), val, trash: Math.max(0.05, trash), admin, adminOdds: odds, greatOdds: godds,
+      strength, ctrl, xp: 1 + sk('xp') * 0.06, hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
+      hunter: sk('hunter'), power: rod.p, save: sk('bait') * 0.06,
+    };
+  };
+
+  /* bobot rarity (tanpa ADMIN) → array 0..8 */
+  G.rarityWeights = function (c) {
+    return D.RAR.slice(0, 9).map((r, i) => {
+      let w;
+      if (r.k < 0) w = (r.w * c.trash) / (1 + (c.luck - 1) * -r.k);
+      else w = r.w * (1 + (c.luck - 1) * r.k);
+      if (i >= 3) w *= 1 + c.hunter * 0.04;
+      return w;
+    });
+  };
+  /* tabel peluang tampilan: [ {rar, p} ] */
+  G.oddsTable = function (c) {
+    c = c || G.calc();
+    const w = G.rarityWeights(c), sum = w.reduce((a, b) => a + b, 0), pa = 1 / c.adminOdds, pg = 1 / c.greatOdds;
+    const out = w.map((x, i) => ({ i, p: (x / sum) * (1 - pa - pg) }));
+    out.push({ i: 9, p: pa });
+    out.push({ i: 10, p: pg });
+    return out;
+  };
+
+  /* ---------- pemilihan ikan ---------- */
+  function pickWeighted(arr, wf) {
+    let sum = 0; const ws = arr.map((a) => { const w = wf(a); sum += w; return w; });
+    let r = Math.random() * sum;
+    for (let i = 0; i < arr.length; i++) { r -= ws[i]; if (r <= 0) return { item: arr[i], p: ws[i] / sum }; }
+    return { item: arr[arr.length - 1], p: ws[ws.length - 1] / sum };
+  }
+  G.pickSpecies = function (ri, locId) {
+    const night = G.isNight();
+    const rar = D.RAR[ri].id;
+    let pool = D.byRarity[rar].filter((f) => f.locs.includes(locId));
+    if (!pool.length) pool = D.byRarity[rar].filter((f) => f.rar !== 'admin' && f.rar !== 'greatest');
+    if (!pool.length) pool = D.byRarity.common;
+    if (rar === 'admin') pool = D.byRarity.admin;
+    if (rar === 'greatest') pool = D.byRarity.greatest;
+    return pickWeighted(pool, (f) => (f.night ? (night ? 3 : 0.3) : 1));
+  };
+  G.rollMut = function (c, force) {
+    const rod = G.rodOf();
+    if (!force && Math.random() > c.mut) return { mut: null, size: null };
+    const mb = rod.mb || {};
+    const pick = pickWeighted(D.MUTS, (m) => m.w * (mb[m.id] || 1)).item;
+    if (pick.size) return { mut: null, size: pick.id };
+    let size = null;
+    if (Math.random() < 0.14) size = Math.random() < 0.5 ? 'giant' : 'tiny';
+    return { mut: pick.id, size };
+  };
+  G.makeItem = function (fish, mut, size) {
+    const kgR = fish.kg;
+    let kg = kgR[0] + (kgR[1] - kgR[0]) * Math.pow(Math.random(), 1.8);
+    if (size) kg *= D.MI[size].size;
+    const avg = (kgR[0] + kgR[1]) / 2 || 1;
+    const sizeF = clamp(Math.pow(kg / avg, 0.5), 0.4, 3);
+    let m = 1;
+    if (mut) m *= D.MI[mut].m;
+    if (size) m *= D.MI[size].m;
+    return { uid: G.state.uid++, id: fish.id, kg, mut: mut || null, size: size || null, base: Math.round(fish.price * sizeF * m), t: Date.now(), fav: false };
+  };
+  G.valueOf = (it, c) => Math.max(1, Math.round(it.base * (c || G.calc()).val));
+
+  /* simulasi satu tangkapan (dipakai game & uji statistik) */
+  G.rollCatch = function (c, opts) {
+    opts = opts || {};
+    c = c || G.calc();
+    const loc = opts.loc || G.state.loc;
+    let ri, pr;
+    const pAdmin = 1 / c.adminOdds, pGreat = 1 / c.greatOdds;
+    if (!opts.noAdmin && Math.random() < pGreat) { ri = 10; pr = pGreat; }
+    else if (!opts.noAdmin && Math.random() < pAdmin) { ri = 9; pr = pAdmin; }
+    else {
+      const w = G.rarityWeights(c);
+      const pk = pickWeighted(w.map((x, i) => ({ x, i })), (o) => o.x);
+      ri = pk.item.i; pr = pk.p * (1 - pAdmin - pGreat);
+    }
+    const sp = G.pickSpecies(ri, loc);
+    const mz = ri === 0 ? { mut: null, size: null } : G.rollMut(c, opts.forceMut);
+    const item = G.makeItem(sp.item, mz.mut, mz.size);
+    item.odds = pr * sp.p; item.rodds = pr;
+    return item;
+  };
+
+  /* ---------- XP / level ---------- */
+  G.addXp = function (n) {
+    const s = G.state;
+    if (s.lvl >= D.MAX_LV) return;
+    s.xp += Math.round(n);
+    let up = 0;
+    while (s.lvl < D.MAX_LV && s.xp >= D.xpNeed(s.lvl)) {
+      s.xp -= D.xpNeed(s.lvl); s.lvl++; up++;
+      s.sp += 1 + (s.lvl % 5 === 0 ? 1 : 0);
+    }
+    if (up) { G.emit('level', s.lvl); }
+  };
+  G.addCoins = function (n) { G.state.coins += Math.round(n); G.state.stats.earned += Math.max(0, Math.round(n)); };
+
+  /* ---------- tangkapan selesai ---------- */
+  G.registerCatch = function (item) {
+    const s = G.state, f = D.FI[item.id], c = G.calc();
+    const ri = f.ri;
+    s.stats.catches++; s.stats.byRar[ri] = (s.stats.byRar[ri] || 0) + 1;
+    if (item.mut || item.size) s.stats.muts++;
+    s.stats.sinceAdmin = ri >= 9 ? 0 : s.stats.sinceAdmin;
+    let d = s.dex[item.id];
+    const isNew = !d;
+    if (!d) d = s.dex[item.id] = { n: 0, best: 0, muts: {}, first: Date.now() };
+    d.n++;
+    const rec = item.kg > d.best;
+    if (rec) d.best = item.kg;
+    const newMut = [item.mut, item.size].filter((m) => m && !d.muts[m]);
+    [item.mut, item.size].forEach((m) => { if (m) d.muts[m] = (d.muts[m] || 0) + 1; });
+    if (item.kg > s.stats.best && ri > 0) { s.stats.best = item.kg; s.stats.bestFish = item.id; }
+    let xp = D.RAR[ri].xp * (1 + (item.mut ? 0.4 : 0) + (item.size ? 0.15 : 0)) * c.xp;
+    if (isNew) xp *= 1.5;
+    G.addXp(xp);
+    // quest & achievement
+    G.qEvent('catch', 1);
+    if (ri >= 2) G.qEvent('catchU', 1);
+    if (ri >= 3) G.qEvent('catchR', 1);
+    if (item.mut || item.size) G.qEvent('mut', 1);
+    if (ri === 0) G.qEvent('trash', 1);
+    G.checkAch();
+    return { isNew, rec, newMut, xp: Math.round(xp) };
+  };
+
+  G.bagCap = () => 30 + G.state.bagUp * 10;
+  G.bagCost = () => Math.round(400 * Math.pow(1.9, G.state.bagUp));
+
+  G.keep = function (item) {
+    const s = G.state;
+    if (s.bag.length >= G.bagCap()) { G.sell(item, true); return false; }
+    s.bag.push(item); return true;
+  };
+  G.sell = function (item, noToast) {
+    const v = G.valueOf(item);
+    G.addCoins(v);
+    G.qEvent('earn', v);
+    if (!noToast) G.emit('sold', v);
+    return v;
+  };
+  G.sellBag = function (pred) {
+    const s = G.state; let tot = 0, n = 0;
+    s.bag = s.bag.filter((it) => {
+      if (it.fav || !pred(it)) return true;
+      tot += G.valueOf(it); n++; return false;
+    });
+    if (tot) { G.addCoins(tot); G.qEvent('earn', tot); }
+    G.checkAch();
+    return { tot, n };
+  };
+
+  /* ---------- toko & progres ---------- */
+  G.buyRod = function (id) {
+    const s = G.state, r = D.ROI[id];
+    if (s.rods.includes(id)) return 'own';
+    if (s.lvl < r.lvl) return 'lvl';
+    if (s.coins < r.price) return 'coin';
+    s.coins -= r.price; s.rods.push(id); s.rod = id; G.checkAch(); return 'ok';
+  };
+  G.equipRod = (id) => { if (G.state.rods.includes(id)) { G.state.rod = id; return true; } return false; };
+  G.buyBait = function (id, n) {
+    const s = G.state, b = D.BI[id];
+    if (s.lvl < b.lvl) return 'lvl';
+    const cost = b.price * n;
+    if (s.coins < cost) return 'coin';
+    s.coins -= cost; s.baits[id] = (s.baits[id] || 0) + n;
+    if (!s.bait || !s.baits[s.bait]) s.bait = id;
+    return 'ok';
+  };
+  G.equipBait = (id) => { const s = G.state; if (id === null || s.baits[id] > 0) { s.bait = id; return true; } return false; };
+  G.unlockLoc = function (id) {
+    const s = G.state, l = D.LI[id];
+    if (s.locs.includes(id)) return 'own';
+    if (s.lvl < l.lvl) return 'lvl';
+    if (s.coins < l.cost) return 'coin';
+    s.coins -= l.cost; s.locs.push(id); s.loc = id; return 'ok';
+  };
+  G.setLoc = (id) => { if (G.state.locs.includes(id)) { G.state.loc = id; G.emit('loc', id); return true; } return false; };
+  G.buyBag = function () {
+    const s = G.state, c = G.bagCost();
+    if (s.coins < c) return false;
+    s.coins -= c; s.bagUp++; return true;
+  };
+  G.skillCost = (sd, lv) => (Array.isArray(sd.cost) ? sd.cost[lv] : sd.cost);
+  G.upSkill = function (id) {
+    const s = G.state, sd = D.SI[id], lv = sk(id);
+    if (lv >= sd.max) return 'max';
+    const c = G.skillCost(sd, lv);
+    if (s.sp < c) return 'sp';
+    s.sp -= c; s.skills[id] = lv + 1; return 'ok';
+  };
+  G.respec = function () {
+    const s = G.state; let back = 0;
+    D.SKILLS.forEach((sd) => { for (let i = 0; i < sk(sd.id); i++) back += G.skillCost(sd, i); });
+    s.skills = {}; s.sp += back;
+    return back;
+  };
+  G.canAscend = () => G.state.lvl >= 50;
+  G.ascendGain = () => Math.max(1, Math.floor(G.state.lvl / 10) - 3);
+  G.ascend = function () {
+    const s = G.state; if (!G.canAscend()) return false;
+    s.stars += G.ascendGain();
+    const keep = { dex: s.dex, ach: s.ach, stats: s.stats, set: s.set, stars: s.stars, name: s.name, uid: s.uid, aq: s.aq, aqSlots: s.aqSlots, aqLast: s.aqLast };
+    G.state = Object.assign(newState(), keep, { seenTut: true });
+    G.save(); G.emit('reset'); return true;
+  };
+
+  /* ---------- quest harian ---------- */
+  const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  G.ensureQuests = function () {
+    const s = G.state;
+    if (s.quests.day === dayKey() && s.quests.list.length) return;
+    const r = PA.rng('q' + dayKey() + s.lvl);
+    const tier = s.lvl < 10 ? 0 : s.lvl < 30 ? 1 : 2;
+    const pool = D.QUESTS.slice(); const list = [];
+    while (list.length < 3) {
+      const q = pool.splice(Math.floor(r() * pool.length), 1)[0];
+      list.push({ tid: q.id, n: q.n[tier], prog: 0, claimed: false });
+    }
+    s.quests = { day: dayKey(), list };
+  };
+  G.qEvent = function (ev, n) {
+    const s = G.state;
+    s.quests.list.forEach((q) => {
+      const t = D.QUESTS.find((x) => x.id === q.tid);
+      if (t && t.ev === ev && q.prog < q.n) q.prog = Math.min(q.n, q.prog + n);
+    });
+  };
+  G.claimQuest = function (i) {
+    const q = G.state.quests.list[i]; if (!q || q.claimed || q.prog < q.n) return false;
+    const t = D.QUESTS.find((x) => x.id === q.tid), r = t.r(q.n);
+    q.claimed = true; G.addCoins(r.coin); G.addXp(r.xp); return r;
+  };
+  G.checkAch = function () {
+    const s = G.state;
+    D.ACH.forEach((a) => {
+      if (s.ach[a.id]) return;
+      let ok = false; try { ok = a.ck(s); } catch (e) { ok = false; }
+      if (!ok) return;
+      s.ach[a.id] = Date.now();
+      if (a.r.coin) G.addCoins(a.r.coin);
+      if (a.r.sp) s.sp += a.r.sp;
+      G.emit('ach', a);
+    });
+  };
+
+  /* ---------- akuarium (pendapatan pasif) ---------- */
+  G.aqRate = () => G.state.aq.reduce((a, it) => a + G.valueOf(it) * 0.0006, 0); // koin / menit
+  G.aqPending = function () {
+    const s = G.state, mins = Math.min((Date.now() - s.aqLast) / 60000, 480);
+    return Math.floor(mins * G.aqRate());
+  };
+  G.aqCollect = function () {
+    const n = G.aqPending(); G.state.aqLast = Date.now();
+    if (n > 0) { G.addCoins(n); G.qEvent('earn', n); }
+    return n;
+  };
+  G.aqPut = function (uid) {
+    const s = G.state;
+    if (s.aq.length >= s.aqSlots) return 'full';
+    const i = s.bag.findIndex((b) => b.uid === uid); if (i < 0) return 'none';
+    G.aqCollect(); s.aq.push(s.bag.splice(i, 1)[0]); return 'ok';
+  };
+  G.aqTake = function (uid) {
+    const s = G.state;
+    if (s.bag.length >= G.bagCap()) return 'bag';
+    const i = s.aq.findIndex((b) => b.uid === uid); if (i < 0) return 'none';
+    G.aqCollect(); s.bag.push(s.aq.splice(i, 1)[0]); return 'ok';
+  };
+  G.aqSlotCost = () => Math.round(3000 * Math.pow(2.6, G.state.aqSlots - 4));
+  G.aqBuySlot = function () {
+    const s = G.state, c = G.aqSlotCost();
+    if (s.aqSlots >= 12 || s.coins < c) return false;
+    s.coins -= c; s.aqSlots++; return true;
+  };
+
+  /* ============================================================
+     MESIN MEMANCING
+     idle → charge → cast → wait → bite → reel → (result)
+     ============================================================ */
+  const fs = (G.fs = { st: 'idle', t: 0, power: 0, pdir: 1, perfect: false, auto: false });
+  G.setState = function (st) { fs.st = st; fs.t = 0; G.emit('state', st); };
+
+  G.canCast = () => fs.st === 'idle';
+  G.beginCharge = function () {
+    if (fs.st !== 'idle') return false;
+    fs.power = 0; fs.pdir = 1; G.setState('charge'); return true;
+  };
+  G.PERFECT = [0.8, 0.95];
+  G.releaseCast = function () {
+    if (fs.st !== 'charge') return;
+    const s = G.state;
+    fs.perfect = fs.power >= G.PERFECT[0] && fs.power <= G.PERFECT[1];
+    fs.distF = 0.3 + fs.power * 0.7; fs.depthF = 0.25 + fs.power * 0.75;
+    s.stats.casts++; s.stats.sinceAdmin++;
+    if (fs.perfect) { s.stats.perfect++; G.qEvent('perfect', 1); }
+    // pakai umpan
+    const bait = G.baitOf();
+    fs.usedBait = bait ? bait.id : null;
+    if (bait) {
+      const save = Math.random() < G.calc().save;
+      if (!save) { s.baits[bait.id]--; if (s.baits[bait.id] <= 0) { s.baits[bait.id] = 0; G.emit('baitOut', bait); s.bait = null; } }
+    }
+    const c = G.calc(fs.perfect);
+    fs.calc = c;
+    if (G.devForce) {
+      const f = D.FI[G.devForce.id], ot = G.oddsTable(c)[f.ri].p;
+      fs.item = G.makeItem(f, G.devForce.mut || null, G.devForce.size || null);
+      fs.item.rodds = ot; fs.item.odds = ot / Math.max(1, D.byRarity[f.rar].length); G.devForce = null;
+    } else fs.item = G.rollCatch(c);
+    fs.biteIn = Math.max(1.0, (2.4 + Math.random() * 5.2) / c.speed) * (fs.perfect ? 0.85 : 1);
+    G.setState('cast');
+  };
+  G.hook = function () {
+    if (fs.st !== 'bite') return;
+    const f = D.FI[fs.item.id];
+    const c = fs.calc;
+    const diff = f.diff;
+    const mv = f.mv || 'smooth';
+    fs.reel = {
+      z: 0.2, vz: 0, f: 0.5, ft: 0.5, tt: 0, prog: 0.3, time: 0, diff, mv,
+      zoneH: clamp(0.24 + c.ctrl - 0.012 * diff, 0.14, 0.62),
+      fill: (0.2 + 0.025 * c.power) * c.strength, drain: Math.max(0.06, 0.1 + 0.022 * diff - 0.004 * c.power),
+      speed: 0.2 + 0.05 * diff, hold: false, inside: false, shake: 0,
+    };
+    fs.reel.z = fs.reel.zoneH / 2;
+    fs.autoWait = 2.2 + Math.random() * 1.2;
+    G.setState('reel');
+    PA.Audio.play('hook');
+  };
+  G.setHold = (h) => { if (fs.reel) fs.reel.hold = h; };
+  G.cancelFishing = function () { fs.item = null; fs.reel = null; G.setState('idle'); };
+
+  G.update = function (dt) {
+    const s = G.state;
+    s.stats.play += dt;
+    // waktu & cuaca
+    const e = G.env;
+    e.t = (e.t + dt / DAY_LEN) % 1;
+    e.wTimer -= dt;
+    if (e.wTimer <= 0) { e.weather = e.weather === 'clear' && Math.random() < 0.28 ? 'rain' : 'clear'; e.wTimer = e.weather === 'rain' ? 50 + Math.random() * 60 : 90 + Math.random() * 150; G.emit('weather', e.weather); }
+    e.wAmt += ((e.weather === 'rain' ? 1 : 0) - e.wAmt) * Math.min(1, dt * 0.4);
+
+    fs.t += dt;
+    switch (fs.st) {
+      case 'charge':
+        fs.power += fs.pdir * dt * 0.95;
+        if (fs.power >= 1) { fs.power = 1; fs.pdir = -1; }
+        if (fs.power <= 0) { fs.power = 0; fs.pdir = 1; }
+        break;
+      case 'cast':
+        if (fs.t > 0.75) { G.setState('wait'); G.emit('splash'); }
+        break;
+      case 'wait':
+        if (fs.t >= fs.biteIn) { G.setState('bite'); fs.biteWin = fs.calc.hook; G.emit('bite'); }
+        break;
+      case 'bite':
+        if (fs.auto && fs.t > 0.35) { G.hook(); break; }
+        if (fs.t > fs.biteWin) { s.stats.escapes++; G.emit('escape', 'late'); fs.item = null; G.setState('idle'); }
+        break;
+      case 'reel': updateReel(dt); break;
+      default: break;
+    }
+  };
+
+  function updateReel(dt) {
+    const r = fs.reel; if (!r) return;
+    r.time += dt;
+    if (fs.auto) {
+      fs.autoWait -= dt;
+      r.prog = clamp(0.3 + (2.2 - Math.max(0, fs.autoWait)) * 0.1, 0.05, 0.9);
+      if (fs.autoWait <= 0) {
+        const c = fs.calc;
+        const p = clamp(0.62 + 0.045 * c.power - 0.055 * r.diff + (G.state.set.assist || 0) * 0.08, 0.12, 0.97);
+        if (Math.random() < p) finishCatch(); else failCatch();
+      }
+      return;
+    }
+    // zona pemain
+    const acc = r.hold ? 3.1 : -2.6;
+    r.vz = clamp(r.vz + acc * dt, -1.3, 1.5);
+    r.z += r.vz * dt;
+    const lo = r.zoneH / 2, hi = 1 - r.zoneH / 2;
+    if (r.z < lo) { r.z = lo; r.vz = Math.abs(r.vz) * 0.25; }
+    if (r.z > hi) { r.z = hi; r.vz = -Math.abs(r.vz) * 0.2; }
+    // gerak ikan
+    r.tt -= dt;
+    if (r.tt <= 0) {
+      r.ft = 0.08 + Math.random() * 0.84;
+      r.tt = r.mv === 'dart' ? 0.35 + Math.random() * 0.55 : r.mv === 'float' ? 1.2 + Math.random() * 1.2 : 0.7 + Math.random() * 1.0;
+      if (r.mv === 'dart' && Math.random() < 0.4) r.ft = clamp(r.f + (Math.random() - 0.5) * 0.7, 0.06, 0.94);
+    }
+    const sp = r.speed * (r.mv === 'dart' ? 2.4 : r.mv === 'float' ? 0.7 : 1);
+    const d = r.ft - r.f;
+    r.f += clamp(d, -sp * dt, sp * dt);
+    r.f = clamp(r.f, 0.04, 0.96);
+    const inside = Math.abs(r.f - r.z) <= r.zoneH / 2 + 0.01;
+    r.inside = inside;
+    r.prog += (inside ? r.fill : -r.drain) * dt;
+    r.shake = inside ? 0.4 : 1;
+    if (r.prog >= 1) finishCatch();
+    else if (r.prog <= 0) failCatch();
+    else if (Math.random() < dt * 14) G.emit('tick');
+  }
+
+  function failCatch() {
+    G.state.stats.escapes++;
+    G.emit('escape', 'lost');
+    fs.item = null; fs.reel = null; G.setState('idle');
+  }
+  function finishCatch() {
+    const items = [fs.item];
+    // tangkapan ganda
+    if (Math.random() < fs.calc.dbl) items.push(G.rollCatch(fs.calc, { noAdmin: true }));
+    const results = items.map((it) => ({ item: it, info: G.registerCatch(it) }));
+    fs.item = null; fs.reel = null;
+    G.setState('result');
+    G.emit('catch', results);
+  }
+  G.doneResult = function () { G.setState('idle'); };
+
+  /* ---------- alat uji: simulasi tanpa UI ---------- */
+  G.simulate = function (n, c, loc) {
+    c = c || G.calc();
+    const cnt = new Array(11).fill(0); const muts = {};
+    for (let i = 0; i < n; i++) {
+      const it = G.rollCatch(c, { loc });
+      const f = D.FI[it.id]; cnt[f.ri]++;
+      if (it.mut) muts[it.mut] = (muts[it.mut] || 0) + 1;
+    }
+    return { cnt, muts };
+  };
+})();
