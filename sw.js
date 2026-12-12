@@ -1,0 +1,35 @@
+/* Service worker Pixel Angler: cache-first agar bisa dimainkan offline. */
+const VERSION = 'pixel-angler-v1.1.0';
+const CORE = [
+  './', './index.html', './style.css', './manifest.webmanifest',
+  './js/core.js', './js/sprites.js', './js/builders.js', './js/data.js', './js/art.js',
+  './js/audio.js', './js/game.js', './js/render.js', './js/menus.js', './js/ui.js',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png', './icons/favicon-32.png'
+];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
+  if (url.origin !== location.origin && !isFont) return;
+  e.respondWith(
+    caches.match(req).then((hit) => {
+      if (hit) {
+        // perbarui diam-diam di latar belakang
+        fetch(req).then((r) => { if (r && (r.ok || r.type === 'opaque')) caches.open(VERSION).then((c) => c.put(req, r)); }).catch(() => {});
+        return hit;
+      }
+      return fetch(req).then((r) => {
+        if (r && (r.ok || r.type === 'opaque')) { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
+        return r;
+      }).catch(() => (req.mode === 'navigate' ? caches.match('./index.html') : undefined));
+    })
+  );
+});
