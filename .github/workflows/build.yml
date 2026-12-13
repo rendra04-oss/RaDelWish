@@ -34,10 +34,30 @@ jobs:
 
       - name: Inisialisasi Capacitor Android
         run: |
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "RaDelWish MANIA" "com.radelwish.mania" --web-dir www
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor-firebase/authentication@^9
           npx cap add android
+
+      - name: Konfigurasi Google Sign-In Android
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          # Google Sign-In native memerlukan plugin Credential Manager dan SHA-1 Firebase.
+          printf '\next { rgcfaIncludeGoogle = true }\n' >> android/variables.gradle
+          npx cap update
+          if [ -n "$FIREBASE_GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" > google-services.json
+          fi
+          if [ -f google-services.json ]; then
+            cp google-services.json android/app/google-services.json
+            if ! grep -q 'com.google.gms:google-services' android/build.gradle; then
+              sed -i '/dependencies[[:space:]]*{/a\        classpath "com.google.gms:google-services:4.4.2"' android/build.gradle
+            fi
+            if ! grep -q "com.google.gms.google-services" android/app/build.gradle; then
+              printf "\napply plugin: 'com.google.gms.google-services'\n" >> android/app/build.gradle
+            fi
+          else
+            echo "::warning::google-services.json belum disediakan. APK dapat dibangun, tetapi Google Sign-In native perlu konfigurasi Firebase Android."
+          fi
 
       - name: Konfigurasi Landscape, Fullscreen Penuh, Logo Ikan & Mikrofon
         run: |
