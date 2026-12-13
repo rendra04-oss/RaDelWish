@@ -1,19 +1,8 @@
 import { AccessToken } from 'livekit-server-sdk';
 
-const CORS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'content-type'
-};
-
-const json = (statusCode, body) => ({
-  statusCode,
-  headers: { ...CORS, 'content-type': 'application/json', 'cache-control': 'no-store' },
-  body: JSON.stringify(body)
-});
+const json = (statusCode, body) => ({ statusCode, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, body: JSON.stringify(body) });
 
 export const handler = async (event) => {
-  if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: CORS, body: '' };
   if (event.httpMethod !== 'POST') return json(405, { error: 'Method tidak diizinkan.' });
   const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
   if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) return json(503, { error: 'Server Voice belum dikonfigurasi. Admin perlu mengisi kredensial LiveKit.' });
