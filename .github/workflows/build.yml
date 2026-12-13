@@ -1,0 +1,41 @@
+name: Build APK
+on: [push]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: |
+          npm install
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          node tools/prepare-www.js || true
+          npx cap add android
+          npx cap sync android
+          
+          # 1. Paksa layar menjadi Landscape di AndroidManifest.xml
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+          
+          # 2. Aktifkan Fullscreen (Immersive Mode) di MainActivity.java
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java")
+          sed -i 's/public class MainActivity extends BridgeActivity {}/import android.os.Bundle;\nimport android.view.View;\npublic class MainActivity extends BridgeActivity {\n  @Override\n  public void onWindowFocusChanged(boolean hasFocus) {\n    super.onWindowFocusChanged(hasFocus);\n    if (hasFocus) {\n      getWindow().getDecorView().setSystemUiVisibility(\n        View.SYSTEM_UI_FLAG_LAYOUT_STABLE\n        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION\n        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN\n        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION\n        | View.SYSTEM_UI_FLAG_FULLSCREEN\n        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);\n    }\n  }\n}/' "$MAIN_ACT"
+
+          # 3. Pasang Ikon Baru
+          for dir in android/app/src/main/res/mipmap-*; do
+            cp icons/icon-512.png "$dir/ic_launcher.png"
+            cp icons/icon-512.png "$dir/ic_launcher_round.png"
+            cp icons/icon-512.png "$dir/ic_launcher_foreground.png"
+          done
+          
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RaDelWish-MANIA-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
