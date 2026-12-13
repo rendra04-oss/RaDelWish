@@ -27,9 +27,9 @@ jobs:
       - name: Siapkan Folder Web (www)
         run: |
           mkdir -p www
-          cp -r index.html css js assets www/ 2>/dev/null || true
-          for f in *.html *.js *.css *.json *.png *.jpg *.svg *.mp3 *.wav; do
-            [ -f "$f" ] && cp "$f" www/
+          cp -r index.html css js assets icons www/ 2>/dev/null || true
+          for f in *.html *.js *.css *.json *.png *.jpg *.svg *.mp3 *.wav *.webmanifest; do
+            [ -f "$f" ] && cp "$f" www/ || true
           done
 
       - name: Inisialisasi Capacitor Android
