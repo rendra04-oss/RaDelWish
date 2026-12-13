@@ -7,14 +7,13 @@
     "start": "npx serve .",
     "prepare:www": "node tools/prepare-www.js",
     "build:single": "node tools/build-single.js",
-    "android:init": "npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor-firebase/authentication@^9 && (test -f capacitor.config.json || npx cap init \"RaDelWish MANIA\" com.radelwish.mania --web-dir=www)",
+    "android:init": "npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor-firebase/authentication@^8 && (test -f capacitor.config.json || npx cap init \"RaDelWish MANIA\" com.radelwish.mania --web-dir=www)",
     "android:add": "npm run prepare:www && npx cap add android",
     "android:sync": "npm run prepare:www && npx cap sync android",
     "android:open": "npx cap open android"
   },
   "dependencies": {
     "livekit-server-sdk": "^2.15.0",
-    "firebase-admin": "^13.0.2",
-    "@capacitor-firebase/authentication": "^9.0.0"
+    "firebase-admin": "^13.0.2"
   }
 }
