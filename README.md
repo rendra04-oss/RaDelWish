@@ -207,3 +207,30 @@ Progres disimpan otomatis di browser (localStorage, kunci `radelwish.save.v1`) s
 ## Catatan
 
 Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai font monospace bawaan dan tetap bisa dimainkan.
+
+## Voice Room grup (SFU / LiveKit)
+
+Voice Room memakai SFU LiveKit, bukan koneksi P2P antarpemain. Dengan demikian setiap pemain mengirim audio ke server media dan server meneruskan audio ke anggota room. Kode tidak menetapkan batas anggota tetap; kapasitas nyata tetap bergantung pada paket, CPU, jaringan, dan konfigurasi server.
+
+### Konfigurasi backend Netlify
+
+1. Buat project/instance LiveKit (Cloud atau server LiveKit sendiri) dan siapkan URL server, API Key, serta API Secret.
+2. Deploy folder proyek ini ke Netlify melalui Git. Jangan mengunggah API Secret ke `js/config.js` atau repositori.
+3. Di Netlify buka **Site configuration → Environment variables**, tambahkan:
+   - `LIVEKIT_URL` = URL server LiveKit (contoh format `wss://...`).
+   - `LIVEKIT_API_KEY` = API Key.
+   - `LIVEKIT_API_SECRET` = API Secret.
+4. Trigger deploy ulang agar dua Netlify Functions aktif: `voice-token` dan `voice-rooms`.
+5. Buka situs melalui HTTPS, masuk Voice Room, izinkan mikrofon, lalu tes dengan minimal dua perangkat dan jaringan berbeda.
+
+### Untuk APK Android
+
+APK yang berjalan dari `localhost` tidak dapat memanggil Netlify Functions dengan URL relatif. Isi `window.PA_VOICE_API_BASE` di `js/config.js` dengan domain Netlify backend, misalnya `https://nama-situs.netlify.app` (tanpa `/` di akhir), sebelum build APK. Setelah mengubah file, jalankan ulang proses build APK.
+
+### Catatan pengujian dan kapasitas
+
+- Browser Android meminta izin mikrofon dan dapat meminta ketukan **Aktifkan Suara** jika autoplay diblokir.
+- Uji mute, deafen, keluar/masuk ulang, Wi-Fi ke data seluler, serta pemulihan setelah koneksi putus.
+- Tidak ada sistem voice yang bisa menjamin jumlah anggota tak terbatas. Naikkan kapasitas berdasarkan metrik penggunaan dan lakukan load test sebelum membuka room besar.
+- Endpoint token saat ini memberi akses join/publish/subscribe berdasarkan nama panggilan. Sebelum dipakai publik berskala besar, tambahkan autentikasi pemain, rate limit, moderasi, dan pembatasan pembuatan room agar tidak disalahgunakan.
+- Panel DJ lama belum diintegrasikan ke jalur audio SFU ini; musik yang diputar lokal tidak otomatis terdengar oleh anggota lain.

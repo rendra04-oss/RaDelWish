@@ -1,9 +1,9 @@
 /* Service worker RaDelWish MANIA: cache-first agar bisa dimainkan offline. */
-const VERSION = 'radelwish-mania-v1.3.0';
+const VERSION = 'radelwish-mania-v1.4.0';
 const CORE = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './js/core.js', './js/config.js', './js/net.js', './js/mp.js', './js/cloud.js', './js/online_ui.js', './js/sprites.js', './js/builders.js', './js/builders2.js', './js/data.js', './js/art.js',
-  './js/audio.js', './js/game.js', './js/render.js', './js/menus.js', './js/ui.js',
+  './js/audio.js', './js/voice.js', './js/game.js', './js/render.js', './js/menus.js', './js/ui.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/logo.png'
 ];

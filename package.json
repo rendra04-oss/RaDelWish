@@ -11,5 +11,8 @@
     "android:add": "npm run prepare:www && npx cap add android",
     "android:sync": "npm run prepare:www && npx cap sync android",
     "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "livekit-server-sdk": "^2.15.0"
   }
 }
