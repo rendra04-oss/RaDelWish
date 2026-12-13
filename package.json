@@ -1,13 +1,13 @@
 {
-  "name": "pixel-angler",
-  "version": "1.1.0",
+  "name": "radelwish-mania",
+  "version": "1.3.0",
   "private": true,
-  "description": "Game memancing pixel art (HTML5 Canvas, PWA).",
+  "description": "RaDelWish MANIA: game memancing pixel art online (HTML5 Canvas, PWA).",
   "scripts": {
     "start": "npx serve .",
     "prepare:www": "node tools/prepare-www.js",
     "build:single": "node tools/build-single.js",
-    "android:init": "npm i @capacitor/core @capacitor/cli @capacitor/android && npx cap init \"Pixel Angler\" com.pixelangler.game --web-dir=www",
+    "android:init": "npm i @capacitor/core @capacitor/cli @capacitor/android && npx cap init \"RaDelWish MANIA\" com.radelwish.mania --web-dir=www",
     "android:add": "npm run prepare:www && npx cap add android",
     "android:sync": "npm run prepare:www && npx cap sync android",
     "android:open": "npx cap open android"

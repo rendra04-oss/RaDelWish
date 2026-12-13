@@ -1,5 +1,5 @@
 /* ============================================================
-   PIXEL ANGLER — gaya antarmuka (nyaman di mata: teal gelap, krem, amber lembut)
+   RADELWISH MANIA — gaya antarmuka (nyaman di mata: teal gelap, krem, amber lembut)
    ============================================================ */
 :root {
   --bg: #0f2430; --panel: #173544; --panel2: #1f4656; --panel3: #12303d; --edge: #08171e; --hi: #3d7f8e;
@@ -127,11 +127,11 @@ body.quake { animation: quake .5s steps(2) 3; }
 
 /* ---------- modal ---------- */
 #modal, #card, #tut, #dlg { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(5, 14, 20, .72); padding: calc(var(--st) + 8px) calc(var(--sr) + 8px) calc(var(--sb) + 8px) calc(var(--sl) + 8px); }
-#modal, #card, #tut, #dlg { grid-template-columns: minmax(0, 1fr); }
-.win { min-width: 0; }
+#modal, #card, #tut, #dlg { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.win { min-width: 0; min-height: 0; }
 #modal[hidden], #card[hidden], #tut[hidden], #dlg[hidden] { display: none; }
 #dlg { z-index: 50; }
-.win { width: min(100%, 760px); max-height: 100%; display: flex; flex-direction: column; background: var(--panel); }
+.win { width: min(100%, 760px); max-height: 100%; min-height: 0; display: flex; flex-direction: column; background: var(--panel); }
 .win > header { display: flex; align-items: center; gap: .5rem; padding: .4rem .6rem; background: var(--panel2); border-bottom: 2px solid var(--edge); }
 .win > header h2 { margin: 0; font-size: 1.1em; flex: 1; font-weight: 700; }
 .tabs { display: flex; gap: .3rem; padding: .4rem .5rem 0; overflow-x: auto; background: var(--panel3); border-bottom: 2px solid var(--edge); scrollbar-width: none; }
@@ -140,7 +140,7 @@ body.quake { animation: quake .5s steps(2) 3; }
 .tab.on { background: var(--panel2); color: var(--txt); box-shadow: inset 0 2px 0 var(--cta); }
 .tab img { width: 1.1rem; height: 1.1rem; }
 .tab em { background: var(--bad); color: #fff; font-style: normal; font-size: .65rem; padding: 0 .25rem; margin-left: .15rem; line-height: 1rem; }
-.body { padding: .6rem; overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.body { padding: .6rem; overflow-y: auto; flex: 1 1 auto; min-height: 0; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .sub { display: flex; gap: .35rem; margin-bottom: .6rem; flex-wrap: wrap; }
 .sub .btn.on { background: var(--cta); color: var(--cta-t); }
 .list { display: flex; flex-direction: column; gap: .5rem; }
@@ -209,3 +209,58 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
 #tut { background: rgba(4, 12, 18, .6); z-index: 35; }
 
 @media (prefers-reduced-motion: reduce) { .prism, .txt-prism, .cc, #act[data-s="bite"], #status.alert { animation: none; } }
+
+/* ---------- layar judul (logo) ---------- */
+#splash { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: .7rem; background: #010b21; padding: calc(var(--st) + 10px) calc(var(--sr) + 12px) calc(var(--sb) + 18px) calc(var(--sl) + 12px); }
+#splash .logo { min-height: 0; height: 100%; width: 100%; display: grid; place-items: center; }
+#splash .logo img { max-width: min(92vw, 640px); max-height: calc(100vh - var(--st) - var(--sb) - 8.2rem); width: auto; height: auto; object-fit: contain; image-rendering: auto; animation: logoin .9s steps(9) both, logobob 3.2s ease-in-out .9s infinite; }
+#splash .sbox { display: grid; justify-items: center; gap: .6rem; }
+#splash .btn.big { font-size: 1.5rem; padding: .5rem 3rem; min-height: 3rem; letter-spacing: 2px; animation: pulse 1.4s steps(2) infinite; }
+#splash .small { color: var(--mut); font-size: .82rem; text-align: center; min-height: 1.1em; }
+#splash.out { animation: splashout .4s steps(5) forwards; pointer-events: none; }
+@keyframes logoin { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: scale(1); } }
+@keyframes logobob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12); } }
+@keyframes splashout { to { opacity: 0; transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { #splash .logo img, #splash .btn.big { animation: none; } }
+
+/* ---------- multiplayer ---------- */
+#btn-net { position: relative; }
+#btn-net em { position: absolute; right: -3px; bottom: -4px; min-width: 1.05rem; padding: 0 .2rem; background: #08171e; border: 2px solid #000; font: normal 700 .62rem/1.05rem var(--font); text-align: center; color: var(--txt); }
+#btn-net em:empty { display: none; }
+.dot { display: inline-block; width: .55rem; height: .55rem; background: #6f8f95; border: 2px solid #000; vertical-align: middle; margin-right: .35rem; }
+#btn-net .dot { position: absolute; left: 3px; top: 3px; margin: 0; width: .5rem; height: .5rem; }
+[data-st="online"] .dot { background: #6fd1a2; }
+[data-st="connecting"] .dot { background: #f2b640; animation: blink 1s steps(2) infinite; }
+[data-st="error"] .dot { background: #e56b52; }
+@keyframes blink { 50% { opacity: .25; } }
+#gtags { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+.gtag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: .15rem; will-change: transform; }
+.gtag > span { background: rgba(8, 23, 30, .78); border: 2px solid #000; padding: 0 .35rem; font-size: .62rem; line-height: 1.05rem; white-space: nowrap; color: var(--txt); }
+.gbub { order: -1; max-width: 9rem; background: #f4ecd8; color: #1a1a22; border: 2px solid #000; padding: .1rem .4rem; font-size: .62rem; line-height: 1rem; text-align: center; overflow-wrap: anywhere; animation: gbub .25s steps(3); }
+@keyframes gbub { from { transform: translateY(4px); opacity: 0; } }
+.gpop { position: fixed; transform: translate(-50%, -100%); font-weight: 700; font-size: .8rem; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; white-space: nowrap; animation: gpop 2.3s steps(18) forwards; z-index: 6; }
+.gpop.prism { color: var(--gold); animation: gpop 2.3s steps(18) forwards, hue 1.2s linear infinite; }
+@keyframes gpop { 0% { transform: translate(-50%, -60%); opacity: 0; } 12% { opacity: 1; } 100% { transform: translate(-50%, -260%); opacity: 0; } }
+@keyframes hue { to { filter: hue-rotate(360deg); } }
+#announce { position: fixed; left: 50%; top: calc(var(--st) + 7.4rem); transform: translateX(-50%); z-index: 44; pointer-events: none; width: min(94vw, 34rem); }
+#announce .annbox { padding: .5rem .8rem; background: rgba(8, 23, 30, .94); border: 3px solid var(--rc, #ff3b4e); box-shadow: 0 0 0 2px #000, 0 0 24px var(--rc, #ff3b4e); text-align: center; font-weight: 700; font-size: 1.05rem; color: var(--gold); text-shadow: 1px 1px 0 #000; animation: annin .4s steps(6), annout .5s steps(5) 4.6s forwards; overflow-wrap: anywhere; }
+#announce .annbox.prism { animation: annin .4s steps(6), annout .5s steps(5) 4.6s forwards, hue 1.4s linear infinite; }
+@keyframes annin { from { transform: scale(.7); opacity: 0; } }
+@keyframes annout { to { opacity: 0; transform: translateY(-8px); } }
+.olstat { display: flex; align-items: center; margin: .35rem 0 .5rem; color: var(--mut); font-size: .85rem; }
+.item.me { box-shadow: inset 0 0 0 2px var(--cta); }
+.item .rk { font-weight: 700; color: var(--gold); min-width: 2.4rem; text-align: center; }
+.item .cd { font-size: 1.6rem; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+.item .fico { width: 2.6rem; height: 2.2rem; object-fit: contain; }
+.bd { font-style: normal; background: var(--bad); color: #fff; border: 2px solid #000; padding: 0 .25rem; margin-left: .3rem; font-size: .65rem; }
+.chatbox { height: min(42vh, 20rem); overflow-y: auto; background: var(--panel3); border: 2px solid var(--edge); padding: .4rem .5rem; display: flex; flex-direction: column; gap: .2rem; user-select: text; -webkit-user-select: text; }
+.chatbox .cl { font-size: .88rem; line-height: 1.3; overflow-wrap: anywhere; }
+.chatbox .cl b { color: var(--blue); }
+.chatbox .cl.me b { color: var(--cta); }
+.chatrow { display: flex; gap: .4rem; margin: .5rem 0; }
+.chatrow input, #ol-cfg { background: var(--panel3); color: var(--txt); border: 2px solid var(--edge); padding: .4rem .5rem; font: inherit; user-select: text; -webkit-user-select: text; }
+.small.ok { color: var(--ok); } .small.bad { color: var(--bad); }
+
+/* ---------- perbaikan scroll & tab ---------- */
+.win > header, .tabs, .win > .sub { flex: none; }

@@ -1,6 +1,6 @@
 {
-  "appId": "com.pixelangler.game",
-  "appName": "Pixel Angler",
+  "appId": "com.radelwish.mania",
+  "appName": "RaDelWish MANIA",
   "webDir": "www",
   "server": { "androidScheme": "https" },
   "android": { "allowMixedContent": false }

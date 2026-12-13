@@ -1,0 +1,12 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "presence": { ".read": true, "$uid": { ".write": true } },
+    "feed": { ".read": true, ".write": true, ".indexOn": ["t"] },
+    "chat": { ".read": true, ".write": true, ".indexOn": ["t"] },
+    "lb": { ".read": true, "$uid": { ".write": true } },
+    "contest": { "$cid": { ".read": true, "$uid": { ".write": true } } }
+  }
+}

@@ -2,10 +2,10 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Pixel Angler</title>
+<title>RaDelWish MANIA</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f2430">
-<meta name="description" content="Pixel Angler: game memancing pixel art dengan puluhan ikan, joran power 1-10, umpan, mutasi, dan ikan super langka.">
+<meta name="description" content="RaDelWish MANIA: game memancing pixel art online dengan 87 ikan, joran ⚡ ×1 sampai ×10, umpan, mutasi, dan ikan super langka. Mabar bareng teman."><meta property="og:title" content="RaDelWish MANIA"><meta property="og:description" content="Game memancing pixel art. Kumpulkan ikan langka sampai GREATEST, mabar bareng teman."><meta property="og:image" content="icons/og.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="splash"><div class="logo"><img id="logoimg" src="icons/logo.png" alt="RaDelWish MANIA"></div><div class="sbox"><button id="splash-go" class="btn cta big">MAIN</button><div id="splash-net" class="small">Pancing &middot; Koleksi &middot; Mabar</div></div></div>
 <canvas id="scene"></canvas>
 
 <div id="hud">
@@ -28,6 +29,7 @@
   <div id="coins" class="px flat"><img id="coinimg" class="ico" alt=""><span id="coinn">0</span></div>
   <div id="tr">
     <div id="locchip" class="px"><b id="locname">Danau Tenang</b><span><img id="wicon" class="ico" alt=""><span id="clock">06:00</span></span></div>
+    <button id="btn-net" class="btn sq" aria-label="Online" data-st="off"><img alt=""><i class="dot"></i><em></em></button>
     <button id="btn-sound" class="btn sq" aria-label="Suara"><img alt=""></button>
     <button id="btn-set" class="btn sq" aria-label="Pengaturan"><img alt=""></button>
   </div>
@@ -42,7 +44,9 @@
     <button id="auto" class="btn">AUTO</button>
     <button id="act" data-s="idle" aria-label="Aksi memancing">LEMPAR</button>
   </div>
+  <div id="gtags"></div>
   <div id="toasts"></div>
+  <div id="announce"></div>
 </div>
 
 <div id="modal" hidden><div class="win px" id="win">
@@ -58,12 +62,18 @@
 <script src="js/core.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/builders.js"></script>
+<script src="js/builders2.js"></script>
 <script src="js/data.js"></script>
 <script src="js/art.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/config.js"></script>
+<script src="js/net.js"></script>
 <script src="js/game.js"></script>
 <script src="js/render.js"></script>
 <script src="js/menus.js"></script>
+<script src="js/mp.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/online_ui.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>
