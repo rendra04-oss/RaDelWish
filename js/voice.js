@@ -14,11 +14,13 @@
   let heartbeatTimer = null;
   let syncTimer = null;
   let currentTrackUrl = "";
+  let sharedAudioCtx = null;
   const activeCalls = {};
 
   const botAudio = document.createElement("audio");
   botAudio.id = "dc-bot-music-player";
   botAudio.crossOrigin = "anonymous";
+  botAudio.setAttribute("playsinline", "");
   botAudio.volume = 0.45;
   document.body.appendChild(botAudio);
 
@@ -34,6 +36,36 @@
     { id: "danau-mabar-2", name: "Spot Mabar 2" },
     { id: "lomba-10-menit", name: "Arena Lomba" }
   ];
+
+  // Server STUN/TURN agar suara tembus antar jaringan 4G/5G & Wi-Fi berbeda
+  const PEER_CONFIG = {
+    debug: 1,
+    config: {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" },
+        { urls: "stun:stun2.l.google.com:19302" },
+        { urls: "stun:stun3.l.google.com:19302" },
+        { urls: "stun:global.stun.twilio.com:3478" }
+      ]
+    }
+  };
+
+  function unlockAudioEngine() {
+    try {
+      if (!sharedAudioCtx) {
+        sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (sharedAudioCtx.state === "suspended") {
+        sharedAudioCtx.resume();
+      }
+    } catch (e) {}
+
+    // Paksa semua elemen audio yang ada untuk mulai berputar setelah sentuhan layar
+    document.querySelectorAll("audio[id^='dc-audio-']").forEach(a => {
+      if (a.paused && !isDeafened) a.play().catch(() => {});
+    });
+  }
 
   function getDbBase() {
     const dbUrl = window.PA_NET && window.PA_NET.databaseURL;
@@ -58,7 +90,6 @@
       }
     }
 
-    // Lapisan latar belakang modal penuh agar selalu muncul di tengah layar & bisa diklik
     const backdrop = document.createElement("div");
     backdrop.id = "voice-px-backdrop";
     backdrop.style.cssText = `
@@ -78,6 +109,7 @@
           </div>
         </header>
         <div class="body" style="overflow-y:auto; padding:10px; font-size:12px;">
+          <div id="dc-conn-status" style="font-size:10px; color:#94a3b8; margin-bottom:6px;">Pilih channel untuk mulai ngobrol</div>
           <div id="dc-channel-list">Memuat saluran suara...</div>
 
           <!-- Panel Bot Musik DJ -->
@@ -112,6 +144,7 @@
     document.body.appendChild(backdrop);
 
     function openModal() {
+      unlockAudioEngine();
       backdrop.style.display = "flex";
       refreshChannels();
     }
@@ -122,20 +155,19 @@
 
     voiceBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (backdrop.style.display === "flex") {
-        closeModal();
-      } else {
-        openModal();
-      }
+      if (backdrop.style.display === "flex") closeModal();
+      else openModal();
     });
 
     backdrop.addEventListener("click", (e) => {
+      unlockAudioEngine();
       if (e.target === backdrop) closeModal();
     });
 
     document.getElementById("dc-close-modal").onclick = closeModal;
 
     document.getElementById("dc-add-channel").onclick = async () => {
+      unlockAudioEngine();
       const name = prompt("Nama Voice Room baru:");
       if (!name || !name.trim()) return;
       const slug = "custom-" + name.trim().toLowerCase().replace(/[^a-z0-9]/g, "-") + "-" + Math.floor(Math.random() * 99);
@@ -143,6 +175,7 @@
     };
 
     document.getElementById("dc-btn-play-preset").onclick = () => {
+      unlockAudioEngine();
       const choice = prompt(
         "Pilih nomor lagu:\n1. Lofi Chill Mancing\n2. Suasana Hujan Santai\n3. Akustik Sore Hari",
         "1"
@@ -152,6 +185,7 @@
     };
 
     document.getElementById("dc-btn-play-url").onclick = () => {
+      unlockAudioEngine();
       const url = prompt("Tempel link file .mp3:");
       if (!url || !url.trim().startsWith("http")) return;
       const title = prompt("Judul lagu:", "Request " + myNickname) || "Musik DJ";
@@ -165,8 +199,19 @@
 
     window.addEventListener("beforeunload", leaveChannel);
     syncTimer = setInterval(() => {
-      if (backdrop.style.display === "flex" || currentChannel) refreshChannels();
-    }, 3500);
+      if (backdrop.style.display === "flex" || currentChannel) {
+        refreshChannels();
+        if (currentChannel) syncPresence(currentChannel, document.getElementById("dc-active-room-name").textContent);
+      }
+    }, 3000);
+  }
+
+  function setStatus(text, color) {
+    const el = document.getElementById("dc-conn-status");
+    if (el) {
+      el.textContent = text;
+      el.style.color = color || "#94a3b8";
+    }
   }
 
   async function setChannelMusic(title, url) {
@@ -219,8 +264,11 @@
   }
 
   async function joinChannel(channelId, channelLabel) {
+    unlockAudioEngine();
     if (currentChannel === channelId) return;
     if (currentChannel) await leaveChannel();
+
+    setStatus("Meminta akses mikrofon...", "#fbbf24");
 
     try {
       const savedName = localStorage.getItem("pa_nick") || localStorage.getItem("nickname");
@@ -235,13 +283,21 @@
       }
 
       localStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        },
         video: false
       });
 
-      const rand = Math.floor(Math.random() * 9000) + 1000;
+      // Pastikan track audio aktif
+      localStream.getAudioTracks().forEach(t => (t.enabled = true));
+
+      setStatus("Menghubungkan server suara...", "#fbbf24");
+      const rand = Math.floor(Math.random() * 90000) + 10000;
       myPeerId = "rdw-" + channelId + "-" + rand;
-      peer = new Peer(myPeerId);
+      peer = new Peer(myPeerId, PEER_CONFIG);
 
       peer.on("open", async () => {
         currentChannel = channelId;
@@ -254,9 +310,10 @@
         const dot = document.getElementById("voice-dot");
         if (dot) dot.style.display = "inline-block";
 
+        setStatus("Terhubung! Cek indikator hijau saat bicara.", "#4ade80");
         setupSpeakingDetector(localStream, myPeerId);
         await syncPresence(channelId, channelLabel);
-        heartbeatTimer = setInterval(() => syncPresence(channelId, channelLabel), 8000);
+        heartbeatTimer = setInterval(() => syncPresence(channelId, channelLabel), 6000);
         refreshChannels();
       });
 
@@ -264,14 +321,19 @@
         call.answer(localStream);
         handleRemoteCall(call);
       });
+
+      peer.on("error", (err) => {
+        setStatus("Koneksi suara terganggu: " + err.type, "#f87171");
+      });
     } catch (e) {
-      alert("Izin mikrofon ditolak! Aktifkan izin Mikrofon di pengaturan aplikasi HP.");
+      setStatus("Gagal akses mikrofon: " + (e.message || "Izin ditolak"), "#f87171");
+      alert("Mikrofon gagal aktif! Pastikan izin Mikrofon diizinkan di Pengaturan HP > Aplikasi > RaDelWish MANIA.");
     }
   }
 
   async function syncPresence(channelId, channelLabel) {
     const base = getDbBase();
-    if (!base || !myPeerId) return;
+    if (!base || !myPeerId || !peer || peer.disconnected) return;
 
     await fetch(`${base}/channels/${channelId}/meta.json`, {
       method: "PUT",
@@ -292,7 +354,8 @@
           fetch(`${base}/channels/${channelId}/members/${peerId}.json`, { method: "DELETE" });
           continue;
         }
-        if (peerId !== myPeerId && !activeCalls[peerId] && peer) {
+        // Panggil teman yang belum tersambung suaranya
+        if (peerId !== myPeerId && !activeCalls[peerId] && peer && localStream) {
           const call = peer.call(peerId, localStream);
           if (call) handleRemoteCall(call);
         }
@@ -310,10 +373,30 @@
         audio = document.createElement("audio");
         audio.id = "dc-audio-" + call.peer;
         audio.autoplay = true;
+        audio.setAttribute("playsinline", "");
+        audio.volume = 1.0;
         document.body.appendChild(audio);
       }
       audio.srcObject = remoteStream;
       audio.muted = isDeafened;
+
+      // Wajib panggil play() secara eksplisit agar Android WebView tidak membisukan stream
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          setStatus("Ketuk layar sekali untuk memutar suara teman!", "#fbbf24");
+        });
+      }
+
+      // Jalur cadangan via Web Audio API agar suara pasti keluar lewat speaker media/panggilan
+      try {
+        unlockAudioEngine();
+        if (sharedAudioCtx) {
+          const srcNode = sharedAudioCtx.createMediaStreamSource(remoteStream);
+          srcNode.connect(sharedAudioCtx.destination);
+        }
+      } catch (e) {}
+
       setupSpeakingDetector(remoteStream, call.peer);
     });
 
@@ -321,6 +404,10 @@
       delete activeCalls[call.peer];
       const el = document.getElementById("dc-audio-" + call.peer);
       if (el) el.remove();
+    });
+
+    call.on("error", () => {
+      delete activeCalls[call.peer];
     });
   }
 
@@ -380,7 +467,7 @@
         memberEntries.forEach(([pid, m]) => {
           const line = document.createElement("div");
           line.style.cssText = "display:flex;align-items:center;gap:6px;";
-          line.innerHTML = `<span id="dc-ring-${pid}" style="display:inline-block;width:8px;height:8px;border:2px solid transparent;background:#64748b;"></span><span>${m.nick || "Pemancing"} ${m.muted ? "🔇" : ""}</span>`;
+          line.innerHTML = `<span id="dc-ring-${pid}" style="display:inline-block;width:9px;height:9px;border:2px solid transparent;background:#64748b;"></span><span>${m.nick || "Pemancing"} ${m.muted ? "🔇" : ""}</span>`;
           sub.appendChild(line);
         });
         box.appendChild(sub);
@@ -392,9 +479,10 @@
 
   function setupSpeakingDetector(stream, peerId) {
     try {
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const source = audioCtx.createMediaStreamSource(stream);
-      const analyser = audioCtx.createAnalyser();
+      unlockAudioEngine();
+      const ctx = sharedAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       source.connect(analyser);
       const dataArray = new Uint8Array(analyser.frequencyBinCount);
@@ -406,7 +494,7 @@
         for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
         const ring = document.getElementById("dc-ring-" + peerId);
         if (ring) {
-          const speaking = (sum / dataArray.length) > 18 && !(peerId === myPeerId && isMuted);
+          const speaking = (sum / dataArray.length) > 12 && !(peerId === myPeerId && isMuted);
           ring.style.background = speaking ? "#22c55e" : "#64748b";
           ring.style.borderColor = speaking ? "#bbf7d0" : "transparent";
         }
@@ -455,6 +543,7 @@
     document.getElementById("dc-music-box").style.display = "none";
     const dot = document.getElementById("voice-dot");
     if (dot) dot.style.display = "none";
+    setStatus("Pilih channel untuk mulai ngobrol", "#94a3b8");
     refreshChannels();
   }
 })();
