@@ -71,12 +71,14 @@ jobs:
             sed -i 's/<\/style>/<item name="android:windowFullscreen">true<\/item><item name="android:windowTranslucentStatus">true<\/item><item name="android:windowTranslucentNavigation">true<\/item><item name="android:windowLayoutInDisplayCutoutMode">shortEdges<\/item><\/style>/g' "$STYLES_XML"
           fi
 
-          # 5. Tulis ulang MainActivity.java dengan WindowInsetsControllerCompat (Immersive Fullscreen resmi Android 11-15)
+          # 5. Tulis ulang MainActivity.java dengan Fullscreen Immersive + Audio Speakerphone untuk Voice Chat
           MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
           if [ -n "$MAIN_ACT" ]; then
             cat << 'EOF' > "$MAIN_ACT"
           package com.radelwish.mania;
 
+          import android.content.Context;
+          import android.media.AudioManager;
           import android.os.Bundle;
           import androidx.core.view.WindowCompat;
           import androidx.core.view.WindowInsetsCompat;
@@ -88,6 +90,7 @@ jobs:
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   hideSystemUI();
+                  enableVoiceSpeaker();
               }
 
               @Override
@@ -95,6 +98,14 @@ jobs:
                   super.onWindowFocusChanged(hasFocus);
                   if (hasFocus) {
                       hideSystemUI();
+                  }
+              }
+
+              private void enableVoiceSpeaker() {
+                  AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                  if (audioManager != null) {
+                      audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                      audioManager.setSpeakerphoneOn(true);
                   }
               }
 
