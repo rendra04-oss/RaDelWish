@@ -1,7 +1,7 @@
 (function() {
   const script = document.createElement("script");
   script.src = "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
-  script.onload = initDiscordVoice;
+  script.onload = initPixelVoice;
   document.head.appendChild(script);
 
   let peer = null;
@@ -23,16 +23,16 @@
   document.body.appendChild(botAudio);
 
   const PRESET_SONGS = [
-    { title: "🎧 Lofi Chill Mancing", url: "https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3" },
-    { title: "🌧️ Suasana Hujan Santai", url: "https://cdn.pixabay.com/download/audio/2022/03/10/audio_c8c8a73467.mp3" },
-    { title: "🎸 Akustik Sore Hari", url: "https://cdn.pixabay.com/download/audio/2022/01/18/audio_d0a13f69d2.mp3" }
+    { title: "Lofi Chill Mancing", url: "https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3" },
+    { title: "Suasana Hujan Santai", url: "https://cdn.pixabay.com/download/audio/2022/03/10/audio_c8c8a73467.mp3" },
+    { title: "Akustik Sore Hari", url: "https://cdn.pixabay.com/download/audio/2022/01/18/audio_d0a13f69d2.mp3" }
   ];
 
   const DEFAULT_CHANNELS = [
-    { id: "lobi-utama", name: "🔊 Lobi Utama" },
-    { id: "danau-mabar-1", name: "🎣 Spot Mabar 1" },
-    { id: "danau-mabar-2", name: "🚤 Spot Mabar 2" },
-    { id: "lomba-10-menit", name: "🏆 Arena Lomba" }
+    { id: "lobi-utama", name: "Lobi Utama" },
+    { id: "danau-mabar-1", name: "Spot Mabar 1" },
+    { id: "danau-mabar-2", name: "Spot Mabar 2" },
+    { id: "lomba-10-menit", name: "Arena Lomba" }
   ];
 
   function getDbBase() {
@@ -40,120 +40,118 @@
     return dbUrl ? dbUrl.replace(/\/$/, "") + "/discord_voice" : null;
   }
 
-  function initDiscordVoice() {
-    const toggleBtn = document.createElement("button");
-    toggleBtn.id = "dc-voice-toggle";
-    toggleBtn.innerHTML = "🎧 Voice";
-    toggleBtn.style.cssText = `
-      position: fixed; top: 54px; left: 14px; z-index: 99990;
-      padding: 8px 14px; border-radius: 10px; border: 1px solid #3f4147;
-      background: #2b2d31; color: #f2f3f5; font-family: sans-serif;
-      font-size: 12px; font-weight: bold; cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  function initPixelVoice() {
+    // Sisipkan tombol kotak Pixel Art langsung ke bar kanan atas (#tr) sejajar tombol Online & Suara
+    const topRightBar = document.getElementById("tr");
+    const voiceBtn = document.createElement("button");
+    voiceBtn.id = "btn-voice-px";
+    voiceBtn.className = "btn sq";
+    voiceBtn.setAttribute("aria-label", "Voice Room");
+    voiceBtn.innerHTML = `<span style="font-size:14px;line-height:1;">🎧</span><i class="dot" id="voice-dot" style="display:none;background:#22c55e;"></i>`;
+
+    if (topRightBar) {
+      const btnSound = document.getElementById("btn-sound");
+      if (btnSound) {
+        topRightBar.insertBefore(voiceBtn, btnSound);
+      } else {
+        topRightBar.appendChild(voiceBtn);
+      }
+    }
+
+    // Buat jendela modal dengan class bawaan game (.win.px) agar menyatu dengan UI
+    const modalWrap = document.createElement("div");
+    modalWrap.id = "voice-px-modal";
+    modalWrap.className = "win px";
+    modalWrap.hidden = true;
+    modalWrap.style.cssText = "z-index: 99995; max-width: 340px; width: 92%;";
+
+    modalWrap.innerHTML = `
+      <header style="display:flex;align-items:center;justify-content:space-between;">
+        <h2>VOICE & DJ BOT</h2>
+        <div style="display:flex;gap:6px;">
+          <button id="dc-add-channel" class="btn" style="padding:4px 8px;font-size:11px;">+ Room</button>
+          <button id="dc-close-modal" class="btn sq" aria-label="Tutup">✕</button>
+        </div>
+      </header>
+      <div class="body" style="max-height: 62vh; overflow-y: auto; padding: 10px; font-size: 12px;">
+        <div id="dc-channel-list">Memuat saluran suara...</div>
+
+        <!-- Panel Bot Musik DJ -->
+        <div id="dc-music-box" style="display:none; margin-top:10px; padding:8px; border:2px solid rgba(255,255,255,0.18); background:rgba(0,0,0,0.28);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <b style="color:#fbbf24;">🤖 RaDelWish DJ</b>
+            <span id="dc-music-status" style="font-size:10px;opacity:0.8;">IDLE</span>
+          </div>
+          <div id="dc-music-title" style="margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Belum ada lagu</div>
+          <div style="display:flex;gap:6px;">
+            <button id="dc-btn-play-preset" class="btn" style="flex:1;padding:5px;font-size:11px;">🎵 Playlist</button>
+            <button id="dc-btn-play-url" class="btn" style="flex:1;padding:5px;font-size:11px;">🔗 MP3</button>
+            <button id="dc-btn-stop-music" class="btn" style="padding:5px 8px;font-size:11px;background:#991b1b;">⏹️</button>
+          </div>
+        </div>
+
+        <!-- Kontrol Mic & Keluar -->
+        <div id="dc-user-dock" style="display:none; margin-top:10px; padding-top:8px; border-top:2px solid rgba(255,255,255,0.15); align-items:center; justify-content:space-between;">
+          <div>
+            <div style="color:#4ade80;font-weight:bold;font-size:11px;">TERHUBUNG:</div>
+            <div id="dc-active-room-name" style="font-size:11px;">-</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="dc-btn-mute" class="btn sq" title="Mute">🎙️</button>
+            <button id="dc-btn-deafen" class="btn sq" title="Deafen">🎧</button>
+            <button id="dc-btn-leave" class="btn sq" title="Keluar" style="background:#991b1b;">📞</button>
+          </div>
+        </div>
+      </div>
     `;
-    document.body.appendChild(toggleBtn);
+    document.body.appendChild(modalWrap);
 
-    const panel = document.createElement("div");
-    panel.id = "dc-voice-panel";
-    panel.style.cssText = `
-      position: fixed; top: 96px; left: 14px; width: 265px; max-height: 75vh;
-      z-index: 99991; background: #2b2d31; border: 1px solid #1e1f22;
-      border-radius: 12px; color: #dbdee1; font-family: sans-serif;
-      display: none; flex-direction: column; overflow: hidden;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
-    `;
+    voiceBtn.onclick = () => {
+      modalWrap.hidden = !modalWrap.hidden;
+      if (!modalWrap.hidden) refreshChannels();
+    };
 
-    panel.innerHTML = `
-      <div style="padding: 12px 14px; background: #1e1f22; display: flex; justify-content: space-between; align-items: center;">
-        <span style="font-weight: bold; font-size: 13px; color: #fff;">VOICE & MUSIC BOT</span>
-        <button id="dc-add-channel" style="background: #5865f2; color: #fff; border: none; border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: bold; cursor: pointer;">+ Buat</button>
-      </div>
-
-      <div id="dc-channel-list" style="padding: 8px; overflow-y: auto; flex: 1; font-size: 13px;">
-        <div style="color: #949ba4; text-align: center; padding: 12px;">Memuat channel...</div>
-      </div>
-
-      <div id="dc-music-box" style="padding: 10px; background: #1e1f22; border-top: 1px solid #2b2d31; display: none; flex-direction: column; gap: 6px;">
-        <div style="display: flex; align-items: center; justify-content: space-between;">
-          <span style="font-size: 11px; font-weight: bold; color: #a78bfa;">🤖 RaDelWish DJ</span>
-          <span id="dc-music-status" style="font-size: 10px; color: #949ba4;">Idle</span>
-        </div>
-        <div id="dc-music-title" style="font-size: 11px; color: #f2f3f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-          Belum ada lagu diputar
-        </div>
-        <div style="display: flex; gap: 6px;">
-          <button id="dc-btn-play-preset" style="flex: 1; background: #5865f2; border: none; border-radius: 6px; padding: 5px; color: #fff; font-size: 11px; font-weight: bold; cursor: pointer;">🎵 Playlist</button>
-          <button id="dc-btn-play-url" style="flex: 1; background: #35373c; border: none; border-radius: 6px; padding: 5px; color: #fff; font-size: 11px; cursor: pointer;">🔗 Link MP3</button>
-          <button id="dc-btn-stop-music" style="background: #da373c; border: none; border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; cursor: pointer;">⏹️</button>
-        </div>
-      </div>
-
-      <div id="dc-user-dock" style="padding: 10px; background: #232428; border-top: 1px solid #1e1f22; display: none; align-items: center; justify-content: space-between;">
-        <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 115px;">
-          <div style="font-size: 11px; color: #23a55a; font-weight: bold;">Voice Connected</div>
-          <div id="dc-active-room-name" style="font-size: 11px; color: #b5bac1;">-</div>
-        </div>
-        <div style="display: flex; gap: 6px;">
-          <button id="dc-btn-mute" title="Mute" style="background: #35373c; border: none; border-radius: 6px; padding: 6px 8px; color: #fff; cursor: pointer;">🎙️</button>
-          <button id="dc-btn-deafen" title="Deafen" style="background: #35373c; border: none; border-radius: 6px; padding: 6px 8px; color: #fff; cursor: pointer;">🎧</button>
-          <button id="dc-btn-leave" title="Disconnect" style="background: #da373c; border: none; border-radius: 6px; padding: 6px 8px; color: #fff; cursor: pointer;">📞</button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(panel);
-
-    toggleBtn.onclick = () => {
-      const isOpen = panel.style.display === "flex";
-      panel.style.display = isOpen ? "none" : "flex";
-      if (!isOpen) refreshChannels();
+    document.getElementById("dc-close-modal").onclick = () => {
+      modalWrap.hidden = true;
     };
 
     document.getElementById("dc-add-channel").onclick = async () => {
-      const name = prompt("Nama Voice Channel baru (contoh: Mabar Santai):");
+      const name = prompt("Nama Voice Room baru:");
       if (!name || !name.trim()) return;
       const slug = "custom-" + name.trim().toLowerCase().replace(/[^a-z0-9]/g, "-") + "-" + Math.floor(Math.random() * 99);
-      await joinChannel(slug, "🔊 " + name.trim());
+      await joinChannel(slug, name.trim());
     };
 
     document.getElementById("dc-btn-play-preset").onclick = () => {
       const choice = prompt(
-        "Pilih nomor lagu untuk diputar bersama di channel ini:\n" +
-        "1. 🎧 Lofi Chill Mancing\n" +
-        "2. 🌧️ Suasana Hujan Santai\n" +
-        "3. 🎸 Akustik Sore Hari",
+        "Pilih nomor lagu:\n1. Lofi Chill Mancing\n2. Suasana Hujan Santai\n3. Akustik Sore Hari",
         "1"
       );
       const idx = parseInt(choice, 10) - 1;
-      if (PRESET_SONGS[idx]) {
-        setChannelMusic(PRESET_SONGS[idx].title, PRESET_SONGS[idx].url);
-      }
+      if (PRESET_SONGS[idx]) setChannelMusic(PRESET_SONGS[idx].title, PRESET_SONGS[idx].url);
     };
 
     document.getElementById("dc-btn-play-url").onclick = () => {
-      const url = prompt("Tempel link langsung file audio (.mp3 / .ogg):");
+      const url = prompt("Tempel link file .mp3:");
       if (!url || !url.trim().startsWith("http")) return;
-      const title = prompt("Judul lagu ini:", "Musik Request (" + myNickname + ")") || "Musik Request";
+      const title = prompt("Judul lagu:", "Request " + myNickname) || "Musik DJ";
       setChannelMusic(title, url.trim());
     };
 
-    document.getElementById("dc-btn-stop-music").onclick = () => {
-      setChannelMusic("", "");
-    };
-
+    document.getElementById("dc-btn-stop-music").onclick = () => setChannelMusic("", "");
     document.getElementById("dc-btn-mute").onclick = toggleMute;
     document.getElementById("dc-btn-deafen").onclick = toggleDeafen;
     document.getElementById("dc-btn-leave").onclick = leaveChannel;
 
     window.addEventListener("beforeunload", leaveChannel);
     syncTimer = setInterval(() => {
-      if (panel.style.display === "flex" || currentChannel) refreshChannels();
+      if (!modalWrap.hidden || currentChannel) refreshChannels();
     }, 3500);
   }
 
   async function setChannelMusic(title, url) {
     const base = getDbBase();
     if (!base || !currentChannel) return;
-
     await fetch(`${base}/channels/${currentChannel}/bot_music.json`, {
       method: "PUT",
       body: JSON.stringify({
@@ -177,13 +175,13 @@
         botAudio.src = "";
       }
       currentTrackUrl = "";
-      if (statusEl) statusEl.textContent = "Idle";
-      if (titleEl) titleEl.textContent = "Belum ada lagu diputar";
+      if (statusEl) statusEl.textContent = "IDLE";
+      if (titleEl) titleEl.textContent = "Belum ada lagu";
       return;
     }
 
     if (statusEl) statusEl.textContent = "LIVE";
-    if (titleEl) titleEl.textContent = musicData.title + " • req: " + (musicData.requestedBy || "DJ");
+    if (titleEl) titleEl.textContent = musicData.title + " (" + (musicData.requestedBy || "DJ") + ")";
 
     if (currentTrackUrl !== musicData.url) {
       currentTrackUrl = musicData.url;
@@ -192,9 +190,7 @@
       botAudio.muted = isDeafened;
       botAudio.onloadedmetadata = () => {
         const elapsedSec = Math.max(0, (Date.now() - (musicData.startedAt || Date.now())) / 1000);
-        if (botAudio.duration && elapsedSec < botAudio.duration) {
-          botAudio.currentTime = elapsedSec;
-        }
+        if (botAudio.duration && elapsedSec < botAudio.duration) botAudio.currentTime = elapsedSec;
         botAudio.play().catch(() => {});
       };
     } else if (botAudio.paused && !isDeafened) {
@@ -211,7 +207,7 @@
       if (savedName) {
         myNickname = savedName;
       } else {
-        const inputName = prompt("Masukkan nama panggilanmu untuk Voice:", myNickname);
+        const inputName = prompt("Nama panggilanmu di Voice:", myNickname);
         if (inputName && inputName.trim()) {
           myNickname = inputName.trim();
           localStorage.setItem("pa_nick", myNickname);
@@ -233,12 +229,10 @@
         isDeafened = false;
 
         document.getElementById("dc-user-dock").style.display = "flex";
-        document.getElementById("dc-music-box").style.display = "flex";
+        document.getElementById("dc-music-box").style.display = "block";
         document.getElementById("dc-active-room-name").textContent = channelLabel;
-
-        const toggleBtn = document.getElementById("dc-voice-toggle");
-        toggleBtn.innerHTML = "🟢 " + channelLabel;
-        toggleBtn.style.borderColor = "#23a55a";
+        const dot = document.getElementById("voice-dot");
+        if (dot) dot.style.display = "inline-block";
 
         setupSpeakingDetector(localStream, myPeerId);
         await syncPresence(channelId, channelLabel);
@@ -251,7 +245,7 @@
         handleRemoteCall(call);
       });
     } catch (e) {
-      alert("Gagal mengakses mikrofon! Pastikan izin Mikrofon sudah diaktifkan di pengaturan HP.");
+      alert("Izin mikrofon ditolak! Aktifkan izin Mikrofon di pengaturan aplikasi HP.");
     }
   }
 
@@ -266,11 +260,7 @@
 
     await fetch(`${base}/channels/${channelId}/members/${myPeerId}.json`, {
       method: "PUT",
-      body: JSON.stringify({
-        nick: myNickname,
-        muted: isMuted,
-        lastSeen: Date.now()
-      })
+      body: JSON.stringify({ nick: myNickname, muted: isMuted, lastSeen: Date.now() })
     });
 
     const res = await fetch(`${base}/channels/${channelId}/members.json`);
@@ -330,23 +320,15 @@
     }
 
     const allChannels = {};
-    DEFAULT_CHANNELS.forEach(c => {
-      allChannels[c.id] = { name: c.name, members: {}, bot: null };
-    });
+    DEFAULT_CHANNELS.forEach(c => { allChannels[c.id] = { name: c.name, members: {}, bot: null }; });
 
     Object.entries(remoteChannels).forEach(([id, data]) => {
-      if (!allChannels[id]) {
-        allChannels[id] = { name: (data.meta && data.meta.name) || id, members: {}, bot: null };
-      }
-      if (data.bot_music && data.bot_music.playing) {
-        allChannels[id].bot = data.bot_music;
-      }
+      if (!allChannels[id]) allChannels[id] = { name: (data.meta && data.meta.name) || id, members: {}, bot: null };
+      if (data.bot_music && data.bot_music.playing) allChannels[id].bot = data.bot_music;
       if (data.members) {
         const now = Date.now();
         Object.entries(data.members).forEach(([pid, m]) => {
-          if (now - m.lastSeen <= 20000) {
-            allChannels[id].members[pid] = m;
-          }
+          if (now - m.lastSeen <= 20000) allChannels[id].members[pid] = m;
         });
       }
     });
@@ -354,51 +336,37 @@
     listEl.innerHTML = "";
     Object.entries(allChannels).forEach(([id, ch]) => {
       const isCurrent = currentChannel === id;
-      const item = document.createElement("div");
-      item.style.marginBottom = "8px";
+      const box = document.createElement("div");
+      box.style.cssText = `margin-bottom:6px; padding:6px 8px; border:2px solid ${isCurrent ? "#4ade80" : "rgba(255,255,255,0.15)"}; background:rgba(0,0,0,0.2); cursor:pointer;`;
+      box.onclick = () => joinChannel(id, ch.name);
 
-      const header = document.createElement("div");
-      header.textContent = ch.name;
-      header.style.cssText = `
-        padding: 7px 10px; border-radius: 6px; cursor: pointer; font-weight: 600;
-        background: ${isCurrent ? "#404249" : "transparent"};
-        color: ${isCurrent ? "#ffffff" : "#949ba4"};
-      `;
-      header.onclick = () => joinChannel(id, ch.name);
-      item.appendChild(header);
+      const title = document.createElement("div");
+      title.style.cssText = `font-weight:bold; color:${isCurrent ? "#4ade80" : "#fff"};`;
+      title.textContent = "🔊 " + ch.name;
+      box.appendChild(title);
 
       const memberEntries = Object.entries(ch.members);
       if (memberEntries.length > 0 || ch.bot) {
-        const memberBox = document.createElement("div");
-        memberBox.style.cssText = "padding-left: 18px; margin-top: 4px; display: flex; flex-direction: column; gap: 4px;";
+        const sub = document.createElement("div");
+        sub.style.cssText = "margin-top:4px; padding-left:10px; display:flex; flex-direction:column; gap:3px;";
 
         if (ch.bot) {
-          const botRow = document.createElement("div");
-          botRow.style.cssText = "display: flex; align-items: center; gap: 8px; font-size: 12px; color: #c4b5fd;";
-          botRow.innerHTML = `
-            <span style="width: 18px; height: 18px; border-radius: 50%; background: #7c3aed; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; border: 2px solid #23a55a;">🤖</span>
-            <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">RaDelWish DJ</span>
-            <span style="background: #5865f2; color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 4px;">BOT</span>
-          `;
-          memberBox.appendChild(botRow);
+          const botLine = document.createElement("div");
+          botLine.style.color = "#fbbf24";
+          botLine.textContent = "🤖 RaDelWish DJ [BOT]";
+          sub.appendChild(botLine);
         }
 
         memberEntries.forEach(([pid, m]) => {
-          const row = document.createElement("div");
-          row.style.cssText = "display: flex; align-items: center; gap: 8px; font-size: 12px; color: #dbdee1;";
-          row.innerHTML = `
-            <span id="dc-ring-${pid}" style="width: 18px; height: 18px; border-radius: 50%; background: #5865f2; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; border: 2px solid transparent;">
-              ${(m.nick || "P")[0].toUpperCase()}
-            </span>
-            <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${m.nick || "Pemancing"}</span>
-            <span>${m.muted ? "🔇" : ""}</span>
-          `;
-          memberBox.appendChild(row);
+          const line = document.createElement("div");
+          line.style.cssText = "display:flex;align-items:center;gap:6px;";
+          line.innerHTML = `<span id="dc-ring-${pid}" style="display:inline-block;width:8px;height:8px;border:2px solid transparent;background:#64748b;"></span><span>${m.nick || "Pemancing"} ${m.muted ? "🔇" : ""}</span>`;
+          sub.appendChild(line);
         });
-        item.appendChild(memberBox);
+        box.appendChild(sub);
       }
 
-      listEl.appendChild(item);
+      listEl.appendChild(box);
     });
   }
 
@@ -416,11 +384,11 @@
         analyser.getByteFrequencyData(dataArray);
         let sum = 0;
         for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
-        const avg = sum / dataArray.length;
-
         const ring = document.getElementById("dc-ring-" + peerId);
         if (ring) {
-          ring.style.borderColor = avg > 18 && !(peerId === myPeerId && isMuted) ? "#23a55a" : "transparent";
+          const speaking = (sum / dataArray.length) > 18 && !(peerId === myPeerId && isMuted);
+          ring.style.background = speaking ? "#22c55e" : "#64748b";
+          ring.style.borderColor = speaking ? "#bbf7d0" : "transparent";
         }
         requestAnimationFrame(checkVolume);
       };
@@ -433,8 +401,7 @@
     isMuted = !isMuted;
     localStream.getAudioTracks().forEach(t => (t.enabled = !isMuted));
     const btn = document.getElementById("dc-btn-mute");
-    btn.innerHTML = isMuted ? "🔇" : "🎙️";
-    btn.style.background = isMuted ? "#da373c" : "#35373c";
+    btn.textContent = isMuted ? "🔇" : "🎙️";
     if (currentChannel) syncPresence(currentChannel, document.getElementById("dc-active-room-name").textContent);
   }
 
@@ -442,9 +409,7 @@
     isDeafened = !isDeafened;
     document.querySelectorAll("audio[id^='dc-audio-']").forEach(a => (a.muted = isDeafened));
     botAudio.muted = isDeafened;
-    const btn = document.getElementById("dc-btn-deafen");
-    btn.innerHTML = isDeafened ? "🔕" : "🎧";
-    btn.style.background = isDeafened ? "#da373c" : "#35373c";
+    document.getElementById("dc-btn-deafen").textContent = isDeafened ? "🔕" : "🎧";
   }
 
   async function leaveChannel() {
@@ -468,9 +433,8 @@
 
     document.getElementById("dc-user-dock").style.display = "none";
     document.getElementById("dc-music-box").style.display = "none";
-    const toggleBtn = document.getElementById("dc-voice-toggle");
-    toggleBtn.innerHTML = "🎧 Voice";
-    toggleBtn.style.borderColor = "#3f4147";
+    const dot = document.getElementById("voice-dot");
+    if (dot) dot.style.display = "none";
     refreshChannels();
   }
 })();
