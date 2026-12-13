@@ -7,4 +7,4 @@ window.PA_NET = {
 
 // Untuk APK Android, isi dengan URL Netlify backend Voice (tanpa garis miring akhir).
 // Contoh: window.PA_VOICE_API_BASE = 'https://nama-situs.netlify.app';
-window.PA_VOICE_API_BASE = window.PA_VOICE_API_BASE || '';
+window.PA_VOICE_API_BASE = 'https://radelwish.netlify.app';
