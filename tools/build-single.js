@@ -1,4 +1,4 @@
-// Menggabungkan semuanya menjadi SATU file HTML (dist/pixel-angler.html): CSS, JS, ikon di-inline.
+// Menggabungkan semuanya menjadi SATU file HTML (dist/radelwish-mania.html): CSS, JS, ikon di-inline.
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
@@ -11,7 +11,10 @@ html = html.replace(/<script src="js\/[^"]+"><\/script>\s*/g, '');
 html = html.replace('</body>', () => '<script>\n' + js.replace(/<\/script/gi, '<\\/script') + '\n</script>\n</body>');
 const icon = 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'icons/favicon-32.png')).toString('base64');
 html = html.replace(/<link rel="icon"[^>]*>/, () => '<link rel="icon" type="image/png" href="' + icon + '">');
+const logo = 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'icons/logo.png')).toString('base64');
+html = html.replace('src="icons/logo.png"', () => 'src="' + logo + '"');
+html = html.replace(/<meta property="og:image"[^>]*>/, '');
 html = html.replace(/<link rel="apple-touch-icon"[^>]*>\s*/, '').replace(/<link rel="manifest"[^>]*>\s*/, '');
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
-fs.writeFileSync(path.join(root, 'dist/pixel-angler.html'), html);
-console.log('dist/pixel-angler.html', (html.length / 1024).toFixed(0) + ' KB');
+fs.writeFileSync(path.join(root, 'dist/radelwish-mania.html'), html);
+console.log('dist/radelwish-mania.html', (html.length / 1024).toFixed(0) + ' KB');
