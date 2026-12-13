@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   PIXEL ANGLER — renderer adegan (canvas resolusi rendah, skala bulat)
+   RADELWISH MANIA — renderer adegan (canvas resolusi rendah, skala bulat)
    ============================================================ */
 PA.Render = (function () {
   const { clamp, lerp, hex2rgb, makeRamp } = PA;
@@ -624,6 +624,73 @@ PA.Render = (function () {
     if (Math.random() < dt * 6) emit('p', W * 0.72 + (Math.random() - 0.5) * 10, L.yw - 50, { vx: (Math.random() - 0.5) * 18, vy: -22 - Math.random() * 10, g: 40, life: 1.2, max: 1.2, col: '#ff8a2a' });
   }
 
+
+  /* ---------- pemain lain (multiplayer): perahu kecil di danau yang sama ---------- */
+  const gTags = new Map(), rodCol = {};
+  const HATS = ['#d85a4a', '#4a8ad8', '#58b868', '#e0a838', '#a870d8', '#e0e0d8', '#3a3a48'];
+  const hashS = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  function rodShaft(id) { if (!rodCol[id]) { const r = D.ROI && D.ROI[id]; rodCol[id] = (r && r.skin && r.skin.shaft) || '#c8a860'; } return rodCol[id]; }
+  function ghostSlots() {
+    const lo = L.dockX + 74, hi = W - 34;
+    return { lo, hi, max: clamp(Math.floor((hi - lo) / 34) + 1, 1, 7) };
+  }
+  function drawGhosts(dt) {
+    const layer = document.getElementById('gtags'), MP = PA.MP;
+    const sl = ghostSlots();
+    const list = MP && layer ? MP.ghosts(sl.max) : [];
+    gTags.forEach((t, uid) => { if (!list.some((g) => g.uid === uid)) { t.el.remove(); gTags.delete(uid); } });
+    if (!list.length) return;
+    const rect = cv.getBoundingClientRect(), k = rect.width / W;
+    list.forEach((g) => {
+      const seed = hashS(g.uid), slotF = sl.max === 1 ? 0.5 : g.slot / (sl.max - 1);
+      const gx = Math.round(lerp(sl.lo, sl.hi, slotF));
+      const wy = L.yw + 2 + (g.slot % 2) * 6;                 // garis air perahu ini
+      const bob = Math.sin(T * 1.3 + (seed % 97)) * 0.8;
+      const gy = Math.round(wy - 1 + bob);
+      let t = gTags.get(g.uid);
+      if (!t) { const el = document.createElement('div'); el.className = 'gtag'; const nm = document.createElement('span'); el.appendChild(nm); layer.appendChild(el); t = { el, nm, bub: null, lastN: '', x: 0, y: 0 }; gTags.set(g.uid, t); }
+      t.x = gx; t.y = gy; t.wy = wy;
+      // lambung + kayu
+      R(ctx, gx - 11, gy - 3, 2, 2, '#8a6038'); R(ctx, gx + 10, gy - 3, 2, 2, '#8a6038');
+      R(ctx, gx - 10, gy - 2, 21, 3, '#6b4a2e'); R(ctx, gx - 9, gy + 1, 19, 1, '#3e2a1a'); R(ctx, gx - 10, gy - 3, 21, 1, '#b08850'); R(ctx, gx - 2, gy - 2, 1, 3, '#4a3220');
+      // pemancing
+      const hat = HATS[seed % HATS.length], body = ['#4a7ab0', '#58a878', '#c0603a', '#8a68b8', '#d0a040'][(seed >> 3) % 5];
+      R(ctx, gx - 5, gy - 8, 5, 5, body); R(ctx, gx - 4, gy - 12, 4, 4, '#e8b48a'); R(ctx, gx - 5, gy - 13, 6, 2, hat); R(ctx, gx - 4, gy - 11, 1, 1, '#2a1a10');
+      R(ctx, gx, gy - 7, 3, 1, '#e8b48a');
+      // joran + tali + pelampung
+      const st = g.st, shaft = rodShaft(g.rod), hx0 = gx + 3, hy0 = gy - 7;
+      let bend = st === 'reel' ? 3 + Math.sin(T * 20 + seed) : st === 'bite' ? 2 + Math.sin(T * 30) : 0;
+      const tipX = hx0 + 13, tipY = hy0 - 9 + bend;
+      const n = 14; for (let i = 0; i <= n; i++) { const p = i / n; R(ctx, hx0 + (tipX - hx0) * p, hy0 + (tipY - hy0) * p + Math.sin(p * Math.PI) * -0.8 * (bend ? 1 : 0), 1, 1, shaft); }
+      if (st !== 'idle') {
+        const dist = 14 + (seed % 9) + (st === 'reel' ? -6 : 0);
+        const bxx = tipX + dist, byy = wy + (st === 'bite' ? 2 + Math.sin(T * 30) : st === 'wait' ? Math.sin(T * 2 + seed) * 0.6 : 1);
+        line(tipX, tipY, bxx, byy, st === 'wait' ? 3 : 1, '#e6eef0', 0.8);
+        R(ctx, bxx - 1, byy - 2, 3, 2, '#e04a4a'); R(ctx, bxx - 1, byy, 3, 1, '#f4f0e8');
+        if (st === 'wait') { const rr = (T * 0.6 + (seed % 5) * 0.2) % 1; ctx.globalAlpha = (1 - rr) * 0.35; R(ctx, bxx - 2 - rr * 6, wy + 1, 5 + rr * 12, 1, '#ffffff'); ctx.globalAlpha = 1; }
+        if (st === 'bite') { const by2 = wy - 18 - Math.round(Math.abs(Math.sin(T * 12)) * 2); R(ctx, bxx - 1, by2, 3, 8, '#2a2418'); R(ctx, bxx, by2 + 1, 1, 4, '#ffe27a'); R(ctx, bxx, by2 + 6, 1, 1, '#d83a2a'); }
+        if (st === 'reel' && Math.random() < dt * 5) splash(bxx, wy, 1);
+        t.bx = bxx;
+      } else { line(tipX, tipY, tipX + 1, tipY + 9, 2, '#e6eef0', 0.6); t.bx = tipX + 14; }
+      // label DOM (tajam, di atas kanvas)
+      const label = g.n + '  Lv' + g.lv;
+      if (t.lastN !== label) { t.nm.textContent = label; t.lastN = label; }
+      t.el.style.transform = `translate(${Math.round(rect.left + gx * k)}px, ${Math.round(rect.top + (gy - 17) * k)}px) translate(-50%, -100%)`;
+      const sy = g.say;
+      if (sy && !t.bub) { t.bub = document.createElement('div'); t.bub.className = 'gbub'; t.bub.textContent = sy; t.el.appendChild(t.bub); t.sayT = sy; }
+      else if (t.bub && (!sy || t.sayT !== sy)) { t.bub.remove(); t.bub = null; if (sy) { t.bub = document.createElement('div'); t.bub.className = 'gbub'; t.bub.textContent = sy; t.el.appendChild(t.bub); t.sayT = sy; } }
+    });
+  }
+  function ghostPop(uid, text, color, ri) {
+    const t = gTags.get(uid), layer = document.getElementById('gtags'); if (!t || !layer) return;
+    const rect = cv.getBoundingClientRect(), k = rect.width / W;
+    const el = document.createElement('div'); el.className = 'gpop' + (ri >= 10 ? ' prism' : ''); el.textContent = text; if (ri < 10) el.style.color = color;
+    el.style.left = Math.round(rect.left + (t.bx || t.x) * k) + 'px'; el.style.top = Math.round(rect.top + (t.wy - 8) * k) + 'px';
+    layer.appendChild(el); setTimeout(() => el.remove(), 2400);
+    burst(ri, t.bx || t.x, t.wy - 4);
+  }
+  function clearGhosts() { gTags.forEach((t) => t.el.remove()); gTags.clear(); }
+
   /* ---------- API ---------- */
   let lastLoc = '';
   function setupLoc() {
@@ -668,6 +735,7 @@ PA.Render = (function () {
     // dermaga bagian atas air digambar ulang di atas air (agar tiang terlihat di dalam air)
     ctx.drawImage(tintLayer(sp, loc), 0, 0, L.dockX + 2, H, 0, 0, L.dockX + 2, H);
     drawLamp(sp);
+    drawGhosts(dt);
     drawFishing(dt, sp);
     drawCatchAnim(dt);
     drawParticles(dt);
@@ -680,7 +748,7 @@ PA.Render = (function () {
   PA.G.on('bite', () => { if (L.bob) splash(L.bob.x, L.yw, 6); });
 
   return {
-    init, frame, emit, FX, burst, splash,
+    init, frame, emit, FX, burst, splash, ghostPop, clearGhosts,
     get L() { return L; }, get W() { return W; }, get H() { return H; }, get SC() { return SC; }, resize,
     startCatch(item) {
       const f = D.FI[item.id], spr = PA.fishSprite(f, item.mut || null);

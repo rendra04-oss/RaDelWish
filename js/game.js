@@ -1,12 +1,12 @@
 'use strict';
 /* ============================================================
-   PIXEL ANGLER — logika game: state, peluang, memancing, ekonomi
+   RADELWISH MANIA — logika game: state, peluang, memancing, ekonomi
    ============================================================ */
 (function () {
   const D = PA.D;
   const { clamp } = PA;
   const G = (PA.G = {});
-  const SAVE_KEY = 'pixelangler.save.v1';
+  const SAVE_KEY = 'radelwish.save.v1', OLD_SAVE_KEY = 'pixelangler.save.v1';
   const DAY_LEN = 420; // detik per hari-game
 
   /* ---------- event kecil ---------- */
@@ -31,7 +31,7 @@
 
   G.load = function () {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
+      const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_SAVE_KEY);
       if (raw) G.state = merge(newState(), JSON.parse(raw));
     } catch (e) { console.warn('save rusak', e); }
     return G.state;
@@ -47,12 +47,12 @@
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.state)); return true; } catch (e) { return false; }
   };
   G.exportSave = () => btoa(unescape(encodeURIComponent(JSON.stringify(G.state))));
+  G.importState = function (obj) {
+    if (!obj || typeof obj !== 'object' || obj.v !== 1 || !Array.isArray(obj.rods)) return false;
+    G.state = merge(newState(), obj); G.save(); return true;
+  };
   G.importSave = function (str) {
-    try {
-      const obj = JSON.parse(decodeURIComponent(escape(atob(str.trim()))));
-      if (!obj || typeof obj !== 'object' || obj.v !== 1 || !obj.rods) return false;
-      G.state = merge(newState(), obj); G.save(); return true;
-    } catch (e) { return false; }
+    try { return G.importState(JSON.parse(decodeURIComponent(escape(atob(str.trim()))))); } catch (e) { return false; }
   };
   G.reset = function () { G.state = newState(); G.save(); G.emit('reset'); };
 
@@ -201,6 +201,7 @@
     const s = G.state, f = D.FI[item.id], c = G.calc();
     const ri = f.ri;
     s.stats.catches++; s.stats.byRar[ri] = (s.stats.byRar[ri] || 0) + 1;
+    if (item.dev) { s.stats.devN = (s.stats.devN || 0) + 1; s.stats.devRar = s.stats.devRar || {}; s.stats.devRar[ri] = (s.stats.devRar[ri] || 0) + 1; }
     if (item.mut || item.size) s.stats.muts++;
     s.stats.sinceAdmin = ri >= 9 ? 0 : s.stats.sinceAdmin;
     let d = s.dex[item.id];
@@ -211,7 +212,7 @@
     if (rec) d.best = item.kg;
     const newMut = [item.mut, item.size].filter((m) => m && !d.muts[m]);
     [item.mut, item.size].forEach((m) => { if (m) d.muts[m] = (d.muts[m] || 0) + 1; });
-    if (item.kg > s.stats.best && ri > 0) { s.stats.best = item.kg; s.stats.bestFish = item.id; }
+    if (item.kg > s.stats.best && ri > 0 && !item.dev) { s.stats.best = item.kg; s.stats.bestFish = item.id; }
     let xp = D.RAR[ri].xp * (1 + (item.mut ? 0.4 : 0) + (item.size ? 0.15 : 0)) * c.xp;
     if (isNew) xp *= 1.5;
     G.addXp(xp);
@@ -408,7 +409,7 @@
     if (G.devForce) {
       const f = D.FI[G.devForce.id], ot = G.oddsTable(c)[f.ri].p;
       fs.item = G.makeItem(f, G.devForce.mut || null, G.devForce.size || null);
-      fs.item.rodds = ot; fs.item.odds = ot / Math.max(1, D.byRarity[f.rar].length); G.devForce = null;
+      fs.item.rodds = ot; fs.item.odds = ot / Math.max(1, D.byRarity[f.rar].length); fs.item.dev = true; G.devForce = null;
     } else fs.item = G.rollCatch(c);
     fs.biteIn = Math.max(1.0, (2.4 + Math.random() * 5.2) / c.speed) * (fs.perfect ? 0.85 : 1);
     G.setState('cast');

@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   PIXEL ANGLER — builder bentuk ikan & makhluk laut
+   RADELWISH MANIA — builder bentuk ikan & makhluk laut
    ============================================================ */
 (function () {
   const { clamp, makeRamp, hex2rgb, rng } = PA;

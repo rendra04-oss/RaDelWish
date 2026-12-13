@@ -1,0 +1,178 @@
+'use strict';
+/* ============================================================
+   RADELWISH MANIA — penghubung multiplayer ke game
+   Presence (perahu pemain lain), pengumuman tangkapan, peringkat, lomba 10 menit.
+   Semua opsional: tanpa konfigurasi Firebase, game tetap berjalan seperti biasa.
+   ============================================================ */
+PA.MP = (function () {
+  const G = PA.G, D = PA.D, N = PA.Net, S = () => G.state;
+  const M = {};
+
+  /* ---------- tema lomba (berganti tiap 10 menit, sama untuk semua pemain) ---------- */
+  const RPTS = [0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512];
+  M.THEMES = [
+    { id: 'count', n: 'Terbanyak', d: 'Tangkap ikan sebanyak mungkin. Sampah tidak dihitung.', unit: 'ikan', agg: 'sum', pts: (it, f) => (f.ri > 0 ? 1 : 0), show: (v) => PA.fmtFull(v) + ' ikan' },
+    { id: 'ratio', n: 'Si Raksasa', d: 'Ikan paling besar dibanding rekor spesiesnya. Mutasi Giant membantu.', unit: '%', agg: 'max', pts: (it, f) => (f.ri > 0 ? (it.kg / (f.kg[1] || 1)) * 100 : 0), show: (v) => v.toFixed(1) + '% rekor' },
+    { id: 'rarity', n: 'Buru Langka', d: 'Poin rarity: Common 1, Uncommon 2, Rare 4, Epic 8, dan seterusnya dua kali lipat.', unit: 'poin', agg: 'sum', pts: (it, f) => RPTS[f.ri] || 0, show: (v) => PA.fmtFull(v) + ' poin' },
+  ];
+  M.themeOf = (cid) => M.THEMES[((cid % M.THEMES.length) + M.THEMES.length) % M.THEMES.length];
+  M.rewardBase = () => Math.round(400 + 150 * S().lvl * Math.sqrt(S().lvl));
+  M.RMULT = [1, 0.6, 0.35];
+  M.PART = 0.1;
+
+  /* ---------- state kecil di save ---------- */
+  function mpState() { const s = S(); if (!s.mp || typeof s.mp !== 'object') s.mp = { claimed: {}, toasts: true, on: true }; if (!s.mp.claimed) s.mp.claimed = {}; return s.mp; }
+  M.state = mpState;
+  const U = () => PA.UI;
+  const toast = (m, k) => { try { U().toast(m, k); } catch (e) { /* UI belum siap */ } };
+
+  /* ---------- presence ---------- */
+  let lastMe = '';
+  const stOf = () => { const s = G.fs.st; return s === 'cast' || s === 'wait' ? 'wait' : s === 'bite' ? 'bite' : s === 'reel' ? 'reel' : 'idle'; };
+  function syncMe() {
+    const s = S(), cur = { n: N.cleanName(s.name), lv: s.lvl, loc: s.loc, rod: s.rod, st: stOf() }, key = JSON.stringify(cur);
+    if (key !== lastMe) { lastMe = key; N.setMe(cur); }
+  }
+
+  /* ---------- pemain lain di danau yang sama ---------- */
+  const said = {};
+  const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  M.ghosts = function (max) {
+    if (N.status !== 'online' || !max) return [];
+    const loc = S().loc, pl = N.players.filter((p) => p.loc === loc).slice(0, 14);
+    const taken = new Array(max).fill(false), out = [], now = Date.now();
+    pl.forEach((p) => {
+      let sl = hash(p.uid) % max, k = 0;
+      while (taken[sl] && k < max) { sl = (sl + 1) % max; k++; }
+      if (taken[sl]) return;
+      taken[sl] = true;
+      const sy = said[p.uid];
+      out.push(Object.assign({ slot: sl, say: sy && now - sy.t < 7000 ? sy.m : '' }, p));
+    });
+    return out;
+  };
+  M.sameRoom = () => N.players.filter((p) => p.loc === S().loc).length;
+
+  /* ---------- peringkat ---------- */
+  function lbPayload() {
+    const s = S(), st = s.stats, dr = st.devRar || {};
+    let tr = 0; for (let i = 10; i >= 0; i--) if ((st.byRar[i] || 0) - (dr[i] || 0) > 0) { tr = i; break; }
+    return { lv: s.lvl, tc: Math.max(0, st.catches - (st.devN || 0)), dx: Object.keys(s.dex).length, bf: st.bestFish || '', bw: st.best || 0, tr,
+      ad: Math.max(0, (st.byRar[9] || 0) - (dr[9] || 0)), gr: Math.max(0, (st.byRar[10] || 0) - (dr[10] || 0)), er: st.earned || 0, st: s.stars || 0 };
+  }
+  let lbDirty = true, lbT = 0, lbLast = 0;
+  function lbPush(force) {
+    if (N.status !== 'online') return;
+    if (!lbDirty && !force) return;
+    const wait = 8000 - (Date.now() - lbLast);
+    if (wait > 0 && !force) { if (!lbT) lbT = setTimeout(() => { lbT = 0; lbPush(); }, wait); return; }
+    lbLast = Date.now(); lbDirty = false; N.putLB(lbPayload());
+  }
+  M.markLB = () => { lbDirty = true; };
+
+  /* ---------- lomba ---------- */
+  let mc = { cid: 0, s: 0, c: 0 }, cT = 0;
+  function contestSync() {
+    const cid = N.cid();
+    if (mc.cid !== cid) mc = { cid, s: 0, c: 0 };
+    return M.themeOf(cid);
+  }
+  function contestAdd(it, f) {
+    const th = contestSync(), p = th.pts(it, f);
+    if (p <= 0) return;
+    mc.s = th.agg === 'sum' ? mc.s + p : Math.max(mc.s, p); mc.c++;
+    if (!cT) cT = setTimeout(() => { cT = 0; N.putContest(mc.cid, { s: mc.s, c: mc.c }); }, 2500);
+  }
+  M.myScore = () => { contestSync(); return mc; };
+  N.on('contest', (c) => {
+    // setelah muat ulang halaman, lanjutkan dari skor yang sudah tersimpan di server
+    contestSync();
+    const mine = c.entries.find((e) => e.u === N.uid);
+    if (mine && c.cid === mc.cid && mine.s > mc.s) { mc.s = mine.s; mc.c = Math.max(mc.c, mine.c); }
+  });
+  async function claim() {
+    if (N.status !== 'online') return;
+    const cur = N.cid(), cl = mpState().claimed;
+    for (let c = cur - 1; c >= cur - 3; c--) {
+      if (cl[c] !== undefined) continue;
+      let entries; try { entries = await N.getContest(c); } catch (e) { continue; }
+      cl[c] = 0;
+      const i = entries.findIndex((e) => e.u === N.uid);
+      if (i < 0 || entries[i].s <= 0) continue;
+      const coins = Math.round(M.rewardBase() * (i < 3 ? M.RMULT[i] : M.PART));
+      G.addCoins(coins); cl[c] = coins; G.save();
+      PA.Audio.play(i < 3 ? 'unlock' : 'sell');
+      toast(i < 3 ? `Lomba ${M.themeOf(c).n}: juara ${i + 1}! +${PA.fmt(coins)} koin` : `Lomba ${M.themeOf(c).n}: ikut serta +${PA.fmt(coins)} koin`, 'good');
+      M.lastResult = { cid: c, rank: i + 1, coins, of: entries.length };
+    }
+    Object.keys(cl).map(Number).filter((k) => k < cur - 30).forEach((k) => delete cl[k]);
+  }
+  N.on('contestEnd', () => { setTimeout(claim, 1500); });
+  M.claim = claim;
+
+  /* ---------- pengumuman ---------- */
+  let annT = 0;
+  function announce(e, f) {
+    const el = document.getElementById('announce'); if (!el) return;
+    el.textContent = '';
+    const r = D.RAR[f.ri];
+    const b = document.createElement('div'); b.className = 'annbox' + (r.prism ? ' prism' : '');
+    b.style.setProperty('--rc', r.color);
+    b.textContent = `★ ${e.n} menangkap ${f.name.toUpperCase()}! (${r.name}) ★`;
+    el.appendChild(b);
+    clearTimeout(annT); annT = setTimeout(() => { el.textContent = ''; }, 5200);
+  }
+  N.on('feedLive', (e) => {
+    const f = D.FI[e.f]; if (!f) return;
+    PA.Render.ghostPop(e.u, f.name, D.RAR[f.ri].color, f.ri);
+    if (mpState().toasts === false) return;
+    const mut = e.m && D.MI[e.m] ? ' ' + D.MI[e.m].name : '';
+    if (f.ri >= 9) { announce(e, f); PA.Audio.play('unlock'); }
+    else toast(`${e.n} dapat ${f.name}${mut} (${D.RAR[f.ri].name})`, f.ri >= 6 ? 'warn' : '');
+  });
+  let unread = 0;
+  M.unread = () => unread;
+  M.readChat = () => { unread = 0; setNet(); };
+  N.on('chatLive', (e) => { said[e.u] = { m: e.m, t: Date.now() }; if (!M.chatOpen || !M.chatOpen()) { unread++; setNet(); } });
+
+  /* ---------- tangkapan sendiri ---------- */
+  G.on('catch', (results) => {
+    results.forEach((r) => {
+      const it = r.item; if (!it || it.dev) return;
+      const f = D.FI[it.id]; if (!f) return;
+      lbDirty = true;
+      if (N.status !== 'online') return;
+      contestAdd(it, f);
+      if (f.ri >= 4) N.postFeed({ f: f.id, r: f.ri, m: it.mut || it.size || null, w: it.kg });
+    });
+    lbPush(results.some((r) => r.item && D.FI[r.item.id] && D.FI[r.item.id].ri >= 3));
+  });
+  G.on('level', () => { lbDirty = true; });
+
+  /* ---------- HUD & status ---------- */
+  function setNet() {
+    const b = document.getElementById('btn-net'); if (!b) return;
+    const st = N.status;
+    b.dataset.st = st;
+    b.querySelector('em').textContent = unread ? String(Math.min(unread, 9)) + (unread > 9 ? '+' : '') : st === 'online' ? String(N.players.length + 1) : '';
+    b.title = st === 'online' ? 'Online: ' + (N.players.length + 1) + ' pemain' : st === 'connecting' ? 'Menyambung…' : st === 'error' ? N.error : 'Online belum aktif';
+    const sp = document.getElementById('splash-net');
+    if (sp) sp.textContent = st === 'online' ? 'Online · ' + (N.players.length + 1) + ' pemain di server' : st === 'connecting' ? 'Menyambung ke server…' : st === 'error' ? 'Server online belum terhubung (game tetap bisa dimainkan)' : 'Pancing · Koleksi · Mabar';
+  }
+  N.on('status', setNet); N.on('presence', setNet);
+
+  M.connect = function () { N.disconnect(); mpState().on = true; return N.connect(); };
+  M.disconnect = function () { mpState().on = false; N.disconnect(); };
+
+  M.init = function () {
+    mpState();
+    syncMe();
+    setInterval(syncMe, 700);
+    setInterval(() => { lbPush(); }, 60000);
+    setInterval(() => { if (N.status === 'online') { contestSync(); } }, 5000);
+    setNet();
+    if (N.configured() && mpState().on !== false) N.connect();
+    N.on('status', (s) => { if (s === 'online') { lbDirty = true; lbPush(true); setTimeout(claim, 2500); } });
+  };
+  return M;
+})();

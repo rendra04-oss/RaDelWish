@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   PIXEL ANGLER — core helpers (warna, RNG, noise)
+   RADELWISH MANIA — core helpers (warna, RNG, noise)
    ============================================================ */
 const PA = (window.PA = window.PA || {});
 

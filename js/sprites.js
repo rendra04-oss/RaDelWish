@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   PIXEL ANGLER — mesin sprite: Grid, shading volume, outline,
+   RADELWISH MANIA — mesin sprite: Grid, shading volume, outline,
    animasi frame, dan mutasi visual.
    ============================================================ */
 (function () {

@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   PIXEL ANGLER — HUD, input, kartu tangkapan, tutorial, loop utama
+   RADELWISH MANIA — HUD, input, kartu tangkapan, tutorial, loop utama
    ============================================================ */
 (function () {
   const G = PA.G, D = PA.D, U = PA.UI, h = U.h, $ = U.$, fmt = PA.fmt;
@@ -37,7 +37,7 @@
     const rc = $('rodchip');
     setSrc('rodimg', (cache.rodimg = PA.rodURL(rod)));
     rc.querySelector('img').src = PA.rodURL(rod);
-    setChip(rc, rod.name, 'POWER ' + rod.p + ' · ' + rod.eff);
+    setChip(rc, rod.name, '⚡ ×' + rod.p + ' · ' + rod.eff);
     const bc = $('baitchip');
     bc.querySelector('img').src = bait ? PA.baitURL(bait.id) : PA.iconURL('worm');
     setChip(bc, bait ? bait.name : 'Tanpa umpan', bait ? '×' + s.baits[bait.id] : 'Beli di Toko');
@@ -80,7 +80,7 @@
   /* ---------- aksi memancing ---------- */
   function press() {
     PA.Audio.init(); PA.Audio.resume(); startMusicOnce();
-    if (U.isOpen() || cardOpen || !$('dlg').hidden || !$('tut').hidden) return;
+    if (U.isOpen() || cardOpen || !$('dlg').hidden || !$('tut').hidden || $('splash')) return;
     down = true;
     const fs = G.fs;
     if (fs.auto) return;
@@ -111,7 +111,7 @@
         e.preventDefault(); if (!e.repeat) { $('act').classList.add('held'); press(); }
       }
       if (!U.isOpen() && !cardOpen) {
-        const map = { KeyT: 'toko', KeyB: 'tas', KeyI: 'indeks', KeyK: 'skill', KeyM: 'peta', KeyQ: 'misi', KeyA: 'akuarium' };
+        const map = { KeyT: 'toko', KeyB: 'tas', KeyI: 'indeks', KeyK: 'skill', KeyM: 'peta', KeyQ: 'misi', KeyA: 'akuarium', KeyO: 'online' };
         if (map[e.code] && !e.ctrlKey && !e.metaKey) U.open(map[e.code]);
       }
     });
@@ -122,6 +122,7 @@
       if (!G.fs.auto) G.fs.autoWait = 0;
       hud(true);
     });
+    $('btn-net').addEventListener('click', () => { PA.Audio.init(); U.open('online'); });
     $('rodchip').addEventListener('click', () => U.open('toko', { sub: 'joran' }));
     $('baitchip').addEventListener('click', () => U.open('toko', { sub: 'umpan' }));
     $('locchip').addEventListener('click', () => U.open('peta'));
@@ -222,7 +223,7 @@
 
   /* ---------- tutorial ---------- */
   const TUT = [
-    ['Selamat datang di Pixel Angler!', 'Tahan tombol LEMPAR (atau layar), lalu lepas ketika garis putih berada di zona emas untuk Perfect Cast.'],
+    ['Selamat datang di RaDelWish MANIA!', 'Tahan tombol LEMPAR (atau layar), lalu lepas ketika garis putih berada di zona emas untuk Perfect Cast.'],
     ['Tunggu & angkat', 'Saat pelampung bergoyang dan muncul tanda seru, tekan ANGKAT! secepatnya sebelum ikan kabur.'],
     ['Tarik ikannya', 'Tahan layar agar zona hijau naik, lepas agar turun. Jaga ikan tetap di dalam zona hingga bar kemajuan penuh.'],
     ['Jual, beli, dan berkembang', 'Jual ikan di Tas, beli joran & umpan di Toko, kuasai skill, dan kejar ikan langka. Ada rarity di atas Eternal… ADMIN, dan yang paling langka: GREATEST.'],
@@ -266,17 +267,30 @@
     if (saveT > 10) { saveT = 0; G.save(); }
   }
 
+  function startGame() {
+    const sp = $('splash'); if (!sp || sp.classList.contains('out')) return;
+    PA.Audio.init(); PA.Audio.resume(); startMusicOnce();
+    sp.classList.add('out'); setTimeout(() => { if (sp.parentNode) sp.remove(); }, 450);
+    if (!S().seenTut) setTimeout(() => tutorial(0), 500);
+  }
   function boot() {
     G.load(); G.ensureQuests();
     const set = S().set;
     PA.Render.init($('scene'));
     $('coinimg').src = PA.iconURL('coin');
     $('btn-set').firstChild.src = PA.iconURL('gear');
+    $('btn-net').firstChild.src = PA.iconURL('users');
     buildDock(); bindInput(); applySettings();
+    PA.Cloud.init();
+    PA.MP.init();
     hud(true);
     const pend = G.aqPending();
     if (pend > 0) setTimeout(() => U.toast(`Akuarium menghasilkan ${fmt(pend)} koin. Ambil di menu Akuarium.`, 'warn'), 800);
-    if (!S().seenTut) setTimeout(() => tutorial(0), 600);
+    const sp = $('splash');
+    if (sp && !/nosplash/.test(location.search)) {
+      $('splash-go').addEventListener('click', startGame);
+      window.addEventListener('keydown', (e) => { if ($('splash') && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); startGame(); } });
+    } else { if (sp) sp.remove(); if (!S().seenTut) setTimeout(() => tutorial(0), 600); }
     document.addEventListener('visibilitychange', () => { if (document.hidden) { G.save(); down = false; } });
     window.addEventListener('pagehide', () => G.save());
     let last = performance.now();

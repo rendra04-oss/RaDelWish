@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   PIXEL ANGLER — audio sintetis (tanpa file). Lembut, tidak melelahkan.
+   RADELWISH MANIA — audio sintetis (tanpa file). Lembut, tidak melelahkan.
    ============================================================ */
 PA.Audio = (function () {
   let ctx = null, master, sfxG, musG, verb, verbG, noiseBuf;

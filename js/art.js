@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   PIXEL ANGLER — seni pendukung: ikon, karakter, joran, umpan
+   RADELWISH MANIA — seni pendukung: ikon, karakter, joran, umpan
    ============================================================ */
 (function () {
   const { hex2rgb, makeRamp, clamp } = PA;
@@ -30,6 +30,7 @@
     hook: I({ a: '#c8d0d8', s: '#8a96a4' }, ['..aa.', '..a..', '..a..', '..a..', 'a.a..', 'aaas.', '.aa..']),
     twin: I({ a: '#f2a040', b: '#58b8f0', h: '#fff0c8' }, ['aa...bb', 'aha.bhb', 'aaa.bbb', '.a...b.', 'aa...bb']),
     robot: I({ g: '#9aa8b8', d: '#5a6878', e: '#58f0b8', y: '#f2c24a' }, ['...y...', '...g...', '.ggggg.', 'gggggg.', 'gegdege', 'gggggg.', '.gdddg.', '.ggggg.']),
+    users: I({ s: '#f0c8a0', a: '#58b8f0', b: '#f2a040' }, ['.ss...ss.', '.ss...ss.', 'aaaa.bbbb', 'aaaa.bbbb']),
     crown: I({ y: '#f2c24a', h: '#fff0a8', s: '#c08a22', r: '#e85a6a' }, ['y..y..y', 'yy.yy.yy', 'yyyyyyy', 'yyryryy', 'yyyyyyy', 'sssssss']),
     lock: I({ g: '#b8b8c8', d: '#6a6a80', y: '#f2c24a' }, ['..ggg..', '.g...g.', '.g...g.', 'yyyyyyy', 'yyydyyy', 'yyydyyy', 'yyyyyyy']),
     heart: I({ r: '#e85a6a', h: '#ffb0b8', s: '#a83a4a' }, ['.rr.rr.', 'rhrrrrr', 'rrrrrrs', '.rrrrs.', '..rrs..', '...s...']),

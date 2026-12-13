@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   PIXEL ANGLER — DATA GAME
+   RADELWISH MANIA — DATA GAME
    Rarity, mutasi, rod, umpan, lokasi, skill, ikan
    ============================================================ */
 (function () {
@@ -271,10 +271,17 @@
   /* ===== GREATEST ===== */
   F('iwak_pecel', 'IWAK PECEL', 'greatest', '*', [0.3, 0.3], 500000000, 10, 'Lele goreng yang berenang sendiri, lengkap dengan sambal dan lalapan, di atas piring seng bermandikan cahaya. Konon siapa pun yang menangkapnya tak akan lapar seumur hidup.', { b: 'pecel', W: 92, H: 92 }, { mv: 'dart' });
 
-  D.FI = {}; D.FISH.forEach((f) => (D.FI[f.id] = f));
-  D.byRarity = {};
-  D.RAR.forEach((r) => (D.byRarity[r.id] = D.FISH.filter((f) => f.rar === r.id)));
-  D.speciesCount = D.FISH.length;
+  F('mieayam', 'MIE AYAM', 'greatest', '*', [0.45, 0.45], 800000000, 10, 'Semangkuk mie ayam legendaris dengan ikan emas berjengger jago yang melompat dari kuahnya. Mie keriting, ayam kecap, pangsit renyah, bakso, dan sawi, semuanya masih mengepul. Konon yang menangkapnya tak akan pernah kelaparan lagi, dan selalu kebagian kuah tambahan.', { b: 'mieayam', W: 128, H: 128 }, { mv: 'float' });
+
+  // Ikan tambahan (js/fish2.js) boleh memanggil PA.D.F(...) lalu PA.D.finalize().
+  D.F = F;
+  D.finalize = function () {
+    D.FI = {}; D.FISH.forEach((f) => (D.FI[f.id] = f));
+    D.byRarity = {};
+    D.RAR.forEach((r) => (D.byRarity[r.id] = D.FISH.filter((f) => f.rar === r.id)));
+    D.speciesCount = D.FISH.length;
+  };
+  D.finalize();
 
   /* ---------- QUEST HARIAN ---------- */
   D.QUESTS = [
@@ -300,7 +307,8 @@
     { id: 'secret', n: 'Rahasia Terbuka', d: 'Tangkap ikan Secret.', ck: (s) => (s.stats.byRar[7] || 0) >= 1, r: { coin: 500000, sp: 3 } },
     { id: 'eternal', n: 'Melampaui Waktu', d: 'Tangkap ikan Eternal.', ck: (s) => (s.stats.byRar[8] || 0) >= 1, r: { coin: 2500000, sp: 5 } },
     { id: 'admin', n: 'Mata Admin', d: 'Tangkap ikan ADMIN. 1 banding 10 juta.', ck: (s) => (s.stats.byRar[9] || 0) >= 1, r: { coin: 100000000, sp: 10 } },
-    { id: 'greatest', n: 'IWAK PECEL', d: 'Tangkap ikan GREATEST. 1 banding 100 juta. Semoga sambalnya cukup.', ck: (s) => (s.stats.byRar[10] || 0) >= 1, r: { coin: 2000000000, sp: 25 } },
+    { id: 'greatest', n: 'Santapan Tertinggi', d: 'Tangkap ikan GREATEST. 1 banding 100 juta. Semoga sambalnya cukup.', ck: (s) => (s.stats.byRar[10] || 0) >= 1, r: { coin: 2000000000, sp: 25 } },
+    { id: 'greatest2', n: 'Dua Hidangan Legenda', d: 'Tangkap IWAK PECEL dan MIE AYAM, keduanya.', ck: (s) => !!(s.dex.iwak_pecel && s.dex.mieayam), r: { coin: 5000000000, sp: 40 } },
     { id: 'sambel', n: 'Pedas Banget', d: 'Tangkap ikan bermutasi Sambel.', ck: (s) => Object.keys(s.dex).some((k) => s.dex[k].muts && s.dex[k].muts.sambel), r: { coin: 50000, sp: 1 } },
     { id: 'mut', n: 'Ilmuwan Gila', d: 'Tangkap 10 ikan bermutasi.', ck: (s) => s.stats.muts >= 10, r: { coin: 8000, sp: 1 } },
     { id: 'trash', n: 'Pahlawan Lingkungan', d: 'Tangkap 50 sampah.', ck: (s) => (s.stats.byRar[0] || 0) >= 50, r: { coin: 3000 } },

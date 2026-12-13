@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   PIXEL ANGLER — menu & jendela (Toko, Tas, Indeks, Skill, Peta, Misi,
+   RADELWISH MANIA — menu & jendela (Toko, Tas, Indeks, Skill, Peta, Misi,
    Akuarium, Statistik, Pengaturan) + utilitas DOM
    ============================================================ */
 PA.UI = (function () {
@@ -53,7 +53,7 @@ PA.UI = (function () {
     d.appendChild(h('div', { class: 'dlgbox px' },
       h('p', null, text),
       h('div', { class: 'btns' },
-        opt.noCancel ? null : h('button', { class: 'btn', onclick: () => { PA.Audio.play('back'); close(); } }, opt.no || 'Batal'),
+        opt.noCancel ? null : h('button', { class: 'btn', onclick: () => { PA.Audio.play('back'); close(); opt.onNo && opt.onNo(); } }, opt.no || 'Batal'),
         h('button', { class: 'btn ' + (opt.cls || 'cta'), onclick: () => { close(); yes && yes(); } }, opt.yes || 'Ya')),
     ));
   }
@@ -71,6 +71,7 @@ PA.UI = (function () {
     { id: 'atur', n: 'Atur', i: 'gear', fn: tabSettings },
   ];
   const TI = {}; TABS.forEach((t) => (TI[t.id] = t));
+  function registerTab(t, beforeId) { const i = beforeId ? TABS.findIndex((x) => x.id === beforeId) : -1; if (i < 0) TABS.push(t); else TABS.splice(i, 0, t); TI[t.id] = t; }
   let cur = null; const sub = {}; let dexTimer = 0, aqTimer = 0;
 
   function claimable() { return S().quests.list.filter((q) => !q.claimed && q.prog >= q.n).length; }
@@ -138,7 +139,7 @@ PA.UI = (function () {
     else btn = h('button', { class: 'btn sm cta', disabled: s.coins < r.price, onclick: () => { const res = G.buyRod(r.id); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); if (res === 'ok') toast(r.name + ' dibeli!', 'good'); refresh(); } }, coin(r.price));
     return h('div', { class: 'item' + (eq ? ' eq' : '') + (lock ? ' lock' : '') },
       h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), style: 'width:2.8rem;height:2.8rem', alt: '' })),
-      h('div', { class: 'grow' }, h('h4', null, r.name, h('span', { class: 'pw' }, 'POWER ' + r.p)), h('p', null, st), h('p', { class: 'gold' }, r.eff + ': ' + r.effd)),
+      h('div', { class: 'grow' }, h('h4', null, r.name, h('span', { class: 'pw' }, '⚡ ×' + r.p)), h('p', null, st), h('p', { class: 'gold' }, r.eff + ': ' + r.effd)),
       h('div', { class: 'act' }, btn));
   }
   function baitItem(x) {
@@ -397,8 +398,8 @@ PA.UI = (function () {
       b.appendChild(h('p', { class: 'small dim' }, 'Buka Indeks → pilih ikan → tombol “DEV: pancing ikan ini” untuk memaksa ikan (termasuk ADMIN & GREATEST) di lemparan berikutnya.'));
     }
     b.appendChild(h('div', { class: 'sect' }, 'Tentang'));
-    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4', onclick: () => { verTaps++; clearTimeout(verT); verT = setTimeout(() => (verTaps = 0), 1500); if (verTaps >= 5) { verTaps = 0; set.dev = !set.dev; G.save(); toast(set.dev ? 'Mode pengembang AKTIF' : 'Mode pengembang mati', 'warn'); refresh(); } } }, 'Pixel Angler v1.1 · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi. (Ketuk tulisan ini 5× untuk mode pengembang.)'));
+    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4', onclick: () => { verTaps++; clearTimeout(verT); verT = setTimeout(() => (verTaps = 0), 1500); if (verTaps >= 5) { verTaps = 0; set.dev = !set.dev; G.save(); toast(set.dev ? 'Mode pengembang AKTIF' : 'Mode pengembang mati', 'warn'); refresh(); } } }, 'RaDelWish MANIA v1.3 · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi. (Ketuk tulisan ini 5× untuk mode pengembang.)'));
   }
 
-  return { h, $, ico, toast, ask, open, close, refresh, rarBadge, rarName, fishImg, mutTags, coin, oddsText, claimable, TABS, isOpen: () => !$('modal').hidden };
+  return { registerTab, h, $, ico, toast, ask, open, close, refresh, rarBadge, rarName, fishImg, mutTags, coin, oddsText, claimable, TABS, isOpen: () => !$('modal').hidden };
 })();
