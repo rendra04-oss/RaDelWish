@@ -41,13 +41,13 @@
   }
 
   function initPixelVoice() {
-    // Sisipkan tombol kotak Pixel Art langsung ke bar kanan atas (#tr) sejajar tombol Online & Suara
     const topRightBar = document.getElementById("tr");
     const voiceBtn = document.createElement("button");
     voiceBtn.id = "btn-voice-px";
     voiceBtn.className = "btn sq";
+    voiceBtn.type = "button";
     voiceBtn.setAttribute("aria-label", "Voice Room");
-    voiceBtn.innerHTML = `<span style="font-size:14px;line-height:1;">🎧</span><i class="dot" id="voice-dot" style="display:none;background:#22c55e;"></i>`;
+    voiceBtn.innerHTML = `<span style="font-size:14px;line-height:1;pointer-events:none;">🎧</span><i class="dot" id="voice-dot" style="display:none;background:#22c55e;"></i>`;
 
     if (topRightBar) {
       const btnSound = document.getElementById("btn-sound");
@@ -58,62 +58,82 @@
       }
     }
 
-    // Buat jendela modal dengan class bawaan game (.win.px) agar menyatu dengan UI
-    const modalWrap = document.createElement("div");
-    modalWrap.id = "voice-px-modal";
-    modalWrap.className = "win px";
-    modalWrap.hidden = true;
-    modalWrap.style.cssText = "z-index: 99995; max-width: 340px; width: 92%;";
+    // Lapisan latar belakang modal penuh agar selalu muncul di tengah layar & bisa diklik
+    const backdrop = document.createElement("div");
+    backdrop.id = "voice-px-backdrop";
+    backdrop.style.cssText = `
+      position: fixed; inset: 0; z-index: 99999;
+      background: rgba(5, 10, 20, 0.72);
+      display: none; align-items: center; justify-content: center;
+      padding: 12px;
+    `;
 
-    modalWrap.innerHTML = `
-      <header style="display:flex;align-items:center;justify-content:space-between;">
-        <h2>VOICE & DJ BOT</h2>
-        <div style="display:flex;gap:6px;">
-          <button id="dc-add-channel" class="btn" style="padding:4px 8px;font-size:11px;">+ Room</button>
-          <button id="dc-close-modal" class="btn sq" aria-label="Tutup">✕</button>
-        </div>
-      </header>
-      <div class="body" style="max-height: 62vh; overflow-y: auto; padding: 10px; font-size: 12px;">
-        <div id="dc-channel-list">Memuat saluran suara...</div>
-
-        <!-- Panel Bot Musik DJ -->
-        <div id="dc-music-box" style="display:none; margin-top:10px; padding:8px; border:2px solid rgba(255,255,255,0.18); background:rgba(0,0,0,0.28);">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-            <b style="color:#fbbf24;">🤖 RaDelWish DJ</b>
-            <span id="dc-music-status" style="font-size:10px;opacity:0.8;">IDLE</span>
-          </div>
-          <div id="dc-music-title" style="margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Belum ada lagu</div>
+    backdrop.innerHTML = `
+      <div class="win px" style="position:relative; display:flex; flex-direction:column; width:100%; max-width:360px; max-height:85vh; margin:0; transform:none; inset:auto;">
+        <header style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;">
+          <h2 style="margin:0;font-size:14px;">VOICE & DJ BOT</h2>
           <div style="display:flex;gap:6px;">
-            <button id="dc-btn-play-preset" class="btn" style="flex:1;padding:5px;font-size:11px;">🎵 Playlist</button>
-            <button id="dc-btn-play-url" class="btn" style="flex:1;padding:5px;font-size:11px;">🔗 MP3</button>
-            <button id="dc-btn-stop-music" class="btn" style="padding:5px 8px;font-size:11px;background:#991b1b;">⏹️</button>
+            <button id="dc-add-channel" type="button" class="btn" style="padding:4px 8px;font-size:11px;">+ Room</button>
+            <button id="dc-close-modal" type="button" class="btn sq" aria-label="Tutup">✕</button>
           </div>
-        </div>
+        </header>
+        <div class="body" style="overflow-y:auto; padding:10px; font-size:12px;">
+          <div id="dc-channel-list">Memuat saluran suara...</div>
 
-        <!-- Kontrol Mic & Keluar -->
-        <div id="dc-user-dock" style="display:none; margin-top:10px; padding-top:8px; border-top:2px solid rgba(255,255,255,0.15); align-items:center; justify-content:space-between;">
-          <div>
-            <div style="color:#4ade80;font-weight:bold;font-size:11px;">TERHUBUNG:</div>
-            <div id="dc-active-room-name" style="font-size:11px;">-</div>
+          <!-- Panel Bot Musik DJ -->
+          <div id="dc-music-box" style="display:none; margin-top:10px; padding:8px; border:2px solid rgba(255,255,255,0.2); background:rgba(0,0,0,0.35);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <b style="color:#fbbf24;">🤖 RaDelWish DJ</b>
+              <span id="dc-music-status" style="font-size:10px;opacity:0.85;">IDLE</span>
+            </div>
+            <div id="dc-music-title" style="margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Belum ada lagu</div>
+            <div style="display:flex;gap:6px;">
+              <button id="dc-btn-play-preset" type="button" class="btn" style="flex:1;padding:6px;font-size:11px;">🎵 Playlist</button>
+              <button id="dc-btn-play-url" type="button" class="btn" style="flex:1;padding:6px;font-size:11px;">🔗 MP3</button>
+              <button id="dc-btn-stop-music" type="button" class="btn" style="padding:6px 10px;font-size:11px;background:#991b1b;">⏹️</button>
+            </div>
           </div>
-          <div style="display:flex;gap:6px;">
-            <button id="dc-btn-mute" class="btn sq" title="Mute">🎙️</button>
-            <button id="dc-btn-deafen" class="btn sq" title="Deafen">🎧</button>
-            <button id="dc-btn-leave" class="btn sq" title="Keluar" style="background:#991b1b;">📞</button>
+
+          <!-- Kontrol Mic & Keluar -->
+          <div id="dc-user-dock" style="display:none; margin-top:10px; padding-top:8px; border-top:2px solid rgba(255,255,255,0.18); align-items:center; justify-content:space-between;">
+            <div>
+              <div style="color:#4ade80;font-weight:bold;font-size:11px;">TERHUBUNG:</div>
+              <div id="dc-active-room-name" style="font-size:11px;">-</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button id="dc-btn-mute" type="button" class="btn sq" title="Mute">🎙️</button>
+              <button id="dc-btn-deafen" type="button" class="btn sq" title="Deafen">🎧</button>
+              <button id="dc-btn-leave" type="button" class="btn sq" title="Keluar" style="background:#991b1b;">📞</button>
+            </div>
           </div>
         </div>
       </div>
     `;
-    document.body.appendChild(modalWrap);
+    document.body.appendChild(backdrop);
 
-    voiceBtn.onclick = () => {
-      modalWrap.hidden = !modalWrap.hidden;
-      if (!modalWrap.hidden) refreshChannels();
-    };
+    function openModal() {
+      backdrop.style.display = "flex";
+      refreshChannels();
+    }
 
-    document.getElementById("dc-close-modal").onclick = () => {
-      modalWrap.hidden = true;
-    };
+    function closeModal() {
+      backdrop.style.display = "none";
+    }
+
+    voiceBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (backdrop.style.display === "flex") {
+        closeModal();
+      } else {
+        openModal();
+      }
+    });
+
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    document.getElementById("dc-close-modal").onclick = closeModal;
 
     document.getElementById("dc-add-channel").onclick = async () => {
       const name = prompt("Nama Voice Room baru:");
@@ -145,7 +165,7 @@
 
     window.addEventListener("beforeunload", leaveChannel);
     syncTimer = setInterval(() => {
-      if (!modalWrap.hidden || currentChannel) refreshChannels();
+      if (backdrop.style.display === "flex" || currentChannel) refreshChannels();
     }, 3500);
   }
 
@@ -337,7 +357,7 @@
     Object.entries(allChannels).forEach(([id, ch]) => {
       const isCurrent = currentChannel === id;
       const box = document.createElement("div");
-      box.style.cssText = `margin-bottom:6px; padding:6px 8px; border:2px solid ${isCurrent ? "#4ade80" : "rgba(255,255,255,0.15)"}; background:rgba(0,0,0,0.2); cursor:pointer;`;
+      box.style.cssText = `margin-bottom:6px; padding:8px; border:2px solid ${isCurrent ? "#4ade80" : "rgba(255,255,255,0.2)"}; background:rgba(0,0,0,0.28); cursor:pointer;`;
       box.onclick = () => joinChannel(id, ch.name);
 
       const title = document.createElement("div");
