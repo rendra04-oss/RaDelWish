@@ -1,5 +1,5 @@
 /* Service worker RaDelWish MANIA: cache-first agar bisa dimainkan offline. */
-const VERSION = 'radelwish-mania-v1.4.0';
+const VERSION = 'radelwish-mania-v1.5.0';
 const CORE = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './js/core.js', './js/config.js', './js/net.js', './js/mp.js', './js/cloud.js', './js/online_ui.js', './js/sprites.js', './js/builders.js', './js/builders2.js', './js/data.js', './js/art.js',

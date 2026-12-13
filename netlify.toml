@@ -2,6 +2,10 @@
 [build]
   publish = "."
 
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
 # Service worker selalu dicek ulang supaya pembaruan game cepat sampai ke pemain.
 [[headers]]
   for = "/sw.js"

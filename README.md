@@ -40,14 +40,9 @@ Peluang keduanya diperkecil oleh pengali yang sama, jadi bisa dinaikkan lewat:
 
 Dengan semua bonus maksimal, ADMIN sekitar 1 : 265 ribu dan GREATEST sekitar 1 : 2,6 juta per lemparan. Ada batas bawah (ADMIN 1 : 100 ribu, GREATEST 1 : 1 juta) supaya tidak pernah jadi pasti. Saat GREATEST keluar, peluangnya dibagi rata ke IWAK PECEL dan MIE AYAM. Tabel peluang lengkap dengan angka kamu sendiri ada di menu **Statistik**.
 
-## Mode dev: melihat ikan ADMIN dan GREATEST tanpa menunggu
+## Akses pengembang dan admin
 
-1. Buka **Atur**.
-2. Ketuk tulisan "RaDelWish MANIA v1.3 ..." di bagian bawah 5 kali sampai muncul "Mode pengembang AKTIF".
-3. Buka **Indeks**, pilih ikan apa saja.
-4. Tekan **DEV: pancing ikan ini di lemparan berikutnya** (kamu bisa memilih mutasi pratinjau dulu), lalu lempar kail. Lemparan itu pasti mendapat ikan tersebut.
-
-Tangkapan mode dev tidak masuk pengumuman, lomba, atau peringkat.
+Pintasan mode pengembang tersembunyi telah dihapus dari versi ini. Pengelolaan admin dilakukan melalui website `/admin/`, dengan verifikasi email admin di server.
 
 ## Menjalankan di komputer
 
@@ -133,7 +128,9 @@ Cara kerja sinkronisasi:
 
 Yang perlu diketahui:
 
-- Tombol Google hanya jalan lewat alamat web HTTPS (Netlify atau PWA). Di aplikasi APK (WebView) dan file lokal, login Google tidak tersedia, tetapi game dan multiplayer anonim tetap jalan.
+- Di website/PWA, login Google memakai Google Identity Services.
+- Di APK Capacitor Android, login Google memakai native Firebase Authentication + Credential Manager. Daftarkan aplikasi Android `com.radelwish.mania` di Firebase, tambahkan SHA-1 signing certificate, aktifkan Google provider, lalu sediakan `google-services.json` untuk build APK.
+- Untuk web/PWA, isi `googleClientId` pada `js/config.js` dengan Web Client ID Google. Untuk APK, native plugin membaca konfigurasi Android dari `google-services.json`.
 - Yang tersimpan di server: progres game, nama panggilan, dan email hanya dipegang Firebase Authentication untuk login. Game tidak membaca atau menampilkan email pemain lain.
 - Kode multiplayer dan login diuji lengkap terhadap server tiruan lokal (`dev/mockfb.js`, `dev/cloud_test.py`, `dev/mp_test.py`). Layanan Firebase dan Google yang asli belum bisa diuji dari lingkungan pembuat, jadi pengujian pertama di project kamu sendiri tetap perlu. Bila muncul pesan galat, tab **Online, Akun** dan **Server** menjelaskan penyebab umum dengan bahasa Indonesia.
 
@@ -157,7 +154,14 @@ npm run android:add      # salin game ke www/ dan buat proyek android/
 npm run android:open     # buka di Android Studio, lalu Build, Build APK(s)
 ```
 
-Setelah mengubah game: `npm run android:sync`. Alternatif tanpa Android Studio: unggah alamat HTTPS game ke **pwabuilder.com** dan unduh paket Android-nya. ID paket diatur di `capacitor.config.json` (`com.radelwish.mania`).
+Untuk APK dengan login Google:
+1. Daftarkan aplikasi Android di Firebase dengan package name `com.radelwish.mania`.
+2. Tambahkan SHA-1 dari signing key APK ke Firebase Project Settings → Your apps → Android app.
+3. Aktifkan Google di Authentication → Sign-in method.
+4. Unduh `google-services.json`. Letakkan di root repository atau simpan sebagai GitHub Actions secret `FIREBASE_GOOGLE_SERVICES_JSON` (isi seluruh konten file). Workflow akan menyalinnya ke `android/app/` dan mengaktifkan plugin Google.
+5. Build ulang APK. Jika nanti APK ditandatangani dengan key lain atau dirilis lewat Play App Signing, daftarkan SHA-1 dari sertifikat tersebut juga.
+
+Plugin native Google Sign-In menggunakan Credential Manager dan memerlukan SHA-1 yang cocok dengan APK terpasang. Jika membangun manual, jalankan `npm install @capacitor-firebase/authentication@^9`, tambahkan `ext { rgcfaIncludeGoogle = true }` ke `android/variables.gradle`, lalu `npx cap update` dan `npx cap sync android`. Lihat panduan resmi [Capacitor Firebase Authentication](https://github.com/capawesome-team/capacitor-firebase/blob/main/packages/authentication/docs/setup-google.md).Setelah mengubah game: `npm run android:sync`. Alternatif tanpa Android Studio: unggah alamat HTTPS game ke **pwabuilder.com** dan unduh paket Android-nya. ID paket diatur di `capacitor.config.json` (`com.radelwish.mania`).
 
 ## Struktur proyek
 
@@ -234,3 +238,52 @@ APK yang berjalan dari `localhost` tidak dapat memanggil Netlify Functions denga
 - Tidak ada sistem voice yang bisa menjamin jumlah anggota tak terbatas. Naikkan kapasitas berdasarkan metrik penggunaan dan lakukan load test sebelum membuka room besar.
 - Endpoint token saat ini memberi akses join/publish/subscribe berdasarkan nama panggilan. Sebelum dipakai publik berskala besar, tambahkan autentikasi pemain, rate limit, moderasi, dan pembatasan pembuatan room agar tidak disalahgunakan.
 - Panel DJ lama belum diintegrasikan ke jalur audio SFU ini; musik yang diputar lokal tidak otomatis terdengar oleh anggota lain.
+
+
+## Update 1.5 — login, cloud save, Voice Room, dan Admin Console
+
+### Login Google dan simpan otomatis
+
+Game sudah memakai Firebase Authentication + Google Identity Services. Aktifkan **Authentication → Sign-in method → Google** dan **Anonymous** di Firebase. Isi `googleClientId` pada `js/config.js` dengan Web Client ID dari Firebase Authentication → Google. Tambahkan domain website ke Firebase Authorized domains dan Google OAuth Authorized JavaScript origins.
+
+Setelah pemain masuk dengan Google, progres disinkronkan otomatis ke `saves/<uid>` di Firebase Realtime Database. Akun Google yang sama dapat memulihkan progres di perangkat lain. Rules `firebase-rules.json` membatasi akses simpanan ke UID pemilik akun. Jangan memakai `firebase-rules-open.json` untuk server produksi.
+
+### Perbaikan Voice Room
+
+Pada website, Voice Room memakai fungsi Netlify di domain yang sama. Untuk APK Capacitor, isi URL website Netlify pada `PA_VOICE_API_BASE` di `js/config.js`, misalnya:
+
+```js
+window.PA_VOICE_API_BASE = 'https://nama-situsmu.netlify.app';
+```
+
+Pastikan tiga environment variable LiveKit sudah tersedia di Netlify:
+
+- `LIVEKIT_URL` — alamat server LiveKit, format `wss://...`
+- `LIVEKIT_API_KEY`
+- `LIVEKIT_API_SECRET`
+
+Tanpa URL backend di APK atau tanpa kredensial LiveKit di Netlify, pemain tetap akan melihat daftar room bawaan, tetapi tidak dapat tersambung ke media server.
+
+### Admin Console (website saja)
+
+Buka `https://domain-game-kamu/admin/`. Tidak ada panel admin di dalam game/APK. Akses diverifikasi ulang oleh fungsi server berdasarkan Firebase ID token dan daftar email yang diizinkan.
+
+Atur environment variables berikut di **Netlify → Site configuration → Environment variables**:
+
+- `ADMIN_EMAILS` — email Google admin, pisahkan beberapa email dengan koma.
+- `FIREBASE_SERVICE_ACCOUNT_JSON` — seluruh JSON service account Firebase (simpan hanya di environment variables Netlify; jangan pernah dimasukkan ke file game atau GitHub).
+- `FIREBASE_DATABASE_URL` — URL Realtime Database project (opsional jika memakai URL bawaan project).
+- `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` — kredensial server Voice yang sama dengan fungsi Voice Room.
+
+Buat service account dari Firebase/Google Cloud Console dan beri izin minimum yang dibutuhkan untuk memverifikasi Firebase ID token. Batasi `ADMIN_EMAILS` hanya ke email yang benar-benar dipercaya. Setelah mengubah environment variables, trigger deploy ulang.
+
+Fitur Admin Console saat ini:
+- Login Google dan verifikasi role admin di server.
+- Melihat jumlah Voice Room dan pemain yang sedang terhubung.
+- Menutup Voice Room yang bermasalah.
+
+Daftar admin dikelola melalui `ADMIN_EMAILS` di Netlify, bukan dari klien game. Mengubah atau menyembunyikan tombol di APK tidak pernah memberikan hak admin; semua tindakan sensitif wajib melewati pemeriksaan server.
+
+### Catatan pengujian
+
+Kode klien dan fungsi telah diperbarui, tetapi login Google, sinkronisasi ke project Firebase asli, serta audio dua perangkat harus diuji setelah konfigurasi Firebase, Netlify, dan LiveKit milik pemilik game tersedia. Kapasitas Voice Room bergantung pada paket dan sumber daya server LiveKit, bukan tak terbatas.
