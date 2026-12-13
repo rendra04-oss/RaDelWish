@@ -9,7 +9,14 @@
   let sdkPromise, room = null, currentChannel = '', nickname = 'Pemancing';
   let muted = false, deafened = false, audioUnlocked = false, refreshTimer = null;
   const $ = id => document.getElementById(id);
-  const api = path => `${(window.PA_VOICE_API_BASE || '').replace(/\/$/, '')}/.netlify/functions/${path}`;
+  const api = path => {
+    const base = String(window.PA_VOICE_API_BASE || '').trim().replace(/\/$/, '');
+    const native = !!(window.Capacitor && ((typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) || (typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() !== 'web')));
+    const origin = !native && /^https?:$/.test(location.protocol) ? location.origin : '';
+    const host = base || origin;
+    if (!host) throw new Error('Alamat server Voice belum diatur untuk APK. Isi PA_VOICE_API_BASE dengan URL website Netlify.');
+    return `${host}/.netlify/functions/${path}`;
+  };
   const botAudio = document.createElement('audio');
   botAudio.id = 'dc-bot-music-player'; botAudio.crossOrigin = 'anonymous'; botAudio.playsInline = true; botAudio.volume = .4;
   document.addEventListener('DOMContentLoaded', () => document.body.appendChild(botAudio));
@@ -53,24 +60,27 @@
 
   async function refreshRooms() {
     const list = $('dc-channel-list'); if (!list) return;
-    let rooms = [];
-    try {
-      const response = await fetch(api('voice-rooms'), { cache: 'no-store' });
-      if (!response.ok) throw new Error();
-      const data = await response.json(); rooms = data.rooms || [];
-    } catch { rooms = []; }
     const map = new Map(DEFAULT_CHANNELS.map(r => [r.id, { ...r, participants: 0 }]));
-    rooms.forEach(r => map.set(r.id, { ...r, participants: r.participants || 0 }));
+    try {
+      const response = await fetch(api('voice-rooms'), { cache: 'no-store', headers: { accept: 'application/json' } });
+      let data = {};
+      try { data = await response.json(); } catch { throw new Error(`Server Voice mengirim respons tidak valid (HTTP ${response.status}).`); }
+      if (!response.ok) throw new Error(data.error || `Server Voice gagal (HTTP ${response.status}).`);
+      (data.rooms || []).forEach(r => map.set(r.id, { ...r, participants: r.participants || 0 }));
+      status('Daftar room berhasil dimuat.', '#74e3a3');
+    } catch (error) {
+      status(error && error.message || 'Tidak dapat menghubungi server Voice.', '#ff8585');
+    }
     if (currentChannel && !map.has(currentChannel)) map.set(currentChannel, { id: currentChannel, name: currentChannel, participants: 1 });
     list.replaceChildren();
-    if (!rooms.length) {
-      const note = document.createElement('div'); note.className = 'rw-voice-empty'; note.textContent = 'Belum ada room aktif. Room bawaan bisa dimasuki kapan saja.'; list.appendChild(note);
-    }
     for (const r of map.values()) {
       const card = document.createElement('button'); card.type = 'button'; card.className = 'rw-voice-room' + (r.id === currentChannel ? ' active' : '');
       const name = document.createElement('b'); name.textContent = '🔊 ' + r.name;
       const count = document.createElement('span'); count.textContent = `${r.participants || 0} anggota`;
       card.append(name, count); card.onclick = () => join(r.id, r.name); list.appendChild(card);
+    }
+    if (map.size === 0) {
+      const note = document.createElement('div'); note.className = 'rw-voice-empty'; note.textContent = 'Belum ada room yang tersedia.'; list.appendChild(note);
     }
   }
 
@@ -82,11 +92,13 @@
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Mikrofon hanya tersedia melalui HTTPS atau aplikasi yang mengizinkan audio.');
       const stored = localStorage.getItem('pa_nick') || localStorage.getItem('nickname') || 'Pemancing';
       nickname = safeText(stored) || 'Pemancing';
+      const response = await fetch(api('voice-token'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room: id, nickname }) });
+      let payload = {};
+      try { payload = await response.json(); } catch { throw new Error(`Server Voice mengirim respons tidak valid (HTTP ${response.status}).`); }
+      if (!response.ok) throw new Error(payload.error || `Server Voice menolak koneksi (HTTP ${response.status}).`);
+      if (!payload.url || !payload.token) throw new Error('Server Voice tidak mengirim alamat dan token media.');
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
       stream.getTracks().forEach(t => t.stop());
-      const response = await fetch(api('voice-token'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room: id, nickname }) });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || 'Server Voice menolak koneksi.');
       const { Room, RoomEvent, createLocalAudioTrack } = await loadSdk();
       const liveRoom = new Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, publishDefaults: { audioBitrate: 32000 } });
       liveRoom.on(RoomEvent.TrackSubscribed, (track, publication, participant) => attachTrack(track, participant));

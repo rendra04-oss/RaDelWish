@@ -116,7 +116,8 @@ PA.Net = (function () {
   }
 
   /* ---------- akun Google (Firebase Auth lewat REST + Google Identity Services) ---------- */
-  N.googleEnabled = () => cfg.authMode === 'anon' && !!cfg.googleClientId && !!cfg.apiKey;
+  const isNativeApp = () => !!(window.Capacitor && ((typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) || (typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() !== 'web')));
+  N.googleEnabled = () => cfg.authMode === 'anon' && !!cfg.apiKey && (isNativeApp() || !!cfg.googleClientId);
   N.account = () => { const a = auth || lsGet(LS_AUTH); return a && a.google && a.key === cfg.apiKey ? { signedIn: true, email: a.google.email || '', name: a.google.name || '', uid: a.uid } : { signedIn: false, uid: a ? a.uid : null }; };
   N.loginGoogle = async function (idToken) {
     if (cfg.authMode !== 'anon' || !cfg.apiKey) throw new Error('Login Google butuh apiKey Firebase.');
@@ -140,6 +141,12 @@ PA.Net = (function () {
     const wasOn = want || N.status === 'online';
     if (wasOn) N.disconnect();
     try { if (window.google && window.google.accounts) google.accounts.id.disableAutoSelect(); } catch (e) { /* abaikan */ }
+    if (isNativeApp()) {
+      try {
+        const mod = await import('https://esm.sh/@capacitor-firebase/authentication@9.0.0?bundle');
+        await mod.FirebaseAuthentication.signOut();
+      } catch (e) { /* sesi web tetap dibersihkan */ }
+    }
     lsDel(LS_AUTH); auth = null; N.uid = null;
     emit('account', N.account());
     if (wasOn) await N.connect();
@@ -192,6 +199,29 @@ PA.Net = (function () {
   // Menggambar tombol resmi "Sign in with Google" ke dalam elemen `box`.
   let gisCb = null, gisInitFor = '';
   N.renderGoogleButton = async function (box, onDone, onError) {
+    if (isNativeApp()) {
+      box.replaceChildren();
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'btn cta'; btn.textContent = 'Masuk dengan Google';
+      btn.style.cssText = 'min-height:44px;padding:10px 20px;font-weight:700';
+      btn.onclick = async () => {
+        btn.disabled = true; btn.textContent = 'Menghubungkan Google…';
+        try {
+          const mod = await import('https://esm.sh/@capacitor-firebase/authentication@9.0.0?bundle');
+          const result = await mod.FirebaseAuthentication.signInWithGoogle();
+          const credential = result && result.credential;
+          if (!credential || !credential.idToken) throw new Error('Google tidak mengirim ID token. Periksa SHA-1 dan konfigurasi Android Firebase.');
+          const signed = await N.loginGoogle(credential.idToken);
+          if (onDone) onDone(signed);
+        } catch (e) {
+          if (onError) onError(e);
+        } finally {
+          btn.disabled = false; btn.textContent = 'Masuk dengan Google';
+        }
+      };
+      box.appendChild(btn);
+      return;
+    }
     await N.loadGIS();
     gisCb = (resp) => { N.loginGoogle(resp.credential).then(onDone, (e) => onError && onError(e)); };
     if (gisInitFor !== cfg.googleClientId) {

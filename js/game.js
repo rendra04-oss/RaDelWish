@@ -406,11 +406,7 @@
     }
     const c = G.calc(fs.perfect);
     fs.calc = c;
-    if (G.devForce) {
-      const f = D.FI[G.devForce.id], ot = G.oddsTable(c)[f.ri].p;
-      fs.item = G.makeItem(f, G.devForce.mut || null, G.devForce.size || null);
-      fs.item.rodds = ot; fs.item.odds = ot / Math.max(1, D.byRarity[f.rar].length); fs.item.dev = true; G.devForce = null;
-    } else fs.item = G.rollCatch(c);
+    fs.item = G.rollCatch(c);
     fs.biteIn = Math.max(1.0, (2.4 + Math.random() * 5.2) / c.speed) * (fs.perfect ? 0.85 : 1);
     G.setState('cast');
   };
