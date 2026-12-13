@@ -34,7 +34,7 @@ jobs:
 
       - name: Inisialisasi Capacitor Android
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor-firebase/authentication@^9
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor-firebase/authentication@^8
           npx cap add android
 
       - name: Konfigurasi Google Sign-In Android
