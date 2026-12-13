@@ -1,1 +1,52 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102a3a">
+<title>Admin · RaDelWish MANIA</title>
+<link rel="icon" href="../icons/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./admin.css">
+<script src="../js/config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <a class="brand" href="../"><img src="../icons/logo.png" alt=""><span>RaDelWish <b>MANIA</b><small>ADMIN CONSOLE</small></span></a>
+    <span class="secure">● SECURE PANEL</span>
+  </header>
+  <main>
+    <section id="login-card" class="card login">
+      <div class="eyebrow">CONTROL CENTER</div>
+      <h1>Admin Console</h1>
+      <p>Masuk menggunakan akun Google yang sudah dimasukkan ke daftar admin di pengaturan Netlify.</p>
+      <div id="google-button"></div>
+      <div id="login-message" class="message"></div>
+      <small class="muted">Akses admin diperiksa ulang oleh server setiap kali melakukan tindakan.</small>
+    </section>
 
+    <section id="dashboard" hidden>
+      <div class="welcome">
+        <div><div class="eyebrow">OVERVIEW</div><h1>Dashboard</h1><p id="signed-email" class="muted"></p></div>
+        <button id="logout" class="btn secondary">Keluar</button>
+      </div>
+      <div class="stats">
+        <article class="stat"><span>Voice Room aktif</span><strong id="room-total">—</strong></article>
+        <article class="stat"><span>Pemain di Voice</span><strong id="member-total">—</strong></article>
+        <article class="stat"><span>Status layanan</span><strong id="service-status">Memeriksa…</strong></article>
+      </div>
+      <section class="card">
+        <div class="section-head"><div><div class="eyebrow">LIVEKIT</div><h2>Voice Room</h2><p class="muted">Admin dapat menutup room yang bermasalah. Pemain di room tersebut akan terputus.</p></div><button id="refresh" class="btn">Muat ulang</button></div>
+        <div id="rooms" class="rooms"><div class="empty">Memuat daftar room…</div></div>
+      </section>
+      <div id="dashboard-message" class="message"></div>
+      <footer>RaDelWish MANIA · Admin access is server-verified.</footer>
+    </section>
+  </main>
+</div>
+<script type="module" src="./admin.js"></script>
+</body>
+</html>
