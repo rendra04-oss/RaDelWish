@@ -13,7 +13,7 @@
 html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; font-family: var(--font); color: var(--txt); font-size: clamp(12px, 2.4vmin + 4px, 18px); letter-spacing: .2px; }
 img { image-rendering: pixelated; image-rendering: crisp-edges; }
 button { font: inherit; color: inherit; cursor: pointer; }
-#scene { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); image-rendering: pixelated; image-rendering: crisp-edges; }
+#scene { touch-action: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); image-rendering: pixelated; image-rendering: crisp-edges; }
 body[data-s="reel"] #gear { opacity: .12; pointer-events: none; transition: opacity .15s; }
 body.comfort #scene { filter: saturate(.82) brightness(.94) contrast(.97); }
 body.quake { animation: quake .5s steps(2) 3; }

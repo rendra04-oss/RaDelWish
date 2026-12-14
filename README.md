@@ -20,6 +20,7 @@ Game memancing pixel art yang berjalan di browser (HTML5 Canvas, tanpa framework
 | --- | --- |
 | Berjalan | Stik kiri di layar (**Gerak**), atau WASD / tombol panah. |
 | Membidik | Stik kanan (**Bidik**), atau arahkan mouse ke air. |
+| Zoom kamera | **Cubit 2 jari** di layar (jauh/dekat, seperti Roblox). Di PC: scroll mouse atau cubit trackpad. Ukuran zoom tersimpan; Pengaturan → Zoom kamera → Reset. |
 | Lempar kail | Tahan tombol **LEMPAR** (atau Spasi / Enter / tahan klik pada air), lepas saat garis ada di zona emas untuk Perfect Cast. Makin lama ditahan, makin jauh lemparannya. |
 | Angkat saat ikan menggigit | Tekan **ANGKAT!** begitu pelampung bergoyang dan muncul tanda seru. |
 | Tarik ikan | Tahan untuk menaikkan zona hijau, lepas untuk menurunkannya. Jaga ikan di dalam zona sampai bar penuh. |
