@@ -48,21 +48,34 @@
     { id: 'cosmic', name: 'Kosmik', m: 9, w: 1.5, col: '#8a78ee', fx: 'star', d: 'Tubuhnya berisi galaksi mini.' },
     { id: 'sambel', name: 'Sambel', m: 5, w: 2.2, col: '#e0301c', fx: 'chili', d: 'Berlumur sambal terasi. Pedasnya sampai ke ubun-ubun.' },
     { id: 'glitch', name: 'Glitch', m: 12, w: 1, col: '#3df5ff', fx: 'none', d: 'Data rusak, bentuk bergeser.' },
-    { id: 'giant', name: 'Raksasa', m: 2.0, w: 9, col: '#f0a860', fx: 'none', size: 2.4, d: 'Berat 2,4x lipat dari biasa.' },
-    { id: 'tiny', name: 'Mungil', m: 1.4, w: 9, col: '#f8c8d8', fx: 'none', size: 0.45, d: 'Kecil menggemaskan, dicari kolektor.' },
   ];
-  D.MI = {}; D.MUTS.forEach((m) => (D.MI[m.id] = m));
+  /* ---------- TINGKAT UKURAN ---------- */
+  // size = pengali berat, m = pengali harga, p = peluang dasar per tangkapan (bukan sampah), sc = skala tampilan, hb = seberapa kuat spot tersembunyi menaikkan peluangnya
+  D.SIZES = [
+    { id: 'tiny', name: 'Mungil', tier: 0, m: 1.4, size: 0.45, p: 0.045, hb: 0, sc: 0.72, col: '#f8c8d8', d: 'Kecil menggemaskan, dicari kolektor.' },
+    { id: 'giant', name: 'Giant', tier: 1, m: 2, size: 2.4, p: 0.065, hb: 0.3, sc: 1.12, col: '#f0a860', d: 'Berat 2,4× dari ukuran biasa.' },
+    { id: 'ultra', name: 'Ultra Giant', tier: 2, m: 3.6, size: 5, p: 0.016, hb: 0.6, sc: 1.25, col: '#ff9a4a', d: 'Berat 5× dari ukuran biasa. Terlihat dari jauh.' },
+    { id: 'kolosal', name: 'Kolosal', tier: 3, m: 7, size: 12, p: 0.0032, hb: 1, sc: 1.42, col: '#ff5a3a', d: 'Berat 12× dari biasa. Bayangannya menutupi pelampung.' },
+    { id: 'gigantic', name: 'Gigantic', tier: 4, m: 18, size: 30, p: 0.00055, hb: 1, sc: 1.65, col: '#ff2a6a', d: 'Berat 30× dari biasa. Ukuran yang seharusnya mustahil.' },
+  ];
+  D.MI = {}; D.MUTS.forEach((m) => (D.MI[m.id] = m)); D.SIZES.forEach((m) => (D.MI[m.id] = m));
 
   /* ---------- LOKASI ---------- */
   D.LOCS = [
     { id: 'danau', name: 'Danau Tenang', lvl: 1, cost: 0, water: 'fresh', luck: 0, desc: 'Air jernih dan angin sepoi. Tempat belajar.',
       sky: ['#8ec9e6', '#bfe3ef', '#e9f1dd'], water: ['#58b0c0', '#2f7f9c', '#1a4a6a'], far: '#7fb0a0', near: '#5f9a7c', deco: 'lake', floor: '#c8b88c', mus: 0 },
+    { id: 'kolam', name: 'Kolam Kecil', lvl: 3, cost: 800, water: 'fresh', luck: 0.01, desc: 'Kolam mungil di tepi desa. Ikan kecil yang lucu.',
+      sky: ['#9cd8ea', '#c8ecf0', '#eef4dc'], water: ['#6cc0c8', '#3a90a8', '#1e5a78'], far: '#8ab8a0', near: '#6aa87c', deco: 'pond', floor: '#b8c890', mus: 0 },
     { id: 'sungai', name: 'Sungai Hutan', lvl: 5, cost: 1500, water: 'fresh', luck: 0.03, desc: 'Arus pelan di bawah pohon pinus.',
       sky: ['#9ad0d8', '#c4e4d8', '#e8eccb'], water: ['#4f9a8a', '#2c6e6a', '#16414a'], far: '#5f8a6a', near: '#3f6a52', deco: 'forest', floor: '#8a7a5a', mus: 1 },
+    { id: 'rawa', name: 'Rawa Berkabut', lvl: 14, cost: 14000, water: 'swamp', luck: 0.06, desc: 'Air keruh, kabut tipis, dan sesuatu bergerak di bawah teratai.',
+      sky: ['#8aa89a', '#b4c8b0', '#d8dcc0'], water: ['#5a8a6a', '#2e5a4a', '#173028'], far: '#587a5c', near: '#486a48', deco: 'swamp', floor: '#6a6a42', mus: 1 },
     { id: 'teluk', name: 'Teluk Pantai', lvl: 10, cost: 6000, water: 'salt', luck: 0.05, desc: 'Pasir putih, pohon kelapa, ombak kecil.',
       sky: ['#7cc6ee', '#b4e2f6', '#fbefd0'], water: ['#3fb2d0', '#2380b0', '#12476e'], far: '#8ab8a0', near: '#d8c898', deco: 'beach', floor: '#e0cfa0', mus: 2 },
     { id: 'karang', name: 'Terumbu Karang', lvl: 18, cost: 25000, water: 'salt', luck: 0.08, desc: 'Warna-warni dan ramai penghuni.',
       sky: ['#6fc0f0', '#a8e0f8', '#f8ecd0'], water: ['#2fc2cc', '#1d8fb4', '#0f4f84'], far: '#78b0b8', near: '#e8c8a0', deco: 'reef', floor: '#d8c8a0', mus: 2 },
+    { id: 'laut', name: 'Laut Lepas', lvl: 23, cost: 60000, water: 'salt', luck: 0.1, desc: 'Biru tanpa batas. Ikan besar berenang di bawah ombak.',
+      sky: ['#5cb0ec', '#98d4f4', '#e8f0e0'], water: ['#2a9ad0', '#1668a8', '#0a3a72'], far: '#7aa8c0', near: '#d0c8a0', deco: 'ocean', floor: '#c0b890', mus: 2 },
     { id: 'dalam', name: 'Laut Dalam', lvl: 28, cost: 90000, water: 'salt', luck: 0.12, desc: 'Gelap, dingin, dan penuh yang aneh.',
       sky: ['#486a98', '#6a8ab4', '#a8b8c8'], water: ['#1f5a88', '#10305a', '#08142e'], far: '#4a6080', near: '#3a5070', deco: 'storm', floor: '#2a3a52', mus: 3 },
     { id: 'beku', name: 'Danau Beku', lvl: 36, cost: 220000, water: 'ice', luck: 0.15, desc: 'Es mengambang dan aurora di kejauhan.',
@@ -73,6 +86,12 @@
       sky: ['#a8b8f8', '#d8c8f8', '#fce0e8'], water: ['#b8d0f8', '#8aa8e8', '#5a70c0'], far: '#d0c8f4', near: '#f4e8f8', deco: 'sky', floor: '#98a8e0', mus: 6 },
     { id: 'hampa', name: 'Rongga Hampa', lvl: 70, cost: 6000000, water: 'void', luck: 0.4, desc: 'Retakan dunia. Hanya yang berani.',
       sky: ['#1a1030', '#2a1850', '#442878'], water: ['#2a1a58', '#180e3c', '#0a0620'], far: '#2a1a50', near: '#1a1038', deco: 'void', floor: '#1a1040', mus: 7 },
+    { id: 'gua', name: 'Gua Kristal', lvl: 30, cost: 0, hidden: true, water: 'crystal', luck: 0.18, aBase: 2500000, aMin: 25000, szb: 3, desc: 'Spot tersembunyi di balik tebing. Kristal berpendar, ikan raksasa mengintai.',
+      sky: ['#2a2058', '#4a3a90', '#7a68c8'], water: ['#58c8e8', '#2a7ab8', '#143a78'], far: '#3a2a70', near: '#5a48a0', deco: 'cave', floor: '#4a3c88', mus: 4 },
+    { id: 'bintang', name: 'Danau Bintang', lvl: 50, cost: 0, hidden: true, water: 'star', luck: 0.34, aBase: 1200000, aMin: 12000, szb: 5, desc: 'Danau rahasia di puncak sunyi. Langit malam tak pernah berakhir di sini.',
+      sky: ['#0c0c34', '#241a60', '#4a3a98'], water: ['#3a3a98', '#1a1868', '#0a0a38'], far: '#1a1450', near: '#2a2070', deco: 'stars', floor: '#2a2468', mus: 6 },
+    { id: 'palung', name: 'Palung Naga', lvl: 65, cost: 0, hidden: true, water: 'abyss', luck: 0.48, aBase: 500000, aMin: 5000, szb: 10, desc: 'Pusaran di ujung dunia. Penjaganya terlalu besar untuk dilihat sekaligus.',
+      sky: ['#10202e', '#1c3a4a', '#2c5668'], water: ['#0e3a4e', '#082030', '#030a14'], far: '#0e2a3a', near: '#143848', deco: 'trench', floor: '#0a2230', mus: 3 },
   ];
   D.LI = {}; D.LOCS.forEach((l) => (D.LI[l.id] = l));
 
@@ -131,6 +150,7 @@
     { id: 'hunter', name: 'Pemburu Langka', icon: 'eye', max: 5, cost: 2, per: 0.08, d: (l) => `Sampah -${l * 8}%, bobot rare+ naik`, dn: 'Lebih jarang dapat sampah.' },
     { id: 'hook', name: 'Refleks Kail', icon: 'hook', max: 3, cost: 2, per: 0.4, d: (l) => `Waktu angkat +${(l * 0.4).toFixed(1)} detik`, dn: 'Lebih mudah mengangkat tepat waktu.' },
     { id: 'dbl', name: 'Tangkapan Ganda', icon: 'twin', max: 5, cost: 3, per: 0.02, d: (l) => `${l * 2}% dapat 2 ikan sekaligus`, dn: 'Kadang dapat bonus ikan.' },
+    { id: 'giant', name: 'Mata Raksasa', icon: 'eye', max: 5, cost: [2, 2, 3, 4, 5], per: 0.2, d: (l) => `Peluang ikan Giant ke atas ×${(1 + l * 0.2).toFixed(1)}`, dn: 'Ikan berukuran Giant, Ultra Giant, Kolosal, dan Gigantic lebih sering muncul.' },
     { id: 'auto', name: 'Auto Mancing', icon: 'robot', max: 1, cost: 5, per: 1, d: () => 'Membuka tombol Auto Mancing', dn: 'Pancing sendiri saat kamu istirahat.' },
     { id: 'admin', name: 'Berkah Admin', icon: 'crown', max: 5, cost: [4, 5, 6, 8, 10], per: 0.25, d: (l) => `Peluang ADMIN x${Math.pow(1.25, l).toFixed(2)}`, dn: 'Memperkecil angka 1 : 10 juta (ADMIN) dan 1 : 100 juta (GREATEST).' },
   ];
@@ -144,9 +164,13 @@
 
   /* ---------- IKAN ---------- */
   D.FISH = [];
-  const ALL = 'danau sungai teluk karang dalam beku magma langit hampa';
+  const ALL = 'danau kolam sungai rawa teluk karang laut dalam beku magma langit hampa gua bintang palung';
+  // spot baru mewarisi ikan dari perairan induknya
+  D.INHERIT = { kolam: ['danau'], rawa: ['sungai', 'danau'], laut: ['teluk', 'dalam'], gua: ['beku', 'dalam'], bintang: ['langit', 'hampa'], palung: ['dalam', 'hampa'] };
   function F(id, name, rar, locs, kg, price, diff, desc, sp, x) {
-    D.FISH.push(Object.assign({ id, name, rar, ri: D.RI[rar], locs: (locs === '*' ? ALL : locs).split(' '), kg, price, diff, desc, sp, mv: 'smooth', size: 1 }, x || {}));
+    const ls = (locs === '*' ? ALL : locs).split(' ');
+    if (locs !== '*') for (const t in D.INHERIT) if (!ls.includes(t) && D.INHERIT[t].some((src) => ls.includes(src)) && !(x && x.excl)) ls.push(t);
+    D.FISH.push(Object.assign({ id, name, rar, ri: D.RI[rar], locs: ls, kg, price, diff, desc, sp, mv: 'smooth', size: 1 }, x || {}));
   }
 
   /* ===== SAMPAH ===== */

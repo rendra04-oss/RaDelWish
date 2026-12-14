@@ -1,27 +1,37 @@
 'use strict';
 /* ============================================================
-   RADELWISH MANIA — HUD, input, kartu tangkapan, tutorial, loop utama
+   RADELWISH MANIA — HUD, input (analog + keyboard), kartu tangkapan,
+   tutorial, bantuan, loop utama
    ============================================================ */
 (function () {
-  const G = PA.G, D = PA.D, U = PA.UI, h = U.h, $ = U.$, fmt = PA.fmt;
+  const G = PA.G, D = PA.D, U = PA.UI, h = U.h, $ = U.$, fmt = PA.fmt, Play = PA.Play;
   const S = () => G.state;
-  let down = false, cardOpen = false, cardQueue = [], autoT = 0, tickT = 0, hudT = 0, saveT = 0, castCount = 0;
+  let down = false, cardOpen = false, cardQueue = [], autoT = 0, tickT = 0, hudT = 0, saveT = 0, castCount = 0, autoWarn = 0, lastCharId = '', mouseT = -1e9, mouseXY = null;
+  const keys = {};
 
   /* ---------- HUD ---------- */
   const cache = {};
   const setText = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } };
   const setSrc = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).src = v; } };
 
+  const QUICK = ['tas', 'toko', 'peta', 'misi'];
+  function dockBtn(t, extra) {
+    return h('button', Object.assign({ class: 'btn dk', 'data-t': t.id, 'aria-label': t.n, title: t.n, onclick: () => { closeMenu(); U.open(t.id); } }, extra || {}), h('img', { src: PA.iconURL(t.i), alt: '' }), h('span', null, t.n), h('em', { style: 'display:none' }));
+  }
   function buildDock() {
     const dock = $('dock'); dock.innerHTML = '';
-    U.TABS.filter((t) => t.id !== 'atur').forEach((t) => {
-      const b = h('button', { class: 'btn dk', 'data-t': t.id, 'aria-label': t.n, title: t.n, onclick: () => { U.open(t.id); } }, h('img', { src: PA.iconURL(t.i), alt: '' }), h('em', { style: 'display:none' }));
-      dock.appendChild(b);
-    });
+    QUICK.forEach((id) => { const t = U.TABS.find((x) => x.id === id); if (t) dock.appendChild(dockBtn(t)); });
+    dock.appendChild(h('button', { class: 'btn dk', id: 'menubtn', 'aria-label': 'Menu', title: 'Semua menu', onclick: toggleMenu }, h('img', { src: PA.iconURL('book'), alt: '' }), h('span', null, 'Menu'), h('em', { style: 'display:none' })));
+    const pop = $('mpop'); pop.innerHTML = ''; pop.className = 'px';
+    U.TABS.filter((t) => !QUICK.includes(t.id)).forEach((t) => pop.appendChild(dockBtn(t)));
+    pop.appendChild(h('button', { class: 'btn dk', 'aria-label': 'Bantuan', onclick: () => { closeMenu(); openHelp(); } }, h('b', { class: 'qm' }, '?'), h('span', null, 'Bantuan')));
   }
+  function toggleMenu() { $('mpop').hidden = !$('mpop').hidden; PA.Audio.play('tab'); }
+  function closeMenu() { $('mpop').hidden = true; }
 
+  const NEAR_VERB = { toko: 'Masuk Toko', akuarium_room: 'Masuk Akuarium', karakter: 'Salon Karakter', skill: 'Kuil Skill', misi: 'Papan Misi', peta: 'Peta Dunia', tas: 'Statistik & Tas', aq_exit: 'Keluar', aq_tank: 'Atur Ikan Pajangan', aq_deco: 'Ganti Tema' };
   function hud(force) {
-    const s = S(), fs = G.fs, rod = G.rodOf(), loc = G.locOf(), bait = G.baitOf();
+    const s = S(), fs = G.fs, rod = G.rodOf(), bait = G.baitOf();
     if (force) for (const k in cache) delete cache[k];
     setText('lv', String(s.lvl));
     setText('title', s.name + ' · ' + D.titleOf(s.lvl));
@@ -30,45 +40,47 @@
     const fill = $('xpfill'); const w = pct.toFixed(1) + '%'; if (cache.xpw !== w) { cache.xpw = w; fill.style.width = w; }
     setText('xptxt', s.lvl >= D.MAX_LV ? 'MAX' : fmt(s.xp) + '/' + fmt(need));
     setText('coinn', PA.fmtFull(s.coins));
-    setText('locname', loc.name);
+    setText('locname', G.area ? G.area.name : '');
     setText('clock', G.fmtClock());
     setSrc('wicon', PA.iconURL(G.env.weather === 'rain' ? 'rain' : G.isNight() ? 'moon' : 'sun'));
-    // chip joran & umpan
+    if (lastCharId !== s.char) { lastCharId = s.char; const c = $('pface').querySelector('canvas'), x = c.getContext('2d'); x.clearRect(0, 0, 22, 20); try { x.drawImage(PA.charPortrait(s.char), 0, 0); } catch (e) { /* abaikan */ } }
     const rc = $('rodchip');
-    setSrc('rodimg', (cache.rodimg = PA.rodURL(rod)));
-    rc.querySelector('img').src = PA.rodURL(rod);
+    const ru = PA.rodURL(rod); if (cache.rodimg !== ru) { cache.rodimg = ru; rc.querySelector('img').src = ru; }
     setChip(rc, rod.name, '⚡ ×' + rod.p + ' · ' + rod.eff);
     const bc = $('baitchip');
-    bc.querySelector('img').src = bait ? PA.baitURL(bait.id) : PA.iconURL('worm');
+    const bu = bait ? PA.baitURL(bait.id) : PA.iconURL('worm'); if (cache.baitimg !== bu) { cache.baitimg = bu; bc.querySelector('img').src = bu; }
     setChip(bc, bait ? bait.name : 'Tanpa umpan', bait ? '×' + s.baits[bait.id] : 'Beli di Toko');
-    // badge dock
     const badges = { tas: s.bag.length >= G.bagCap() ? '!' : 0, skill: s.sp, misi: U.claimable(), akuarium: G.aqPending() > 0 ? '$' : 0 };
-    document.querySelectorAll('#dock .dk').forEach((b) => {
+    document.querySelectorAll('#dock .dk[data-t], #mpop .dk[data-t]').forEach((b) => {
       const v = badges[b.dataset.t], em = b.querySelector('em'), t = v ? String(v > 99 ? '99+' : v) : '';
       if (em.textContent !== t) { em.textContent = t; em.style.display = t ? '' : 'none'; }
     });
+    const mb = $('menubtn'); if (mb) { const v = (badges.skill ? 1 : 0) + (badges.akuarium ? 1 : 0), em = mb.querySelector('em'), t = v ? '•' : ''; if (em.textContent !== t) { em.textContent = t; em.style.display = t ? '' : 'none'; } }
     // tombol aksi + status
-    const st = fs.st;
+    const st = fs.st, inRoom = Play.mode === 'aq';
     const labels = { idle: ['LEMPAR', 'tahan & lepas'], charge: ['LEPAS!', 'zona emas'], cast: ['…', ''], wait: ['TUNGGU', 'sabar ya'], bite: ['ANGKAT!', 'sekarang!'], reel: ['TARIK', 'tahan'], result: ['…', ''] };
-    const lb = labels[st] || labels.idle;
+    const lb = inRoom ? ['—', 'di dalam ruangan'] : (labels[st] || labels.idle);
     const act = $('act');
     if (act.dataset.s !== st) { act.dataset.s = st; document.body.dataset.s = st; }
     const key = lb[0] + lb[1] + (fs.auto ? 'A' : '');
     if (cache.act !== key) { cache.act = key; act.innerHTML = ''; act.append(fs.auto && st === 'idle' ? 'AUTO' : lb[0], lb[1] && h('small', null, fs.auto ? 'aktif' : lb[1])); }
     let msg = '';
     if (fs.auto && st !== 'bite') msg = st === 'reel' ? 'Auto menarik…' : st === 'wait' ? 'Auto menunggu gigitan…' : 'Auto memancing aktif';
-    else msg = { idle: castCount < 3 ? 'Tahan LEMPAR, lepas di zona emas' : 'Siap memancing', charge: 'Lepas di zona emas!', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: 'Tahan untuk menaikkan zona hijau', result: '' }[st] || '';
-    if (st === 'idle' && !bait && !fs.auto) msg += ' (tanpa umpan)';
+    else if (inRoom) msg = Play.near ? '' : 'Dekati tangki atau konsol untuk mengatur.';
+    else msg = { idle: castCount < 3 ? 'Bidik ke air (analog kanan), tahan LEMPAR' : '', charge: 'Lepas di zona emas!', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: 'Tahan untuk menaikkan zona hijau', result: '' }[st] || '';
+    if (st === 'idle' && !bait && !fs.auto && !inRoom && castCount >= 3) msg = 'Tanpa umpan: beli di Toko';
     setText('status', msg);
-    const stat = $('status');
-    stat.style.display = msg ? '' : 'none';
-    stat.classList.toggle('alert', st === 'bite');
+    const stat = $('status'); stat.style.display = msg ? '' : 'none'; stat.classList.toggle('alert', st === 'bite');
     const pw = $('power'); const showP = st === 'charge';
     pw.style.display = showP ? 'block' : 'none';
     if (showP) { pw.querySelector('.fill').style.width = (fs.power * 100).toFixed(1) + '%'; pw.querySelector('.mark').style.left = `calc(${(fs.power * 100).toFixed(1)}% - 2px)`; }
-    // tombol auto
     const au = $('auto'); const has = G.skill('auto') > 0;
-    au.style.display = has ? '' : 'none'; au.classList.toggle('on', !!fs.auto);
+    au.style.display = has && !inRoom ? '' : 'none'; au.classList.toggle('on', !!fs.auto);
+    // tombol interaksi
+    const n = Play.near, ib = $('inter'), show = !!n && st === 'idle' && !Play.fade && !fs.auto;
+    ib.hidden = !show;
+    if (show) { const t = NEAR_VERB[n.act] || n.label; if (cache.inter !== t) { cache.inter = t; ib.querySelector('span').textContent = t; } }
+    $('actcap').textContent = inRoom ? '' : st === 'idle' ? 'LEMPAR PANCING' : st === 'reel' ? 'TARIK IKAN' : st === 'bite' ? 'ANGKAT!' : 'TOMBOL PANCING';
   }
   function setChip(el, name, sub) {
     const b = el.querySelector('b'), sp = el.querySelector('.t span');
@@ -78,60 +90,170 @@
   U.hud = hud;
 
   /* ---------- aksi memancing ---------- */
+  const blocked = () => U.isOpen() || cardOpen || !$('dlg').hidden || !$('tut').hidden || !$('help').hidden || $('splash') || Play.fade;
   function press() {
     PA.Audio.init(); PA.Audio.resume(); startMusicOnce();
-    if (U.isOpen() || cardOpen || !$('dlg').hidden || !$('tut').hidden || $('splash')) return;
+    if (blocked()) return;
     down = true;
     const fs = G.fs;
-    if (fs.auto) return;
+    if (fs.auto || Play.mode !== 'world') return;
     if (fs.st === 'idle') { if (G.beginCharge()) PA.Audio.play('charge'); }
     else if (fs.st === 'bite') G.hook();
   }
   function release() {
     if (!down) return; down = false;
     const fs = G.fs;
-    if (fs.st === 'charge') { const p = fs.power; G.releaseCast(); castCount++; PA.Audio.play('cast'); if (fs.perfect) { PA.Audio.play('perfect'); U.toast('PERFECT CAST!  Luck +10%', 'good'); } else if (p < 0.2) U.toast('Lemparan pendek', ''); }
+    if (fs.st === 'charge') {
+      const p = fs.power;
+      if (Play.releaseCast()) { castCount++; PA.Audio.play('cast'); if (fs.perfect) { PA.Audio.play('perfect'); U.toast('PERFECT CAST!  Luck +10%', 'good'); } else if (p < 0.2) U.toast('Lemparan pendek', ''); }
+      else PA.Audio.play('error');
+    }
   }
   let musicOn = false;
-  function startMusicOnce() { if (musicOn) return; musicOn = true; applyAudio(); PA.Audio.startMusic(); }
+  function startMusicOnce() { if (musicOn) return; musicOn = true; applyAudio(); PA.Audio.startMusic(); tryLandscape(); }
   function applyAudio() { const set = S().set; PA.Audio.setMusic(set.mute ? 0 : set.music); PA.Audio.setSfx(set.mute ? 0 : set.sfx); }
+  function tryLandscape() { try { if (screen.orientation && screen.orientation.lock && window.innerHeight > window.innerWidth) screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* abaikan */ } }
+
+  /* ---------- analog ---------- */
+  function makeStick(el, cb) {
+    const knob = el.querySelector('.knob'); let pid = null, cx = 0, cy = 0, R = 1;
+    const set = (dx, dy) => { const m = Math.hypot(dx, dy), k = m > R ? R / m : 1; dx *= k; dy *= k; knob.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`; cb(dx / R, dy / R, true); };
+    const end = (e) => { if (e.pointerId !== pid) return; pid = null; knob.style.transform = ''; cb(0, 0, false); };
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); PA.Audio.init(); PA.Audio.resume(); startMusicOnce(); if (pid !== null) return; pid = e.pointerId; try { el.setPointerCapture(pid); } catch (x) { /* abaikan */ } const r = el.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; R = r.width * 0.34; set(e.clientX - cx, e.clientY - cy); }, { passive: false });
+    el.addEventListener('pointermove', (e) => { if (e.pointerId === pid) { e.preventDefault(); set(e.clientX - cx, e.clientY - cy); } }, { passive: false });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => el.addEventListener(ev, end));
+  }
+  const stickState = { mx: 0, my: 0, ax: 0, ay: 0, aimOn: false };
+  function updateInput() {
+    const inp = Play.inp;
+    let kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), ky = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+    if (kx && ky) { kx *= 0.7071; ky *= 0.7071; }
+    const sm = Math.hypot(stickState.mx, stickState.my);
+    inp.mx = sm > 0.05 ? stickState.mx : kx; inp.my = sm > 0.05 ? stickState.my : ky;
+    if (stickState.aimOn) { inp.aimOn = true; inp.ax = stickState.ax; inp.ay = stickState.ay; }
+    else if (mouseXY && performance.now() - mouseT < 1400) {
+      const sp = PA.Render.toScreen(Play.P.x, Play.P.y - 10); const dx = mouseXY.x - sp.x, dy = mouseXY.y - sp.y;
+      if (Math.hypot(dx, dy) > 6) { inp.aimOn = true; inp.ax = dx; inp.ay = dy; } else inp.aimOn = false;
+    } else inp.aimOn = false;
+  }
 
   function bindInput() {
     const act = $('act'), sc = $('scene');
     const on = (el, ev, fn) => el.addEventListener(ev, fn, { passive: false });
     on(act, 'pointerdown', (e) => { e.preventDefault(); act.classList.add('held'); try { act.setPointerCapture(e.pointerId); } catch (x) { /* abaikan */ } press(); });
-    ['pointerup', 'pointercancel'].forEach((ev) => on(act, ev, (e) => { act.classList.remove('held'); release(); }));
-    on(sc, 'pointerdown', (e) => { e.preventDefault(); press(); });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => on(sc, ev, () => release()));
-    window.addEventListener('blur', () => { down = false; });
+    ['pointerup', 'pointercancel'].forEach((ev) => on(act, ev, () => { act.classList.remove('held'); release(); }));
+    makeStick($('joy'), (x, y, a) => { stickState.mx = a ? x : 0; stickState.my = a ? y : 0; });
+    makeStick($('aimj'), (x, y, a) => { stickState.aimOn = a && Math.hypot(x, y) > 0.25; if (stickState.aimOn) { stickState.ax = x; stickState.ay = y; } });
+    // mouse: bidik ke kursor, klik tahan = lempar
+    on(sc, 'pointermove', (e) => { if (e.pointerType === 'mouse') { mouseXY = { x: e.clientX, y: e.clientY }; mouseT = performance.now(); } });
+    on(sc, 'pointerdown', (e) => { if (e.pointerType !== 'mouse') return; e.preventDefault(); mouseXY = { x: e.clientX, y: e.clientY }; mouseT = performance.now(); updateInput(); if (Play.inp.aimOn) Play.setAim(Math.atan2(Play.inp.ay, Play.inp.ax)); press(); });
+    ['pointerup', 'pointercancel'].forEach((ev) => on(sc, ev, (e) => { if (e.pointerType === 'mouse') release(); }));
+    window.addEventListener('blur', () => { down = false; for (const k in keys) keys[k] = false; });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { if (!$('dlg').hidden) { $('dlg').hidden = true; return; } if (U.isOpen()) U.close(); return; }
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.key === 'Escape') { if (!$('help').hidden) { closeHelp(); return; } if (!$('dlg').hidden) { $('dlg').hidden = true; return; } if (U.isOpen()) U.close(); else closeMenu(); return; }
+      if (blocked()) return;
+      if (/^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(e.code)) { keys[e.code] = true; e.preventDefault(); return; }
       if (e.code === 'Space' || e.code === 'Enter') {
-        if (e.target && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) && e.target.id !== 'act') return;
-        e.preventDefault(); if (!e.repeat) { $('act').classList.add('held'); press(); }
+        if (e.target && /^(BUTTON)$/.test(e.target.tagName) && e.target.id !== 'act') return;
+        e.preventDefault(); if (!e.repeat) { $('act').classList.add('held'); press(); } return;
       }
-      if (!U.isOpen() && !cardOpen) {
-        const map = { KeyT: 'toko', KeyB: 'tas', KeyI: 'indeks', KeyK: 'skill', KeyM: 'peta', KeyQ: 'misi', KeyA: 'akuarium', KeyO: 'online' };
-        if (map[e.code] && !e.ctrlKey && !e.metaKey) U.open(map[e.code]);
+      if ((e.code === 'KeyE' || e.code === 'KeyF') && !e.repeat) { if (Play.interact()) PA.Audio.play('click'); return; }
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        const map = { KeyT: 'toko', KeyB: 'tas', KeyI: 'indeks', KeyK: 'skill', KeyM: 'peta', KeyQ: 'misi', KeyU: 'akuarium', KeyO: 'online', KeyC: 'karakter', KeyP: 'stat' };
+        if (map[e.code] && !e.repeat) { if (U.TABS.some((t) => t.id === map[e.code])) U.open(map[e.code]); return; }
+        if (e.key === '?' || e.code === 'KeyH') openHelp();
       }
     });
-    window.addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'Enter') { $('act').classList.remove('held'); release(); } });
+    window.addEventListener('keyup', (e) => {
+      if (keys[e.code]) keys[e.code] = false;
+      if (e.code === 'Space' || e.code === 'Enter') { $('act').classList.remove('held'); release(); }
+    });
+    $('inter').addEventListener('click', () => { if (Play.interact()) PA.Audio.play('click'); });
     $('auto').addEventListener('click', () => {
       if (!G.skill('auto')) return;
-      G.fs.auto = !G.fs.auto; PA.Audio.play('click'); U.toast(G.fs.auto ? 'Auto mancing: AKTIF' : 'Auto mancing: mati', G.fs.auto ? 'good' : '');
+      G.fs.auto = !G.fs.auto; PA.Audio.play('click'); U.toast(G.fs.auto ? 'Auto mancing: AKTIF (arahkan ke air dulu)' : 'Auto mancing: mati', G.fs.auto ? 'good' : '');
       if (!G.fs.auto) G.fs.autoWait = 0;
       hud(true);
     });
     $('btn-net').addEventListener('click', () => { PA.Audio.init(); U.open('online'); });
+    $('btn-help').addEventListener('click', () => openHelp());
     $('rodchip').addEventListener('click', () => U.open('toko', { sub: 'joran' }));
     $('baitchip').addEventListener('click', () => U.open('toko', { sub: 'umpan' }));
     $('locchip').addEventListener('click', () => U.open('peta'));
+    $('pface').addEventListener('click', () => U.open(U.TABS.some((t) => t.id === 'karakter') ? 'karakter' : 'stat'));
     $('btn-set').addEventListener('click', () => U.open('atur'));
     $('btn-sound').addEventListener('click', () => { const set = S().set; set.mute = !set.mute; applyAudio(); soundIcon(); PA.Audio.play('click'); G.save(); });
     $('mclose').addEventListener('click', () => U.close());
     $('modal').addEventListener('pointerdown', (e) => { if (e.target === $('modal')) U.close(); });
+    document.addEventListener('pointerdown', (e) => { if (!$('mpop').hidden && !e.target.closest('#mpop, #menubtn')) closeMenu(); });
+    // putar layar
+    const rot = $('rot'); let stay = false;
+    const chk = () => { const portrait = window.innerHeight > window.innerWidth * 1.08; rot.hidden = !(portrait && !stay && !$('splash')); };
+    $('rot-stay').addEventListener('click', () => { stay = true; chk(); });
+    window.addEventListener('resize', chk); window.addEventListener('orientationchange', () => setTimeout(chk, 200)); setInterval(chk, 1500);
   }
   function soundIcon() { $('btn-sound').firstChild.src = PA.iconURL(S().set.mute ? 'eyeoff' : 'sound'); }
+
+  /* ---------- bantuan ---------- */
+  function openHelp() {
+    const box = $('help'); box.innerHTML = ''; box.hidden = false;
+    const row = (k, t, ic) => h('div', { class: 'hrow' }, ic ? h('img', { src: PA.iconURL(ic), alt: '' }) : h('span', { class: 'hk' }, k), h('div', null, t));
+    box.appendChild(h('div', { class: 'helpbox px' },
+      h('header', null, h('h2', null, 'Bantuan & Nama Tombol'), h('button', { class: 'btn sq', 'aria-label': 'Tutup', onclick: closeHelp }, h('img', { src: PA.iconURL('cross'), alt: '' }))),
+      h('div', { class: 'hbody' },
+        h('div', { class: 'sect' }, 'Kontrol'),
+        h('div', { class: 'hgrid' },
+          row('GERAK', 'Analog kiri (atau W A S D / panah) untuk berjalan di pulau.'),
+          row('BIDIK', 'Analog kanan menentukan arah lempar. Di PC: gerakkan mouse.'),
+          row('LEMPAR', 'Tahan lalu lepas di zona emas. Jarak lempar mengikuti kekuatan. (PC: Spasi atau klik tahan)'),
+          row('AKSI', 'Tombol kuning muncul saat dekat bangunan atau papan. (PC: E)'),
+          row('AUTO', 'Memancing otomatis ke arah bidik terakhir (butuh skill Auto).'),
+          row('TARIK', 'Saat ikan menggigit tekan ANGKAT!, lalu tahan untuk menaikkan zona hijau.')),
+        h('div', { class: 'sect' }, 'Tombol di layar'),
+        h('div', { class: 'hgrid' },
+          row('', 'Tas: ikan hasil tangkapan, jual atau simpan.', 'bag'),
+          row('', 'Toko: beli joran, umpan, dan perluasan tas.', 'store'),
+          row('', 'Peta: daftar perairan, buka kunci dan teleport.', 'map'),
+          row('', 'Misi: tugas harian dengan hadiah koin dan XP.', 'scroll'),
+          row('', 'Menu: Indeks ikan, Skill, Akuarium, Karakter, Statistik, Atur.', 'book'),
+          row('', 'Online: mabar, chat, dan papan peringkat.', 'users'),
+          row('', 'Suara: nyalakan atau matikan musik dan efek.', 'sound'),
+          row('', 'Atur: pengaturan game, simpan, dan akun.', 'gear'),
+          row('JORAN', 'Joran aktif dan kekuatannya ⚡. Ketuk untuk ganti di Toko.'),
+          row('UMPAN', 'Umpan aktif dan sisanya. Ketuk untuk ganti.'),
+          row('LOKASI', 'Nama area tempatmu berdiri dan waktu permainan.'),
+          row('KOIN', 'Uang dari menjual ikan.', 'coin')),
+        h('div', { class: 'sect' }, 'Tempat di pulau'),
+        h('div', { class: 'hgrid' },
+          row('', 'Toko, Rumah Akuarium, Salon Karakter, Kuil Skill, Papan Misi: berjalan ke depan bangunan lalu tekan AKSI.'),
+          row('', 'Perairan baru terkunci sampai kamu membukanya (level + koin). Arahkan lemparan ke air untuk membukanya.'),
+          row('', 'Ada 3 spot tersembunyi dengan ikan di atas Eternal. Jelajahi tebing, gua, dan ujung pulau.'),
+          row('', 'Ikan bisa Mungil, Giant, Ultra Giant, Kolosal, atau Gigantic. Makin besar makin mahal.'))),
+      h('div', { class: 'btns', style: 'padding:.5rem' }, h('button', { class: 'btn cta', style: 'flex:1', onclick: closeHelp }, 'Mengerti'))));
+    PA.Audio.play('tab');
+  }
+  function closeHelp() { $('help').hidden = true; $('help').innerHTML = ''; PA.Audio.play('back'); }
+  U.help = openHelp;
+
+  /* ---------- banner area & peristiwa ---------- */
+  let areaFirst = true;
+  function areaBanner(a) {
+    if (areaFirst) { areaFirst = false; return; }
+    const bn = $('areabn'); bn.querySelector('b').textContent = a.name;
+    const li = a.loc && D.LI[a.loc];
+    bn.querySelector('small').textContent = a.water ? 'Perairan' : a.id === 'aq' ? 'Pamerkan hasil tangkapanmu' : li ? 'Perairan terdekat: ' + li.name : '';
+    bn.classList.remove('show'); void bn.offsetWidth; bn.classList.add('show');
+    hud(true);
+  }
+  G.on('area', areaBanner);
+  G.on('found', (hd) => {
+    PA.Audio.play('unlock'); vib([80, 60, 80, 60, 200]);
+    U.toast(hd.msg, 'good');
+    PA.Render.burst(8, Play.P.x, Play.P.y - 10); PA.Render.ring(Play.P.x, Play.P.y, 40, 1.2, '#ffe28a');
+    const a = h('div', { class: 'annbox', style: '--rc:#7affc8' }, '✦ SPOT RAHASIA DITEMUKAN ✦ ', D.LI[hd.id].name);
+    const an = $('announce'); an.appendChild(a); setTimeout(() => a.remove(), 5200);
+  });
 
   /* ---------- peristiwa game ---------- */
   function vib(ms) { if (S().set.vibrate && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* abaikan */ } }
@@ -142,7 +264,7 @@
   G.on('ach', (a) => { PA.Audio.play('unlock'); U.toast('Pencapaian: ' + a.n, 'warn'); });
   G.on('baitOut', (b) => U.toast(b.name + ' habis!', 'warn'));
   G.on('weather', (w) => U.toast(w === 'rain' ? 'Hujan turun… Luck +5%, gigitan +10%' : 'Hujan reda', ''));
-  G.on('loc', (id) => { PA.Audio.setLoc(D.LOCS.indexOf(D.LI[id])); U.toast('Tiba di ' + D.LI[id].name, ''); hud(true); });
+  G.on('loc', (id) => { U.toast('Memancing di ' + D.LI[id].name, ''); hud(true); });
   G.on('baitOut', () => hud(true));
 
   G.on('catch', (results) => {
@@ -151,7 +273,8 @@
     results.forEach((r) => {
       const { item, info } = r, f = D.FI[item.id], ri = f.ri, set = S().set;
       const mutated = !!(item.mut || item.size);
-      const forceCard = ri >= 5 || (ri >= 3 && (mutated || info.isNew));
+      const bigSize = item.size && D.MI[item.size].tier >= 2;
+      const forceCard = ri >= 5 || bigSize || (ri >= 3 && (mutated || info.isNew));
       const autoMode = G.fs.auto;
       if (!forceCard && (autoMode || (set.skipCard && ri < 3 && !info.isNew && !mutated))) { autoHandle(item, info); return; }
       queue.push(r);
@@ -180,9 +303,11 @@
     cardOpen = true; down = false;
     PA.Audio.play('catch', ri);
     const spr = PA.fishSprite(f, item.mut);
+    const zi = item.size ? D.MI[item.size] : null, tier = zi ? zi.tier : -1;
     const avail = Math.max(110, Math.min(210, window.innerHeight * 0.32));
     const sc = Math.max(1, Math.min(6, Math.floor(Math.min(270 / spr.w, avail / spr.h))));
-    const cv = h('canvas', { width: spr.w, height: spr.h, style: `width:${spr.w * sc}px;height:${spr.h * sc}px;${item.size === 'giant' ? 'transform:scale(1.15)' : item.size === 'tiny' ? 'transform:scale(.72)' : ''}` });
+    const vis = zi ? (zi.sc < 1 ? 0.72 : Math.min(1.18, 1 + (zi.sc - 1) * 0.28)) : 1;
+    const cv = h('canvas', { width: spr.w, height: spr.h, style: `width:${spr.w * sc}px;height:${spr.h * sc}px;${vis !== 1 ? `transform:scale(${vis})` : ''}` });
     const cx = cv.getContext('2d'); let fi = 0;
     const draw = () => { cx.clearRect(0, 0, spr.w, spr.h); cx.drawImage(spr.frames[fi++ % spr.frames.length], 0, 0); };
     draw(); clearInterval(cardTimer); cardTimer = setInterval(draw, 150);
@@ -192,11 +317,11 @@
     const badges = h('div', { class: 'badges' },
       info.isNew && h('span', { class: 'badge' }, 'BARU!'),
       info.rec && !info.isNew && h('span', { class: 'badge r' }, 'REKOR BERAT'),
-      mutEl.map((m) => h('span', { class: 'badge m' }, m.name.toUpperCase())),
+      mutEl.map((m) => h('span', { class: 'badge m', style: m.tier != null ? `background:${m.col}` : '' }, m.name.toUpperCase())),
       info.newMut && info.newMut.length && !info.isNew ? h('span', { class: 'badge' }, 'MUTASI BARU') : null);
     const keepBtn = h('button', { class: 'btn ok', onclick: () => { const ok = G.keep(item); if (!ok) U.toast('Tas penuh, ikan dijual', 'warn'); PA.Audio.play(ok ? 'click' : 'sell'); nextCard(); hud(true); } }, 'Simpan');
     const sellBtn = h('button', { class: 'btn cta', onclick: () => { const v = G.sell(item, true); G.checkAch(); PA.Audio.play('sell'); U.toast('+' + fmt(v) + ' koin', 'good'); nextCard(); hud(true); } }, 'Jual ', U.coin(val));
-    const stageH = Math.max(Math.min(152, window.innerHeight * 0.3), spr.h * sc + 24);
+    const stageH = Math.max(Math.min(152, window.innerHeight * 0.3), spr.h * sc * Math.min(vis, 1.1) + 24);
     const card = h('div', { class: 'cc px' + (prism ? ' prismc' : big ? ' big-rar' : ''), style: `--rc:${rar.color}` },
       h('div', { class: 'banner' + (prism ? ' prism' : ''), style: prism ? '' : `background:${rar.color}` }, rar.name.toUpperCase() + (ri === 10 ? ' ★★★' : ri === 9 ? ' ★★' : '')),
       h('div', { class: 'odds' }, odds),
@@ -212,6 +337,12 @@
       h('div', { class: 'btns' }, sellBtn, keepBtn));
     const box = $('card'); box.innerHTML = ''; box.hidden = false; box.appendChild(card);
     PA.Render.burst(ri, ...Object.values(PA.Render.catchPoint()));
+    if (tier >= 2) {
+      const an = $('announce'), a = h('div', { class: 'annbox', style: `--rc:${zi.col}` }, zi.name.toUpperCase() + '! ', PA.fmtKg(item.kg));
+      an.appendChild(a); setTimeout(() => a.remove(), 5200);
+      PA.Render.shake(0.3 + tier * 0.12); if (tier >= 3) { document.body.classList.add('quake'); setTimeout(() => document.body.classList.remove('quake'), 1000 + tier * 200); }
+      vib([80 * tier, 50, 80 * tier]);
+    }
     if (ri >= 9) {
       const fl = $('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
       document.body.classList.add('quake'); setTimeout(() => document.body.classList.remove('quake'), 1600);
@@ -223,10 +354,11 @@
 
   /* ---------- tutorial ---------- */
   const TUT = [
-    ['Selamat datang di RaDelWish MANIA!', 'Tahan tombol LEMPAR (atau layar), lalu lepas ketika garis putih berada di zona emas untuk Perfect Cast.'],
-    ['Tunggu & angkat', 'Saat pelampung bergoyang dan muncul tanda seru, tekan ANGKAT! secepatnya sebelum ikan kabur.'],
-    ['Tarik ikannya', 'Tahan layar agar zona hijau naik, lepas agar turun. Jaga ikan tetap di dalam zona hingga bar kemajuan penuh.'],
-    ['Jual, beli, dan berkembang', 'Jual ikan di Tas, beli joran & umpan di Toko, kuasai skill, dan kejar ikan langka. Ada rarity di atas Eternal… ADMIN, dan yang paling langka: GREATEST.'],
+    ['Selamat datang di RaDelWish MANIA!', 'Pulau ini bisa kamu jelajahi bebas. Gerakkan analog kiri (atau W A S D) untuk berjalan.'],
+    ['Bidik & lempar', 'Arahkan analog kanan ke air, tahan tombol LEMPAR lalu lepas saat garis putih di zona emas. Makin kuat, makin jauh.'],
+    ['Tunggu & angkat', 'Saat pelampung bergoyang dan muncul tanda seru, tekan ANGKAT! lalu tahan untuk menarik ikan.'],
+    ['Bangunan & rahasia', 'Dekati Toko, Rumah Akuarium, Salon Karakter, dan Kuil Skill lalu tekan tombol AKSI. Ada 3 spot rahasia untuk ikan di atas Eternal.'],
+    ['Nama setiap tombol', 'Tekan tombol ? kapan saja untuk melihat fungsi semua tombol. Selamat memancing!'],
   ];
   function tutorial(step) {
     step = step || 0;
@@ -240,7 +372,7 @@
   /* ---------- reset / muat ulang ---------- */
   U.afterReset = function () {
     G.fs.auto = false; G.fs.item = null; G.fs.reel = null; G.setState('idle');
-    G.ensureQuests(); applySettings(); PA.Render.reset(); hud(true);
+    G.ensureQuests(); applySettings(); Play.resetPos(); PA.Render.reset(); lastCharId = ''; hud(true);
   };
   function applySettings() {
     const set = S().set;
@@ -251,21 +383,28 @@
 
   /* ---------- loop ---------- */
   function step(dt) {
-    const modal = U.isOpen();
+    const modal = U.isOpen(), pausedUi = modal || cardOpen || !$('help').hidden || !$('dlg').hidden;
     if (!modal) {
       const fs = G.fs;
       if (fs.st === 'reel') G.setHold(down && !fs.auto);
-      if (fs.auto && fs.st === 'idle' && !cardOpen) {
+      if (fs.auto && fs.st === 'idle' && !cardOpen && Play.mode === 'world') {
         autoT += dt;
-        if (autoT > 0.8) { autoT = 0; if (G.beginCharge()) { fs.power = 0.82 + Math.random() * 0.11; G.releaseCast(); castCount++; PA.Audio.play('cast'); } }
+        if (autoT > 0.9) {
+          autoT = 0; const r = Play.autoCast();
+          if (r === 1) { castCount++; PA.Audio.play('cast'); }
+          else if (r < 0 && performance.now() - autoWarn > 7000) { autoWarn = performance.now(); U.toast(r === -1 ? 'Auto: arahkan bidikan ke air.' : 'Auto: perairan itu belum terbuka.', 'warn'); }
+        }
       }
       G.update(dt);
     }
+    updateInput();
+    Play.update(dt, !blocked() && !modal);
     PA.Render.frame(dt);
     hudT += dt; saveT += dt;
     if (hudT > 0.09) { hudT = 0; hud(false); }
-    if (saveT > 10) { saveT = 0; G.save(); }
+    if (saveT > 10) { saveT = 0; savePos(); G.save(); }
   }
+  function savePos() { if (Play.mode === 'world') S().pos = { x: Math.round(Play.P.x), y: Math.round(Play.P.y) }; }
 
   function startGame() {
     const sp = $('splash'); if (!sp || sp.classList.contains('out')) return;
@@ -275,7 +414,7 @@
   }
   function boot() {
     G.load(); G.ensureQuests();
-    const set = S().set;
+    Play.init();
     PA.Render.init($('scene'));
     $('coinimg').src = PA.iconURL('coin');
     $('btn-set').firstChild.src = PA.iconURL('gear');
@@ -291,13 +430,13 @@
       $('splash-go').addEventListener('click', startGame);
       window.addEventListener('keydown', (e) => { if ($('splash') && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); startGame(); } });
     } else { if (sp) sp.remove(); if (!S().seenTut) setTimeout(() => tutorial(0), 600); }
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { G.save(); down = false; } });
-    window.addEventListener('pagehide', () => G.save());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { savePos(); G.save(); down = false; } });
+    window.addEventListener('pagehide', () => { savePos(); G.save(); });
     let last = performance.now();
     function loop(t) { const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t; try { step(dt); } catch (e) { console.error(e); } requestAnimationFrame(loop); }
     requestAnimationFrame(loop);
     if (!window.PA_NO_SW) { try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* tanpa service worker */ } }
-    window.PAGAME = { G, D, U };
+    window.PAGAME = { G, D, U, Play, Render: PA.Render, World: PA.World };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

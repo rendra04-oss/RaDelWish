@@ -30,9 +30,39 @@ PA.MP = (function () {
   let lastMe = '';
   const stOf = () => { const s = G.fs.st; return s === 'cast' || s === 'wait' ? 'wait' : s === 'bite' ? 'bite' : s === 'reel' ? 'reel' : 'idle'; };
   function syncMe() {
-    const s = S(), cur = { n: N.cleanName(s.name), lv: s.lvl, loc: s.loc, rod: s.rod, st: stOf() }, key = JSON.stringify(cur);
+    const s = S(), Pl = PA.Play, P = Pl && Pl.P, st = stOf();
+    const cur = { n: N.cleanName(s.name), lv: s.lvl, loc: s.loc, rod: s.rod, st, ch: s.char || 'mimi', pt: s.pet || '', md: Pl && Pl.mode === 'aq' ? 'a' : 'w' };
+    if (P) {
+      cur.x = Math.round(P.x / 2) * 2; cur.y = Math.round(P.y / 2) * 2; cur.d = P.dir | 0; cur.aim = Math.round((P.aim || 0) * 100) / 100;
+      const c = G.fs && G.fs.cast; if (st !== 'idle' && c && c.x != null) { cur.bx = Math.round(c.x); cur.by = Math.round(c.y); } else { cur.bx = null; cur.by = null; }
+    }
+    const key = JSON.stringify(cur);
     if (key !== lastMe) { lastMe = key; N.setMe(cur); }
   }
+
+  /* ---------- pemain lain di dunia terbuka (posisi dihaluskan) ---------- */
+  const vis = {}; let visT = 0;
+  M.others = function (mode, x0, y0, x1, y1) {
+    if (N.status !== 'online') return [];
+    const now = performance.now(), dt = Math.min(0.1, (now - (visT || now)) / 1000); visT = now;
+    const want = mode === 'aq' ? 'a' : 'w', out = [], k = 1 - Math.exp(-dt * 5);
+    const seen = {};
+    N.players.slice(0, 40).forEach((p) => {
+      if (p.md !== want || (!p.x && !p.y)) return;
+      seen[p.uid] = 1;
+      let v = vis[p.uid];
+      if (!v) v = vis[p.uid] = { x: p.x, y: p.y, dir: p.d, mv: false, seed: hash(p.uid) % 100 / 10 };
+      const dx = p.x - v.x, dy = p.y - v.y, dist = Math.hypot(dx, dy);
+      if (dist > 220) { v.x = p.x; v.y = p.y; } else { v.x += dx * k; v.y += dy * k; }
+      v.mv = dist > 1.5;
+      if (v.mv) v.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); else v.dir = p.d;
+      if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1) return;
+      out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch: p.ch || 'mimi', mv: v.mv, st: p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed });
+    });
+    for (const u in vis) if (!seen[u]) delete vis[u];
+    return out;
+  };
+  M.posOf = (uid) => (vis[uid] ? { x: vis[uid].x, y: vis[uid].y } : null);
 
   /* ---------- pemain lain di danau yang sama ---------- */
   const said = {};
@@ -51,7 +81,10 @@ PA.MP = (function () {
     });
     return out;
   };
-  M.sameRoom = () => N.players.filter((p) => p.loc === S().loc).length;
+  M.sameRoom = () => {
+    const Pl = PA.Play, P = Pl && Pl.P, md = Pl && Pl.mode === 'aq' ? 'a' : 'w';
+    return N.players.filter((p) => p.md === md && (md === 'a' || !P || Math.hypot(p.x - P.x, p.y - P.y) < 500)).length;
+  };
 
   /* ---------- peringkat ---------- */
   function lbPayload() {
@@ -167,7 +200,7 @@ PA.MP = (function () {
   M.init = function () {
     mpState();
     syncMe();
-    setInterval(syncMe, 700);
+    setInterval(syncMe, 500);
     setInterval(() => { lbPush(); }, 60000);
     setInterval(() => { if (N.status === 'online') { contestSync(); } }, 5000);
     setNet();

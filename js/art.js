@@ -153,9 +153,9 @@
     }
     return rodC[rod.id];
   }
-  /* Menggambar joran; mengembalikan titik ujung. */
-  PA.drawRod = function (ctx, rod, hx, hy, ang, bend, t, len) {
-    const c = rodColors(rod);
+  /* Menggambar joran (tebal, per-skin); mengembalikan titik ujung. o.icon = tanpa halo */
+  PA.drawRod = function (ctx, rod, hx, hy, ang, bend, t, len, o) {
+    const c = rodColors(rod); o = o || {};
     len = len || 34;
     const pts = [];
     let x = hx, y = hy, a = ang;
@@ -165,34 +165,41 @@
       a = ang + bend * k * k * 1.4;
       x += Math.cos(a); y += Math.sin(a);
     }
-    const px = (X, Y, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(X), Math.round(Y), 1, 1); };
-    const thick = rod.p >= 7 ? 2 : 1;
+    const P = rod.p, thAt = (k) => (k < 0.35 && P >= 8 ? 3 : k < 0.62 ? 2 : (P >= 6 && k < 0.8 ? 2 : 1)), th = 2;
+    const R = (X, Y, col, w, h) => { ctx.fillStyle = col; ctx.fillRect(Math.round(X), Math.round(Y), w || 1, h || 1); };
+    // halo berpendar untuk joran kuat
+    if (P >= 4 && !o.icon) {
+      ctx.globalAlpha = 0.2 + 0.02 * Math.min(6, P - 4) + 0.05 * Math.sin(t * 4);
+      pts.forEach(([X, Y], i) => { if (i > len * 0.15) R(X - 1, Y - 1, c.acc, thAt(i / len) + 2, thAt(i / len) + 2); });
+      ctx.globalAlpha = 1;
+    }
+    // garis luar gelap
+    pts.forEach(([X, Y], i) => { const w = thAt(i / len); R(X - 1, Y - 1, '#10141c', w + 2, w + 2); });
     pts.forEach(([X, Y], i) => {
-      const k = i / len;
+      const k = i / len, w = thAt(k);
       let col = k < 0.2 ? c.reel : c.shaft;
       if (k >= 0.2 && i % 6 === 0) col = c.acc;
-      if (k > 0.93) col = c.tip;
-      px(X, Y + 1, c.dark);
-      px(X, Y, col);
-      if (thick === 2 && k < 0.55) px(X, Y - 1, c.hi);
+      R(X, Y, col, w, w);
+      if (k >= 0.2 && k < 0.8 && w > 1) R(X, Y, c.hi, w, 1);
+      if (w > 1) R(X, Y + w - 1, k < 0.2 ? c.deep : c.dark, w, 1);
     });
     // roda reel
-    const r0 = pts[5];
-    ctx.fillStyle = c.deep; ctx.fillRect(Math.round(r0[0]) - 1, Math.round(r0[1]) + 2, 4, 4);
-    ctx.fillStyle = c.reel; ctx.fillRect(Math.round(r0[0]), Math.round(r0[1]) + 3, 2, 2);
-    px(r0[0] + 1, r0[1] + 3, c.tip);
-    // dekor khas per rod
+    const r0 = pts[Math.min(len, 5)];
+    R(r0[0] - 1, r0[1] + th, '#10141c', 6, 6); R(r0[0], r0[1] + th + 1, c.reel, 4, 4); R(r0[0] + 1, r0[1] + th + 2, c.tip, 2, 2); R(r0[0] + 3, r0[1] + th + 1, c.acc, 1, 1);
+    // ujung joran
     const tip = pts[len];
-    const fx = rod.fx;
-    if (fx === 'petal') { [0.45, 0.62, 0.78].forEach((k, n) => { const p = pts[Math.floor(len * k)]; px(p[0], p[1] - 1, '#ffe0ec'); px(p[0] + 1, p[1] - 1, '#ff9ec0'); if (n === 1) px(p[0], p[1] - 2, '#ffc8dc'); }); }
-    else if (fx === 'snow') { [0.4, 0.55, 0.7, 0.85].forEach((k) => { const p = pts[Math.floor(len * k)]; px(p[0], p[1] + 2, '#e8faff'); px(p[0], p[1] + 3, '#a8e0f8'); }); }
-    else if (fx === 'arc') { for (let i = 8; i < len - 2; i += 3) { const p = pts[i]; const z = (i / 3) % 2 === 0 ? -1 : 1; px(p[0] + z, p[1] - 1, '#fff27a'); px(p[0], p[1], '#fffbd0'); } }
-    else if (fx === 'ember') { [0.5, 0.65, 0.8].forEach((k, n) => { const p = pts[Math.floor(len * k)]; px(p[0], p[1] - 1 - ((t * 6 + n) % 2 | 0), n % 2 ? '#ffb040' : '#ff6a2a'); }); }
-    else if (fx === 'star') { [0.35, 0.55, 0.75].forEach((k, n) => { const p = pts[Math.floor(len * k)]; const tw = Math.sin(t * 3 + n * 2) > 0.1; if (tw) { px(p[0], p[1] - 2, '#fff6c0'); px(p[0] - 1, p[1] - 2, '#c8b8ff'); px(p[0] + 1, p[1] - 2, '#c8b8ff'); } }); }
-    else if (fx === 'void') { for (let i = 6; i < len; i += 4) { const p = pts[i]; const col = ((i + Math.floor(t * 3)) % 8 < 4) ? '#ff3b4e' : '#7a4ad8'; px(p[0], p[1], col); } }
-    else if (fx === 'bubble') { const p = pts[Math.floor(len * 0.5)]; px(p[0] + 1, p[1] - 2 - ((t * 3) % 3 | 0), '#d8f4ff'); }
-    else if (fx === 'foam') { const p = pts[Math.floor(len * 0.6)]; px(p[0], p[1] + 2, '#f4fbff'); }
-    else if (fx === 'glint') { const k = ((t * 0.6) % 1); const p = pts[Math.floor(len * (0.2 + k * 0.7))]; px(p[0], p[1] - 1, '#ffffff'); }
+    R(tip[0] - 1, tip[1] - 1, '#10141c', 4, 4); R(tip[0], tip[1], c.tip, 2, 2); R(tip[0], tip[1], '#ffffff', 1, 1);
+    // dekor khas per rod (lebih tebal)
+    const fx = rod.fx, q = (k) => pts[Math.floor(len * k)];
+    if (fx === 'petal') { [0.35, 0.5, 0.65, 0.8].forEach((k, n) => { const p = q(k); R(p[0] - 1, p[1] - 2, '#ffe0ec', 3, 2); R(p[0], p[1] - 3, '#ff9ec0', 2, 2); if (n % 2) R(p[0] - 2, p[1] - 4, '#ffc8dc', 2, 1); }); }
+    else if (fx === 'snow') { [0.35, 0.5, 0.65, 0.8, 0.92].forEach((k) => { const p = q(k); R(p[0], p[1] + th + 1, '#e8faff', 2, 3); R(p[0], p[1] + th + 4, '#a8e0f8', 2, 2); }); }
+    else if (fx === 'arc') { for (let i = 7; i < len - 1; i += 2) { const p = pts[i], z = (i / 2) % 2 === 0 ? -2 : 2; R(p[0] + z, p[1] - 2, '#fff27a', 2, 2); R(p[0], p[1], '#fffbd0', 1, 1); } }
+    else if (fx === 'ember') { [0.4, 0.52, 0.65, 0.78, 0.9].forEach((k, n) => { const p = q(k); R(p[0], p[1] - 2 - ((t * 6 + n) % 3 | 0), n % 2 ? '#ffb040' : '#ff6a2a', 2, 2); }); }
+    else if (fx === 'star') { [0.3, 0.45, 0.6, 0.75, 0.9].forEach((k, n) => { const p = q(k); if (Math.sin(t * 3 + n * 2) > -0.2) { R(p[0], p[1] - 3, '#fff6c0', 2, 2); R(p[0] - 2, p[1] - 2, '#c8b8ff', 2, 1); R(p[0] + 2, p[1] - 2, '#c8b8ff', 2, 1); } }); }
+    else if (fx === 'void') { for (let i = 5; i < len; i += 3) { const p = pts[i]; R(p[0] - 1, p[1] - 1, ((i + Math.floor(t * 4)) % 8 < 4) ? '#ff3b4e' : '#7a4ad8', 2, 2); } }
+    else if (fx === 'bubble') { [0.4, 0.6, 0.8].forEach((k, n) => { const p = q(k); R(p[0] + 1, p[1] - 3 - (((t * 3) + n) % 3 | 0), '#d8f4ff', 2, 2); }); }
+    else if (fx === 'foam') { [0.5, 0.7, 0.9].forEach((k) => { const p = q(k); R(p[0], p[1] + th + 1, '#f4fbff', 2, 2); }); }
+    else if (fx === 'glint') { const k = ((t * 0.6) % 1); const p = pts[Math.floor(len * (0.2 + k * 0.7))]; R(p[0] - 1, p[1] - 1, '#ffffff', 3, 1); R(p[0], p[1] - 2, '#ffffff', 1, 3); }
     return { x: tip[0], y: tip[1], pts };
   };
   /* ikon rod untuk UI */
@@ -200,7 +207,7 @@
     size = size || 44;
     const c = document.createElement('canvas'); c.width = size; c.height = size;
     const ctx = c.getContext('2d');
-    PA.drawRod(ctx, rod, 4, size - 7, -0.95, -0.22, 0, size - 8);
+    PA.drawRod(ctx, rod, 4, size - 7, -0.95, -0.22, 0, size - 8, { icon: true });
     return c;
   };
   const rodURLs = {};

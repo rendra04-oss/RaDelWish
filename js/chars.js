@@ -1,0 +1,401 @@
+'use strict';
+/* ============================================================
+   RADELWISH MANIA — karakter anime (12) & pet (14)
+   Sprite chibi dibuat prosedural: gaya rambut, warna, baju, aksesori.
+   4 arah (kanan = cermin kiri) x 4 frame jalan.
+   ============================================================ */
+(function () {
+  const { makeRamp, clamp } = PA;
+  const D = PA.D;
+
+  /* ---------- DATA KARAKTER ---------- */
+  // type: 'lucu' | 'kece'
+  D.CHARS = [
+    { id: 'mimi', n: 'Mimi', type: 'lucu', d: 'Gadis ceria berkuncir dua dengan pita besar. Suka mancing sambil bernyanyi.', skin: '#ffe3d0', hair: '#ff9ec8', hair2: '#ffd0e4', eye: '#e0508c', style: 'twin', top: '#ff7aa8', top2: '#ffffff', bottom: '#ff7aa8', shoes: '#fff4f8', outfit: 'dress', accent: '#ff4a8a', acc: ['bow'], blush: true },
+    { id: 'nami', n: 'Nami', type: 'lucu', d: 'Anak sekolah berambut biru muda. Seragam pelautnya selalu rapi.', skin: '#ffe6d4', hair: '#7ac8f4', hair2: '#c8ecff', eye: '#3a78d8', style: 'bob', top: '#f4f8ff', top2: '#3a6ac8', bottom: '#3a6ac8', shoes: '#f4f8ff', outfit: 'sailor', accent: '#e8484a', acc: ['ribbon'], blush: true },
+    { id: 'yuzu', n: 'Yuzu', type: 'lucu', d: 'Gadis rubah berekor lebat. Konon ikannya selalu datang sendiri.', skin: '#ffe2cc', hair: '#ffb840', hair2: '#ffe08a', eye: '#d86a1a', style: 'long', top: '#fff4e0', top2: '#e8502a', bottom: '#e8502a', shoes: '#8a4a28', outfit: 'kimono', accent: '#ffb840', acc: ['foxears', 'tail'], blush: true },
+    { id: 'luna', n: 'Luna', type: 'lucu', d: 'Gadis kucing malas berhoodie ungu. Tidur siang dulu, mancing kemudian.', skin: '#fde4d6', hair: '#b8a0f0', hair2: '#e4d8ff', eye: '#7a4ad8', style: 'bob', top: '#9a7ae0', top2: '#e4d8ff', bottom: '#5a4a9a', shoes: '#f4eaff', outfit: 'hoodie', accent: '#ffe27a', acc: ['catears', 'star', 'tail'], blush: true },
+    { id: 'momo', n: 'Momo', type: 'lucu', d: 'Pemalu tapi imut. Topi beruangnya tidak pernah dilepas.', skin: '#ffe4d2', hair: '#8ad8b8', hair2: '#c8f4e0', eye: '#2a9a78', style: 'short', top: '#f8d89a', top2: '#c8884a', bottom: '#c8884a', shoes: '#c8884a', outfit: 'hoodie', accent: '#c8884a', acc: ['bearhood'], blush: true },
+    { id: 'tobi', n: 'Tobi', type: 'lucu', d: 'Anak laki-laki penuh semangat. Jas hujan kuning, topi ember, dan selalu belepotan.', skin: '#f2c8a0', hair: '#8a5a38', hair2: '#b88458', eye: '#4a3020', style: 'messy', top: '#ffd23a', top2: '#c89a10', bottom: '#4a8a5a', shoes: '#5a3a28', outfit: 'overall', accent: '#ffd23a', acc: ['bucket'], blush: true },
+    { id: 'ren', n: 'Ren', type: 'kece', d: 'Pemuda pendiam berambut hitam runcing. Syal merahnya berkibar ditiup angin.', skin: '#f0cfb0', hair: '#26242e', hair2: '#5a5870', eye: '#e04048', style: 'spiky', top: '#34364a', top2: '#e84048', bottom: '#22222c', shoes: '#14141c', outfit: 'jacket', accent: '#e84048', acc: ['scarf'], blush: false },
+    { id: 'kaito', n: 'Kaito', type: 'kece', d: 'Ahli strategi berambut perak. Mantel panjangnya berlapis biru malam.', skin: '#f4d8be', hair: '#d8dce8', hair2: '#ffffff', eye: '#4a8ae8', style: 'ponytail', top: '#1c2034', top2: '#3a6ad8', bottom: '#1c2034', shoes: '#10121c', outfit: 'coat', accent: '#3a6ad8', acc: ['headphones'], blush: false },
+    { id: 'akira', n: 'Akira', type: 'kece', d: 'Petualang berjaket oranye dengan kacamata pelindung. Tak kenal takut ombak.', skin: '#e8b890', hair: '#e8402a', hair2: '#ff8a5a', eye: '#2a2a3a', style: 'spiky', top: '#ff8a24', top2: '#3a3a4a', bottom: '#3a4258', shoes: '#2a2a34', outfit: 'jacket', accent: '#3ad0e8', acc: ['goggles'], blush: false },
+    { id: 'rin', n: 'Rin', type: 'kece', d: 'Gadis misterius berambut panjang kelam. Matanya ungu, langkahnya tanpa suara.', skin: '#f6e0d2', hair: '#1c1428', hair2: '#8a4ad8', eye: '#b04af0', style: 'long', top: '#241c34', top2: '#8a4ad8', bottom: '#241c34', shoes: '#14101c', outfit: 'cape', accent: '#8a4ad8', acc: ['clip'], blush: false },
+    { id: 'shiro', n: 'Shiro', type: 'kece', d: 'Berambut putih bermata merah. Hoodie hitamnya menutup separuh wajah.', skin: '#fbe8dc', hair: '#f4f6fc', hair2: '#ffffff', eye: '#e8283c', style: 'messy', top: '#2c2c3a', top2: '#e8283c', bottom: '#2c2c3a', shoes: '#f4f6fc', outfit: 'hoodie', accent: '#e8283c', acc: ['mask'], blush: false },
+    { id: 'hana', n: 'Hana', type: 'kece', d: 'Kunoichi berkuncir tinggi. Gesit, tajam, dan jago melempar kail.', skin: '#f2d2b6', hair: '#3ac878', hair2: '#9af0b8', eye: '#1a8a50', style: 'ponytail', top: '#2a4a3a', top2: '#3ac878', bottom: '#243a30', shoes: '#1a2a22', outfit: 'ninja', accent: '#f2f2f2', acc: ['headband'], blush: false },
+  ];
+  D.CI = {}; D.CHARS.forEach((c) => (D.CI[c.id] = c));
+
+  /* ---------- DATA PET ---------- */
+  // perk: luck, speed, mut, val, trash, admin, xp, ctrl (bonus tambahan)
+  D.PETS = [
+    { id: 'oren', n: 'Oren', kind: 'cat', d: 'Kucing oren gendut. Selalu minta ikan.', col: '#f0a040', col2: '#ffe0a8', price: 0, lvl: 1, perk: { luck: 0.02 }, pd: 'Luck +2%' },
+    { id: 'shiba', n: 'Shiba', kind: 'dog', d: 'Anjing Shiba setia dengan senyum lebar.', col: '#e8a860', col2: '#fff4e0', price: 1500, lvl: 3, perk: { val: 0.05 }, pd: 'Harga jual +5%' },
+    { id: 'mochi', n: 'Mochi', kind: 'blob', d: 'Bulat, putih, empuk. Jangan ditekan.', col: '#fff4f8', col2: '#ffc0d8', price: 4000, lvl: 6, perk: { xp: 0.05 }, pd: 'XP +5%' },
+    { id: 'kuning', n: 'Kuning', kind: 'duck', d: 'Anak bebek kuning yang berjalan goyang-goyang.', col: '#ffd83a', col2: '#ff9a2a', price: 8000, lvl: 8, perk: { speed: 0.06 }, pd: 'Gigitan lebih cepat 6%' },
+    { id: 'kerok', n: 'Kerok', kind: 'frog', d: 'Katak hijau yang suka sampah. Aneh.', col: '#58c868', col2: '#d8f8b0', price: 14000, lvl: 12, perk: { trash: 0.12 }, pd: 'Sampah berkurang 12%' },
+    { id: 'jeli', n: 'Jeli', kind: 'jelly', d: 'Ubur-ubur mungil yang melayang di sampingmu.', col: '#78d8f8', col2: '#d8f4ff', price: 26000, lvl: 15, perk: { ctrl: 0.05 }, pd: 'Zona tarik +5%' },
+    { id: 'pentol', n: 'Pentol', kind: 'meatball', d: 'Bakso bulat bersaus. Entah kenapa ia hidup.', col: '#b8783a', col2: '#e8401a', price: 45000, lvl: 18, perk: { val: 0.08 }, pd: 'Harga jual +8%' },
+    { id: 'hitam', n: 'Hitam', kind: 'cat', d: 'Kucing hitam bermata emas. Pembawa untung, katanya.', col: '#2a2a38', col2: '#ffe060', price: 70000, lvl: 22, perk: { luck: 0.05 }, pd: 'Luck +5%' },
+    { id: 'lotl', n: 'Lotl', kind: 'axolotl', d: 'Axolotl merah muda dengan insang berbulu.', col: '#ffb0c8', col2: '#ff6a9a', price: 120000, lvl: 26, perk: { luck: 0.03, xp: 0.04 }, pd: 'Luck +3% · XP +4%' },
+    { id: 'hoot', n: 'Hoot', kind: 'owl', d: 'Burung hantu bijak yang menghitung lemparanmu.', col: '#a8805a', col2: '#f0e0c0', price: 260000, lvl: 32, perk: { xp: 0.09 }, pd: 'XP +9%' },
+    { id: 'kitsune', n: 'Kitsune', kind: 'fox2', d: 'Rubah ekor dua. Ekor ketiganya masih dalam proses.', col: '#f4f0f8', col2: '#e85a4a', price: 600000, lvl: 40, perk: { mut: 0.012 }, pd: 'Peluang mutasi +1,2%' },
+    { id: 'hantu', n: 'Hantu', kind: 'ghost', d: 'Hantu kecil ramah. Takut dengan lampu kilat.', col: '#e4ecff', col2: '#8aa0e8', price: 1500000, lvl: 48, perk: { admin: 0.1, mut: 0.006 }, pd: 'ADMIN +10% · mutasi +0,6%' },
+    { id: 'drako', n: 'Drako', kind: 'dragon', d: 'Naga bayi merah. Sesekali bersin api kecil.', col: '#e8503a', col2: '#ffd070', price: 5000000, lvl: 58, perk: { admin: 0.18, luck: 0.04 }, pd: 'ADMIN +18% · Luck +4%' },
+    { id: 'pecel', n: 'Iwak Pecel Mini', kind: 'fishpet', d: 'Iwak pecel kecil yang melayang. Hadiah bagi yang pernah menangkap yang asli.', col: '#c8863a', col2: '#58b848', price: 0, lvl: 1, need: 'iwak_pecel', perk: { admin: 0.3, luck: 0.06, val: 0.1 }, pd: 'ADMIN +30% · Luck +6% · Harga +10%' },
+  ];
+  D.PI = {}; D.PETS.forEach((p) => (D.PI[p.id] = p));
+  PA.G.petPerk = function () { const p = D.PI[PA.G.state.pet]; return (p && PA.G.state.pets.includes(p.id) && p.perk) || {}; };
+  /* ganti karakter / beli & pakai pet */
+  PA.G.charUse = function (id) { if (!D.CI[id]) return false; PA.G.state.char = id; PA.G.emit('char', id); PA.G.save(); return true; };
+  PA.G.petUse = function (id) { const s = PA.G.state; if (!D.PI[id] || !s.pets.includes(id)) return false; s.pet = id; PA.G.emit('pet', id); PA.G.save(); return true; };
+  PA.G.petBuy = function (id) {
+    const s = PA.G.state, p = D.PI[id]; if (!p) return 'none';
+    if (s.pets.includes(id)) return 'have';
+    if (p.need && !s.dex[p.need]) return 'need';
+    if (!p.need && s.lvl < p.lvl) return 'lvl';
+    if (s.coins < (p.price || 0)) return 'coin';
+    s.coins -= p.price || 0; s.pets.push(id); s.pet = id; PA.G.emit('pet', id); PA.G.save(); return 'ok';
+  };
+
+  /* ============================================================
+     GENERATOR KARAKTER
+     ============================================================ */
+  const GW = 26, GH = 34, CX = 13, HY = 11;
+  function shade(hex, k) { const c = PA.hex2rgb(hex).map((v) => clamp(Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k), 0, 255)); return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join(''); }
+  const hash = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + (s || 0) * 2147483647) | 0; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967295; };
+
+  function drawChar(S, dir, fr) {
+    const g = new PA.Grid(GW, GH);
+    const V = (n, hex) => g.part(n, makeRamp(hex), 'vol', { top: 'light' });
+    const I = {
+      skin: V('skin', S.skin), hair: V('hair', S.hair), hair2: V('hair2', S.hair2 || S.hair), top: V('top', S.top), top2: V('top2', S.top2 || S.top),
+      bot: V('bot', S.bottom), shoe: V('shoe', S.shoes), acc: V('acc', S.accent), eyeW: g.flat('eyeW', '#ffffff'), eyeI: g.flat('eyeI', S.eye), eyeD: g.flat('eyeD', shade(S.eye, 0.55)), eyeL: g.flat('eyeL', shade(S.eye, 1.45)),
+      pup: g.flat('pup', '#1a1024'), blush: g.flat('blush', '#ff8fa4'), mouth: g.flat('mouth', '#a8504c'), lash: g.flat('lash', '#2a1a2e'),
+    };
+    const side = dir === 'left', back = dir === 'up', front = dir === 'down';
+    const step = fr === 1 ? 1 : fr === 3 ? -1 : 0;     // 1: kaki kiri depan, -1: kanan depan
+    const by = fr === 1 || fr === 3 ? 1 : 0;           // naik-turun
+    const cx = side ? CX - 0.5 : CX;
+    const hy = HY + by, ty = 18 + by;                  // kepala & atas badan
+    const longOutfit = ['coat', 'cape', 'kimono'].includes(S.outfit);
+    const dress = ['dress', 'sailor', 'kimono'].includes(S.outfit);
+
+    /* ---- rambut belakang ---- */
+    hairBack(g, S, I, dir, cx, hy, by);
+    /* ---- kaki ---- */
+    const legTop = 24 + by;
+    const shoeP = I.shoe, legP = S.outfit === 'ninja' || S.outfit === 'jacket' || S.outfit === 'coat' || S.outfit === 'cape' || S.outfit === 'overall' || S.outfit === 'hoodie' ? I.bot : I.skin;
+    const legC = dress ? I.skin : legP;
+    if (!side) {
+      const lift = (k) => (step === k ? 1 : 0);
+      [[-3, 1], [1, -1]].forEach(([dx, k]) => {
+        const l = lift(k); const x0 = Math.round(cx + dx - 0.5);
+        g.rect(x0, legTop, 3, 5 - l - by, legC);
+        g.rect(x0 - 0, 28 - l, 3, 2, shoeP);
+        if (S.outfit === 'ninja') g.rect(x0, 26 - l, 3, 1, I.top2);
+      });
+    } else {
+      const f = step * 2;  // maju/mundur
+      g.rect(Math.round(cx - 1 + f), legTop, 3, 5 - by, legC); g.rect(Math.round(cx - 2 + f), 28, 4, 2, shoeP);
+      g.rect(Math.round(cx - 1 - f), legTop, 3, 5 - by, legC); g.rect(Math.round(cx - 1 - f), 28, 4, 2, shoeP);
+    }
+    /* ---- badan ---- */
+    body(g, S, I, dir, cx, ty, by, step, dress, longOutfit);
+    /* ---- kepala ---- */
+    g.ellipse(cx, hy, 8, 7.2, I.skin, (x, y) => { const d = ((x - cx) / 8) * 0.45 + ((y - hy) / 7.2) * 0.75; return d > 0.9 ? 1 : d > 0.3 ? 2 : 3; });
+    if (side) { g.rect(Math.round(cx - 8), hy + 1, 1, 3, I.skin, 3); } // pipi
+    /* ---- wajah ---- */
+    if (front) face(g, S, I, cx, hy);
+    else if (side) faceSide(g, S, I, cx, hy);
+    /* ---- rambut depan ---- */
+    hairFront(g, S, I, dir, cx, hy);
+    /* ---- aksesori ---- */
+    accessories(g, S, I, dir, cx, hy, ty, by);
+    return g;
+  }
+
+  function hairBack(g, S, I, dir, cx, hy, by) {
+    const st = S.style, h = I.hair;
+    if (st === 'twin') {
+      if (dir === 'left') { g.ellipse(cx + 6, hy + 3, 2.4, 5.5, h); g.ellipse(cx + 7, hy + 7, 1.8, 3, I.hair2, () => 1); }
+      else [-1, 1].forEach((s) => { g.ellipse(cx + s * 9, hy + 4, 2.2, 5.6, h); g.rect(Math.round(cx + s * 9 - 1), hy + 8, 3, 2, I.hair2, 1); });
+    } else if (st === 'bob') {
+      g.ellipse(cx + (dir === 'left' ? 1.5 : 0), hy + 1.5, 9.2, 8.6, h);
+      if (dir === 'up') g.rect(Math.round(cx - 9), hy, 19, 7, h);
+    } else if (st === 'long') {
+      if (dir === 'left') g.poly([[cx - 2, hy - 5], [cx + 8, hy - 3], [cx + 9, hy + 12], [cx + 5, hy + 14], [cx - 2, hy + 8]], h);
+      else g.poly([[cx - 9, hy - 2], [cx + 9, hy - 2], [cx + 10, hy + 12 + (dir === 'up' ? 2 : 0)], [cx + 5, hy + 14], [cx - 5, hy + 14], [cx - 10, hy + 12 + (dir === 'up' ? 2 : 0)]], h);
+    } else if (st === 'ponytail') {
+      if (dir === 'left') { g.poly([[cx + 5, hy - 5], [cx + 11, hy - 2], [cx + 13, hy + 8], [cx + 10, hy + 12], [cx + 9, hy + 3], [cx + 5, hy]], h); }
+      else if (dir === 'up') g.poly([[cx - 2, hy - 2], [cx + 2, hy - 2], [cx + 3, hy + 11], [cx, hy + 13], [cx - 3, hy + 11]], h);
+      else { g.poly([[cx + 5, hy - 6], [cx + 10, hy - 4], [cx + 11, hy + 6], [cx + 9, hy + 9], [cx + 8, hy + 2], [cx + 5, hy - 2]], h); }
+    } else if (st === 'messy') {
+      g.ellipse(cx, hy - 1, 9, 8, h);
+    }
+  }
+
+  function hairFront(g, S, I, dir, cx, hy) {
+    const st = S.style, h = I.hair, h2 = I.hair2;
+    const rx = 8.8, ry = 7.9, cy = hy - 0.7;
+    const cap = (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+    const spiky = st === 'spiky', messy = st === 'messy';
+    let hl = null; // batas poni
+    if (dir === 'up') {
+      g.fill(h, (x, y) => cap(x, y) || (y > hy && y < hy + 5 && Math.abs(x - cx) < 8));
+      if (spiky || messy) tufts(g, h, cx, hy, st, 'up');
+    } else if (dir === 'down') {
+      hl = (x) => hy - 3 + (spiky ? (Math.floor(x) % 3 === 0 ? 2 : Math.floor(x) % 3 === 1 ? 1 : 0) : messy ? Math.round(hash(Math.floor(x), 1, 3) * 3) : Math.abs(x - cx) > 5 ? 3 : Math.abs(x - cx) < 1 ? 1 : 0);
+      g.fill(h, (x, y) => cap(x, y) && y < hl(x));
+      // poni tengah / belahan
+      if (!spiky) { g.px(cx - 1, hy - 4, h2, 3); g.px(cx, hy - 4, h2, 3); }
+      if (['twin', 'bob', 'long'].includes(st)) { g.rect(Math.round(cx - 8), hy - 2, 2, 8, h); g.rect(Math.round(cx + 6), hy - 2, 2, 8, h); }
+      if (st === 'ponytail' || st === 'short' || spiky || messy) { g.rect(Math.round(cx - 8), hy - 2, 1, 4, h); g.rect(Math.round(cx + 7), hy - 2, 1, 4, h); }
+      if (spiky || messy) tufts(g, h, cx, hy, st, 'down');
+    } else { // samping (hadap kiri)
+      hl = (x) => hy - 2 + (x < cx - 4 ? 2 : 0);
+      g.fill(h, (x, y) => cap(x, y) && (y < hl(x) || x > cx + 0.5));
+      g.fill(h, (x, y) => cap(x, y) && x > cx - 1 && y < hy + 6);
+      if (['long', 'bob', 'twin'].includes(st)) g.fill(h, (x, y) => x > cx + 1 && x < cx + 8 && y >= hy && y < hy + 7 && ((x - cx) / 7.6) ** 2 + ((y - hy) / 8) ** 2 <= 1);
+      if (spiky || messy) tufts(g, h, cx, hy, st, 'left');
+    }
+    // kilau rambut (cincin anime)
+    for (let x = Math.round(cx - 5); x <= Math.round(cx + 3); x++) { const y = hy - 5; if (g.get(x, y) === h) g.tov[y * g.w + x] = 5; }
+    if (dir !== 'up') for (let x = Math.round(cx - 4); x <= Math.round(cx + 1); x++) { const y = hy - 6; if (g.get(x, y) === h) g.tov[y * g.w + x] = 4; }
+  }
+  function tufts(g, h, cx, hy, st, dir) {
+    const n = st === 'spiky' ? 5 : 4;
+    for (let i = 0; i < n; i++) {
+      const u = (i / (n - 1)) * 2 - 1, x = cx + u * 6.2 * (dir === 'left' ? 0.8 : 1) + (dir === 'left' ? 1.5 : 0);
+      const hh = st === 'spiky' ? 4 + (i % 2) * 2 + (i === 2 ? 2 : 0) : 2 + Math.round(hash(i, 5, 9) * 3);
+      const lean = st === 'spiky' ? u * 1.5 : (hash(i, 2, 4) - 0.5) * 3;
+      g.poly([[x - 2, hy - 5], [x + lean, hy - 6 - hh], [x + 2, hy - 5]], h);
+    }
+  }
+
+  function eyeCute(g, I, x, y, k) { // 3x4, kilau kiri-atas
+    g.rect(x, y - 1, 3, 1, I.lash);
+    g.px(x + (k ? 0 : 0), y, I.eyeW); g.px(x + 1, y, I.eyeD); g.px(x + 2, y, I.eyeD);
+    g.px(x, y + 1, I.eyeI); g.px(x + 1, y + 1, I.pup); g.px(x + 2, y + 1, I.eyeI);
+    g.px(x, y + 2, I.eyeL); g.px(x + 1, y + 2, I.eyeI); g.px(x + 2, y + 2, I.eyeL);
+  }
+  function eyeCool(g, I, x, y, k) { // 3x3 tajam + garis kelopak
+    g.rect(x - (k ? 0 : 1), y - 1, 4, 1, I.lash);
+    g.px(x, y, I.eyeD); g.px(x + 1, y, I.eyeD); g.px(x + 2, y, I.eyeD);
+    g.px(x, y + 1, I.eyeI); g.px(x + 1, y + 1, I.pup); g.px(x + 2, y + 1, I.eyeI);
+    g.px(x, y + 2, I.eyeL); g.px(x + 1, y + 2, I.eyeL); g.px(x + 2, y + 2, I.eyeI);
+    g.px(k ? x + 2 : x, y, I.eyeW);
+  }
+  function face(g, S, I, cx, hy) {
+    const cute = S.type === 'lucu';
+    const ex = [Math.round(cx - 5), Math.round(cx + 2)], ey = hy + 1;
+    ex.forEach((x, k) => (cute ? eyeCute(g, I, x, ey, k) : eyeCool(g, I, x, ey, k)));
+    if (S.blush) { g.px(cx - 6, hy + 4, I.blush); g.px(cx - 5, hy + 4, I.blush); g.px(cx + 5, hy + 4, I.blush); g.px(cx + 6, hy + 4, I.blush); }
+    if (S.acc.includes('mask')) { g.rect(Math.round(cx - 4), hy + 4, 9, 3, I.top); g.rect(Math.round(cx - 4), hy + 4, 9, 1, I.top2); }
+    else if (cute) { g.px(cx - 0.5, hy + 5, I.mouth); g.px(cx + 0.5, hy + 5, I.mouth); }
+    else { g.px(cx - 1, hy + 5, I.mouth); g.px(cx, hy + 5, I.mouth); }
+  }
+  function faceSide(g, S, I, cx, hy) {
+    const cute = S.type === 'lucu', x = Math.round(cx - 6), ey = hy + 1;
+    if (cute) { g.rect(x, ey - 1, 3, 1, I.lash); g.px(x, ey, I.eyeD); g.px(x + 1, ey, I.eyeD); g.px(x + 2, ey, I.eyeW); g.px(x, ey + 1, I.pup); g.px(x + 1, ey + 1, I.eyeI); g.px(x + 2, ey + 1, I.eyeI); g.px(x, ey + 2, I.eyeI); g.px(x + 1, ey + 2, I.eyeL); g.px(x + 2, ey + 2, I.eyeL); }
+    else { g.rect(x - 1, ey - 1, 4, 1, I.lash); g.px(x, ey, I.eyeD); g.px(x + 1, ey, I.eyeD); g.px(x + 2, ey, I.eyeW); g.px(x, ey + 1, I.pup); g.px(x + 1, ey + 1, I.eyeI); g.px(x + 2, ey + 1, I.eyeI); g.px(x, ey + 2, I.eyeL); g.px(x + 1, ey + 2, I.eyeI); }
+    g.px(cx - 8, hy + 3, I.skin, 1);
+    if (S.blush) { g.px(cx - 5, hy + 4, I.blush); g.px(cx - 4, hy + 4, I.blush); }
+    if (S.acc.includes('mask')) g.rect(Math.round(cx - 8), hy + 4, 5, 3, I.top);
+    else { g.px(cx - 6, hy + 5, I.mouth); g.px(cx - 5, hy + 5, I.mouth); }
+  }
+
+  function body(g, S, I, dir, cx, ty, by, step, dress, longOutfit) {
+    const side = dir === 'left';
+    const o = S.outfit;
+    const top = I.top, top2 = I.top2;
+    const w0 = side ? 5 : 5;
+    // lengan belakang (samping)
+    const swing = step;
+    if (side) g.rect(Math.round(cx + 1 - swing * 2), ty + 1, 3, 6, I.skin);
+    // torso
+    if (o === 'coat' || o === 'cape' || o === 'kimono') {
+      g.poly([[cx - 5, ty], [cx + 5, ty], [cx + 6.5, ty + 8], [cx - 6.5, ty + 8]], top);
+      if (!side && dir === 'down') { g.rect(Math.round(cx - 0.5), ty + 1, 1, 8, top2); g.rect(Math.round(cx - 5), ty + 7, 11, 1, top2); }
+      if (o === 'kimono') { g.rect(Math.round(cx - 6), ty + 4, 13, 2, top2); }
+      if (o === 'cape' && dir === 'up') g.poly([[cx - 6, ty - 1], [cx + 6, ty - 1], [cx + 7.5, ty + 9], [cx - 7.5, ty + 9]], top);
+    } else if (dress) {
+      g.poly([[cx - 4.5, ty], [cx + 4.5, ty], [cx + 5, ty + 4], [cx - 5, ty + 4]], top);
+      g.poly([[cx - 4.5, ty + 3], [cx + 4.5, ty + 3], [cx + 7, ty + 8], [cx - 7, ty + 8]], o === 'dress' ? top : I.bot);
+      if (o === 'sailor') { g.rect(Math.round(cx - 3), ty, 7, 1, top2); if (dir === 'down') { g.px(cx - 3, ty + 1, top2); g.px(cx + 3, ty + 1, top2); g.px(cx - 2, ty + 2, top2); g.px(cx + 2, ty + 2, top2); g.px(cx, ty + 2, I.acc); g.px(cx, ty + 3, I.acc); } }
+      if (o === 'dress') { g.rect(Math.round(cx - 7), ty + 7, 15, 1, I.top2); if (dir === 'down') g.rect(Math.round(cx - 0.5), ty + 3, 1, 1, I.acc); }
+    } else {
+      const wd = o === 'ninja' ? 4.5 : 5;
+      g.poly([[cx - wd, ty], [cx + wd, ty], [cx + wd + 0.5, ty + 7], [cx - wd - 0.5, ty + 7]], top);
+      if (o === 'overall') { g.rect(Math.round(cx - 4), ty + 3, 9, 5, I.bot); g.rect(Math.round(cx - 3), ty, 1, 4, I.bot); g.rect(Math.round(cx + 3), ty, 1, 4, I.bot); if (dir === 'down') { g.px(cx - 3, ty + 3, I.acc); g.px(cx + 3, ty + 3, I.acc); } }
+      else if (o === 'jacket') { if (dir === 'down') { g.rect(Math.round(cx - 0.5), ty, 1, 7, top2); } g.rect(Math.round(cx - 5), ty + 6, 11, 1, top2); g.rect(Math.round(cx - 4), ty + 7, 9, 2, I.bot); }
+      else if (o === 'hoodie') { if (dir === 'up') g.poly([[cx - 5, ty - 1], [cx + 5, ty - 1], [cx + 4, ty + 3], [cx - 4, ty + 3]], top2); if (dir === 'down') { g.rect(Math.round(cx - 3), ty, 7, 1, top2); g.px(cx - 1, ty + 1, top2); g.px(cx + 1, ty + 1, top2); g.rect(Math.round(cx - 3), ty + 5, 7, 2, top2, 1); } g.rect(Math.round(cx - 4), ty + 7, 9, 2, I.bot); }
+      else if (o === 'ninja') { g.rect(Math.round(cx - 5), ty + 5, 11, 1, top2); g.rect(Math.round(cx - 4), ty + 6, 9, 3, I.bot); if (dir === 'down') g.rect(Math.round(cx - 0.5), ty, 1, 5, top2); }
+    }
+    // syal / aksen leher
+    if (S.acc.includes('scarf')) { g.rect(Math.round(cx - 5), ty - 1, 11, 3, I.acc); if (dir === 'down') g.rect(Math.round(cx + 2), ty + 2, 3, 6, I.acc); else if (side) g.rect(Math.round(cx + 4), ty, 3, 7, I.acc); else g.rect(Math.round(cx - 5), ty + 2, 3, 5, I.acc); }
+    if (S.acc.includes('ribbon') && dir === 'down') { g.rect(Math.round(cx - 2), ty + 1, 5, 2, I.acc); g.px(cx, ty + 2, I.top2); }
+    // lengan depan
+    if (!side) {
+      const a = step;
+      [[-1, 1], [1, -1]].forEach(([s, k]) => { const x = Math.round(cx + s * 6 - (s < 0 ? 1 : 0)); const dy = step === k ? 1 : step === -k ? -1 : 0; g.rect(x, ty + 1 + dy, 2, 5, o === 'kimono' || o === 'coat' || o === 'cape' || o === 'ninja' || o === 'jacket' || o === 'hoodie' ? top : I.skin); g.rect(x, ty + 6 + dy, 2, 1, I.skin); });
+    } else {
+      g.rect(Math.round(cx - 1 + step * 2), ty + 1, 3, 6, o === 'dress' || o === 'sailor' ? I.skin : top); g.rect(Math.round(cx - 1 + step * 2), ty + 6, 3, 1, I.skin);
+    }
+  }
+
+  function accessories(g, S, I, dir, cx, hy, ty, by) {
+    S.acc.forEach((a) => {
+      const A = I.acc, side = dir === 'left', back = dir === 'up';
+      if (a === 'bow') {
+        const x = side ? cx + 4 : cx + 5, y = hy - 6;
+        g.poly([[x - 4, y - 2], [x, y], [x - 4, y + 2]], A); g.poly([[x + 4, y - 2], [x, y], [x + 4, y + 2]], A); g.px(x, y, I.top2); g.px(x, y - 1, I.top2);
+        if (dir === 'down') { g.poly([[cx - 9, hy - 3], [cx - 6, hy - 5], [cx - 6, hy - 1]], A); }
+      } else if (a === 'catears' || a === 'foxears') {
+        const fox = a === 'foxears', c2 = S.hair;
+        [-1, 1].forEach((s) => {
+          const x = cx + s * (side ? 3 : 5) + (side ? 3 : 0), y = hy - 7;
+          if (side && s < 0) return;
+          g.poly([[x - 3, y + 2], [x - (fox ? 1 : 2), y - 5 - (fox ? 1 : 0)], [x + 3, y + 1]], c2);
+          if (!back) g.poly([[x - 2, y + 1], [x - 1, y - 2], [x + 1.5, y + 1]], fox ? I.hair2 : I.acc);
+        });
+      } else if (a === 'bearhood') {
+        g.ellipse(cx, hy - 5, 8, 4.5, I.top2); g.ellipse(cx - 6.5, hy - 8, 2.6, 2.6, I.top2); g.ellipse(cx + 6.5, hy - 8, 2.6, 2.6, I.top2);
+        g.px(cx - 6, hy - 8, I.acc); g.px(cx + 6, hy - 8, I.acc);
+        if (!back) { g.fill(I.top2, (x, y) => y >= hy - 8 && y < hy - 5 && Math.abs(x - cx) < 8 && ((x - cx) / 8.6) ** 2 + ((y - hy + 1) / 7.9) ** 2 <= 1); }
+      } else if (a === 'bucket') {
+        g.ellipse(cx, hy - 6, 9, 2.2, I.top); g.ellipse(cx, hy - 8, 5.5, 3.4, I.top); g.rect(Math.round(cx - 5), hy - 7, 11, 1, I.top2);
+      } else if (a === 'star') {
+        const x = side ? cx - 2 : cx - 5, y = hy - 4; if (!back) { g.px(x, y - 1, A); g.px(x - 1, y, A); g.px(x, y, A); g.px(x + 1, y, A); g.px(x, y + 1, A); }
+      } else if (a === 'clip') {
+        if (!back) { const x = side ? cx - 3 : cx - 5; g.px(x, hy - 3, A); g.px(x + 1, hy - 3, A); g.px(x + 1, hy - 4, A); g.px(x, hy - 2, I.top2); }
+      } else if (a === 'glasses') {
+        if (dir === 'down') { g.rect(Math.round(cx - 6), hy, 5, 1, I.lash); g.rect(Math.round(cx + 1), hy, 5, 1, I.lash); }
+      } else if (a === 'goggles') {
+        const y = hy - 5;
+        g.rect(Math.round(cx - 8), y, 17, 2, I.top2);
+        if (dir === 'down') { g.ellipse(cx - 3.5, y - 0.5, 2.8, 2.3, A); g.ellipse(cx + 3.5, y - 0.5, 2.8, 2.3, A); g.px(cx - 4, y - 1, I.eyeW); g.px(cx + 3, y - 1, I.eyeW); }
+        else if (side) { g.ellipse(cx - 2, y - 0.5, 2.8, 2.3, A); g.px(cx - 3, y - 1, I.eyeW); }
+      } else if (a === 'headphones') {
+        const y = hy - 1;
+        g.rect(Math.round(cx - 8), hy - 7, 1, 7, I.top); g.rect(Math.round(cx + 8), hy - 7, 1, 7, I.top);
+        g.rect(Math.round(cx - 7), hy - 8, 15, 1, I.top);
+        if (dir === 'down') { g.rect(Math.round(cx - 10), y - 1, 3, 5, I.top2); g.rect(Math.round(cx + 8), y - 1, 3, 5, I.top2); g.px(cx - 9, y, A); g.px(cx + 9, y, A); }
+        else if (side) { g.rect(Math.round(cx), y - 1, 4, 5, I.top2); g.px(cx + 2, y + 1, A); }
+        else { g.rect(Math.round(cx - 10), y - 1, 3, 5, I.top2); g.rect(Math.round(cx + 8), y - 1, 3, 5, I.top2); }
+      } else if (a === 'headband') {
+        const y = hy - 4;
+        g.rect(Math.round(cx - 8), y, 17, 2, I.acc);
+        if (dir === 'down') { g.rect(Math.round(cx - 3), y - 0, 7, 2, I.top2); g.px(cx, y, I.top); g.px(cx, y + 1, I.top); }
+        if (side) g.rect(Math.round(cx + 6), y, 5, 2, I.acc);
+        if (back) g.rect(Math.round(cx + 6), y + 1, 4, 3, I.acc);
+      } else if (a === 'tail') {
+        const col = S.id === 'luna' ? I.hair : I.hair;
+        if (dir === 'left') { g.ellipse(cx + 8, ty + 9, 3, 5, I.hair); g.ellipse(cx + 9, ty + 12, 2, 2.5, I.hair2); }
+        else if (dir === 'up') { g.ellipse(cx + 5, ty + 9, 3.5, 6, I.hair); g.ellipse(cx + 6, ty + 13, 2, 2.5, I.hair2); }
+        else { g.ellipse(cx + 8, ty + 9, 2.4, 5, I.hair); g.ellipse(cx + 8, ty + 12.5, 2, 2, I.hair2); }
+      }
+    });
+  }
+
+  const olOf = (S) => { const c = PA.hex2rgb(S.hair).map((v, i) => Math.round(v * 0.22 + [26, 16, 40][i] * 0.78)); return c; };
+  /* ---------- render & cache ---------- */
+  const sheetCache = {};
+  const flip = (cv) => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.translate(cv.width, 0); x.scale(-1, 1); x.drawImage(cv, 0, 0); return c; };
+  /* PA.charSheet(id) → { down:[4 canvas], up:[4], left:[4], right:[4], w, h, feetY } */
+  PA.charSheet = function (id) {
+    if (sheetCache[id]) return sheetCache[id];
+    const S = D.CI[id] || D.CHARS[0];
+    const sh = { w: 0, h: 0, feetY: 0, hand: { down: [0, 0], up: [0, 0], left: [0, 0], right: [0, 0] } };
+    ['down', 'up', 'left'].forEach((dir) => {
+      sh[dir] = [0, 1, 2, 3].map((fr) => {
+        const g = drawChar(S, dir, fr);
+        const res = PA.renderGrid(g, { olColor: olOf(S) });
+        const cv = PA.toCanvas(res.rgba, res.w, res.h); sh.w = res.w; sh.h = res.h; return cv;
+      });
+    });
+    sh.right = sh.left.map(flip);
+    sh.feetY = 31; // baris kaki (dalam sprite, termasuk padding 1)
+    sh.hand = { down: [sh.w / 2 + 6, 24], up: [sh.w / 2 - 6, 24], left: [sh.w / 2 - 7, 24], right: [sh.w / 2 + 7, 24] };
+    sheetCache[id] = sh; return sh;
+  };
+  /* potret wajah untuk HUD */
+  const portCache = {};
+  PA.charPortrait = function (id) {
+    if (portCache[id]) return portCache[id];
+    const sh = PA.charSheet(id), src = sh.down[0];
+    const c = document.createElement('canvas'); c.width = 22; c.height = 20;
+    c.getContext('2d').drawImage(src, 2, 1, 22, 20, 0, 0, 22, 20);
+    return (portCache[id] = c);
+  };
+  PA.charURL = (id) => PA.charSheet(id).down[0].toDataURL();
+  PA.portraitURL = (id) => PA.charPortrait(id).toDataURL();
+
+  /* ============================================================
+     GENERATOR PET  (sisi kiri; kanan = cermin) — sprite ±16x14
+     ============================================================ */
+  const petCache = {};
+  function drawPet(P, fr) {
+    const g = new PA.Grid(22, 20);
+    const V = (n, hex) => g.part(n, makeRamp(hex), 'vol', { top: 'light' });
+    const c1 = V('c1', P.col), c2 = V('c2', P.col2), eye = g.flat('eye', '#1a1020'), shine = g.flat('shine', '#ffffff');
+    const k = P.kind, bob = fr % 2, step = fr === 1 ? 1 : fr === 3 ? -1 : 0;
+    const bx = 11, by = 11 - (k === 'ghost' || k === 'jelly' || k === 'fishpet' ? 3 : 0) - (k === 'ghost' || k === 'jelly' || k === 'fishpet' ? bob : 0);
+    const legs = (y, col, n) => { [-4, -1, 2, 5].slice(0, n || 4).forEach((dx, i) => { const lift = (i + (step > 0 ? 0 : 1)) % 2 === 0 && step !== 0 ? 1 : 0; g.rect(bx + dx - 1, y - lift, 2, 3 + lift, col); }); };
+    const E = (x, y) => { g.px(x, y, eye); g.px(x, y + 1, eye); g.px(x - 1, y, shine); };
+    if (k === 'cat' || k === 'dog' || k === 'fox2') {
+      legs(15, c1); g.ellipse(bx, by + 1, 7.5, 5, c1); g.ellipse(bx - 1, by + 3, 5, 2.5, c2);
+      const hx = bx - 7, hyy = by - 3 + bob * 0;
+      g.ellipse(hx, hyy, 5, 4.4, c1);
+      if (k === 'cat') { g.poly([[hx - 4, hyy - 2], [hx - 3, hyy - 7], [hx, hyy - 3]], c1); g.poly([[hx, hyy - 3], [hx + 2, hyy - 7], [hx + 4, hyy - 2]], c1); g.px(hx - 3, hyy - 4, c2); g.px(hx + 2, hyy - 4, c2); }
+      else if (k === 'dog') { g.poly([[hx - 4, hyy - 2], [hx - 4, hyy - 7], [hx - 1, hyy - 3]], c1); g.poly([[hx, hyy - 3], [hx + 3, hyy - 7], [hx + 4, hyy - 2]], c1); g.ellipse(hx - 3, hyy + 1.5, 2.6, 2, c2); g.px(hx - 5, hyy + 1, eye); }
+      else { g.poly([[hx - 4, hyy - 2], [hx - 3, hyy - 8], [hx, hyy - 3]], c1); g.poly([[hx, hyy - 3], [hx + 2, hyy - 8], [hx + 4, hyy - 2]], c1); g.px(hx - 3, hyy - 5, c2); g.px(hx + 2, hyy - 5, c2); g.ellipse(hx - 3, hyy + 1.5, 2.2, 1.6, c2); }
+      E(hx - 2, hyy - 1); if (k !== 'dog') g.px(hx - 5, hyy + 1, c2);
+      // ekor
+      if (k === 'fox2') { g.ellipse(bx + 9, by - 2, 3, 5, c1); g.ellipse(bx + 9, by - 6, 2, 2, c2); g.ellipse(bx + 8, by + 1, 3, 4, c1); g.ellipse(bx + 9, by + 4, 2, 1.5, c2); }
+      else g.poly([[bx + 6, by], [bx + 11, by - 6 - bob], [bx + 12, by - 4 - bob], [bx + 7, by + 2]], k === 'dog' ? c1 : c1);
+      if (k === 'cat' && P.id === 'oren') { g.rect(bx - 2, by - 3, 1, 3, c2); g.rect(bx + 1, by - 3, 1, 3, c2); }
+    } else if (k === 'blob' || k === 'meatball') {
+      g.ellipse(bx, by + 2 + (bob ? 0 : 0.5), 8, 6 - bob * 0.6, c1);
+      if (k === 'blob') { g.ellipse(bx - 3, by + 3, 2, 1.2, c2); g.ellipse(bx + 3, by + 3, 2, 1.2, c2); g.px(bx - 4, by + 1, eye); g.px(bx - 4, by + 2, eye); g.px(bx + 3, by + 1, eye); g.px(bx + 3, by + 2, eye); g.px(bx - 0.5, by + 3, eye); g.px(bx + 0.5, by + 3, eye); }
+      else { g.rect(bx - 6, by - 2, 12, 2, c2); g.px(bx - 4, by + 1, shine); g.px(bx - 4, by + 2, eye); g.px(bx + 3, by + 1, shine); g.px(bx + 3, by + 2, eye); g.rect(bx - 1, by + 4, 3, 1, eye); g.rect(bx - 0.5, by - 9, 1, 6, c2); legs(16, c2, 2); }
+    } else if (k === 'duck') {
+      g.ellipse(bx + 1, by + 2, 7, 5, c1); g.ellipse(bx - 4, by - 3, 4.2, 4, c1); g.poly([[bx - 8, by - 3], [bx - 11, by - 2], [bx - 8, by - 1]], c2);
+      E(bx - 5, by - 5); g.poly([[bx + 7, by], [bx + 10, by - 1 - bob], [bx + 8, by + 3]], c1); g.rect(bx - 3 + step, by + 7, 2, 3, c2); g.rect(bx + 2 - step, by + 7, 2, 3, c2); g.ellipse(bx + 2, by + 2, 3.5, 2.5, V('w', P.col), (x, y) => 3);
+    } else if (k === 'frog') {
+      g.ellipse(bx, by + 3, 7.5, 5, c1); g.ellipse(bx, by + 5, 5, 2.5, c2); g.ellipse(bx - 4, by - 2, 2.5, 2.5, c1); g.ellipse(bx + 4, by - 2, 2.5, 2.5, c1);
+      g.px(bx - 4, by - 2, shine); g.px(bx + 4, by - 2, shine); g.px(bx - 3, by - 1, eye); g.px(bx + 5, by - 1, eye); g.rect(bx - 3, by + 3, 7, 1, eye);
+      g.rect(bx - 8, by + 7 - (step > 0 ? 1 : 0), 4, 2, c1); g.rect(bx + 5, by + 7 - (step < 0 ? 1 : 0), 4, 2, c1);
+    } else if (k === 'jelly' || k === 'ghost') {
+      const ghost = k === 'ghost';
+      g.ellipse(bx, by - 1, 7, ghost ? 6.5 : 5.5, c1);
+      if (ghost) { g.rect(bx - 7, by - 1, 15, 6, c1); for (let i = 0; i < 5; i++) g.rect(bx - 7 + i * 3, by + 5 + ((i + bob) % 2), 3, 2, c1); g.ellipse(bx - 3, by - 2, 1.4, 2, eye); g.ellipse(bx + 3, by - 2, 1.4, 2, eye); g.rect(bx - 1, by + 2, 3, 1, c2); g.px(bx - 4, by - 3, shine); }
+      else { for (let i = 0; i < 4; i++) g.rect(bx - 5 + i * 3.3, by + 3, 1, 6 + ((i + bob) % 2) * 2, c2); g.ellipse(bx - 3, by, 1, 1.5, eye); g.ellipse(bx + 2, by, 1, 1.5, eye); g.px(bx - 4, by - 2, shine); g.px(bx - 2, by + 2, c2); g.px(bx + 2, by + 2, c2); }
+    } else if (k === 'axolotl') {
+      g.ellipse(bx + 2, by + 3, 8, 3.6, c1); legs(15, c1, 4); g.ellipse(bx - 5, by + 1, 5, 4, c1); g.poly([[bx + 8, by + 2], [bx + 14, by + 3 + bob], [bx + 8, by + 5]], c1);
+      [[-5, -5, -2], [-7, -3, -4], [-3, -6, -5]].forEach(([dx, dy]) => { g.rect(bx + dx - 4, by + dy - 1 + 3, 3, 1, c2); });
+      g.rect(bx - 10, by - 2, 3, 1, c2); g.rect(bx - 10, by, 3, 1, c2); g.rect(bx - 9, by - 4, 3, 1, c2); E(bx - 6, by - 0); g.px(bx - 8, by + 3, c2);
+    } else if (k === 'owl') {
+      g.ellipse(bx, by + 1, 6.5, 7, c1); g.ellipse(bx - 0.5, by + 3, 4, 4, c2); g.poly([[bx - 6, by - 4], [bx - 5, by - 9], [bx - 2, by - 5]], c1); g.poly([[bx + 2, by - 5], [bx + 5, by - 9], [bx + 6, by - 4]], c1);
+      g.ellipse(bx - 3, by - 2, 2.6, 2.6, c2); g.ellipse(bx + 3, by - 2, 2.6, 2.6, c2); g.px(bx - 3, by - 2, eye); g.px(bx + 3, by - 2, eye); g.px(bx - 4, by - 3, shine); g.px(bx + 2, by - 3, shine); g.poly([[bx - 1, by - 1], [bx + 1, by - 1], [bx, by + 1]], V('bk', '#ffb02a'));
+      g.rect(bx - 3 + step, by + 8, 2, 2, V('ft', '#ffb02a')); g.rect(bx + 1 - step, by + 8, 2, 2, V('ft2', '#ffb02a'));
+    } else if (k === 'dragon') {
+      legs(15, c1, 2); g.ellipse(bx + 1, by + 2, 6.5, 4.5, c1); g.ellipse(bx, by + 4, 4, 2, c2); const hx = bx - 6, hyy = by - 3;
+      g.ellipse(hx, hyy, 4.4, 4, c1); g.px(hx - 3, hyy - 5, c2); g.px(hx - 1, hyy - 5, c2); g.px(hx - 3, hyy - 4, c2); g.px(hx - 1, hyy - 4, c2); g.rect(hx - 6, hyy + 1, 2, 2, c1); E(hx - 2, hyy - 1);
+      g.poly([[bx - 1, by - 2], [bx + 2, by - 8 - bob], [bx + 5, by - 2]], c2); g.poly([[bx + 5, by + 1], [bx + 12, by - 1 + bob], [bx + 6, by + 4]], c1); g.px(bx + 12, by - 1 + bob, c2);
+    } else if (k === 'fishpet') {
+      g.ellipse(bx, by + 2, 7.5, 4.2, c1); g.ellipse(bx - 1, by + 4, 5, 1.6, V('l', '#f0d8a0')); g.poly([[bx + 6, by + 2], [bx + 11, by - 2 + bob * 2], [bx + 11, by + 6 - bob * 2]], c2); g.poly([[bx - 1, by - 2], [bx + 2, by - 5], [bx + 4, by - 2]], c2);
+      g.px(bx - 5, by + 1, eye); g.px(bx - 5, by, shine); g.rect(bx - 2, by - 1, 1, 4, c2); g.rect(bx + 1, by - 1, 1, 4, c2); g.px(bx - 2, by + 2, V('s', '#e8401a'), 3);
+    }
+    return g;
+  }
+  /* PA.petSheet(id) → { left:[4], right:[4], w, h } */
+  PA.petSheet = function (id) {
+    if (petCache[id]) return petCache[id];
+    const P = D.PI[id] || D.PETS[0];
+    const left = [0, 1, 2, 3].map((fr) => { const res = PA.renderGrid(drawPet(P, fr), {}); return PA.toCanvas(res.rgba, res.w, res.h); });
+    const sh = { left, right: left.map(flip), w: left[0].width, h: left[0].height, floats: ['jelly', 'ghost', 'fishpet'].includes(P.kind) };
+    return (petCache[id] = sh);
+  };
+  PA.petURL = (id) => PA.petSheet(id).left[0].toDataURL();
+})();

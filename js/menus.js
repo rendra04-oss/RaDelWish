@@ -67,6 +67,7 @@ PA.UI = (function () {
     { id: 'peta', n: 'Peta', i: 'map', fn: tabMap },
     { id: 'misi', n: 'Misi', i: 'scroll', fn: tabQuests, badge: () => claimable() },
     { id: 'akuarium', n: 'Akuarium', i: 'tank', fn: tabAq, badge: () => (G.aqPending() > 0 ? '$' : 0) },
+    { id: 'karakter', n: 'Karakter', i: 'heart', fn: tabChar },
     { id: 'stat', n: 'Statistik', i: 'target', fn: tabStats },
     { id: 'atur', n: 'Atur', i: 'gear', fn: tabSettings },
   ];
@@ -191,7 +192,7 @@ PA.UI = (function () {
      INDEKS
      ============================================================ */
   function tabDex(b) {
-    const s = S();
+    const s = S(), dev = s.set.dev;
     if (sub.dexId && D.FI[sub.dexId]) return dexDetail(b, D.FI[sub.dexId]);
     const total = D.FISH.filter((f) => f.rar !== 'trash').length, got = PA.discovered(s);
     b.appendChild(h('div', { class: 'row', style: 'margin-bottom:.4rem' }, h('b', null, `Ditemukan ${got}/${total}`), h('div', { class: 'grow bar' }, h('i', { style: `width:${(got / total) * 100}%` }))));
@@ -199,7 +200,7 @@ PA.UI = (function () {
     b.appendChild(h('div', { class: 'sub' }, [-1, ...D.RAR.map((r, i) => i)].map((i) => h('button', { class: 'btn sm' + (fl === i ? ' on' : ''), style: i >= 0 && fl !== i ? 'color:' + D.RAR[i].color : '', onclick: () => { sub.dexF = i; PA.Audio.play('tab'); refresh(); } }, i < 0 ? 'Semua' : D.RAR[i].name))));
     const grid = h('div', { class: 'grid' }); b.appendChild(grid);
     D.FISH.filter((f) => fl < 0 || f.ri === fl).forEach((f) => {
-      const d = s.dex[f.id], known = !!d;
+      const d = s.dex[f.id], known = !!d || dev;
       grid.appendChild(h('button', { class: 'cell' + (known ? '' : ' unk'), onclick: () => { sub.dexId = f.id; sub.dexMut = null; PA.Audio.play('click'); refresh(); $('mbody').scrollTop = 0; } },
         h('div', { class: 'im' }, fishImg(f, null)),
         h('div', { class: 'nm' }, known ? f.name : '???'),
@@ -208,7 +209,7 @@ PA.UI = (function () {
     });
   }
   function dexDetail(b, f) {
-    const s = S(), d = s.dex[f.id], known = !!d;
+    const s = S(), d = s.dex[f.id], dev = s.set.dev, known = !!d || dev;
     b.appendChild(h('button', { class: 'btn sm', onclick: () => { sub.dexId = null; PA.Audio.play('back'); refresh(); } }, '← Kembali'));
     const mut = sub.dexMut || null;
     const spr = PA.fishSprite(f, mut);
@@ -232,16 +233,17 @@ PA.UI = (function () {
         h('tr', null, h('td', null, 'Rekor berat'), h('td', { class: 'r' }, d ? PA.fmtKg(d.best) : '-'))),
     ));
     if (f.ri > 0) {
-      b.appendChild(h('div', { class: 'sect' }, 'Mutasi ' + (d ? Object.keys(d.muts).length : 0) + '/' + D.MUTS.length));
+      b.appendChild(h('div', { class: 'sect' }, 'Mutasi & Ukuran ' + (d ? Object.keys(d.muts).length : 0) + '/' + (D.MUTS.length + D.SIZES.length)));
       const chips = h('div', { class: 'sub' });
       chips.appendChild(h('button', { class: 'btn sm' + (!mut ? ' on' : ''), onclick: () => { sub.dexMut = null; refresh(); } }, 'Asli'));
-      D.MUTS.forEach((m) => {
-        const has = !!(d && d.muts[m.id]);
-        if (!PA.MUTFX[m.id] || (m.id === 'giant' || m.id === 'tiny')) { chips.appendChild(h('span', { class: 'tag', style: has ? 'color:' + m.col : 'opacity:.4' }, has ? m.name + (d && d.muts[m.id] ? ' ×' + d.muts[m.id] : '') : '???')); return; }
+      D.MUTS.concat(D.SIZES).forEach((m) => {
+        const has = (d && d.muts[m.id]) || dev;
+        if (!PA.MUTFX[m.id]) { chips.appendChild(h('span', { class: 'tag', style: has ? 'color:' + m.col : 'opacity:.4' }, has ? m.name + (d && d.muts[m.id] ? ' ×' + d.muts[m.id] : '') : '???')); return; }
         chips.appendChild(h('button', { class: 'btn sm' + (mut === m.id ? ' on' : ''), style: has ? '' : 'opacity:.4', disabled: !has, onclick: () => { sub.dexMut = m.id; refresh(); } }, has ? m.name : '???'));
       });
       b.appendChild(chips);
     }
+    if (dev) b.appendChild(h('button', { class: 'btn cta', style: 'width:100%;margin-top:.6rem', onclick: () => { G.devForce = { id: f.id, mut: sub.dexMut || null }; PA.Audio.play('unlock'); toast('Lemparan berikutnya: ' + f.name, 'warn'); close(); } }, 'DEV: pancing ikan ini di lemparan berikutnya'));
   }
 
   /* ============================================================
@@ -271,19 +273,57 @@ PA.UI = (function () {
   /* ============================================================
      PETA
      ============================================================ */
+  /* ---------- peta mini dunia ---------- */
+  const MM = { key: '', c: null };
+  const MMCOL = { 1: '#6ab04a', 2: '#3a7a3a', 3: '#e8d49a', 4: '#f0f6fa', 5: '#5a4a4a', 6: '#5a6a3a', 7: '#d8d0f0', 8: '#5a3a8a', 9: '#7a6ac0', 10: '#2a2a70', 11: '#1a4a5a', 12: '#b89a6a', 13: '#8a5a2a', 14: '#666', 15: '#c8b88a' };
+  const MMZ = { danau: '#3a9ad8', kolam: '#58c8e0', sungai: '#2a8ac0', rawa: '#2a5a3a', teluk: '#3ac0d0', karang: '#20a8b0', laut: '#2a6fa8', dalam: '#12407a', beku: '#7ac8e8', magma: '#e8501a', langit: '#c0b0f0', hampa: '#401a70', gua: '#58e0f0', bintang: '#6a6ae8', palung: '#0a3a4a' };
+  const MMI = { toko: '#ffd24a', akuarium_room: '#4ad8f0', karakter: '#ff7ac0', skill: '#a070ff', misi: '#ffb040', peta: '#ffffff', tas: '#c0a070' };
+  function miniMap() {
+    const Wd = PA.World, sc = 3, s = S(), key = Object.keys(s.found || {}).sort().join(',');
+    if (MM.key !== key || !MM.c) {
+      const c = document.createElement('canvas'); c.width = Wd.MW * sc; c.height = Wd.MH * sc; const x = c.getContext('2d');
+      const hid = { gua: 1, bintang: 1, palung: 1 };
+      for (let j = 0; j < Wd.MH; j++) for (let i = 0; i < Wd.MW; i++) {
+        const k = j * Wd.MW + i, t = Wd.ter[k], ar = Wd.AREAS[Wd.are[k]], secret = ar && hid[ar.id] && !(s.found || {})[ar.id];
+        x.fillStyle = secret ? '#10161e' : t === 0 ? (MMZ[Wd.ZN[Wd.zon[k] - 1]] || '#2a6fa8') : (MMCOL[t] || '#6ab04a');
+        x.fillRect(i * sc, j * sc, sc, sc);
+        if (!secret && Wd.sol[k] && t !== 0 && t !== 14) { x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(i * sc + 1, j * sc + 1, sc - 1, sc - 1); }
+      }
+      Wd.inter.forEach((o) => { const px = Math.round(o.x / 8 * sc), py = Math.round(o.y / 8 * sc); x.fillStyle = '#000'; x.fillRect(px - 3, py - 3, 7, 7); x.fillStyle = MMI[o.act] || '#fff'; x.fillRect(px - 2, py - 2, 5, 5); });
+      MM.key = key; MM.c = c;
+    }
+    return MM.c;
+  }
+  const HINT = { gua: 'Di balik tebing di bagian utara peta. Jelajahi pegunungan.', bintang: 'Di pojok timur laut, di puncak yang sunyi.', palung: 'Di ujung dunia, sudut tenggara peta. Seberangi lautan.' };
   function tabMap(b) {
-    const s = S(), list = h('div', { class: 'list' }); b.appendChild(list);
+    const s = S(), Wd = PA.World, Pl = PA.Play;
+    b.appendChild(h('div', { class: 'sect', style: 'margin-top:0' }, 'Peta Dunia RaDelWish'));
+    const cvs = h('canvas', { width: Wd.MW * 3, height: Wd.MH * 3, style: 'width:100%;image-rendering:pixelated;border:2px solid #000;background:#0b222c' });
+    const cx = cvs.getContext('2d'); cx.drawImage(miniMap(), 0, 0);
+    let px = Pl.P.x, py = Pl.P.y;
+    if (Pl.mode === 'aq') { const d = Wd.inter.find((i) => i.act === 'akuarium_room'); if (d) { px = d.x; py = d.y; } }
+    const mx = Math.round(px / 8 * 3), my = Math.round(py / 8 * 3);
+    cx.fillStyle = '#000'; cx.fillRect(mx - 5, my - 1, 11, 3); cx.fillRect(mx - 1, my - 5, 3, 11);
+    cx.fillStyle = '#ff3b4e'; cx.fillRect(mx - 4, my, 9, 1); cx.fillRect(mx, my - 4, 1, 9);
+    b.appendChild(cvs);
+    b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0 .6rem' }, 'Tanda merah = posisimu. Kotak berwarna = bangunan (kuning Toko, biru Akuarium, merah muda Salon, ungu Skill, oranye Misi). Ketuk "Ke sana" untuk langsung berpindah ke tepi perairan.'));
+    const list = h('div', { class: 'list' }); b.appendChild(list);
     D.LOCS.forEach((l) => {
-      const own = s.locs.includes(l.id), here = s.loc === l.id, lock = !own && s.lvl < l.lvl;
+      const hid = !!l.hidden, found = !hid || (s.found && s.found[l.id]), own = s.locs.includes(l.id), lock = !own && s.lvl < l.lvl;
+      if (!found) {
+        list.appendChild(h('div', { class: 'item lock' }, h('div', { class: 'ic' }, ico('lock', 'big')),
+          h('div', { class: 'grow' }, h('h4', null, '??? Spot Tersembunyi'), h('p', null, HINT[l.id] || 'Jelajahi ujung-ujung dunia.'), h('p', { class: 'gold' }, 'Ikan di sini bisa jauh melampaui Eternal!'))));
+        return;
+      }
       const n = D.FISH.filter((f) => f.locs.includes(l.id)).length;
+      const go = () => { if (G.fs.st !== 'idle') { toast('Selesaikan memancing dulu', 'warn'); return; } close(); Pl.teleportTo(l.id); };
       let btn;
-      if (here) btn = h('button', { class: 'btn sm', disabled: true }, 'Di sini');
-      else if (own) btn = h('button', { class: 'btn sm ok', onclick: () => { G.setLoc(l.id); PA.Audio.play('unlock'); close(); } }, 'Pergi');
+      if (own) btn = h('button', { class: 'btn sm ok', onclick: go }, 'Ke sana');
       else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + l.lvl);
-      else btn = h('button', { class: 'btn sm cta', disabled: s.coins < l.cost, onclick: () => { const r = G.unlockLoc(l.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); if (r === 'ok') { toast(l.name + ' terbuka!', 'good'); close(); } } }, coin(l.cost));
-      list.appendChild(h('div', { class: 'item' + (here ? ' eq' : '') + (lock ? ' lock' : '') },
+      else btn = h('button', { class: 'btn sm cta', disabled: s.coins < l.cost, onclick: () => { const r = G.unlockLoc(l.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); if (r === 'ok') { toast(l.name + ' terbuka!', 'good'); refresh(); } } }, 'Buka ', coin(l.cost));
+      list.appendChild(h('div', { class: 'item' + (lock ? ' lock' : '') },
         h('div', { class: 'ic', style: `background:linear-gradient(${l.sky[0]} 0 45%, ${l.water[0]} 45% 70%, ${l.water[2]} 70%);width:4rem` }),
-        h('div', { class: 'grow' }, h('h4', null, l.name), h('p', null, l.desc), h('p', { class: 'gold' }, `Luck +${Math.round(l.luck * 100)}% · ${n} spesies` + (l.id === 'hampa' ? ' · ADMIN & GREATEST ×1,5' : ''))),
+        h('div', { class: 'grow' }, h('h4', null, l.name, hid && h('span', { class: 'tag', style: 'color:#ffd36a' }, 'Rahasia')), h('p', null, l.desc), h('p', { class: 'gold' }, `Luck +${Math.round(l.luck * 100)}% · ${n} spesies` + (l.szb > 1 ? ` · ikan raksasa ×${l.szb}` : '') + (l.id === 'hampa' ? ' · ADMIN & GREATEST ×1,5' : ''))),
         h('div', { class: 'act' }, btn)));
     });
   }
@@ -317,22 +357,81 @@ PA.UI = (function () {
   /* ============================================================
      AKUARIUM
      ============================================================ */
+  const rt = (v) => (v < 10 ? v.toFixed(1).replace('.', ',') : PA.fmt(v));
   function tabAq(b) {
-    const s = S();
+    const s = S(), mode = sub.akuarium || 'tank', th = D.AQTI[s.aqTheme] || D.AQT[0];
     const pend = h('b', { class: 'gold' }, '');
     const upd = () => { pend.textContent = ''; pend.append(ico('coin'), ' ' + PA.fmtFull(G.aqPending())); };
     upd(); aqTimer = setInterval(upd, 1000);
+    const inRoom = PA.Play && PA.Play.mode === 'aq';
     b.appendChild(h('div', { class: 'item' },
       h('div', { class: 'ic' }, ico('tank', 'big')),
-      h('div', { class: 'grow' }, h('h4', null, 'Akuarium Pasif'), h('p', null, `Ikan di akuarium menghasilkan ±${PA.fmt(G.aqRate())} koin/menit (maks 8 jam offline). Ikan langka menghasilkan jauh lebih banyak.`), h('p', null, 'Siap diambil: ', pend)),
-      h('div', { class: 'act' }, h('button', { class: 'btn sm cta', onclick: () => { const n = G.aqCollect(); PA.Audio.play(n ? 'sell' : 'error'); if (n) toast('+' + fmt(n) + ' koin', 'good'); refresh(); } }, 'Ambil'))));
-    const grid = h('div', { class: 'grid', style: 'margin-top:.6rem' }); b.appendChild(grid);
-    for (let i = 0; i < s.aqSlots; i++) {
-      const it = s.aq[i];
-      if (it) { const f = D.FI[it.id]; grid.appendChild(h('button', { class: 'cell', title: 'Ketuk untuk mengambil kembali', onclick: () => { const r = G.aqTake(it.uid); PA.Audio.play(r === 'ok' ? 'click' : 'error'); if (r === 'bag') toast('Tas penuh', 'bad'); refresh(); } }, h('div', { class: 'im' }, fishImg(f, it.mut)), h('div', { class: 'nm' }, f.name), h('div', { class: 'gold' }, '+' + PA.fmt(G.valueOf(it) * 0.0006) + '/mnt'))); }
-      else grid.appendChild(h('button', { class: 'cell', onclick: () => { sub.toko = null; open('tas'); toast('Ketuk ikon akuarium di ikanmu', 'warn'); } }, h('div', { class: 'im dim', style: 'font-size:2rem' }, '+'), h('div', { class: 'dim' }, 'Kosong')));
+      h('div', { class: 'grow' }, h('h4', null, 'Akuarium Pasif'), h('p', null, `Ikan yang dipajang menghasilkan ±${rt(G.aqRate())} koin/menit (maks 8 jam offline). Tema "${th.name}" memberi bonus +${Math.round(th.bonus * 100)}%.`), h('p', null, 'Siap diambil: ', pend)),
+      h('div', { class: 'act' },
+        h('button', { class: 'btn sm cta', onclick: () => { const n = G.aqCollect(); PA.Audio.play(n ? 'sell' : 'error'); if (n) toast('+' + fmt(n) + ' koin', 'good'); refresh(); } }, 'Ambil'),
+        !inRoom && h('button', { class: 'btn sm', onclick: () => { if (G.fs.st !== 'idle') return toast('Selesaikan memancing dulu', 'warn'); close(); PA.Play.enterAq(); } }, 'Kunjungi'))));
+    b.appendChild(subBar('akuarium', [['tank', 'Tangki Ikan'], ['tema', 'Tema Ruangan (' + s.aqThemes.length + '/' + D.AQT.length + ')']], 'tank'));
+    if (mode === 'tema') {
+      const list = h('div', { class: 'list' }); b.appendChild(list);
+      D.AQT.forEach((t) => {
+        const own = s.aqThemes.includes(t.id), on = s.aqTheme === t.id, lock = !own && s.lvl < t.lvl;
+        let btn;
+        if (on) btn = h('button', { class: 'btn sm', disabled: true }, 'Dipakai');
+        else if (own) btn = h('button', { class: 'btn sm ok', onclick: () => { G.aqThemeSet(t.id); PA.Audio.play('unlock'); toast('Tema ' + t.name + ' dipasang', 'good'); refresh(); } }, 'Pakai');
+        else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + t.lvl);
+        else btn = h('button', { class: 'btn sm cta', disabled: s.coins < t.price, onclick: () => { const r = G.aqThemeBuy(t.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); if (r === 'ok') toast('Tema ' + t.name + ' dibeli & dipasang!', 'good'); refresh(); } }, 'Beli ', coin(t.price));
+        list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') + (lock ? ' lock' : '') },
+          h('div', { class: 'ic', style: 'width:5.6rem;height:3.5rem;padding:0' }, h('img', { src: PA.Aqua.previewURL(t.id), alt: t.name, style: 'width:100%;height:100%;image-rendering:pixelated' })),
+          h('div', { class: 'grow' }, h('h4', null, t.name), h('p', null, t.d), h('p', { class: 'gold' }, t.bonus ? 'Koin akuarium +' + Math.round(t.bonus * 100) + '%' : 'Tema awal')),
+          h('div', { class: 'act' }, btn)));
+      });
+      return;
     }
-    if (s.aqSlots < 12) { const c = G.aqSlotCost(); b.appendChild(h('button', { class: 'btn cta', style: 'margin-top:.6rem', disabled: s.coins < c, onclick: () => { if (G.aqBuySlot()) { PA.Audio.play('buy'); toast('Slot baru!', 'good'); } refresh(); } }, 'Tambah slot ', coin(c))); }
+    const grid = h('div', { class: 'grid', style: 'margin-top:.2rem' }); b.appendChild(grid);
+    const mul = G.aqBonus ? G.aqBonus() : 1;
+    for (let i = 0; i < 12; i++) {
+      const it = s.aq[i];
+      if (i >= s.aqSlots) { grid.appendChild(h('button', { class: 'cell lock', onclick: () => toast('Beli slot baru lewat tombol di bawah', 'warn') }, h('div', { class: 'im' }, ico('lock', 'big')), h('div', { class: 'nm dim' }, 'Tangki ' + (i + 1)))); continue; }
+      if (it) { const f = D.FI[it.id]; grid.appendChild(h('button', { class: 'cell', title: 'Ketuk untuk mengambil kembali', onclick: () => { const r = G.aqTake(it.uid); PA.Audio.play(r === 'ok' ? 'click' : 'error'); if (r === 'bag') toast('Tas penuh', 'bad'); refresh(); } }, h('div', { class: 'im' }, fishImg(f, it.mut)), h('div', { class: 'nm' }, (i + 1) + '. ' + f.name), h('div', { class: 'gold' }, '+' + rt(G.valueOf(it) * 0.0006 * mul) + '/mnt'))); }
+      else grid.appendChild(h('button', { class: 'cell', onclick: () => { sub.toko = null; open('tas'); toast('Ketuk ikon akuarium di ikanmu', 'warn'); } }, h('div', { class: 'im dim', style: 'font-size:2rem' }, '+'), h('div', { class: 'dim' }, 'Kosong ' + (i + 1))));
+    }
+    if (s.aqSlots < 12) { const c = G.aqSlotCost(); b.appendChild(h('button', { class: 'btn cta', style: 'margin-top:.6rem', disabled: s.coins < c, onclick: () => { if (G.aqBuySlot()) { PA.Audio.play('buy'); toast('Slot baru!', 'good'); } refresh(); } }, 'Tambah slot tangki ', coin(c))); }
+  }
+
+  /* ============================================================
+     KARAKTER & PET
+     ============================================================ */
+  function tabChar(b) {
+    const s = S(), mode = sub.karakter || 'char';
+    b.appendChild(subBar('karakter', [['char', 'Karakter (' + D.CHARS.length + ')'], ['pet', 'Pet Pendamping (' + D.PETS.length + ')']], 'char'));
+    if (mode === 'char') {
+      b.appendChild(h('p', { class: 'small dim', style: 'margin:0 0 .4rem' }, 'Pilih penampilan pemancingmu. Gratis dan bisa diganti kapan saja. Pemain lain melihat karaktermu.'));
+      [['lucu', 'Lucu & Imut'], ['kece', 'Kece & Keren']].forEach(([tp, nm]) => {
+        b.appendChild(h('div', { class: 'sect' }, nm));
+        const grid = h('div', { class: 'grid' }); b.appendChild(grid);
+        D.CHARS.filter((c) => c.type === tp).forEach((c) => grid.appendChild(h('button', { class: 'cell' + (s.char === c.id ? ' on' : ''), onclick: () => { G.charUse(c.id); PA.Audio.play('unlock'); refresh(); } },
+          h('div', { class: 'im', style: 'height:5.2rem' }, h('img', { src: PA.portraitURL(c.id), alt: c.n, style: 'height:4.8rem;max-height:4.8rem;image-rendering:pixelated' })),
+          h('div', { class: 'nm' }, c.n), s.char === c.id && h('div', { class: 'gold' }, 'Dipakai'))));
+      });
+      const c = D.CI[s.char] || D.CHARS[0];
+      b.appendChild(h('div', { class: 'item', style: 'margin-top:.6rem' }, h('div', { class: 'ic', style: 'width:4rem;height:4.4rem' }, h('img', { src: PA.charURL(c.id), alt: '', style: 'height:3.8rem;image-rendering:pixelated' })), h('div', { class: 'grow' }, h('h4', null, c.n, h('span', { class: 'tag' }, c.type === 'lucu' ? 'Lucu' : 'Kece')), h('p', null, c.d))));
+      return;
+    }
+    b.appendChild(h('p', { class: 'small dim', style: 'margin:0 0 .4rem' }, 'Pet mengikutimu berkeliling dan memberi bonus pasif selama dipakai. Pet yang dibeli menjadi milikmu selamanya.'));
+    const list = h('div', { class: 'list' }); b.appendChild(list);
+    D.PETS.forEach((p) => {
+      const own = s.pets.includes(p.id), on = s.pet === p.id, need = p.need && !s.dex[p.need], lock = !own && !need && s.lvl < p.lvl;
+      let btn;
+      if (on) btn = h('button', { class: 'btn sm', disabled: true }, 'Dipakai');
+      else if (own) btn = h('button', { class: 'btn sm ok', onclick: () => { G.petUse(p.id); PA.Audio.play('unlock'); refresh(); } }, 'Pakai');
+      else if (need) btn = h('button', { class: 'btn sm', disabled: true }, 'Tangkap ' + (D.FI[p.need] ? D.FI[p.need].name : '???'));
+      else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + p.lvl);
+      else btn = h('button', { class: 'btn sm cta', disabled: s.coins < p.price, onclick: () => { const r = G.petBuy(p.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); if (r === 'ok') toast(p.n + ' kini milikmu!', 'good'); refresh(); } }, p.price ? ['Adopsi ', coin(p.price)] : 'Ambil');
+      list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') + (lock || need ? ' lock' : '') },
+        h('div', { class: 'ic' }, h('img', { src: PA.petURL(p.id), alt: p.n, style: 'image-rendering:pixelated;max-width:90%;max-height:90%' })),
+        h('div', { class: 'grow' }, h('h4', null, p.n), h('p', null, p.d), h('p', { class: 'gold' }, p.pd)),
+        h('div', { class: 'act' }, btn)));
+    });
   }
 
   /* ============================================================
@@ -360,6 +459,7 @@ PA.UI = (function () {
   /* ============================================================
      PENGATURAN
      ============================================================ */
+  let verTaps = 0, verT = 0;
   function tabSettings(b) {
     const s = S(), set = s.set;
     const sw = (key, label, desc, on) => h('div', { class: 'setrow' }, h('div', { class: 'lab' }, label, desc && h('small', null, desc)), h('button', { class: 'switch' + (set[key] ? ' on' : ''), 'aria-label': label, onclick: () => { set[key] = !set[key]; PA.Audio.play('click'); on && on(); G.save(); refresh(); } }));
@@ -386,8 +486,17 @@ PA.UI = (function () {
         h('button', { class: 'btn sm grow', onclick: () => ask('Memuat kode akan menimpa progres sekarang. Lanjut?', () => { if (G.importSave(ta.value)) { PA.Audio.play('unlock'); PA.UI.afterReset && PA.UI.afterReset(); close(); toast('Progres dimuat', 'good'); } else { PA.Audio.play('error'); toast('Kode tidak valid', 'bad'); } }) }, 'Impor'))));
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Hapus semua progres', h('small', null, 'Tidak bisa dibatalkan.')), h('button', { class: 'btn sm bad', onclick: () => ask('Hapus SEMUA progres dan mulai dari awal?', () => { G.reset(); PA.UI.afterReset && PA.UI.afterReset(); close(); toast('Mulai dari awal', 'warn'); }, { cls: 'bad', yes: 'Hapus' }) }, 'Reset')));
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Lihat tutorial lagi'), h('button', { class: 'btn sm', onclick: () => { close(); PA.UI.tutorial && PA.UI.tutorial(); } }, 'Tampilkan')));
+    if (set.dev) {
+      b.appendChild(h('div', { class: 'sect' }, 'Mode pengembang (uji coba)'));
+      const dv = (label, fn, cls) => h('button', { class: 'btn sm ' + (cls || ''), onclick: () => { fn(); PA.Audio.play('click'); G.save(); refresh(); } }, label);
+      b.appendChild(h('div', { class: 'sub' },
+        dv('+1jt koin', () => G.addCoins(1e6)), dv('+1M koin', () => G.addCoins(1e9)), dv('+10 level', () => { for (let i = 0; i < 10; i++) { G.state.xp = D.xpNeed(G.state.lvl); G.addXp(0); } }),
+        dv('+10 poin skill', () => (S().sp += 10)), dv('Buka semua joran & peta', () => { D.RODS.forEach((r) => !S().rods.includes(r.id) && S().rods.push(r.id)); D.LOCS.forEach((l) => !S().locs.includes(l.id) && S().locs.push(l.id)); D.BAITS.forEach((x) => (S().baits[x.id] = (S().baits[x.id] || 0) + 100)); }),
+        dv('Hujan', () => { G.env.weather = 'rain'; G.env.wTimer = 60; }), dv('Malam', () => { G.env.t = 0.62; }), dv('Siang', () => { G.env.t = 0.25; })));
+      b.appendChild(h('p', { class: 'small dim' }, 'Buka Indeks → pilih ikan → tombol “DEV: pancing ikan ini” untuk memaksa ikan (termasuk ADMIN & GREATEST) di lemparan berikutnya.'));
+    }
     b.appendChild(h('div', { class: 'sect' }, 'Tentang'));
-    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4' }, 'RaDelWish MANIA v1.5 · dibuat dengan HTML5 Canvas. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi.'));
+    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4', onclick: () => { verTaps++; clearTimeout(verT); verT = setTimeout(() => (verTaps = 0), 1500); if (verTaps >= 5) { verTaps = 0; set.dev = !set.dev; G.save(); toast(set.dev ? 'Mode pengembang AKTIF' : 'Mode pengembang mati', 'warn'); refresh(); } } }, 'RaDelWish MANIA v2.0 · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.CHARS.length + ' karakter, ' + D.PETS.length + ' pet. (Ketuk tulisan ini 5× untuk mode pengembang.)'));
   }
 
   return { registerTab, h, $, ico, toast, ask, open, close, refresh, rarBadge, rarName, fishImg, mutTags, coin, oddsText, claimable, TABS, isOpen: () => !$('modal').hidden };

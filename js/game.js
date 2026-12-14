@@ -22,7 +22,8 @@
       loc: 'danau', locs: ['danau'], bag: [], bagUp: 0, uid: 1, dex: {}, ach: {},
       stats: { casts: 0, catches: 0, muts: 0, earned: 0, byRar: {}, perfect: 0, sinceAdmin: 0, escapes: 0, play: 0, best: 0, bestFish: null },
       quests: { day: '', list: [] },
-      aq: [], aqSlots: 4, aqLast: Date.now(),
+      aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
+      char: 'mimi', pet: 'oren', pets: ['oren'], found: {}, pos: null,
       set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, dev: false, scale: 0 },
       seenTut: false,
     };
@@ -90,14 +91,17 @@
       trash *= 1 - bait.trash; admin *= bait.admin || 1;
       if (bait.water && bait.water === loc.water) luck += bait.wluck || 0;
     }
+    const pk = G.petPerk ? G.petPerk() : {};
+    luck += pk.luck || 0; speed += pk.speed || 0; mut += pk.mut || 0; val += pk.val || 0; trash *= 1 - (pk.trash || 0); admin *= 1 + (pk.admin || 0);
     const strength = 1 + sk('str') * 0.04;
-    const ctrl = rod.ctrl + sk('ctrl') * 0.03 + (s.set.assist || 0) * 0.07;
-    const odds = clamp(D.ADMIN_BASE_ODDS / admin, D.ADMIN_MIN_ODDS, D.ADMIN_BASE_ODDS);
+    const ctrl = rod.ctrl + sk('ctrl') * 0.03 + (s.set.assist || 0) * 0.07 + (pk.ctrl || 0);
+    const aB = loc.aBase || D.ADMIN_BASE_ODDS, aM = loc.aMin || D.ADMIN_MIN_ODDS;
+    const odds = clamp(aB / admin, aM, aB);
     const godds = clamp(D.GREAT_BASE_ODDS / admin, D.GREAT_MIN_ODDS, D.GREAT_BASE_ODDS);
     return {
       luck, speed, mut: Math.min(mut, 0.6), val, trash: Math.max(0.05, trash), admin, adminOdds: odds, greatOdds: godds,
-      strength, ctrl, xp: 1 + sk('xp') * 0.06, hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
-      hunter: sk('hunter'), power: rod.p, save: sk('bait') * 0.06,
+      strength, ctrl, xp: (1 + sk('xp') * 0.06) * (1 + (pk.xp || 0)), hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
+      hunter: sk('hunter'), power: rod.p, save: sk('bait') * 0.06, szb: loc.szb || 1, pet: G.petPerk ? G.petPerk() : {},
     };
   };
 
@@ -132,21 +136,30 @@
     const night = G.isNight();
     const rar = D.RAR[ri].id;
     let pool = D.byRarity[rar].filter((f) => f.locs.includes(locId));
-    if (!pool.length) pool = D.byRarity[rar].filter((f) => f.rar !== 'admin' && f.rar !== 'greatest');
+    if (!pool.length) pool = D.byRarity[rar].filter((f) => !f.excl);
     if (!pool.length) pool = D.byRarity.common;
-    if (rar === 'admin') pool = D.byRarity.admin;
-    if (rar === 'greatest') pool = D.byRarity.greatest;
-    return pickWeighted(pool, (f) => (f.night ? (night ? 3 : 0.3) : 1));
+    // spot tersembunyi: ikan eksklusifnya jauh lebih sering muncul daripada ikan ADMIN umum
+    const hid = D.LI[locId] && D.LI[locId].hidden;
+    return pickWeighted(pool, (f) => (f.night ? (night ? 3 : 0.3) : 1) * (hid && f.excl ? 6 : 1));
   };
   G.rollMut = function (c, force) {
     const rod = G.rodOf();
     if (!force && Math.random() > c.mut) return { mut: null, size: null };
     const mb = rod.mb || {};
-    const pick = pickWeighted(D.MUTS, (m) => m.w * (mb[m.id] || 1)).item;
-    if (pick.size) return { mut: null, size: pick.id };
-    let size = null;
-    if (Math.random() < 0.14) size = Math.random() < 0.5 ? 'giant' : 'tiny';
-    return { mut: pick.id, size };
+    return { mut: pickWeighted(D.MUTS, (m) => m.w * (mb[m.id] || 1)).item.id };
+  };
+  /* tingkat ukuran: tiny / giant / ultra / kolosal / gigantic (terpisah dari mutasi) */
+  G.rollSize = function (c, force) {
+    if (force) return force;
+    const hb = c.szb || 1, k = (1 + G.skill('giant') * 0.2) * (1 + Math.max(0, c.luck - 1) * 0.2);
+    let r = Math.random();
+    for (let i = D.SIZES.length - 1; i >= 0; i--) {
+      const z = D.SIZES[i];
+      const p = z.p * (z.tier > 0 ? k * (1 + (hb - 1) * z.hb) : 1);
+      if (r < p) return z.id;
+      r -= p;
+    }
+    return null;
   };
   G.makeItem = function (fish, mut, size) {
     const kgR = fish.kg;
@@ -176,8 +189,8 @@
       ri = pk.item.i; pr = pk.p * (1 - pAdmin - pGreat);
     }
     const sp = G.pickSpecies(ri, loc);
-    const mz = ri === 0 ? { mut: null, size: null } : G.rollMut(c, opts.forceMut);
-    const item = G.makeItem(sp.item, mz.mut, mz.size);
+    const mz = ri === 0 ? { mut: null } : G.rollMut(c, opts.forceMut);
+    const item = G.makeItem(sp.item, mz.mut, ri === 0 ? null : G.rollSize(c, opts.forceSize));
     item.odds = pr * sp.p; item.rodds = pr;
     return item;
   };
@@ -303,7 +316,7 @@
   G.ascend = function () {
     const s = G.state; if (!G.canAscend()) return false;
     s.stars += G.ascendGain();
-    const keep = { dex: s.dex, ach: s.ach, stats: s.stats, set: s.set, stars: s.stars, name: s.name, uid: s.uid, aq: s.aq, aqSlots: s.aqSlots, aqLast: s.aqLast };
+    const keep = { dex: s.dex, ach: s.ach, stats: s.stats, set: s.set, stars: s.stars, name: s.name, uid: s.uid, aq: s.aq, aqSlots: s.aqSlots, aqLast: s.aqLast, aqTheme: s.aqTheme, aqThemes: s.aqThemes, char: s.char, pet: s.pet, pets: s.pets };
     G.state = Object.assign(newState(), keep, { seenTut: true });
     G.save(); G.emit('reset'); return true;
   };
@@ -348,7 +361,7 @@
   };
 
   /* ---------- akuarium (pendapatan pasif) ---------- */
-  G.aqRate = () => G.state.aq.reduce((a, it) => a + G.valueOf(it) * 0.0006, 0); // koin / menit
+  G.aqRate = () => G.state.aq.reduce((a, it) => a + G.valueOf(it) * 0.0006, 0) * (G.aqBonus ? G.aqBonus() : 1); // koin / menit (× bonus tema)
   G.aqPending = function () {
     const s = G.state, mins = Math.min((Date.now() - s.aqLast) / 60000, 480);
     return Math.floor(mins * G.aqRate());
@@ -406,7 +419,11 @@
     }
     const c = G.calc(fs.perfect);
     fs.calc = c;
-    fs.item = G.rollCatch(c);
+    if (G.devForce) {
+      const f = D.FI[G.devForce.id], ot = G.oddsTable(c)[f.ri].p;
+      fs.item = G.makeItem(f, G.devForce.mut || null, G.devForce.size || null);
+      fs.item.rodds = ot; fs.item.odds = ot / Math.max(1, D.byRarity[f.rar].length); fs.item.dev = true; G.devForce = null;
+    } else fs.item = G.rollCatch(c);
     fs.biteIn = Math.max(1.0, (2.4 + Math.random() * 5.2) / c.speed) * (fs.perfect ? 0.85 : 1);
     G.setState('cast');
   };

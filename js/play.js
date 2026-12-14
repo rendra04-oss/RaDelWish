@@ -1,0 +1,229 @@
+'use strict';
+/* ============================================================
+   RADELWISH MANIA — PLAY: pemain di dunia terbuka (gerak, arah bidik,
+   lempar ke air, interaksi, penemuan spot rahasia, animal pendamping)
+   ============================================================ */
+PA.Play = (function () {
+  const G = PA.G, D = PA.D, Wd = PA.World, TS = Wd.TS;
+  const S = () => G.state;
+  const U = () => PA.UI;
+  const P = { x: 0, y: 0, dir: 0, aim: Math.PI / 2, moving: false, wt: 0, step: 0, area: null, aimShow: 0 };
+  const pet = { x: 0, y: 0, dir: 3, wt: 0, moving: false, hop: 0 };
+  const inp = { mx: 0, my: 0, aimOn: false, ax: 0, ay: 0 };
+  const Play = { P, pet, inp, mode: 'world', near: null, fade: null, inited: false, speed: 54 };
+  let areaT = 0, hidT = 0, saveT = 0, trail = [];
+  const sceneOf = () => (Play.mode === 'aq' && PA.Aqua ? PA.Aqua : Wd);
+
+  /* arah 4 dari sudut */
+  const dirOf = (a) => { const c = Math.cos(a), s = Math.sin(a); return Math.abs(s) >= Math.abs(c) ? (s > 0 ? 0 : 1) : (c > 0 ? 3 : 2); };
+  Play.dirOf = dirOf;
+
+  Play.init = function () {
+    Wd.build();
+    const s = S();
+    let px = Wd.spawn.x, py = Wd.spawn.y;
+    if (s.pos && typeof s.pos.x === 'number' && typeof s.pos.y === 'number' && !Wd.boxBlocked(s.pos.x, s.pos.y)) { px = s.pos.x; py = s.pos.y; }
+    P.x = px; P.y = py; P.dir = 0; P.aim = Math.PI / 2;
+    pet.x = px - 12; pet.y = py + 4; trail = [];
+    Play.mode = 'world'; Play.inited = true;
+    const a = Wd.areaAt(P.x, P.y); P.area = a; G.area = a;
+    PA.Audio.setLoc(Math.max(0, D.LOCS.indexOf(D.LI[a.loc] || D.LOCS[0])));
+  };
+  /* dipanggil setelah reset / impor save */
+  Play.resetPos = function () { S().pos = null; Play.init(); };
+
+  /* ---------- sudut bidik ---------- */
+  Play.setAim = function (ang) { P.aim = ang; P.aimShow = 2.5; };
+  Play.facingDir = () => dirOf(P.aim);
+
+  /* ---------- gerak ---------- */
+  function moveEnt(e, dx, dy) { return Play.mode === 'aq' && PA.Aqua ? PA.Aqua.move(e, dx, dy) : Wd.move(e, dx, dy); }
+  Play.update = function (dt, canMove) {
+    if (!Play.inited) return;
+    const fs = G.fs;
+    // fade layar (masuk / keluar ruangan, teleport)
+    if (Play.fade) {
+      const f = Play.fade; f.a += f.dir * dt * 3.6;
+      if (f.dir > 0 && f.a >= 1) { f.a = 1; f.dir = -1; try { f.cb && f.cb(); } catch (e) { console.error(e); } }
+      else if (f.dir < 0 && f.a <= 0) Play.fade = null;
+    }
+    let mx = inp.mx, my = inp.my, mag = Math.hypot(mx, my);
+    const free = canMove && fs.st === 'idle' && !Play.fade;
+    P.moving = false;
+    if (free && mag > 0.14) {
+      if (mag > 1) { mx /= mag; my /= mag; mag = 1; }
+      const sp = Play.speed * (0.45 + 0.55 * mag) * (G.env.weather === 'rain' ? 0.95 : 1);
+      const dx = mx * sp * dt, dy = my * sp * dt * 0.92;
+      if (moveEnt(P, dx, dy)) {
+        P.moving = true; P.wt += dt;
+        if (!inp.aimOn) { P.aim = Math.atan2(my, mx); }
+        P.dir = Math.abs(my) > Math.abs(mx) * 0.9 ? (my > 0 ? 0 : 1) : (mx > 0 ? 3 : 2);
+        P.step += Math.hypot(dx, dy);
+      }
+    }
+    if (inp.aimOn && free) { P.aim = Math.atan2(inp.ay, inp.ax); P.aimShow = 2.5; }
+    if (!P.moving && (inp.aimOn || fs.st !== 'idle')) P.dir = dirOf(P.aim);
+    P.aimShow = Math.max(0, P.aimShow - dt);
+    updatePet(dt);
+    // area + penemuan + interaksi
+    areaT += dt; hidT += dt; saveT += dt;
+    if (areaT > 0.2) {
+      areaT = 0;
+      if (Play.mode === 'world') {
+        const a = Wd.areaAt(P.x, P.y);
+        if (!P.area || P.area.id !== a.id) { P.area = a; G.area = a; PA.Audio.setLoc(Math.max(0, D.LOCS.indexOf(D.LI[a.loc] || D.LOCS[0]))); G.emit('area', a); }
+        Play.near = Wd.nearestInter(P.x, P.y);
+      } else {
+        Play.near = PA.Aqua ? PA.Aqua.nearest(P.x, P.y) : null;
+        if (P.area && P.area.id !== 'aq') { P.area = G.area = { id: 'aq', name: 'Rumah Akuarium', loc: 'danau' }; G.emit('area', P.area); }
+      }
+    }
+    if (hidT > 0.3 && Play.mode === 'world') { hidT = 0; checkHidden(); }
+    if (saveT > 4 && Play.mode === 'world' && fs.st === 'idle') { saveT = 0; S().pos = { x: Math.round(P.x), y: Math.round(P.y) }; }
+  };
+  function updatePet(dt) {
+    const sh = PA.petSheet && PA.petSheet(S().pet);
+    const floats = sh && sh.floats;
+    const bx = { 0: -13, 1: 13, 2: 15, 3: -15 }[P.dir], by = { 0: -3, 1: 7, 2: 3, 3: 3 }[P.dir];
+    let tx = P.x + bx, ty = P.y + by + 3;
+    const dx = tx - pet.x, dy = ty - pet.y, d = Math.hypot(dx, dy);
+    pet.moving = false;
+    if (d > 90) { pet.x = P.x + bx; pet.y = P.y + by; return; }
+    if (d > 4) {
+      const sp = Math.min(d * 4.2, 70) * dt, vx = dx / d * sp, vy = dy / d * sp;
+      let mv = false;
+      if (floats) { pet.x += vx; pet.y += vy; mv = true; }
+      else {
+        const o = { x: pet.x, y: pet.y };
+        if (moveEnt(o, vx, 0)) { pet.x = o.x; mv = true; }
+        const o2 = { x: pet.x, y: pet.y };
+        if (moveEnt(o2, 0, vy)) { pet.y = o2.y; mv = true; }
+      }
+      pet.moving = mv;
+      if (Math.abs(dx) > 1.5) pet.dir = dx > 0 ? 3 : 2;
+      pet.wt += dt;
+    } else pet.wt += dt * 0.25;
+  }
+  function checkHidden() {
+    const h = Wd.checkHidden(P.x, P.y), s = S();
+    if (!h || s.found[h.id]) return;
+    s.found[h.id] = Date.now();
+    if (!s.locs.includes(h.id)) s.locs.push(h.id);
+    G.emit('found', h);
+    G.save();
+  }
+
+  /* ---------- melempar ke air ---------- */
+  const reach = (power) => 20 + power * 78;
+  Play.reach = reach;
+  /* titik pendaratan untuk kekuatan tertentu; ok=false bila tak ada air di arah itu */
+  Play.target = function (power) {
+    if (Play.mode !== 'world') return { ok: false, msg: 'Tidak bisa memancing di dalam ruangan.' };
+    const ct = Wd.castTarget(P.x, P.y - 1, P.aim, reach(power));
+    let pt = null;
+    if (ct.end.z) pt = ct.end; else if (ct.last) pt = ct.last;
+    if (!pt) return { ok: false, msg: 'Tidak ada air ke arah itu. Putar bidikan ke air.', ex: ct.end };
+    return { ok: true, x: pt.x, y: pt.y, zone: pt.z, ex: ct.end };
+  };
+  Play.canFishZone = function (z) {
+    const s = S(), li = D.LI[z];
+    if (!li) return { ok: false, msg: 'Perairan tidak dikenal.' };
+    if (li.hidden && !s.found[z]) return { ok: false, msg: 'Perairan ini belum kamu temukan.' };
+    if (!s.locs.includes(z)) return { ok: false, locked: true, li };
+    if (s.lvl < li.lvl && li.hidden) return { ok: false, msg: 'Butuh Lv ' + li.lvl + ' untuk memancing di ' + li.name + '.' };
+    return { ok: true, li };
+  };
+  /* tombol lepas: validasi lalu lempar. true bila benar-benar melempar */
+  Play.releaseCast = function (silent) {
+    const fs = G.fs; if (fs.st !== 'charge') return false;
+    const tg = Play.target(fs.power);
+    const fail = (m, kind) => { G.setState('idle'); if (!silent && m) U().toast(m, kind || 'bad'); return false; };
+    if (!tg.ok) return fail(tg.msg);
+    const cz = Play.canFishZone(tg.zone);
+    if (!cz.ok) {
+      if (cz.locked) {
+        const li = cz.li, s = S();
+        G.setState('idle');
+        if (silent) return false;
+        if (s.lvl < li.lvl) { U().toast(li.name + ' butuh Lv ' + li.lvl + '.', 'warn'); return false; }
+        U().ask(`${li.name} masih terkunci.\nBuka sekarang seharga ${PA.fmtFull(li.cost)} koin?`, () => {
+          const r = G.unlockLoc(li.id);
+          if (r === 'ok') { PA.Audio.play('unlock'); U().toast(li.name + ' terbuka!', 'good'); G.save(); U().hud && U().hud(true); }
+          else if (r === 'coin') U().toast('Koin belum cukup.', 'bad');
+        }, { yes: 'Buka' });
+        return false;
+      }
+      return fail(cz.msg, 'warn');
+    }
+    const s = S();
+    if (s.loc !== tg.zone) { s.loc = tg.zone; G.emit('loc', tg.zone); }
+    fs.cast = { x: tg.x, y: tg.y, zone: tg.zone, ang: P.aim, ox: P.x, oy: P.y };
+    G.releaseCast();
+    return true;
+  };
+  /* auto-mancing: lempar sendiri ke arah bidik terakhir */
+  Play.autoCast = function () {
+    if (Play.mode !== 'world' || G.fs.st !== 'idle' || Play.fade) return 0;
+    const tg = Play.target(0.86);
+    if (!tg.ok) return -1;
+    const cz = Play.canFishZone(tg.zone);
+    if (!cz.ok) return -2;
+    if (!G.beginCharge()) return 0;
+    G.fs.power = 0.84 + Math.random() * 0.1;
+    return Play.releaseCast(true) ? 1 : -2;
+  };
+
+  /* ---------- interaksi ---------- */
+  Play.interact = function () {
+    const n = Play.near; if (!n || Play.fade || G.fs.st !== 'idle') return false;
+    const act = n.act;
+    if (act === 'akuarium_room') { Play.enterAq(); return true; }
+    if (act === 'aq_exit') { Play.exitAq(); return true; }
+    if (act === 'aq_tank') { U().open('akuarium', { sub: 'tank' }); return true; }
+    if (act === 'aq_deco') { U().open('akuarium', { sub: 'tema' }); return true; }
+    U().open(act);
+    return true;
+  };
+  Play.startFade = function (cb) { Play.fade = { a: 0, dir: 1, cb }; };
+  Play.enterAq = function () {
+    if (!PA.Aqua) return;
+    Play.startFade(() => {
+      S().pos = { x: Math.round(P.x), y: Math.round(P.y) };
+      Play.mode = 'aq';
+      const sp = PA.Aqua.spawn(); P.x = sp.x; P.y = sp.y; P.dir = 1; P.aim = -Math.PI / 2;
+      pet.x = P.x; pet.y = P.y + 10; Play.near = null; areaT = 1;
+      G.emit('aqenter');
+    });
+    PA.Audio.play('click');
+  };
+  Play.exitAq = function () {
+    Play.startFade(() => {
+      Play.mode = 'world';
+      const p = S().pos; const door = Wd.inter.find((i) => i.act === 'akuarium_room');
+      P.x = door ? door.x : Wd.spawn.x; P.y = door ? door.y + 14 : Wd.spawn.y; P.dir = 0; P.aim = Math.PI / 2;
+      if (p && Wd.boxBlocked(P.x, P.y)) { P.x = Wd.spawn.x; P.y = Wd.spawn.y; }
+      pet.x = P.x; pet.y = P.y + 10; Play.near = null; areaT = 1; P.area = null;
+      G.emit('aqexit');
+    });
+    PA.Audio.play('back');
+  };
+  /* teleport dari Peta: berdiri di tepi perairan */
+  Play.teleportTo = function (loc) {
+    if (G.fs.st !== 'idle') return false;
+    const sp = Wd.shoreSpot(loc);
+    const go = () => {
+      Play.mode = 'world'; P.x = sp.x; P.y = sp.y; P.dir = 0; pet.x = P.x; pet.y = P.y + 8; Play.near = null;
+      // hadapkan ke air terdekat
+      let best = 0, bd = 1e9;
+      for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2, ct = Wd.castTarget(P.x, P.y, an, 70); const d = ct.first ? ct.first.d : 999; if (d < bd) { bd = d; best = an; } }
+      P.aim = best; P.dir = dirOf(best); P.aimShow = 3; areaT = 1; hidT = 1;
+      S().pos = { x: Math.round(P.x), y: Math.round(P.y) };
+    };
+    if (Play.mode === 'aq') { Play.mode = 'world'; go(); return true; }
+    Play.startFade(go);
+    return true;
+  };
+  Play.teleportXY = function (x, y) { P.x = x; P.y = y; pet.x = x; pet.y = y + 8; Play.near = null; };
+
+  return Play;
+})();
