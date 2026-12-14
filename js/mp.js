@@ -42,22 +42,49 @@ PA.MP = (function () {
 
   /* ---------- pemain lain di dunia terbuka (posisi dihaluskan) ---------- */
   const vis = {}; let visT = 0;
+  /* pemain dari game versi lama (tanpa posisi) ditaruh di tepi danau tempat ia memancing */
+  const isLegacy = (p) => !p.x && !p.y;
+  M.isLegacy = isLegacy;
+  function legacyPos(p) {
+    const Wd = PA.World; if (!Wd || !Wd.shoreSpot) return null;
+    const sp = Wd.shoreSpot(p.loc || 'danau'), h = hash(p.uid);
+    for (let k = 0; k < 30; k++) {
+      const a = (h % 360) * 0.01745 + k * 0.9, r = 12 + (k % 6) * 5 + (h % 7), x = sp.x + Math.cos(a) * r, y = sp.y + Math.sin(a) * r;
+      if (!Wd.boxBlocked(x, y)) return { x, y };
+    }
+    return { x: sp.x, y: sp.y };
+  }
+  const posFor = (p) => { if (!isLegacy(p)) return { x: p.x, y: p.y }; const k = 'L' + p.uid + p.loc; return (legacyCache[k] = legacyCache[k] || legacyPos(p)); };
+  const legacyCache = {};
+  /* posisi semua pemain di dunia (untuk peta & tombol "Temui") */
+  M.positions = () => N.players.filter((p) => p.md !== 'a').map((p) => Object.assign({ n: p.n, uid: p.uid, legacy: isLegacy(p) }, posFor(p) || { x: 0, y: 0 }));
+  M.goTo = function (uid) {
+    const p = N.players.find((q) => q.uid === uid), Pl = PA.Play; if (!p || !Pl) return 'none';
+    if (Pl.mode === 'aq') return 'aq';
+    if (p.md === 'a') return 'theirAq';
+    if (G.fs.st !== 'idle') return 'busy';
+    const v = vis[uid], pos = v ? { x: v.x, y: v.y } : posFor(p); if (!pos) return 'none';
+    Pl.teleportXY(pos.x, pos.y + 14); return 'ok';
+  };
   M.others = function (mode, x0, y0, x1, y1) {
     if (N.status !== 'online') return [];
     const now = performance.now(), dt = Math.min(0.1, (now - (visT || now)) / 1000); visT = now;
     const want = mode === 'aq' ? 'a' : 'w', out = [], k = 1 - Math.exp(-dt * 5);
     const seen = {};
     N.players.slice(0, 40).forEach((p) => {
-      if (p.md !== want || (!p.x && !p.y)) return;
+      const leg = isLegacy(p);
+      if (leg ? want !== 'w' : p.md !== want) return;
+      const tp = posFor(p); if (!tp) return;
       seen[p.uid] = 1;
       let v = vis[p.uid];
-      if (!v) v = vis[p.uid] = { x: p.x, y: p.y, dir: p.d, mv: false, seed: hash(p.uid) % 100 / 10 };
-      const dx = p.x - v.x, dy = p.y - v.y, dist = Math.hypot(dx, dy);
-      if (dist > 220) { v.x = p.x; v.y = p.y; } else { v.x += dx * k; v.y += dy * k; }
+      if (!v) v = vis[p.uid] = { x: tp.x, y: tp.y, dir: p.d, mv: false, seed: hash(p.uid) % 100 / 10 };
+      const dx = tp.x - v.x, dy = tp.y - v.y, dist = Math.hypot(dx, dy);
+      if (dist > 220) { v.x = tp.x; v.y = tp.y; } else { v.x += dx * k; v.y += dy * k; }
       v.mv = dist > 1.5;
-      if (v.mv) v.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); else v.dir = p.d;
+      if (v.mv) v.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); else v.dir = leg ? 0 : p.d;
       if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1) return;
-      out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch: p.ch || 'mimi', mv: v.mv, st: p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed });
+      const ch = p.ch || (D.CHARS[hash(p.uid) % D.CHARS.length] || { id: 'mimi' }).id;
+      out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch, mv: v.mv, st: leg ? 'idle' : p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed });
     });
     for (const u in vis) if (!seen[u]) delete vis[u];
     return out;

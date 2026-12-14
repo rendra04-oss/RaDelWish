@@ -24,7 +24,7 @@
       quests: { day: '', list: [] },
       aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
       char: 'mimi', pet: 'oren', pets: ['oren'], found: {}, pos: null,
-      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, dev: false, scale: 0 },
+      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, dev: false, scale: 0, zoom: 1 },
       seenTut: false,
     };
   }

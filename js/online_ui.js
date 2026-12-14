@@ -32,7 +32,7 @@
     if (k === 'chat' && N.status === 'online') MP.readChat();
     b.appendChild(r);
     r.appendChild(h('div', { class: 'sub' }, SUBS.map(([id, n]) => h('button', { class: 'btn sm' + (k === id ? ' on' : ''), onclick: () => { sub = id; PA.Audio.play('tab'); U.refresh(); } }, n, id === 'chat' && MP.unread() ? h('em', { class: 'bd' }, MP.unread()) : null))));
-    r.appendChild(h('div', { class: 'olstat', 'data-st': N.status }, h('i', { class: 'dot' }), N.status === 'online' ? `Online · ${N.players.length + 1} pemain · ${MP.sameRoom() + 1} di ${locName(S().loc)}` : N.status === 'connecting' ? 'Menyambung…' : N.status === 'error' ? 'Gagal terhubung' : N.configured() ? 'Online mati' : 'Belum diatur'));
+    r.appendChild(h('div', { class: 'olstat', 'data-st': N.status }, h('i', { class: 'dot' }), N.status === 'online' ? `Online · ${N.players.length + 1} pemain · ${MP.sameRoom() + 1} di dekatmu` : N.status === 'connecting' ? 'Menyambung…' : N.status === 'error' ? 'Gagal terhubung' : N.configured() ? 'Online mati' : 'Belum diatur'));
     ({ pemain, lomba, top, chat, akun, server })[k](r);
   }
 
@@ -41,12 +41,19 @@
     if (offline(r)) return;
     r.appendChild(h('div', { class: 'sect' }, 'Pemain online'));
     const list = h('div', { class: 'list' }); r.appendChild(list);
-    const row = (n, lv, loc, rod, st, me) => h('div', { class: 'item' + (me ? ' me' : '') },
+    const goBtn = (p) => h('button', { class: 'btn sm ok', onclick: () => {
+      const r = MP.goTo(p.uid);
+      if (r === 'ok') { U.close(); U.toast('Menuju ' + p.n, 'good'); }
+      else U.toast(r === 'aq' ? 'Keluar dari Rumah Akuarium dulu' : r === 'theirAq' ? p.n + ' sedang di Rumah Akuarium' : r === 'busy' ? 'Selesaikan memancing dulu' : 'Pemain tidak ditemukan', 'warn');
+    } }, 'Temui');
+    const row = (n, lv, loc, rod, st, me, p) => h('div', { class: 'item' + (me ? ' me' : '') },
       h('div', { class: 'ic' }, U.ico('users')),
-      h('div', { class: 'grow' }, h('h4', null, n + (me ? ' (kamu)' : ''), ' ', h('span', { class: 'tag' }, 'Lv ' + lv)), h('p', null, `${locName(loc)} · ${rodName(rod)}${st ? ' · ' + ST[st] : ''}`)),
-      loc === S().loc && !me ? h('div', { class: 'act' }, h('span', { class: 'tag', style: 'color:#6fd1a2' }, 'sedanau')) : null);
+      h('div', { class: 'grow' }, h('h4', null, n + (me ? ' (kamu)' : ''), ' ', h('span', { class: 'tag' }, 'Lv ' + lv)),
+        h('p', null, `${locName(loc)} · ${rodName(rod)}${st ? ' · ' + ST[st] : ''}${p && p.md === 'a' ? ' · di Rumah Akuarium' : ''}`),
+        p && MP.isLegacy(p) ? h('p', { style: 'color:#ffb040' }, 'Memakai game versi lama: minta muat ulang halaman 2×. Posisinya diperkirakan di tepi ' + locName(loc) + '.') : null),
+      p ? h('div', { class: 'act' }, goBtn(p)) : null);
     list.appendChild(row(N.cleanName(S().name), S().lvl, S().loc, S().rod, null, true));
-    N.players.forEach((p) => list.appendChild(row(p.n, p.lv, p.loc, p.rod, p.st, false)));
+    N.players.forEach((p) => list.appendChild(row(p.n, p.lv, p.loc, p.rod, p.st, false, p)));
     if (!N.players.length) r.appendChild(note('Belum ada pemain lain. Ajak teman membuka alamat game yang sama, nama kamu bisa diganti di tab Atur.'));
     r.appendChild(h('div', { class: 'sect' }, 'Tangkapan langka terbaru'));
     const fl = h('div', { class: 'list' }); r.appendChild(fl);

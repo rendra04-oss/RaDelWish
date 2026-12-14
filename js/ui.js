@@ -148,6 +148,24 @@
     on(sc, 'pointermove', (e) => { if (e.pointerType === 'mouse') { mouseXY = { x: e.clientX, y: e.clientY }; mouseT = performance.now(); } });
     on(sc, 'pointerdown', (e) => { if (e.pointerType !== 'mouse') return; e.preventDefault(); mouseXY = { x: e.clientX, y: e.clientY }; mouseT = performance.now(); updateInput(); if (Play.inp.aimOn) Play.setAim(Math.atan2(Play.inp.ay, Play.inp.ax)); press(); });
     ['pointerup', 'pointercancel'].forEach((ev) => on(sc, ev, (e) => { if (e.pointerType === 'mouse') release(); }));
+    // zoom kamera: cubit 2 jari (layar sentuh) dan scroll mouse / cubit trackpad (PC)
+    const RZ = PA.Render, tp = new Map(); let pz = null;
+    const pdist = () => { const a = Array.from(tp.values()); return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
+    on(sc, 'pointerdown', (e) => {
+      if (e.pointerType === 'mouse' || blocked()) return;
+      tp.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (tp.size === 2) { pz = { d: Math.max(24, pdist()), z: RZ.zoomTarget }; RZ.zoomLive(pz.z, true); }
+    });
+    on(sc, 'pointermove', (e) => {
+      const t = tp.get(e.pointerId); if (!t) return; t.x = e.clientX; t.y = e.clientY;
+      if (pz && tp.size >= 2) { e.preventDefault(); RZ.zoomLive(pz.z * pdist() / pz.d, true); }
+    });
+    ['pointerup', 'pointercancel'].forEach((ev) => on(sc, ev, (e) => { if (!tp.delete(e.pointerId)) return; if (tp.size < 2 && pz) { pz = null; RZ.zoomEnd(); } }));
+    window.addEventListener('wheel', (e) => {
+      if (blocked() || !(e.target === sc || (e.target && e.target.closest && e.target.closest('#hud') === null))) return;
+      e.preventDefault();
+      RZ.zoomLive(RZ.zoomTarget * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.03 : e.ctrlKey ? 0.012 : 0.0016)), false);
+    }, { passive: false });
     window.addEventListener('blur', () => { down = false; for (const k in keys) keys[k] = false; });
     window.addEventListener('keydown', (e) => {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
@@ -205,6 +223,7 @@
         h('div', { class: 'sect' }, 'Kontrol'),
         h('div', { class: 'hgrid' },
           row('GERAK', 'Analog kiri (atau W A S D / panah) untuk berjalan di pulau.'),
+          row('ZOOM', 'Cubit 2 jari di layar untuk zoom in/out kamera (seperti Roblox). Di PC: scroll mouse.'),
           row('BIDIK', 'Analog kanan menentukan arah lempar. Di PC: gerakkan mouse.'),
           row('LEMPAR', 'Tahan lalu lepas di zona emas. Jarak lempar mengikuti kekuatan. (PC: Spasi atau klik tahan)'),
           row('AKSI', 'Tombol kuning muncul saat dekat bangunan atau papan. (PC: E)'),
@@ -435,7 +454,7 @@
     let last = performance.now();
     function loop(t) { const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t; try { step(dt); } catch (e) { console.error(e); } requestAnimationFrame(loop); }
     requestAnimationFrame(loop);
-    if (!window.PA_NO_SW) { try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* tanpa service worker */ } }
+    if (!window.PA_NO_SW) { try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) { const had = !!navigator.serviceWorker.controller; let done = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || done) return; done = true; try { G.save(); U.toast('Versi baru terpasang. Memuat ulang…', 'good'); } catch (e) { /* abaikan */ } setTimeout(() => location.reload(), 1800); }); navigator.serviceWorker.register('sw.js').catch(() => {}); } } catch (e) { /* tanpa service worker */ } }
     window.PAGAME = { G, D, U, Play, Render: PA.Render, World: PA.World };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

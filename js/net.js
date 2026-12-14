@@ -116,8 +116,7 @@ PA.Net = (function () {
   }
 
   /* ---------- akun Google (Firebase Auth lewat REST + Google Identity Services) ---------- */
-  const isNativeApp = () => !!(window.Capacitor && ((typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) || (typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() !== 'web')));
-  N.googleEnabled = () => cfg.authMode === 'anon' && !!cfg.apiKey && (isNativeApp() || !!cfg.googleClientId);
+  N.googleEnabled = () => cfg.authMode === 'anon' && !!cfg.googleClientId && !!cfg.apiKey;
   N.account = () => { const a = auth || lsGet(LS_AUTH); return a && a.google && a.key === cfg.apiKey ? { signedIn: true, email: a.google.email || '', name: a.google.name || '', uid: a.uid } : { signedIn: false, uid: a ? a.uid : null }; };
   N.loginGoogle = async function (idToken) {
     if (cfg.authMode !== 'anon' || !cfg.apiKey) throw new Error('Login Google butuh apiKey Firebase.');
@@ -141,12 +140,6 @@ PA.Net = (function () {
     const wasOn = want || N.status === 'online';
     if (wasOn) N.disconnect();
     try { if (window.google && window.google.accounts) google.accounts.id.disableAutoSelect(); } catch (e) { /* abaikan */ }
-    if (isNativeApp()) {
-      try {
-        const mod = await import('https://esm.sh/@capacitor-firebase/authentication@9.0.0?bundle');
-        await mod.FirebaseAuthentication.signOut();
-      } catch (e) { /* sesi web tetap dibersihkan */ }
-    }
     lsDel(LS_AUTH); auth = null; N.uid = null;
     emit('account', N.account());
     if (wasOn) await N.connect();
@@ -199,29 +192,6 @@ PA.Net = (function () {
   // Menggambar tombol resmi "Sign in with Google" ke dalam elemen `box`.
   let gisCb = null, gisInitFor = '';
   N.renderGoogleButton = async function (box, onDone, onError) {
-    if (isNativeApp()) {
-      box.replaceChildren();
-      const btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'btn cta'; btn.textContent = 'Masuk dengan Google';
-      btn.style.cssText = 'min-height:44px;padding:10px 20px;font-weight:700';
-      btn.onclick = async () => {
-        btn.disabled = true; btn.textContent = 'Menghubungkan Google…';
-        try {
-          const mod = await import('https://esm.sh/@capacitor-firebase/authentication@9.0.0?bundle');
-          const result = await mod.FirebaseAuthentication.signInWithGoogle();
-          const credential = result && result.credential;
-          if (!credential || !credential.idToken) throw new Error('Google tidak mengirim ID token. Periksa SHA-1 dan konfigurasi Android Firebase.');
-          const signed = await N.loginGoogle(credential.idToken);
-          if (onDone) onDone(signed);
-        } catch (e) {
-          if (onError) onError(e);
-        } finally {
-          btn.disabled = false; btn.textContent = 'Masuk dengan Google';
-        }
-      };
-      box.appendChild(btn);
-      return;
-    }
     await N.loadGIS();
     gisCb = (resp) => { N.loginGoogle(resp.credential).then(onDone, (e) => onError && onError(e)); };
     if (gisInitFor !== cfg.googleClientId) {
@@ -342,7 +312,9 @@ PA.Net = (function () {
   let pendPut = 0, lastPut = 0;
   async function putPresence(first) {
     lastPut = Date.now();
-    const body = { n: N.cleanName(me.n), lv: num(me.lv, 1, 9999) | 0, loc: str(me.loc, 20), rod: str(me.rod, 20), st: ['idle', 'wait', 'bite', 'reel'].includes(me.st) ? me.st : 'idle', t: SV };
+    const body = { n: N.cleanName(me.n), lv: num(me.lv, 1, 9999) | 0, loc: str(me.loc, 20), rod: str(me.rod, 20), st: ['idle', 'wait', 'bite', 'reel'].includes(me.st) ? me.st : 'idle', t: SV,
+      x: num(me.x, 0, 4000) | 0, y: num(me.y, 0, 4000) | 0, d: num(me.d, 0, 3) | 0, md: me.md === 'a' ? 'a' : 'w', ch: str(me.ch, 12), pt: str(me.pt, 12), aim: Math.round(num(me.aim, -7, 7) * 100) };
+    if (me.bx != null && me.st !== 'idle') { body.bx = num(me.bx, 0, 4000) | 0; body.by = num(me.by, 0, 4000) | 0; }
     if (first) return api('PUT', 'presence/' + N.uid, body);
     return api('PUT', 'presence/' + N.uid, body).catch(() => {});
   }
@@ -359,7 +331,9 @@ PA.Net = (function () {
       const age = now - (+p.t || 0);
       if (age > JUNK && junk.length < 3) junk.push(k);
       if (k === N.uid || age > STALE) continue;
-      out.push({ uid: k, n: N.cleanName(p.n), lv: num(p.lv, 1, 9999) | 0, loc: str(p.loc, 20), rod: str(p.rod, 20), st: ['idle', 'wait', 'bite', 'reel'].includes(p.st) ? p.st : 'idle', t: +p.t || 0 });
+      out.push({ uid: k, n: N.cleanName(p.n), lv: num(p.lv, 1, 9999) | 0, loc: str(p.loc, 20), rod: str(p.rod, 20), st: ['idle', 'wait', 'bite', 'reel'].includes(p.st) ? p.st : 'idle', t: +p.t || 0,
+        x: num(p.x, 0, 4000), y: num(p.y, 0, 4000), d: num(p.d, 0, 3) | 0, md: p.md === 'a' ? 'a' : 'w', ch: str(p.ch, 12), pt: str(p.pt, 12), aim: num(p.aim, -700, 700) / 100,
+        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null });
     }
     out.sort((a, b) => (a.uid < b.uid ? -1 : 1));
     const sig = out.map((p) => p.uid + p.n + p.lv + p.loc + p.rod + p.st).join('|');

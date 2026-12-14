@@ -1,8 +1,19 @@
+/* ============================================================
+   RADELWISH MANIA — konfigurasi online (multiplayer)
+   Isi dua baris di bawah dengan data dari Firebase kamu
+   (langkah lengkap ada di README.md, bagian "Aktifkan multiplayer").
+   Biarkan kosong = game tetap jalan, hanya tanpa fitur online.
+   ============================================================ */
 window.PA_NET = {
-  databaseURL: 'https://radelwish-mania-default-rtdb.asia-southeast1.firebasedatabase.app',
-  apiKey: 'AIzaSyDge1Y5_XTiTcoOfHqMrf6ME3AlU4YlLvI',
+  // Alamat Realtime Database, contoh: 'https://radelwish-default-rtdb.asia-southeast1.firebasedatabase.app'
+  databaseURL: '',
+  // Web API Key dari Firebase (Project settings > General), contoh: 'AIzaSy...'
+  apiKey: '',
+  // 'anon' = login anonim (disarankan, aturan database lebih aman)
+  // 'none' = tanpa login (pakai firebase-rules-open.json, paling gampang)
+  // Kosongkan agar otomatis: ada apiKey = 'anon', tidak ada = 'none'
   authMode: '',
-  googleClientId: '514086265223-t1id05id07l7c2ufohkve5u200lqkn0u.apps.googleusercontent.com'
+  // Client ID Google untuk tombol "Masuk dengan Google" (simpanan cloud antar perangkat).
+  // Contoh: '1234567890-abcdef.apps.googleusercontent.com' (lihat README, bagian Login Google)
+  googleClientId: ''
 };
-
-window.PA_VOICE_API_BASE = 'https://radelwish.netlify.app';

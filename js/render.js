@@ -9,7 +9,7 @@ PA.Render = (function () {
   const WPX = MW * TS, HPX = MH * TS, CH = 64, CX = WPX / CH, CY = HPX / CH;
   const hx = PA.hex2rgb;
   let cv, ctx, W = 320, H = 180, SC = 3, TT = 0, shake = 0;
-  const cam = { x: 0, y: 0 };
+  const cam = { x: 0, y: 0 }, camF = { x: 0, y: 0 }; // cam = posisi bulat untuk menggambar, camF = posisi halus
   let parts = [], rings = [], catchAnim = null, lastBob = null;
   const sil = new Map(), fishIc = {};
   let ter, zon, dist;
@@ -74,6 +74,25 @@ PA.Render = (function () {
       distF[i] = ter[i] === T.WATER ? Math.min(dist[i], 9) : 0;
       if (ter[i] === T.WATER && zon[i]) { const z = ZP[zon[i] - 1]; wsh[i * 3] = z.sh[0]; wsh[i * 3 + 1] = z.sh[1]; wsh[i * 3 + 2] = z.sh[2]; wdp[i * 3] = z.dp[0]; wdp[i * 3 + 1] = z.dp[1]; wdp[i * 3 + 2] = z.dp[2]; }
     }
+    blurZones();
+  }
+  /* kaburkan warna zona antar tile AIR saja (2 lintasan, radius 2) supaya batas laut/laut dalam/zona elips jadi gradasi, bukan garis tegas */
+  function blurZones() {
+    const N = MW * MH, isW = new Uint8Array(N), tmp = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) isW[i] = ter[i] === T.WATER && zon[i] ? 1 : 0;
+    const pass = (A, horiz, R) => {
+      for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+        const i = y * MW + x; if (!isW[i]) continue;
+        let n = 0, r = 0, g = 0, b = 0;
+        for (let k = -R; k <= R; k++) {
+          const xx = horiz ? x + k : x, yy = horiz ? y : y + k; if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue;
+          const j = yy * MW + xx; if (!isW[j]) continue; n++; r += A[j * 3]; g += A[j * 3 + 1]; b += A[j * 3 + 2];
+        }
+        tmp[i * 3] = r / n; tmp[i * 3 + 1] = g / n; tmp[i * 3 + 2] = b / n;
+      }
+      for (let i = 0; i < N; i++) if (isW[i]) { A[i * 3] = tmp[i * 3]; A[i * 3 + 1] = tmp[i * 3 + 1]; A[i * 3 + 2] = tmp[i * 3 + 2]; }
+    };
+    [wsh, wdp].forEach((A) => { for (let it = 0; it < 2; it++) { pass(A, true, 2); pass(A, false, 2); } });
   }
   function terrAt(wx, wy) {
     if (wx < 0 || wy < 0 || wx >= WPX || wy >= HPX) return T.WATER;
@@ -112,7 +131,7 @@ PA.Render = (function () {
       case T.MUD:
         if (vn(wx, wy, 6, 21) > 0.72) col = mixc(pal[1], [64, 96, 74], 0.7); else if (h2 < 0.03) tone = 0; else if (h2 > 0.99) tone = 4;
         break;
-      case T.CLOUD: if (h2 > 0.985) tone = 4; tone = Math.max(1, tone + 1); break;
+      case T.CLOUD: if (h2 > 0.985) tone = 4; tone = Math.min(4, Math.max(1, tone + 1)); break;
       case T.VOID:
         if (Math.abs(vn(wx, wy, 9, 23) - 0.5) < 0.017) col = [210, 60 + (h * 40 | 0), 110]; else if (h2 > 0.994) col = [190, 120, 255]; break;
       case T.CAVE:
@@ -133,7 +152,7 @@ PA.Render = (function () {
     if (!col) {
       if (edge === 1) { if (t === T.SAND || t === T.PATH) return TP[T.WET][2]; tone = 0; }
       else if (edge === 2 && ((wx + wy) & 1)) tone = Math.max(0, tone - 1);
-      col = pal[tone];
+      col = pal[tone < 0 ? 0 : tone > 4 ? 4 : tone];
     }
     return col;
   }
@@ -236,7 +255,17 @@ PA.Render = (function () {
     const mk = (arr) => { if (!arr) return null; const c = document.createElement('canvas'); c.width = c.height = CH; c.getContext('2d').putImageData(new ImageData(arr, CH, CH), 0, 0); return c; };
     return { c: base, foam: mk(foamD), h1: mk(h1D), h2: mk(h2D), sp: sparks, water: hasWater };
   }
-  function chunkAt(cx, cy) { return chunks[cy * CX + cx] || (chunks[cy * CX + cx] = bake(cx, cy)); }
+  let fbChunk = null;
+  function fallbackChunk() {
+    if (fbChunk) return fbChunk;
+    const c = document.createElement('canvas'); c.width = c.height = CH; const x = c.getContext('2d'); x.fillStyle = '#1f66a8'; x.fillRect(0, 0, CH, CH);
+    return (fbChunk = { c, foam: null, h1: null, h2: null, sp: [], water: false });
+  }
+  function chunkAt(cx, cy) {
+    const i = cy * CX + cx; let ch = chunks[i]; if (ch) return ch;
+    try { ch = bake(cx, cy); } catch (e) { if (window.console) console.error('bake chunk ' + cx + ',' + cy, e); ch = fallbackChunk(); }
+    return (chunks[i] = ch);
+  }
 
   /* ============================================================
      partikel & efek
@@ -659,21 +688,42 @@ PA.Render = (function () {
   /* ============================================================
      frame utama
      ============================================================ */
-  function resize() {
-    const vw = window.innerWidth, vh = window.innerHeight;
-    const user = PA.G.state.set.scale || 0;
-    SC = user || (vw >= vh ? Math.round(vh / 195) : Math.round(vw / 210));
-    SC = Math.max(2, Math.min(SC, 8));
-    if (user) SC = Math.max(1, Math.min(user, 8));
-    W = Math.ceil(vw / SC); H = Math.ceil(vh / SC);
-    cv.width = W; cv.height = H; cv.style.width = W * SC + 'px'; cv.style.height = H * SC + 'px';
-    ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+  /* ---------- skala & zoom (cubit 2 jari / scroll mouse) ---------- */
+  let zoomC = 1, zoomT = 1, zoomIdle = 0, pinching = false, zoomSaved = 1;
+  const dprNow = () => Math.max(1, window.devicePixelRatio || 1);
+  function baseScale() {
+    const vw = window.innerWidth, vh = window.innerHeight, user = PA.G.state.set.scale || 0;
+    const auto = vw >= vh ? Math.round(vh / 195) : Math.round(vw / 210);
+    return user ? Math.max(1, Math.min(user, 8)) : Math.max(2, Math.min(auto, 8));
+  }
+  function zoomRange() { const b = baseScale(), d = dprNow(); return [Math.max(1, Math.ceil(b * 0.45 * d) / d) / b, Math.max(1, Math.floor(Math.min(b * 2.3, 14) * d) / d) / b]; } // batas pas di grid piksel perangkat
+  const clampZ = (z) => { const r = zoomRange(); return z < r[0] ? r[0] : z > r[1] ? r[1] : z; };
+  function snapZoom(z) { const b = baseScale(), d = dprNow(); return clampZ(Math.max(1, Math.round(b * clampZ(z) * d) / d) / b); } // pas ke piksel perangkat → piksel tetap tajam
+  function applyScale(force) {
+    const vw = window.innerWidth, vh = window.innerHeight, S = baseScale() * (zoomC = clampZ(zoomC));
+    const nW = Math.ceil(vw / S), nH = Math.ceil(vh / S);
+    if (!force && nW === W && nH === H && Math.abs(S - SC) < 1e-4) return;
+    const oW = W, oH = H; SC = S;
+    if (force || nW !== W || nH !== H) {
+      W = nW; H = nH; cv.width = W; cv.height = H; ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+      if (!force) { const dx = (oW - W) / 2, dy = (oH - H) / 2; camF.x += dx; camF.y += dy; cam.x = Math.round(camF.x); cam.y = Math.round(camF.y); } // zoom terpusat di tengah layar
+    }
+    cv.style.width = W * SC + 'px'; cv.style.height = H * SC + 'px';
+  }
+  function resize() { zoomT = clampZ(zoomT); applyScale(true); }
+  function zoomLive(z, hold) { zoomT = clampZ(z); zoomIdle = 0.25; if (hold) pinching = true; }
+  function zoomEnd() { pinching = false; zoomIdle = 0; }
+  function stepZoom(dt) {
+    if (!pinching && zoomIdle > 0) zoomIdle -= dt;
+    if (!pinching && zoomIdle <= 0) { const sn = snapZoom(zoomT); if (sn !== zoomT) zoomT = sn; }
+    if (zoomC !== zoomT) { const k = Math.min(1, dt * (pinching ? 28 : 14)); zoomC += (zoomT - zoomC) * k; if (Math.abs(zoomT - zoomC) < 0.002) zoomC = zoomT; applyScale(false); }
+    else if (!pinching && zoomIdle <= 0 && Math.abs(zoomT - zoomSaved) > 0.001) { zoomSaved = zoomT; try { PA.G.state.set.zoom = +zoomT.toFixed(3); PA.G.save(); } catch (e) { /* abaikan */ } }
   }
   function init(canvas) {
-    cv = canvas; prepWater(); resize(); snapCam();
+    cv = canvas; prepWater(); zoomC = zoomT = zoomSaved = clampZ(+PA.G.state.set.zoom || 1); resize(); snapCam();
     window.addEventListener('resize', resize);
   }
-  function snapCam() { const P = PA.Play.P; camTarget(); cam.x = camTx; cam.y = camTy; }
+  function snapCam() { camTarget(); camF.x = camTx; camF.y = camTy; cam.x = Math.round(camF.x); cam.y = Math.round(camF.y); }
   let camTx = 0, camTy = 0;
   function camTarget() {
     const P = PA.Play.P;
@@ -717,9 +767,11 @@ PA.Render = (function () {
   function frame(dt) {
     TT += dt; frameNo++;
     const Pl = PA.Play, P = Pl.P, pet = Pl.pet, G = PA.G, s = G.state;
+    stepZoom(dt);
     camTarget();
-    const k = Math.min(1, dt * 7); cam.x += (camTx - cam.x) * k; cam.y += (camTy - cam.y) * k;
-    if (Math.abs(camTx - cam.x) < 0.3) cam.x = camTx; if (Math.abs(camTy - cam.y) < 0.3) cam.y = camTy;
+    const k = Math.min(1, dt * 7); camF.x += (camTx - camF.x) * k; camF.y += (camTy - camF.y) * k;
+    if (Math.abs(camTx - camF.x) < 0.3) camF.x = camTx; if (Math.abs(camTy - camF.y) < 0.3) camF.y = camTy;
+    cam.x = Math.round(camF.x); cam.y = Math.round(camF.y); // kamera bulat: tanah, objek, dan label selalu sejajar (tanpa getar 1px)
     let sx = 0, sy = 0; if (shake > 0) { shake = Math.max(0, shake - dt); sx = Math.round((Math.random() - 0.5) * 4 * shake * 3); sy = Math.round((Math.random() - 0.5) * 4 * shake * 3); }
     ctx.setTransform(1, 0, 0, 1, sx, sy);
     ambient(dt);
@@ -805,7 +857,7 @@ PA.Render = (function () {
       if (o.x < cam.x - 40 || o.x > cam.x + W + 40 || o.y < cam.y - 10 || o.y > cam.y + H + 90) continue;
       const art = PA.WorldArt.get(o.kind, 0); const hgt = art ? art.oy : 20;
       const big = o.kind === 'shop' || o.kind === 'aq' || o.kind === 'salon' || o.kind === 'shrine';
-      const near = Math.hypot(o.x - P.x, o.y - P.y) < 60;
+      const near = Math.hypot(o.x - P.x, o.y - P.y) < Math.min(60, 26 * SC); // zoom jauh: papan kecil hanya muncul jika sangat dekat (tidak numpuk)
       if (!big && !near) continue;
       tag('o' + i, o.label, o.x, o.y - hgt, big ? 'bld' : 'sg', -2);
     }
@@ -817,6 +869,7 @@ PA.Render = (function () {
   const API = {
     init, frame, emit, FX, burst, splash, ghostPop, clearGhosts, resize, ring,
     get L() { return {}; }, get W() { return W; }, get H() { return H; }, get SC() { return SC; }, get cam() { return cam; },
+    zoomLive, zoomEnd, zoomRange, get zoom() { return zoomC; }, get zoomTarget() { return zoomT; },
     toScreen(wx, wy) { const r = cv.getBoundingClientRect(), k = r.width / W; return { x: r.left + (wx - cam.x) * k, y: r.top + (wy - cam.y) * k }; },
     shake(t) { shake = Math.max(shake, t || 0.5); },
     startCatch(item) {

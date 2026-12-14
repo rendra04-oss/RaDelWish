@@ -303,10 +303,11 @@ PA.UI = (function () {
     let px = Pl.P.x, py = Pl.P.y;
     if (Pl.mode === 'aq') { const d = Wd.inter.find((i) => i.act === 'akuarium_room'); if (d) { px = d.x; py = d.y; } }
     const mx = Math.round(px / 8 * 3), my = Math.round(py / 8 * 3);
+    if (PA.MP && PA.MP.positions) PA.MP.positions().forEach((o) => { const ox = Math.round(o.x / 8 * 3), oy = Math.round(o.y / 8 * 3); cx.fillStyle = '#000'; cx.fillRect(ox - 3, oy - 3, 7, 7); cx.fillStyle = '#5cf08a'; cx.fillRect(ox - 2, oy - 2, 5, 5); });
     cx.fillStyle = '#000'; cx.fillRect(mx - 5, my - 1, 11, 3); cx.fillRect(mx - 1, my - 5, 3, 11);
     cx.fillStyle = '#ff3b4e'; cx.fillRect(mx - 4, my, 9, 1); cx.fillRect(mx, my - 4, 1, 9);
     b.appendChild(cvs);
-    b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0 .6rem' }, 'Tanda merah = posisimu. Kotak berwarna = bangunan (kuning Toko, biru Akuarium, merah muda Salon, ungu Skill, oranye Misi). Ketuk "Ke sana" untuk langsung berpindah ke tepi perairan.'));
+    b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0 .6rem' }, 'Tanda merah = posisimu, titik hijau = pemain lain. Kotak berwarna = bangunan (kuning Toko, biru Akuarium, merah muda Salon, ungu Skill, oranye Misi). Ketuk "Ke sana" untuk langsung berpindah ke tepi perairan.'));
     const list = h('div', { class: 'list' }); b.appendChild(list);
     D.LOCS.forEach((l) => {
       const hid = !!l.hidden, found = !hid || (s.found && s.found[l.id]), own = s.locs.includes(l.id), lock = !own && s.lvl < l.lvl;
@@ -476,6 +477,7 @@ PA.UI = (function () {
     b.appendChild(sel('autoSell', 'Jual otomatis', [[-1, 'Tidak'], [0, 'Sampah'], [1, '≤ Common'], [2, '≤ Uncommon'], [3, '≤ Rare']], 'Ikan biasa langsung dijual (ikan baru & bermutasi tetap ditampilkan).'));
     b.appendChild(sw('skipCard', 'Lewati kartu ikan biasa', 'Kartu hanya muncul untuk Rare ke atas, ikan baru, atau mutasi.'));
     b.appendChild(sel('scale', 'Ukuran pixel', [[0, 'Otomatis'], [2, '2×'], [3, '3×'], [4, '4×'], [5, '5×'], [6, '6×']], 'Perbesar jika layar terlalu kecil.', () => PA.Render.resize()));
+    b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Zoom kamera', h('small', null, 'Cubit 2 jari di layar untuk zoom. Tombol ini mengembalikan ke ukuran awal.')), h('button', { class: 'btn sm', onclick: () => { PA.Render.zoomLive(1, false); toast('Zoom dikembalikan', 'good'); } }, 'Reset')));
     b.appendChild(h('div', { class: 'sect' }, 'Profil & data'));
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Nama pemancing', h('input', { type: 'text', maxlength: 16, value: s.name, onchange: (e) => { s.name = (e.target.value || 'Pemancing').slice(0, 16); G.save(); } }))));
     const ta = h('textarea', { placeholder: 'Tempel kode simpanan di sini untuk memuat…' });
@@ -496,7 +498,7 @@ PA.UI = (function () {
       b.appendChild(h('p', { class: 'small dim' }, 'Buka Indeks → pilih ikan → tombol “DEV: pancing ikan ini” untuk memaksa ikan (termasuk ADMIN & GREATEST) di lemparan berikutnya.'));
     }
     b.appendChild(h('div', { class: 'sect' }, 'Tentang'));
-    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4', onclick: () => { verTaps++; clearTimeout(verT); verT = setTimeout(() => (verTaps = 0), 1500); if (verTaps >= 5) { verTaps = 0; set.dev = !set.dev; G.save(); toast(set.dev ? 'Mode pengembang AKTIF' : 'Mode pengembang mati', 'warn'); refresh(); } } }, 'RaDelWish MANIA v2.0 · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.CHARS.length + ' karakter, ' + D.PETS.length + ' pet. (Ketuk tulisan ini 5× untuk mode pengembang.)'));
+    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4', onclick: () => { verTaps++; clearTimeout(verT); verT = setTimeout(() => (verTaps = 0), 1500); if (verTaps >= 5) { verTaps = 0; set.dev = !set.dev; G.save(); toast(set.dev ? 'Mode pengembang AKTIF' : 'Mode pengembang mati', 'warn'); refresh(); } } }, 'RaDelWish MANIA v2.1 · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.CHARS.length + ' karakter, ' + D.PETS.length + ' pet. (Ketuk tulisan ini 5× untuk mode pengembang.)'));
   }
 
   return { registerTab, h, $, ico, toast, ask, open, close, refresh, rarBadge, rarName, fishImg, mutTags, coin, oddsText, claimable, TABS, isOpen: () => !$('modal').hidden };
