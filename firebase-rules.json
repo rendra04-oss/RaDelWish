@@ -7,7 +7,7 @@
       ".read": "auth != null",
       "$uid": {
         ".write": "auth != null && (auth.uid === $uid || (data.exists() && !newData.exists() && data.child('t').val() < now - 300000))",
-        ".validate": "newData.hasChildren(['n', 'lv', 't']) && newData.child('n').isString() && newData.child('n').val().length <= 16 && newData.child('lv').isNumber() && newData.child('t').val() === now"
+        ".validate": "newData.hasChildren(['n', 'lv', 't']) && newData.child('n').isString() && newData.child('n').val().length <= 16 && newData.child('lv').isNumber() && newData.child('t').val() === now && (!newData.hasChild('x') || newData.child('x').isNumber()) && (!newData.hasChild('y') || newData.child('y').isNumber()) && (!newData.hasChild('ch') || (newData.child('ch').isString() && newData.child('ch').val().length <= 12))"
       }
     },
 

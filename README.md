@@ -2,23 +2,31 @@
 
 Game memancing pixel art yang berjalan di browser (HTML5 Canvas, tanpa framework). Bisa dimainkan sendiri, dimainkan bareng lewat internet (multiplayer), dan progresnya bisa tersimpan di akun Google supaya tidak perlu backup manual. Bisa dipasang sebagai aplikasi (PWA) atau dibungkus jadi APK Android.
 
-- 87 ikan, 11 tingkat rarity: Trash, Common, Uncommon, Rare, Epic, Legendary, Divine, Secret, Eternal, **ADMIN**, **GREATEST**
+- **Dunia terbuka tampilan atas (top-down), landscape**: pulau 1536×1024 px yang bisa dijelajahi: desa, hutan, pantai, gunung salju, vulkan, rawa, pulau awan, dan hampa
+- 109 ikan, 11 tingkat rarity: Trash, Common, Uncommon, Rare, Epic, Legendary, Divine, Secret, Eternal, **ADMIN**, **GREATEST**
 - 2 ikan GREATEST: **IWAK PECEL** dan **MIE AYAM** (sprite 128×128, paling detail di game)
-- 10 joran (⚡ ×1 sampai ⚡ ×10), masing-masing punya skin dan efek
-- 10 umpan untuk menaikkan peluang ikan langka, 20 mutasi (termasuk **Sambel**), 9 lokasi, 13 skill, misi harian, pencapaian
-- Akuarium (pendapatan pasif), Kebangkitan (prestige), Indeks ikan
-- **Multiplayer**: lihat pemain lain di danau yang sama, obrolan, tangkapan langka diumumkan, peringkat, lomba 10 menit dengan hadiah koin
+- **Ukuran ikan**: Mini, **Giant**, **Ultra Giant**, **Kolosal**, **Gigantic** (kartu hasil tangkapan bergetar untuk ukuran besar)
+- 15 lokasi memancing termasuk kolam, rawa, laut, dan 3 **spot tersembunyi** (Gua Kristal, Danau Bintang, Palung Naga) berisi ikan jauh di atas Eternal
+- 10 joran (⚡ ×1 sampai ⚡ ×10) dengan efek tebal dan menyala, 10 umpan, 18 mutasi (termasuk **Sambel**), 14 skill, misi harian, pencapaian
+- **12 karakter anime** (6 lucu, 6 kece) dan **14 pet** pendamping dengan bonus pasif
+- **Rumah Akuarium** yang bisa dimasuki: 12 tangki berisi ikan hasil tangkapanmu, 12 tema ruangan (bonus koin pasif sampai +90%)
+- Kontrol analog: stik gerak dan stik bidik di layar sentuh, WASD/panah + mouse di PC; tombol **Bantuan** menjelaskan nama tiap tombol
+- **Multiplayer**: pemain lain terlihat berjalan dan memancing di dunia yang sama, obrolan, tangkapan langka diumumkan, peringkat, lomba 10 menit dengan hadiah koin
 - **Login Google + simpanan cloud**: lanjut main di HP atau PC lain tanpa salin kode
 
 ## Cara main
 
 | Aksi | Kontrol |
 | --- | --- |
-| Lempar kail | Tahan tombol **LEMPAR** (atau Spasi / Enter, atau tahan layar), lepas saat garis putih ada di zona emas untuk Perfect Cast. |
-| Angkat saat ikan menggigit | Tekan **ANGKAT!** begitu pelampung bergoyang dan muncul tanda seru, sebelum ikan kabur. |
-| Tarik ikan | Tahan untuk menaikkan zona hijau, lepas untuk menurunkannya. Jaga ikan tetap di dalam zona sampai bar kemajuan penuh. |
-| Mode otomatis | Tombol **AUTO** di kanan bawah. Terbuka setelah skill **Auto Mancing** dibeli. |
-| Pintasan | T toko, B tas, I indeks, K skill, M peta, Q misi, A akuarium, O online, Esc tutup. |
+| Berjalan | Stik kiri di layar (**Gerak**), atau WASD / tombol panah. |
+| Membidik | Stik kanan (**Bidik**), atau arahkan mouse ke air. |
+| Lempar kail | Tahan tombol **LEMPAR** (atau Spasi / Enter / tahan klik pada air), lepas saat garis ada di zona emas untuk Perfect Cast. Makin lama ditahan, makin jauh lemparannya. |
+| Angkat saat ikan menggigit | Tekan **ANGKAT!** begitu pelampung bergoyang dan muncul tanda seru. |
+| Tarik ikan | Tahan untuk menaikkan zona hijau, lepas untuk menurunkannya. Jaga ikan di dalam zona sampai bar penuh. |
+| Berinteraksi | Tombol **E / F** atau tombol interaksi di kanan bawah (masuk Toko, Rumah Akuarium, Salon Karakter, dll). |
+| Mode otomatis | Tombol **AUTO** (terbuka setelah skill **Auto Mancing**). |
+| Pintasan | T toko, B tas, I indeks, K skill, M peta, Q misi, U akuarium, C karakter, O online, P statistik, H bantuan, Esc tutup. |
+| Spot tersembunyi | Jelajahi ujung peta: pegunungan utara, puncak timur laut, dan sudut tenggara. Spot baru terbuka saat kamu mendekatinya. |
 
 Daftar panjang (misalnya Tas dengan ratusan ikan) bisa digulir dengan roda mouse atau jari.
 
@@ -40,9 +48,14 @@ Peluang keduanya diperkecil oleh pengali yang sama, jadi bisa dinaikkan lewat:
 
 Dengan semua bonus maksimal, ADMIN sekitar 1 : 265 ribu dan GREATEST sekitar 1 : 2,6 juta per lemparan. Ada batas bawah (ADMIN 1 : 100 ribu, GREATEST 1 : 1 juta) supaya tidak pernah jadi pasti. Saat GREATEST keluar, peluangnya dibagi rata ke IWAK PECEL dan MIE AYAM. Tabel peluang lengkap dengan angka kamu sendiri ada di menu **Statistik**.
 
-## Akses pengembang dan admin
+## Mode dev: melihat ikan ADMIN dan GREATEST tanpa menunggu
 
-Pintasan mode pengembang tersembunyi telah dihapus dari versi ini. Pengelolaan admin dilakukan melalui website `/admin/`, dengan verifikasi email admin di server.
+1. Buka **Atur**.
+2. Ketuk tulisan "RaDelWish MANIA v1.3 ..." di bagian bawah 5 kali sampai muncul "Mode pengembang AKTIF".
+3. Buka **Indeks**, pilih ikan apa saja.
+4. Tekan **DEV: pancing ikan ini di lemparan berikutnya** (kamu bisa memilih mutasi pratinjau dulu), lalu lempar kail. Lemparan itu pasti mendapat ikan tersebut.
+
+Tangkapan mode dev tidak masuk pengumuman, lomba, atau peringkat.
 
 ## Menjalankan di komputer
 
@@ -128,9 +141,7 @@ Cara kerja sinkronisasi:
 
 Yang perlu diketahui:
 
-- Di website/PWA, login Google memakai Google Identity Services.
-- Di APK Capacitor Android, login Google memakai native Firebase Authentication + Credential Manager. Daftarkan aplikasi Android `com.radelwish.mania` di Firebase, tambahkan SHA-1 signing certificate, aktifkan Google provider, lalu sediakan `google-services.json` untuk build APK.
-- Untuk web/PWA, isi `googleClientId` pada `js/config.js` dengan Web Client ID Google. Untuk APK, native plugin membaca konfigurasi Android dari `google-services.json`.
+- Tombol Google hanya jalan lewat alamat web HTTPS (Netlify atau PWA). Di aplikasi APK (WebView) dan file lokal, login Google tidak tersedia, tetapi game dan multiplayer anonim tetap jalan.
 - Yang tersimpan di server: progres game, nama panggilan, dan email hanya dipegang Firebase Authentication untuk login. Game tidak membaca atau menampilkan email pemain lain.
 - Kode multiplayer dan login diuji lengkap terhadap server tiruan lokal (`dev/mockfb.js`, `dev/cloud_test.py`, `dev/mp_test.py`). Layanan Firebase dan Google yang asli belum bisa diuji dari lingkungan pembuat, jadi pengujian pertama di project kamu sendiri tetap perlu. Bila muncul pesan galat, tab **Online, Akun** dan **Server** menjelaskan penyebab umum dengan bahasa Indonesia.
 
@@ -154,14 +165,7 @@ npm run android:add      # salin game ke www/ dan buat proyek android/
 npm run android:open     # buka di Android Studio, lalu Build, Build APK(s)
 ```
 
-Untuk APK dengan login Google:
-1. Daftarkan aplikasi Android di Firebase dengan package name `com.radelwish.mania`.
-2. Tambahkan SHA-1 dari signing key APK ke Firebase Project Settings → Your apps → Android app.
-3. Aktifkan Google di Authentication → Sign-in method.
-4. Unduh `google-services.json`. Letakkan di root repository atau simpan sebagai GitHub Actions secret `FIREBASE_GOOGLE_SERVICES_JSON` (isi seluruh konten file). Workflow akan menyalinnya ke `android/app/` dan mengaktifkan plugin Google.
-5. Build ulang APK. Jika nanti APK ditandatangani dengan key lain atau dirilis lewat Play App Signing, daftarkan SHA-1 dari sertifikat tersebut juga.
-
-Plugin native Google Sign-In menggunakan Credential Manager dan memerlukan SHA-1 yang cocok dengan APK terpasang. Jika membangun manual, jalankan `npm install @capacitor-firebase/authentication@^9`, tambahkan `ext { rgcfaIncludeGoogle = true }` ke `android/variables.gradle`, lalu `npx cap update` dan `npx cap sync android`. Lihat panduan resmi [Capacitor Firebase Authentication](https://github.com/capawesome-team/capacitor-firebase/blob/main/packages/authentication/docs/setup-google.md).Setelah mengubah game: `npm run android:sync`. Alternatif tanpa Android Studio: unggah alamat HTTPS game ke **pwabuilder.com** dan unduh paket Android-nya. ID paket diatur di `capacitor.config.json` (`com.radelwish.mania`).
+Setelah mengubah game: `npm run android:sync`. Aplikasi dikunci ke layar landscape (`orientation` di manifest; untuk APK Capacitor tambahkan `android:screenOrientation="sensorLandscape"` pada `<activity>` di `AndroidManifest.xml`). Alternatif tanpa Android Studio: unggah alamat HTTPS game ke **pwabuilder.com** dan unduh paket Android-nya. ID paket diatur di `capacitor.config.json` (`com.radelwish.mania`).
 
 ## Struktur proyek
 
@@ -178,7 +182,13 @@ js/audio.js           suara dan musik sintetis (tanpa file audio)
 js/config.js          alamat Firebase dan Client ID Google (isi sebelum deploy)
 js/net.js             klien online (REST + SSE), login anonim dan Google
 js/game.js            logika memancing, peluang, ekonomi, simpan/muat
-js/render.js          adegan kanvas (langit, air, pemancing, partikel, pemain lain)
+js/fish2.js           22 ikan tambahan (spot tersembunyi, ukuran besar)
+js/chars.js           12 karakter anime dan 14 pet (sprite prosedural)
+js/world.js           peta dunia 192x128 petak, zona air, area, spot tersembunyi, tabrakan
+js/worldart.js        sprite pohon, batu, bangunan, dekorasi dunia
+js/play.js            gerak pemain, bidikan, lemparan ke air, interaksi, pindah ke akuarium
+js/aqua.js            Rumah Akuarium: ruangan, 12 tangki, 12 tema
+js/render.js          adegan top-down (tanah, air, objek, karakter, pet, pemain lain, efek joran)
 js/menus.js           semua menu
 js/mp.js              presence, lomba, peringkat, pengumuman
 js/cloud.js           sinkronisasi simpanan cloud (akun Google)
@@ -205,85 +215,10 @@ Progres disimpan otomatis di browser (localStorage, kunci `radelwish.save.v1`) s
 
 ## Belum ada
 
-- Tampilan atas (top-down) dengan pulau dunia terbuka, joystick analog, area baru (kolam, laut, rawa, spot tersembunyi), ukuran ikan raksasa, pilihan karakter anime, pet, dan akuarium ruangan. Ini rencana pengembangan berikutnya.
-- Layar potret masih didukung, belum dipaksa landscape.
+- Login Google tidak jalan di dalam APK (WebView memblokir popup Google). Pakai versi web/PWA untuk login, atau pakai ekspor/impor di APK.
+- Multiplayer dan login Google sudah diuji terhadap server Firebase tiruan lokal (`dev/mockfb.js`), belum terhadap proyek Firebase milikmu. Ikuti langkah di bagian multiplayer, lalu cek lewat tab Online > Server.
+- Paket gratis Firebase (Spark) cukup untuk sekitar 25 pemain bersamaan; posisi pemain dikirim sekitar 1 kali per detik saat bergerak.
 
 ## Catatan
 
 Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai font monospace bawaan dan tetap bisa dimainkan.
-
-## Voice Room grup (SFU / LiveKit)
-
-Voice Room memakai SFU LiveKit, bukan koneksi P2P antarpemain. Dengan demikian setiap pemain mengirim audio ke server media dan server meneruskan audio ke anggota room. Kode tidak menetapkan batas anggota tetap; kapasitas nyata tetap bergantung pada paket, CPU, jaringan, dan konfigurasi server.
-
-### Konfigurasi backend Netlify
-
-1. Buat project/instance LiveKit (Cloud atau server LiveKit sendiri) dan siapkan URL server, API Key, serta API Secret.
-2. Deploy folder proyek ini ke Netlify melalui Git. Jangan mengunggah API Secret ke `js/config.js` atau repositori.
-3. Di Netlify buka **Site configuration → Environment variables**, tambahkan:
-   - `LIVEKIT_URL` = URL server LiveKit (contoh format `wss://...`).
-   - `LIVEKIT_API_KEY` = API Key.
-   - `LIVEKIT_API_SECRET` = API Secret.
-4. Trigger deploy ulang agar dua Netlify Functions aktif: `voice-token` dan `voice-rooms`.
-5. Buka situs melalui HTTPS, masuk Voice Room, izinkan mikrofon, lalu tes dengan minimal dua perangkat dan jaringan berbeda.
-
-### Untuk APK Android
-
-APK yang berjalan dari `localhost` tidak dapat memanggil Netlify Functions dengan URL relatif. Isi `window.PA_VOICE_API_BASE` di `js/config.js` dengan domain Netlify backend, misalnya `https://nama-situs.netlify.app` (tanpa `/` di akhir), sebelum build APK. Setelah mengubah file, jalankan ulang proses build APK.
-
-### Catatan pengujian dan kapasitas
-
-- Browser Android meminta izin mikrofon dan dapat meminta ketukan **Aktifkan Suara** jika autoplay diblokir.
-- Uji mute, deafen, keluar/masuk ulang, Wi-Fi ke data seluler, serta pemulihan setelah koneksi putus.
-- Tidak ada sistem voice yang bisa menjamin jumlah anggota tak terbatas. Naikkan kapasitas berdasarkan metrik penggunaan dan lakukan load test sebelum membuka room besar.
-- Endpoint token saat ini memberi akses join/publish/subscribe berdasarkan nama panggilan. Sebelum dipakai publik berskala besar, tambahkan autentikasi pemain, rate limit, moderasi, dan pembatasan pembuatan room agar tidak disalahgunakan.
-- Panel DJ lama belum diintegrasikan ke jalur audio SFU ini; musik yang diputar lokal tidak otomatis terdengar oleh anggota lain.
-
-
-## Update 1.5 — login, cloud save, Voice Room, dan Admin Console
-
-### Login Google dan simpan otomatis
-
-Game sudah memakai Firebase Authentication + Google Identity Services. Aktifkan **Authentication → Sign-in method → Google** dan **Anonymous** di Firebase. Isi `googleClientId` pada `js/config.js` dengan Web Client ID dari Firebase Authentication → Google. Tambahkan domain website ke Firebase Authorized domains dan Google OAuth Authorized JavaScript origins.
-
-Setelah pemain masuk dengan Google, progres disinkronkan otomatis ke `saves/<uid>` di Firebase Realtime Database. Akun Google yang sama dapat memulihkan progres di perangkat lain. Rules `firebase-rules.json` membatasi akses simpanan ke UID pemilik akun. Jangan memakai `firebase-rules-open.json` untuk server produksi.
-
-### Perbaikan Voice Room
-
-Pada website, Voice Room memakai fungsi Netlify di domain yang sama. Untuk APK Capacitor, isi URL website Netlify pada `PA_VOICE_API_BASE` di `js/config.js`, misalnya:
-
-```js
-window.PA_VOICE_API_BASE = 'https://nama-situsmu.netlify.app';
-```
-
-Pastikan tiga environment variable LiveKit sudah tersedia di Netlify:
-
-- `LIVEKIT_URL` — alamat server LiveKit, format `wss://...`
-- `LIVEKIT_API_KEY`
-- `LIVEKIT_API_SECRET`
-
-Tanpa URL backend di APK atau tanpa kredensial LiveKit di Netlify, pemain tetap akan melihat daftar room bawaan, tetapi tidak dapat tersambung ke media server.
-
-### Admin Console (website saja)
-
-Buka `https://domain-game-kamu/admin/`. Tidak ada panel admin di dalam game/APK. Akses diverifikasi ulang oleh fungsi server berdasarkan Firebase ID token dan daftar email yang diizinkan.
-
-Atur environment variables berikut di **Netlify → Site configuration → Environment variables**:
-
-- `ADMIN_EMAILS` — email Google admin, pisahkan beberapa email dengan koma.
-- `FIREBASE_SERVICE_ACCOUNT_JSON` — seluruh JSON service account Firebase (simpan hanya di environment variables Netlify; jangan pernah dimasukkan ke file game atau GitHub).
-- `FIREBASE_DATABASE_URL` — URL Realtime Database project (opsional jika memakai URL bawaan project).
-- `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` — kredensial server Voice yang sama dengan fungsi Voice Room.
-
-Buat service account dari Firebase/Google Cloud Console dan beri izin minimum yang dibutuhkan untuk memverifikasi Firebase ID token. Batasi `ADMIN_EMAILS` hanya ke email yang benar-benar dipercaya. Setelah mengubah environment variables, trigger deploy ulang.
-
-Fitur Admin Console saat ini:
-- Login Google dan verifikasi role admin di server.
-- Melihat jumlah Voice Room dan pemain yang sedang terhubung.
-- Menutup Voice Room yang bermasalah.
-
-Daftar admin dikelola melalui `ADMIN_EMAILS` di Netlify, bukan dari klien game. Mengubah atau menyembunyikan tombol di APK tidak pernah memberikan hak admin; semua tindakan sensitif wajib melewati pemeriksaan server.
-
-### Catatan pengujian
-
-Kode klien dan fungsi telah diperbarui, tetapi login Google, sinkronisasi ke project Firebase asli, serta audio dua perangkat harus diuji setelah konfigurasi Firebase, Netlify, dan LiveKit milik pemilik game tersedia. Kapasitas Voice Room bergantung pada paket dan sumber daya server LiveKit, bukan tak terbatas.
