@@ -8,7 +8,7 @@ const logo = 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'icons/l
 const body = src.slice(src.indexOf('<body>') + 6, src.indexOf('<script src=')).replace('src="icons/logo.png"', () => 'src="' + logo + '"');
 const scripts = [...src.matchAll(/<script src="(js\/[^"]+)"><\/script>/g)].map((m) => m[1]);
 const js = scripts.map((s) => '/* ' + s + ' */\n' + read(s)).join('\n;\n').replace(/<\/script/gi, '<\\/script');
-const desc = 'Game memancing pixel art RaDelWish MANIA dengan 86 ikan dari Sampah sampai GREATEST, 10 joran power 1 sampai 10, 10 umpan, 20 mutasi, skill, akuarium, dan peta. Tahan untuk melempar, angkat saat ikan menggigit, lalu tarik di minigame zona hijau. Tampilan sisi-samping seperti Stardew atau Fishing Planet versi kecil, bernuansa teal tenang. Mirip game Wibu Fish, Fishing Clash, dan idle fishing.';
+const desc = 'Game memancing pixel art RaDelWish MANIA dengan 87 ikan dari Sampah sampai GREATEST (IWAK PECEL dan MIE AYAM), 10 joran ⚡ ×1 sampai ×10, 10 umpan, 20 mutasi, skill, akuarium, dan peta. Mode online (mabar, login Google) aktif di versi yang di-deploy sendiri, bukan di pratinjau ini. Tahan untuk melempar, angkat saat ikan menggigit, lalu tarik di minigame zona hijau. Tampilan sisi-samping seperti Stardew atau Fishing Planet versi kecil, bernuansa teal tenang. Mirip game Wibu Fish, Fishing Clash, dan idle fishing.';
 const out = [
   '<title>RaDelWish MANIA</title>',
   '<meta name="claude:search" content="' + desc.replace(/"/g, '&quot;') + '">',
