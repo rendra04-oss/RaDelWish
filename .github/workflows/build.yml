@@ -72,20 +72,20 @@ jobs:
       - name: Konfigurasi Landscape, Fullscreen Penuh & Logo Ikon
         run: |
           python3 -c '
-          import os, re
+          import os
+          import xml.etree.ElementTree as ET
 
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           if os.path.exists(manifest_path):
-              with open(manifest_path, "r") as f:
-                  xml = f.read()
-              if "android:screenOrientation" not in xml:
-                  xml = re.sub(
-                      r"(<activity\b[^>]*android:name=\"\.MainActivity\"[^>]*)(>)",
-                      r"\1 android:screenOrientation=\"sensorLandscape\"\2",
-                      xml
-                  )
-              with open(manifest_path, "w") as f:
-                  f.write(xml)
+              ANDROID_NS = "http://schemas.android.com/apk/res/android"
+              ET.register_namespace("android", ANDROID_NS)
+              tree = ET.parse(manifest_path)
+              root = tree.getroot()
+              for activity in root.findall(".//activity"):
+                  name = activity.get(f"{{{ANDROID_NS}}}name", "")
+                  if name.endswith("MainActivity"):
+                      activity.set(f"{{{ANDROID_NS}}}screenOrientation", "sensorLandscape")
+              tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
 
           styles_path = "android/app/src/main/res/values/styles.xml"
           if os.path.exists(styles_path):
