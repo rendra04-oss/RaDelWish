@@ -2,7 +2,7 @@ name: Build RaDelWish MANIA APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -26,119 +26,87 @@ jobs:
 
       - name: Siapkan Folder Web (www)
         run: |
-          mkdir -p www
-          cp -r index.html css js assets icons www/ 2>/dev/null || true
-          for f in *.html *.js *.css *.json *.png *.jpg *.svg *.mp3 *.wav *.webmanifest; do
-            [ -f "$f" ] && cp "$f" www/ || true
-          done
+          npm install
+          npm run prepare:www
 
       - name: Inisialisasi Capacitor Android
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor-firebase/authentication@^8
-          npx cap add android
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
 
       - name: Konfigurasi Google Sign-In Android
-        env:
-          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
         run: |
-          # Google Sign-In native memerlukan plugin Credential Manager dan SHA-1 Firebase.
-          printf '\next { rgcfaIncludeGoogle = true }\n' >> android/variables.gradle
-          npx cap update
-          if [ -n "$FIREBASE_GOOGLE_SERVICES_JSON" ]; then
-            printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" > google-services.json
-          fi
-          if [ -f google-services.json ]; then
+          if [ -f "google-services.json" ]; then
             cp google-services.json android/app/google-services.json
-            if ! grep -q 'com.google.gms:google-services' android/build.gradle; then
-              sed -i '/dependencies[[:space:]]*{/a\        classpath "com.google.gms:google-services:4.4.2"' android/build.gradle
-            fi
-            if ! grep -q "com.google.gms.google-services" android/app/build.gradle; then
-              printf "\napply plugin: 'com.google.gms.google-services'\n" >> android/app/build.gradle
-            fi
-          else
-            echo "::warning::google-services.json belum disediakan. APK dapat dibangun, tetapi Google Sign-In native perlu konfigurasi Firebase Android."
           fi
 
-      - name: Konfigurasi Landscape, Fullscreen Penuh, Logo Ikan & Mikrofon
+          python3 -c '
+          import os, re
+
+          root_gradle = "android/build.gradle"
+          if os.path.exists(root_gradle):
+              with open(root_gradle, "r") as f:
+                  content = f.read()
+              if "com.google.gms:google-services" not in content:
+                  content = re.sub(
+                      r"(dependencies\s*\{)",
+                      r"\1\n        classpath \"com.google.gms:google-services:4.4.2\"",
+                      content,
+                      count=1
+                  )
+                  with open(root_gradle, "w") as f:
+                      f.write(content)
+
+          app_gradle = "android/app/build.gradle"
+          if os.path.exists(app_gradle):
+              with open(app_gradle, "r") as f:
+                  content = f.read()
+              if "com.google.gms.google-services" not in content:
+                  content += "\napply plugin: '\''com.google.gms.google-services'\''\n"
+                  with open(app_gradle, "w") as f:
+                      f.write(content)
+          '
+
+      - name: Konfigurasi Landscape, Fullscreen Penuh & Logo Ikon
         run: |
-          # 1. Paksa orientasi sensorLandscape
-          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+          python3 -c '
+          import os, re
 
-          # 2. Tambahkan izin Mikrofon
-          sed -i 's/<application/<uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" \/>\n    <application/' android/app/src/main/AndroidManifest.xml
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          if os.path.exists(manifest_path):
+              with open(manifest_path, "r") as f:
+                  xml = f.read()
+              if "android:screenOrientation" not in xml:
+                  xml = re.sub(
+                      r"(<activity\b[^>]*android:name=\"\.MainActivity\"[^>]*)(>)",
+                      r"\1 android:screenOrientation=\"sensorLandscape\"\2",
+                      xml
+                  )
+              with open(manifest_path, "w") as f:
+                  f.write(xml)
 
-          # 3. Pasang Logo Asli Game
-          LOGO_FILE=""
-          for candidate in "icons/apple-touch-icon.png" "icons/logo.png" "icon.png" "logo.png"; do
-            if [ -f "$candidate" ]; then
-              LOGO_FILE="$candidate"
-              break
-            fi
-          done
+          styles_path = "android/app/src/main/res/values/styles.xml"
+          if os.path.exists(styles_path):
+              with open(styles_path, "r") as f:
+                  styles = f.read()
+              if "android:windowFullscreen" not in styles:
+                  styles = styles.replace(
+                      "</style>",
+                      "    <item name=\"android:windowFullscreen\">true</item>\n    <item name=\"android:windowLayoutInDisplayCutoutMode\">shortEdges</item>\n</style>"
+                  )
+              with open(styles_path, "w") as f:
+                  f.write(styles)
+          '
 
-          if [ -n "$LOGO_FILE" ]; then
-            rm -rf android/app/src/main/res/mipmap-anydpi-v26
-            for dir in android/app/src/main/res/mipmap-*; do
-              cp "$LOGO_FILE" "$dir/ic_launcher.png"
-              cp "$LOGO_FILE" "$dir/ic_launcher_round.png"
-              cp "$LOGO_FILE" "$dir/ic_launcher_foreground.png"
+          if [ -f "icons/icon-512.png" ]; then
+            for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+              mkdir -p "android/app/src/main/res/$dir"
+              cp "icons/icon-512.png" "android/app/src/main/res/$dir/ic_launcher.png"
+              cp "icons/icon-512.png" "android/app/src/main/res/$dir/ic_launcher_round.png"
+              cp "icons/icon-512.png" "android/app/src/main/res/$dir/ic_launcher_foreground.png"
             done
-          fi
-
-          # 4. Paksa Fullscreen Edge-to-Edge di styles.xml
-          STYLES_XML="android/app/src/main/res/values/styles.xml"
-          if [ -f "$STYLES_XML" ]; then
-            sed -i 's/<\/style>/<item name="android:windowFullscreen">true<\/item><item name="android:windowTranslucentStatus">true<\/item><item name="android:windowTranslucentNavigation">true<\/item><item name="android:windowLayoutInDisplayCutoutMode">shortEdges<\/item><\/style>/g' "$STYLES_XML"
-          fi
-
-          # 5. Tulis ulang MainActivity.java dengan Fullscreen Immersive + Audio Speakerphone untuk Voice Chat
-          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
-          if [ -n "$MAIN_ACT" ]; then
-            cat << 'EOF' > "$MAIN_ACT"
-          package com.radelwish.mania;
-
-          import android.content.Context;
-          import android.media.AudioManager;
-          import android.os.Bundle;
-          import androidx.core.view.WindowCompat;
-          import androidx.core.view.WindowInsetsCompat;
-          import androidx.core.view.WindowInsetsControllerCompat;
-          import com.getcapacitor.BridgeActivity;
-
-          public class MainActivity extends BridgeActivity {
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  hideSystemUI();
-                  enableVoiceSpeaker();
-              }
-
-              @Override
-              public void onWindowFocusChanged(boolean hasFocus) {
-                  super.onWindowFocusChanged(hasFocus);
-                  if (hasFocus) {
-                      hideSystemUI();
-                  }
-              }
-
-              private void enableVoiceSpeaker() {
-                  AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                  if (audioManager != null) {
-                      audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                      audioManager.setSpeakerphoneOn(true);
-                  }
-              }
-
-              private void hideSystemUI() {
-                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-                  WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-                  if (controller != null) {
-                      controller.hide(WindowInsetsCompat.Type.systemBars());
-                      controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                  }
-              }
-          }
-          EOF
           fi
 
       - name: Sync & Build APK Debug
