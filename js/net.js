@@ -37,7 +37,13 @@ PA.Net = (function () {
 
   /* ---------- konfigurasi ---------- */
   function readCfg() {
-    const d = window.PA_NET || {}, o = lsGet(LS_CFG) || {};
+    const fallback = {
+      databaseURL: 'https://radelwish-mania-default-rtdb.asia-southeast1.firebasedatabase.app',
+      apiKey: 'AIzaSyDge1Y5_XTiTcoOfHqMrf6ME3AlU4YlLvI',
+      authMode: 'anon',
+      googleClientId: '514086265223-b1227b63767336110858.apps.googleusercontent.com'
+    };
+    const d = Object.assign({}, fallback, window.PA_NET || {}), o = lsGet(LS_CFG) || {};
     const c = { databaseURL: String(d.databaseURL || '').trim(), apiKey: String(d.apiKey || '').trim(), authMode: d.authMode || '', googleClientId: String(d.googleClientId || '').trim(),
       authURL: d.authURL || 'https://identitytoolkit.googleapis.com', tokenURL: d.tokenURL || 'https://securetoken.googleapis.com' };
     if (!c.databaseURL && o.databaseURL) { c.databaseURL = o.databaseURL; c.apiKey = o.apiKey || ''; c.authMode = o.authMode || ''; c.googleClientId = o.googleClientId || ''; }
@@ -47,7 +53,7 @@ PA.Net = (function () {
     return c;
   }
   N.configured = () => /^https?:\/\/[^\s/]+$/.test(cfg.databaseURL) && (cfg.authMode === 'none' || !!cfg.apiKey);
-  N.fromDeploy = () => !!(window.PA_NET && window.PA_NET.databaseURL);
+  N.fromDeploy = () => !!(cfg.databaseURL && cfg.apiKey);
   N.cfgInfo = () => ({ databaseURL: cfg.databaseURL, authMode: cfg.authMode, hasKey: !!cfg.apiKey, googleClientId: cfg.googleClientId });
 
   // Terima teks tempelan dari konsol Firebase (kode firebaseConfig atau hanya alamat database).
@@ -98,7 +104,6 @@ PA.Net = (function () {
       auth = { key: cfg.apiKey, uid: j.user_id || auth.uid, idToken: j.id_token, refreshToken: j.refresh_token || auth.refreshToken, exp: Date.now() + (+j.expires_in || 3600) * 1000, google: auth.google };
       lsSet(LS_AUTH, auth);
     } catch (e) {
-      // Gangguan jaringan / server: jangan buang akun, cukup gagal dan coba lagi nanti.
       if (!e.status || e.status >= 500) throw e;
       const was = auth && auth.google; lsDel(LS_AUTH); await signUpAnon();
       if (was) { emit('account', N.account()); emit('sessionLost', true); }
@@ -129,7 +134,7 @@ PA.Net = (function () {
       if (/FEDERATED_USER_ID_ALREADY_LINKED|CREDENTIAL_ALREADY_IN_USE|EMAIL_EXISTS/.test(e.message)) { linked = false; j = await req(false); } else throw e;
     }
     const wasOn = want || N.status === 'online';
-    if (wasOn) N.disconnect(); // hapus presence akun lama memakai token lama
+    if (wasOn) N.disconnect();
     auth = { key: cfg.apiKey, uid: j.localId, idToken: j.idToken, refreshToken: j.refreshToken, exp: Date.now() + (+j.expiresIn || 3600) * 1000, google: { email: String(j.email || '').slice(0, 80), name: String(j.displayName || '').slice(0, 40) } };
     lsSet(LS_AUTH, auth); N.uid = auth.uid;
     emit('account', N.account());
@@ -153,6 +158,7 @@ PA.Net = (function () {
     if (/API_KEY|API key/i.test(m)) return 'API key Firebase tidak valid.';
     return 'Login Google gagal: ' + m.slice(0, 80);
   };
+
   /* ---------- simpanan cloud (saves/<uid>, hanya akun Google) ---------- */
   N.isGoogle = () => !!N.account().signedIn;
   N.setGoogleClientId = function (id) {
@@ -189,7 +195,6 @@ PA.Net = (function () {
     });
     return gisP;
   };
-  // Menggambar tombol resmi "Sign in with Google" ke dalam elemen `box`.
   let gisCb = null, gisInitFor = '';
   N.renderGoogleButton = async function (box, onDone, onError) {
     await N.loadGIS();
