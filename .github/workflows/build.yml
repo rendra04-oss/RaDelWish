@@ -77,7 +77,6 @@ jobs:
           import xml.etree.ElementTree as ET
           from PIL import Image
 
-          # 1. Kunci orientasi Landscape di AndroidManifest.xml
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           if os.path.exists(manifest_path):
               ANDROID_NS = "http://schemas.android.com/apk/res/android"
@@ -90,45 +89,38 @@ jobs:
                       activity.set(f"{{{ANDROID_NS}}}screenOrientation", "sensorLandscape")
               tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
 
-          # 2. Paksa Immersive Fullscreen di MainActivity.java (sembunyikan status bar & nav bar)
+          java_lines = [
+              "package com.radelwish.mania;",
+              "import android.os.Bundle;",
+              "import androidx.core.view.WindowCompat;",
+              "import androidx.core.view.WindowInsetsCompat;",
+              "import androidx.core.view.WindowInsetsControllerCompat;",
+              "import com.getcapacitor.BridgeActivity;",
+              "public class MainActivity extends BridgeActivity {",
+              "    @Override",
+              "    public void onCreate(Bundle savedInstanceState) {",
+              "        super.onCreate(savedInstanceState);",
+              "        hideSystemUI();",
+              "    }",
+              "    @Override",
+              "    public void onWindowFocusChanged(boolean hasFocus) {",
+              "        super.onWindowFocusChanged(hasFocus);",
+              "        if (hasFocus) hideSystemUI();",
+              "    }",
+              "    private void hideSystemUI() {",
+              "        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);",
+              "        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());",
+              "        if (controller != null) {",
+              "            controller.hide(WindowInsetsCompat.Type.systemBars());",
+              "            controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);",
+              "        }",
+              "    }",
+              "}"
+          ]
           for java_file in glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True):
-              with open(java_file, "r") as f:
-                  code = f.read()
-              if "WindowInsetsControllerCompat" not in code:
-                  imports = (
-                      "import android.os.Bundle;\n"
-                      "import androidx.core.view.WindowCompat;\n"
-                      "import androidx.core.view.WindowInsetsCompat;\n"
-                      "import androidx.core.view.WindowInsetsControllerCompat;\n"
-                  )
-                  code = code.replace("import com.getcapacitor.BridgeActivity;", imports + "import com.getcapacitor.BridgeActivity;")
-                  immersive_methods = """
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  hideSystemUI();
-              }
+              with open(java_file, "w") as f:
+                  f.write("\n".join(java_lines) + "\n")
 
-              @Override
-              public void onWindowFocusChanged(boolean hasFocus) {
-                  super.onWindowFocusChanged(hasFocus);
-                  if (hasFocus) hideSystemUI();
-              }
-
-              private void hideSystemUI() {
-                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-                  WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-                  if (controller != null) {
-                      controller.hide(WindowInsetsCompat.Type.systemBars());
-                      controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                  }
-              }
-          }"""
-                  code = code[:-1] + immersive_methods
-                  with open(java_file, "w") as f:
-                      f.write(code)
-
-          # 3. Buat ikon foreground dengan safe-zone padding (62%) agar tidak nge-zoom
           icon_src = "icons/icon-512.png"
           if os.path.exists(icon_src):
               orig = Image.open(icon_src).convert("RGBA")
