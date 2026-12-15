@@ -19,12 +19,13 @@
     return {
       v: 1, name: 'Pemancing', coins: 60, lvl: 1, xp: 0, sp: 0, stars: 0,
       skills: {}, rods: ['bambu'], rod: 'bambu', baits: { roti: 12 }, bait: 'roti',
-      loc: 'danau', locs: ['danau'], bag: [], bagUp: 0, uid: 1, dex: {}, ach: {},
+      loc: 'danau', locs: ['danau'], bag: [], hot: [null, null, null, null, null, null, null, null], hsel: 0, bagUp: 0, uid: 1, dex: {}, ach: {},
       stats: { casts: 0, catches: 0, muts: 0, earned: 0, byRar: {}, perfect: 0, sinceAdmin: 0, escapes: 0, play: 0, best: 0, bestFish: null },
       quests: { day: '', list: [] },
       aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
       char: 'mimi', pet: 'oren', pets: ['oren'], found: {}, pos: null,
-      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, dev: false, scale: 0, zoom: 1 },
+      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, dev: false, scale: 0, zoom: 1, autoHot: true, gfx: 'med', fps: 60, parts: true, wanim: true, chatShow: true },
+      hud: {}, daily: { day: '', got: 0 },
       seenTut: false,
     };
   }
@@ -228,6 +229,9 @@
     if (item.kg > s.stats.best && ri > 0 && !item.dev) { s.stats.best = item.kg; s.stats.bestFish = item.id; }
     let xp = D.RAR[ri].xp * (1 + (item.mut ? 0.4 : 0) + (item.size ? 0.15 : 0)) * c.xp;
     if (isNew) xp *= 1.5;
+    // "Incaran hari ini": satu spesies per perairan memberi XP +100%
+    let target = false;
+    try { const tg = G.dailyTarget(s.loc); if (tg && tg.fish.id === item.id && !item.dev) { target = true; xp *= 2; if (s.daily.day !== tg.day) { s.daily.day = tg.day; s.daily.got = 0; } s.daily.got++; } } catch (e) { /* abaikan */ }
     G.addXp(xp);
     // quest & achievement
     G.qEvent('catch', 1);
@@ -236,16 +240,50 @@
     if (item.mut || item.size) G.qEvent('mut', 1);
     if (ri === 0) G.qEvent('trash', 1);
     G.checkAch();
-    return { isNew, rec, newMut, xp: Math.round(xp) };
+    return { isNew, rec, newMut, xp: Math.round(xp), target };
   };
 
+  /* panjang ikan (cm) dari berat: tampilan saja */
+  G.lenCm = (kg) => Math.max(1, Math.round(Math.cbrt(Math.max(0.001, kg)) * 460) / 10);
   G.bagCap = () => 30 + G.state.bagUp * 10;
   G.bagCost = () => Math.round(400 * Math.pow(1.9, G.state.bagUp));
 
   G.keep = function (item) {
     const s = G.state;
     if (s.bag.length >= G.bagCap()) { G.sell(item, true); return false; }
-    s.bag.push(item); return true;
+    s.bag.push(item); G.hotAuto(item); return true;
+  };
+  /* ---------- hotbar: 8 slot ikan (slot rod selalu ada di depan) ---------- */
+  G.HOTN = 8;
+  G.hotClean = function () {
+    const s = G.state; if (!Array.isArray(s.hot)) s.hot = [];
+    while (s.hot.length < G.HOTN) s.hot.push(null); s.hot.length = G.HOTN;
+    const ids = new Set(s.bag.map((b) => b.uid)), seen = new Set();
+    for (let i = 0; i < G.HOTN; i++) { const u = s.hot[i]; if (u == null) continue; if (!ids.has(u) || seen.has(u)) s.hot[i] = null; else seen.add(u); }
+    if (!(s.hsel >= 0 && s.hsel <= G.HOTN)) s.hsel = 0;
+    if (s.hsel > 0 && !s.hot[s.hsel - 1]) s.hsel = 0;
+  };
+  G.hotItem = function (i) { const u = G.state.hot[i]; return u == null ? null : G.state.bag.find((b) => b.uid === u) || null; };
+  G.hotSet = function (i, uid) {
+    const s = G.state; G.hotClean();
+    if (uid != null) for (let k = 0; k < G.HOTN; k++) if (s.hot[k] === uid) s.hot[k] = null;
+    s.hot[i] = uid == null ? null : uid; if (uid == null && s.hsel === i + 1) s.hsel = 0;
+  };
+  G.hotAuto = function (item) {
+    const s = G.state; if (s.set.autoHot === false || !item) return false;
+    G.hotClean(); const i = s.hot.indexOf(null); if (i < 0) return false;
+    s.hot[i] = item.uid; return true;
+  };
+  G.hotOf = (uid) => G.state.hot.indexOf(uid);
+  /* "Incaran hari ini": satu spesies per hari & perairan memberi bonus XP */
+  G.dailyTarget = function (loc) {
+    loc = loc || G.state.loc;
+    const li = D.LI[loc]; if (!li) return null;
+    const day = new Date().toISOString().slice(0, 10);
+    const pool = D.FISH.filter((f) => f.ri >= 1 && f.ri <= 5 && !f.excl && !f.night && f.locs.includes(loc));
+    if (!pool.length) return null;
+    let h = 2166136261; const key = day + '|' + loc; for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return { fish: pool[(h >>> 0) % pool.length], xp: 100, day };
   };
   G.sell = function (item, noToast) {
     const v = G.valueOf(item);

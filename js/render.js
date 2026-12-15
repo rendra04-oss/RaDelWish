@@ -435,15 +435,55 @@ PA.Render = (function () {
 
   /* ---------- karakter / pet ---------- */
   const DIRN = ['down', 'up', 'left', 'right'];
+  const SET = () => PA.G.state.set;
+  const PARTS = () => SET().parts !== false && SET().gfx !== 'low';
+  const HOLDS = new Map(); // label & tinggi ikan yang dipegang (dipakai worldTags)
+  /* gerakan emote: geser, arah, rebah */
+  function emoFx(k, age) {
+    if (k === 'joget') { const w = Math.sin(age * 15); return { ox: Math.round(w * 1.7), oy: -Math.round(Math.abs(Math.sin(age * 15)) * 1.5), dir: null, rot: 0 }; }
+    if (k === 'muter') return { ox: 0, oy: 0, dir: [0, 2, 1, 3][Math.floor(age * 9) % 4], rot: 0 };
+    if (k === 'lompat') return { ox: 0, oy: -Math.round(Math.abs(Math.sin(age * 6.2)) * 11), dir: null, rot: 0 };
+    if (k === 'rebahan') return { ox: 0, oy: 0, dir: null, rot: Math.min(1, age / 0.22) };
+    return null;
+  }
+  function drawAura(x, y, col, k) {
+    const r = 13 + Math.round(k * 6), sx = Math.round(x - cam.x - r), sy = Math.round(y - cam.y - r * 0.82 - 9);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(0.85, (0.2 + 0.1 * Math.sin(TT * 3.2)) * (0.6 + k));
+    ctx.drawImage(glow(col, r), sx, sy); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+  /* ikan yang dipegang / dipratinjau di atas kepala; mengembalikan tingginya */
+  function drawHold(hold, x, y, sh, key, label) {
+    const it = hold.item, f = D.FI[it.id]; if (!f) return 0;
+    const spr = PA.fishSprite(f, it.mut || null);
+    const zs = it.size && D.MI[it.size] ? Math.max(0.8, Math.min(1.5, D.MI[it.size].sc)) : 1;
+    const sc = Math.min(1.2, 30 / Math.max(spr.w, spr.h)) * zs, hw = spr.w * sc, hh = spr.h * sc;
+    const bob = Math.sin(TT * 3 + (x % 7)) * 1.4, cx = Math.round(x - cam.x), cy = Math.round(y - cam.y - sh.feetY - hh / 2 - 4 + bob);
+    const mut = it.mut && D.MI[it.mut] ? D.MI[it.mut] : null, col = mut ? mut.col : D.RAR[f.ri].color;
+    if (mut || f.ri >= 4) { const gr = Math.round(Math.max(hw, hh) * 0.9 + 6); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = hold.held ? 0.7 : 0.4; ctx.drawImage(glow(col, gr), cx - gr, cy - gr); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    const fr = spr.frames[Math.floor(TT * 6) % spr.frames.length];
+    ctx.save(); ctx.globalAlpha = hold.held ? 1 : 0.75; ctx.translate(cx, cy); ctx.rotate(Math.sin(TT * 2.2) * 0.07); ctx.scale(sc, sc); ctx.drawImage(fr, -spr.w / 2, -spr.h / 2); ctx.restore(); ctx.globalAlpha = 1;
+    if (PARTS() && Math.random() < 0.12) FX.spark(x + (Math.random() - 0.5) * hw, y - sh.feetY - hh / 2 - 4);
+    HOLDS.set(key, { h: Math.round(hh) + 5, label, col: D.RAR[f.ri].color });
+    return Math.round(hh) + 5;
+  }
   function drawChar(id, e, x, y, opt) {
-    const sh = PA.charSheet(id), dn = DIRN[e.dir], moving = opt.moving;
+    const sh = PA.charSheet(id), fx = opt.emo ? emoFx(opt.emo.k, opt.emo.age) : null;
+    const dir = fx && fx.dir != null ? fx.dir : e.dir, dn = DIRN[dir], moving = opt.moving && !fx;
     const fr = moving ? Math.floor(opt.t * 8) % 4 : 0;
-    const bob = moving ? (fr % 2 ? -1 : 0) : (Math.sin(TT * 2 + (opt.seed || 0)) > 0.6 ? -0.0 : 0);
-    const dx = Math.round(x - cam.x - sh.w / 2), dy = Math.round(y - cam.y - sh.feetY + bob);
-    shadow(x - cam.x, y - cam.y - 1, 7);
-    if (opt.rod && e.dir === 1) opt.rod(dx, dy, sh);
+    const bob = moving ? (fr % 2 ? -1 : 0) : 0;
+    const ox = fx ? fx.ox : 0, oy = fx ? fx.oy : 0;
+    const dx = Math.round(x - cam.x - sh.w / 2 + ox), dy = Math.round(y - cam.y - sh.feetY + bob + oy);
+    shadow(x - cam.x, y - cam.y - 1, oy < -2 ? 5 : 7);
+    if (opt.aura) drawAura(x, y, opt.aura.col, opt.aura.k);
+    if (fx && fx.rot) {
+      ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y - 2)); ctx.rotate(-Math.PI / 2 * fx.rot); ctx.drawImage(sh.right[0], -Math.round(sh.w / 2), -sh.feetY); ctx.restore();
+      return { dx, dy, sh };
+    }
+    const rodCb = fx ? null : opt.rod;
+    if (rodCb && dir === 1) rodCb(dx, dy, sh);
     ctx.drawImage(sh[dn][fr], dx, dy);
-    if (opt.rod && e.dir !== 1) opt.rod(dx, dy, sh);
+    if (rodCb && dir !== 1) rodCb(dx, dy, sh);
+    if (opt.hold) drawHold(opt.hold, x + ox, y + oy, sh, opt.holdKey || 'me', opt.holdLabel || '');
     return { dx, dy, sh };
   }
   function drawPet(id, p, x, y) {
@@ -498,7 +538,7 @@ PA.Render = (function () {
   const FS = { tip: null, bob: null, hand: null };
   function drawRodFor(dx, dy, sh) {
     const G = PA.G, fs = G.fs, P = PA.Play.P, rod = G.rodOf();
-    const showing = fs.st !== 'idle' || P.aimShow > 0;
+    const showing = fs.st !== 'idle' || P.aimShow > 0 || PA.Hud.rodOut();
     FS.tip = null;
     if (!showing) return;
     const hd = sh.hand[DIRN[P.dir]], hxp = dx + hd[0], hyp = dy + hd[1];
@@ -577,7 +617,7 @@ PA.Render = (function () {
     if (PA.Play.mode !== 'world') return;
     const tip = FS.tip;
     // efek joran (tebal & terlihat)
-    if (tip && (st !== 'idle' || P.aimShow > 0)) rodEffects(dt, tip, rod, st);
+    if (tip) rodEffects(dt, tip, rod, st);
     if (!tip || !fs.cast || (st !== 'cast' && st !== 'wait' && st !== 'bite' && st !== 'reel')) {
       if (tip && (st === 'charge' || st === 'result')) lineTo(tip.x, tip.y, tip.x + (st === 'charge' ? -1 : 2), tip.y + 8, 2, '#e6eef0', 0.75);
       return;
@@ -599,11 +639,28 @@ PA.Render = (function () {
     lineTo(tip.x, tip.y, px, py - 1, st === 'wait' ? 4 : st === 'bite' ? 1.5 : tense ? 0.4 : 1.2, st === 'reel' ? (tense ? '#ffffff' : '#ffd2a0') : '#e6eef0', 0.9);
     bobberDraw(px, py, st === 'bite' ? 2 + Math.sin(TT * 30) : st === 'wait' ? Math.sin(TT * 2.2) * 0.8 : 1);
     if (fs.usedBait && st === 'wait') { const bc = PA.baitCanvas(fs.usedBait); ctx.globalAlpha = 0.75; ctx.drawImage(bc, Math.round(px + 4), Math.round(py + 1), Math.round(bc.width * 0.5), Math.round(bc.height * 0.5)); ctx.globalAlpha = 1; }
+    if (st === 'wait' || st === 'bite') baitFx(dt, b, px, py, fs.usedBait && D.BI[fs.usedBait], st);
+    if (st === 'bite' && fs.biteWin) { // bar kuning di samping kepala: sisa waktu untuk mengangkat
+      const rem = clamp(1 - fs.t / fs.biteWin, 0, 1), hx = Math.round(P.x - cam.x) - 15, hy = Math.round(P.y - cam.y) - 44;
+      R(hx - 2, hy - 2, 7, 24, '#14284a'); R(hx - 1, hy - 1, 5, 22, '#fff'); R(hx, hy, 3, 20, '#3a4a68');
+      const bh = Math.round(20 * rem); R(hx, hy + 20 - bh, 3, bh, rem < 0.3 ? '#ff5a3a' : '#ffd12a'); R(hx, hy + 20 - bh, 1, bh, 'rgba(255,255,255,.55)');
+    }
     if (st === 'bite') {
       const by2 = py - 24 - Math.round(Math.abs(Math.sin(TT * 12)) * 2);
       R(px - 4, by2 - 1, 8, 14, '#2a2418'); R(px - 3, by2, 6, 12, '#ffe27a'); R(px - 1, by2 + 1, 3, 6, '#d83a2a'); R(px - 1, by2 + 8, 3, 3, '#d83a2a');
     }
     if (fs.item && D.FI[fs.item.id].ri >= 9 && (st === 'bite' || st === 'reel')) { FX.star(b.x + 6, b.y - 4); }
+  }
+  let baitT = 0, ringT = 0;
+  /* efek umpan di pelampung: cahaya warna umpan, percikan naik, cincin riak */
+  function baitFx(dt, b, px, py, bait, st) {
+    const col = bait ? bait.col : '#ffffff', bite = st === 'bite';
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (bite ? 0.55 : 0.3) + 0.15 * Math.sin(TT * 6);
+    ctx.drawImage(glow(col, 9), Math.round(px - 9), Math.round(py - 9)); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    if (!PARTS()) return;
+    baitT += dt; const rate = bite ? 30 : 12;
+    while (baitT > 1 / rate) { baitT -= 1 / rate; emit('p', b.x + (rnd() - 0.5) * 10, b.y + (rnd() - 0.5) * 4, { vy: -5 - rnd() * 6, vx: (rnd() - 0.5) * 6, life: 0.7 + rnd() * 0.5, max: 1.1, col: rnd() < 0.35 ? '#ffffff' : col, sz: rnd() < 0.3 ? 2 : 1 }); }
+    ringT += dt; if (ringT > (bite ? 0.45 : 1.25)) { ringT = 0; ring(b.x, b.y, bite ? 15 : 9, bite ? 0.6 : 1.1, col); }
   }
   function bobberDraw(x, y, dip) {
     x = Math.round(x); y = Math.round(y + dip);
@@ -620,6 +677,7 @@ PA.Render = (function () {
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (0.35 + 0.2 * Math.sin(TT * 5)) * strong * act;
     ctx.drawImage(glow(col, 10 + Math.round(rod.p * 1.6)), Math.round(tip.x - 10 - Math.round(rod.p * 1.6)), Math.round(tip.y - 8 - Math.round(rod.p * 1.3)));
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    if (!PARTS()) return;
     rodFxT += dt; const rate = (14 + rod.p * 5) * act;
     while (rodFxT > 1 / rate) {
       rodFxT -= 1 / rate;
@@ -788,7 +846,14 @@ PA.Render = (function () {
     }
     // entitas
     const chId = s.char || 'mimi';
-    ents.push({ y: P.y, f: () => drawChar(chId, P, P.x, P.y, { moving: P.moving, t: P.wt, rod: drawRodFor, seed: 1 }) });
+    HOLDS.clear();
+    const Hd = PA.Hud, hs = !inRoom ? Hd.holdSelf() : null, rodSt = PA.G.rodOf();
+    let aura = null;
+    if (!inRoom && (hs == null) && (Hd.rodOut() || PA.G.fs.st !== 'idle')) { const ac = RODFXC[rodSt.fx || 'none'] || (rodSt.p >= 3 ? '#8fd8ff' : null); if (ac) aura = { col: ac, k: Math.min(1, 0.35 + rodSt.p * 0.09) * (PA.G.fs.st === 'idle' ? 0.7 : 1) }; }
+    if (aura && PARTS() && Math.random() < dt * (3 + aura.k * 8)) emit('p', P.x + (Math.random() - 0.5) * 14, P.y - 3 - Math.random() * 8, { vy: -9 - Math.random() * 7, vx: (Math.random() - 0.5) * 3, life: 0.9 + Math.random() * 0.5, max: 1.3, col: Math.random() < 0.4 ? '#ffffff' : aura.col, sz: Math.random() < 0.3 ? 2 : 1 });
+    const hf = hs && hs.item ? D.FI[hs.item.id] : null;
+    const hlabel = hf ? ((hs.item.mut && D.MI[hs.item.mut] ? D.MI[hs.item.mut].name + ' ' : '') + hf.name + ' · ' + D.RAR[hf.ri].name + ' · ' + PA.Hud.wt(hs.item.kg).replace('gr', ' gr').replace('kg', ' kg')) : '';
+    ents.push({ y: P.y, f: () => drawChar(chId, P, P.x, P.y, { moving: P.moving, t: P.wt, rod: hs ? null : drawRodFor, seed: 1, emo: Hd.emoSelf(), hold: hs, holdLabel: hlabel, aura }) });
     ents.push({ y: pet.y - 0.5, f: () => drawPet(s.pet || 'oren', pet, pet.x, pet.y) });
     const others = PA.MP && PA.MP.others ? PA.MP.others(inRoom ? 'aq' : 'world', cam.x - 30, cam.y - 40, cam.x + W + 30, cam.y + H + 40) : [];
     others.forEach((o) => ents.push({ y: o.y, f: () => drawOther(o) }));
@@ -833,23 +898,44 @@ PA.Render = (function () {
   }
 
   /* pemain lain (multiplayer) */
+  const EMO_O = {};
+  function otherEmo(o) {
+    if (!o.em) { delete EMO_O[o.uid]; return null; }
+    const pr = String(o.em).split('.'), k = pr[0], seq = pr[1]; let r = EMO_O[o.uid];
+    if (!r || r.k !== k || r.seq !== seq) r = EMO_O[o.uid] = { k, seq, t0: TT };
+    const age = TT - r.t0; return age > (PA.Hud.DUR[k] || 3.4) ? null : { k, age };
+  }
   function drawOther(o) {
-    const e = { dir: o.dir || 0 };
-    const hs = { moving: !!o.mv, t: TT + (o.seed || 0), seed: o.seed || 0, rod: null };
-    if (o.st && o.st !== 'idle') {
+    const e = { dir: o.dir || 0 }, hold = PA.Hud.parseHold(o.hd), emo = otherEmo(o);
+    const rodo = D.ROI[o.rod] || D.RODS[0], ac = RODFXC[rodo.fx || 'none'] || (rodo.p >= 3 ? '#8fd8ff' : null);
+    const hs = { moving: !!o.mv, t: TT + (o.seed || 0), seed: o.seed || 0, rod: null, emo, hold, holdKey: 'u' + o.uid, aura: !hold && ac ? { col: ac, k: Math.min(1, 0.3 + rodo.p * 0.08) * (o.st && o.st !== 'idle' ? 1 : 0.6) } : null };
+    if (hold) { const f = D.FI[hold.item.id]; hs.holdLabel = (hold.item.mut ? D.MI[hold.item.mut].name + ' ' : '') + f.name; }
+    if (!hold) {
       hs.rod = (dx, dy, sh) => {
-        const hd = sh.hand[DIRN[e.dir]], a = o.aim || 0; const rodo = D.ROI[o.rod] || D.RODS[0];
-        const ang = Math.atan2(Math.sin(a) * 0.75 - 0.5, Math.cos(a)); const bend = o.st === 'bite' ? 0.6 + Math.sin(TT * 40) * 0.1 : o.st === 'reel' ? 0.7 : 0.3;
+        const hd = sh.hand[DIRN[e.dir]], a = o.aim || 0, idle = !o.st || o.st === 'idle';
+        const ang = idle ? Math.atan2(RODV[e.dir][1], RODV[e.dir][0]) : Math.atan2(Math.sin(a) * 0.75 - 0.5, Math.cos(a)); const bend = o.st === 'bite' ? 0.6 + Math.sin(TT * 40) * 0.1 : o.st === 'reel' ? 0.7 : 0.3;
         const tip = PA.drawRod(ctx, rodo, dx + hd[0], dy + hd[1], ang, bend, TT, 20);
-        if (o.bx != null) { const bx = o.bx - cam.x, by = o.by - cam.y; lineTo(tip.x, tip.y, bx, by - 1, o.st === 'wait' ? 4 : 1, '#e6eef0', 0.8); bobberDraw(bx, by, o.st === 'bite' ? 2 : 0); if (o.st === 'wait' && Math.random() < 0.02) ring(o.bx, o.by, 8, 1, '#ffffff'); if (o.st === 'bite') { R(bx - 3, by - 20, 6, 10, '#ffe27a'); R(bx - 1, by - 19, 3, 5, '#d83a2a'); } }
+        if (o.bx != null && !idle) { const bx = o.bx - cam.x, by = o.by - cam.y; lineTo(tip.x, tip.y, bx, by - 1, o.st === 'wait' ? 4 : 1, '#e6eef0', 0.8); bobberDraw(bx, by, o.st === 'bite' ? 2 : 0); if (o.st === 'wait' && Math.random() < 0.02) ring(o.bx, o.by, 8, 1, '#ffffff'); if (o.st === 'bite') { R(bx - 3, by - 20, 6, 10, '#ffe27a'); R(bx - 1, by - 19, 3, 5, '#d83a2a'); } if (PARTS() && Math.random() < dt60() * 10) emit('p', o.bx + (Math.random() - 0.5) * 8, o.by, { vy: -6, life: 0.8, max: 0.8, col: ac || '#ffffff', sz: 1 }); }
       };
     }
     drawChar(o.ch || 'mimi', e, o.x, o.y, hs);
   }
+  const dt60 = () => 1 / 60;
+  function charTags(key, name, cls, x, y) {
+    const hd = HOLDS.get(key), M = PA.MP, Hd = PA.Hud;
+    let top = y - 36;
+    if (hd) { top -= hd.h + 2; const t = tag('h' + key, hd.label, x, top, 'hold', 0); if (t) t.el.style.setProperty('--rc', hd.col); top -= 14; }
+    tag(key === 'me' ? 'me' : 'u' + key.slice(1), name, x, top, cls, 0);
+    const sid = key === 'me' ? PA.Net && PA.Net.uid : key.slice(1), say = M && M.saidOf && sid ? M.saidOf(sid) : '';
+    let ey = top - 16;
+    if (say) { tag('b' + key, say, x, ey, 'bub', 0); ey -= 26; }
+    const em = key === 'me' ? Hd.emoSelf() : (EMO_O[key.slice(1)] && (TT - EMO_O[key.slice(1)].t0 < (Hd.DUR[EMO_O[key.slice(1)].k] || 3.4)) ? EMO_O[key.slice(1)] : null);
+    const ek = em && Hd.EMOJI[em.k]; if (ek) tag('e' + key, ek, x, ey, 'emo', 0);
+  }
   function worldTags(inRoom, others) {
     const P = PA.Play.P;
-    others.forEach((o) => tag('u' + o.uid, o.n + ' Lv' + o.lv, o.x, o.y - 36, 'ply', 0));
-    tag('me', PA.G.state.name, P.x, P.y - 37, 'me', 0);
+    others.forEach((o) => charTags('u' + o.uid, o.n + ' Lv' + o.lv, 'ply', o.x, o.y));
+    charTags('me', PA.G.state.name, 'me', P.x, P.y);
     if (inRoom) { PA.Aqua.labels().forEach((l, i) => tag('aq' + i, l.text, l.x, l.y, l.cls || '', 0)); return; }
     const objs = Wd.objs;
     for (let i = 0; i < objs.length; i++) {

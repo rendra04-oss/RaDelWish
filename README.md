@@ -21,6 +21,9 @@ Game memancing pixel art yang berjalan di browser (HTML5 Canvas, tanpa framework
 | Berjalan | Stik kiri di layar (**Gerak**), atau WASD / tombol panah. |
 | Membidik | Stik kanan (**Bidik**), atau arahkan mouse ke air. |
 | Zoom kamera | **Cubit 2 jari** di layar (jauh/dekat, seperti Roblox). Di PC: scroll mouse atau cubit trackpad. Ukuran zoom tersimpan; Pengaturan → Zoom kamera → Reset. |
+| Hotbar & Tas | Slot 1 = joran, 2–9 = ikan di tas (tombol 1–9 di PC). Pilih slot ikan → **PEGANG**. Tekan lama slot kosong untuk memasang. Tombol **Tas** ada di samping hotbar. |
+| Atur HUD | Menu → Atur HUD: geser & ubah ukuran semua elemen, tersimpan. |
+| Emote & chat | Tombol 😀 (emoji, Joget, Muter, Lompat, Rebahan); dock chat Pulau/Global. |
 | Lempar kail | Tahan tombol **LEMPAR** (atau Spasi / Enter / tahan klik pada air), lepas saat garis ada di zona emas untuk Perfect Cast. Makin lama ditahan, makin jauh lemparannya. |
 | Angkat saat ikan menggigit | Tekan **ANGKAT!** begitu pelampung bergoyang dan muncul tanda seru. |
 | Tarik ikan | Tahan untuk menaikkan zona hijau, lepas untuk menurunkannya. Jaga ikan di dalam zona sampai bar penuh. |

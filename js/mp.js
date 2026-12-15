@@ -36,6 +36,7 @@ PA.MP = (function () {
       cur.x = Math.round(P.x / 2) * 2; cur.y = Math.round(P.y / 2) * 2; cur.d = P.dir | 0; cur.aim = Math.round((P.aim || 0) * 100) / 100;
       const c = G.fs && G.fs.cast; if (st !== 'idle' && c && c.x != null) { cur.bx = Math.round(c.x); cur.by = Math.round(c.y); } else { cur.bx = null; cur.by = null; }
     }
+    if (PA.Hud) { cur.hd = PA.Hud.heldTag(); cur.em = PA.Hud.emoTag(); }
     const key = JSON.stringify(cur);
     if (key !== lastMe) { lastMe = key; N.setMe(cur); }
   }
@@ -84,11 +85,14 @@ PA.MP = (function () {
       if (v.mv) v.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); else v.dir = leg ? 0 : p.d;
       if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1) return;
       const ch = p.ch || (D.CHARS[hash(p.uid) % D.CHARS.length] || { id: 'mimi' }).id;
-      out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch, mv: v.mv, st: leg ? 'idle' : p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed });
+      out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch, mv: v.mv, st: leg ? 'idle' : p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed, hd: p.hd || '', em: p.em || '' });
     });
     for (const u in vis) if (!seen[u]) delete vis[u];
     return out;
   };
+  M.sync = syncMe;
+  M.noteSay = (uid, m) => { said[uid] = { m, t: Date.now() }; };
+  M.saidOf = (uid) => { const x = said[uid]; return x && Date.now() - x.t < 6500 ? x.m : ''; };
   M.posOf = (uid) => (vis[uid] ? { x: vis[uid].x, y: vis[uid].y } : null);
 
   /* ---------- pemain lain di danau yang sama ---------- */

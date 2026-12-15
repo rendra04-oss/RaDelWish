@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>RaDelWish MANIA</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0f2430">
+<meta name="theme-color" content="#2f86ff">
 <meta name="description" content="RaDelWish MANIA: game memancing pixel art online dengan 109 ikan, joran ⚡ ×1 sampai ×10, umpan, mutasi, dan ikan super langka. Mabar bareng teman."><meta property="og:title" content="RaDelWish MANIA"><meta property="og:description" content="Game memancing pixel art. Kumpulkan ikan langka sampai GREATEST, mabar bareng teman."><meta property="og:image" content="icons/og.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -23,41 +23,61 @@
 
 <div id="wtags"></div>
 <div id="hud">
-  <div id="tl" class="px">
+  <div id="tl" class="hu" data-hl="Profil">
     <button id="pface" class="pface" aria-label="Karakter"><canvas width="22" height="20"></canvas></button>
-    <div class="pinfo"><div id="title">Pemula</div><div class="xpbar"><i id="xpfill"></i><span id="xptxt"></span></div></div>
-    <div class="lvbox"><div><small>LV</small><b id="lv">1</b></div></div>
+    <div class="pinfo"><div class="nrow"><span id="title" class="ttl">Pemula</span><b id="pname">Pemancing</b></div><div class="xpbar"><i id="xpfill"></i><span id="xptxt"></span></div></div>
+    <div class="lvbox"><small>LV</small><b id="lv">1</b></div>
   </div>
-  <div id="coins" class="px flat"><img id="coinimg" class="ico" alt=""><span id="coinn">0</span><small class="capi">KOIN</small></div>
-  <div id="dock"></div>
-  <div id="mpop" hidden></div>
-  <div id="tr">
-    <div id="locchip" class="px"><small class="capi">LOKASI</small><b id="locname">Desa RaDelWish</b><span><img id="wicon" class="ico" alt=""><span id="clock">06:00</span></span></div>
-    <div class="hb"><button id="btn-net" class="btn sq" aria-label="Online" data-st="off"><img alt=""><i class="dot"></i><em></em></button><span class="cap">Online</span></div>
-    <div class="hb"><button id="btn-sound" class="btn sq" aria-label="Suara"><img alt=""></button><span class="cap">Suara</span></div>
-    <div class="hb"><button id="btn-help" class="btn sq" aria-label="Bantuan"><b class="qm">?</b></button><span class="cap">Bantuan</span></div>
-    <div class="hb"><button id="btn-set" class="btn sq" aria-label="Pengaturan"><img alt=""></button><span class="cap">Atur</span></div>
+  <div id="social" class="hu" data-hl="Tombol sosial">
+    <button id="btn-chat" class="rb" aria-label="Chat"><img alt=""><i class="bd2"></i></button>
+    <button id="btn-net" class="rb" aria-label="Online" data-st="off"><img alt=""><i class="dot"></i><em></em></button>
+    <button id="btn-emo" class="rb" aria-label="Emote"><img alt=""></button>
+    <button id="btn-help" class="rb" aria-label="Bantuan"><b class="qm">?</b></button>
   </div>
-  <div id="gear">
-    <button id="rodchip" class="px chip"><img alt=""><span class="t"><small class="capi">JORAN</small><b></b><span></span></span></button>
-    <button id="baitchip" class="px chip"><img alt=""><span class="t"><small class="capi">UMPAN</small><b></b><span></span></span></button>
+  <div id="menus" class="hu" data-hl="Menu & Toko">
+    <button id="btn-sound" class="rb" aria-label="Suara"><img alt=""></button>
+    <button id="btn-shop" class="rb" aria-label="Toko"><img alt=""></button>
+    <button id="btn-menu" class="rb" aria-label="Menu"><img alt=""><i class="bd2"></i></button>
+    <button id="btn-set" class="rb" aria-label="Pengaturan"><img alt=""></button>
   </div>
-  <div id="status" class="px"></div>
+  <div id="cur" class="hu" data-hl="Koin & Target">
+    <div id="coins"><img id="coinimg" class="ico" alt=""><span id="coinn">0</span></div>
+    <button id="goal" class="goal"><span id="goaltxt">Capai Lv 2</span><small id="goalsub">+1 poin skill</small><i id="goalbar"></i></button>
+  </div>
+  <button id="locchip" class="hu" data-hl="Nama area"><b id="locname">Desa RaDelWish</b><span><img id="wicon" class="ico" alt=""><span id="clock">06:00</span></span></button>
+  <div id="feed" class="hu" data-hl="Kabar ikan"></div>
+  <div id="chat" class="hu" data-hl="Chat">
+    <div id="chtabs"><button data-c="loc" class="on">Pulau</button><button data-c="all">Global</button></div>
+    <div id="chlog"></div>
+    <form id="chform" autocomplete="off"><input id="chin" type="text" maxlength="120" placeholder="Ketik pesan…" enterkeyhint="send"><button type="submit" class="btn cta sm">Kirim</button><button type="button" id="chx" class="btn sm" aria-label="Tutup">✕</button></form>
+  </div>
+  <div id="status" class="hu" data-hl="Petunjuk"></div>
   <div id="areabn"><b></b><small></small></div>
-  <div id="power" class="px"><div class="bar"><i class="zone"></i><i class="fill"></i><i class="mark"></i></div><span class="cap">KEKUATAN LEMPAR</span></div>
-  <div id="joy" class="stick" aria-label="Analog gerak"><i class="knob"></i><span class="cap">GERAK</span></div>
-  <div id="bottom">
-    <div id="aimj" class="stick" aria-label="Analog bidik"><i class="knob"></i><span class="cap">BIDIK</span></div>
-    <div id="actcol">
-      <button id="inter" class="btn cta" hidden><small>E</small><span>Masuk</span></button>
-      <button id="auto" class="btn"><span>AUTO</span></button>
-      <button id="act" data-s="idle" aria-label="Aksi memancing">LEMPAR</button>
-      <span class="cap" id="actcap">TOMBOL PANCING</span>
-    </div>
+  <div id="power" class="hu" data-hl="Kekuatan lempar"><div class="bar"><i class="zone"></i><i class="fill"></i><i class="mark"></i></div><span class="cap">KEKUATAN LEMPAR</span></div>
+  <div id="joy" class="stick hu" data-hl="Joystick" aria-label="Analog gerak"><i class="knob"></i><span class="cap">GERAK</span></div>
+  <div id="buffs" class="hu" data-hl="Buff">
+    <span id="bf-luck" class="bf" title="Luck"><img alt=""><b>+0%</b></span>
+    <button id="auto" class="bf tg" title="Auto mancing"><b>AUTO</b><i></i></button>
+    <span id="bf-pow" class="bf" title="Kekuatan joran"><img alt=""><b>×1</b></span>
   </div>
+  <div id="hot" class="hu" data-hl="Hotbar"></div>
+  <button id="bagbtn" class="hu" data-hl="Tas" aria-label="Tas"><img alt=""><b id="bagn">0/30</b><span>TAS</span><em></em></button>
+  <button id="inter" class="hu btn cta" data-hl="Tombol bangunan" hidden><small>E</small><span>Masuk</span></button>
+  <div id="target" class="hu" data-hl="Area & Incaran"><b id="tgarea">Danau</b><span id="tgsp">0/0 spesies</span><i></i><span id="tgtxt"></span></div>
+  <button id="qbait" class="qb hu" data-hl="Umpan" aria-label="Umpan"><img alt=""><em>×0</em></button>
+  <button id="qrod" class="qb hu" data-hl="Rod" aria-label="Joran"><img alt=""><em>⚡1</em></button>
+  <div id="aimj" class="stick hu" data-hl="Analog bidik" aria-label="Analog bidik"><i class="knob"></i><span class="cap">BIDIK</span></div>
+  <div id="actcol" class="hu" data-hl="Tombol aksi">
+    <button id="act" data-s="idle" aria-label="Aksi memancing">MANCING</button>
+    <span class="cap" id="actcap">TOMBOL PANCING</span>
+  </div>
+  <div id="mpop" hidden></div>
+  <div id="qpop" hidden></div>
+  <div id="epan" hidden></div>
   <div id="gtags"></div>
   <div id="toasts"></div>
   <div id="announce"></div>
+  <div id="hed" hidden></div>
 </div>
 <div id="rot" hidden><div class="rbox px"><div class="rph"><i></i></div><h3>Putar ke Landscape</h3><p>RaDelWish MANIA dirancang untuk layar lebar supaya peta dunia mudah dijelajahi.</p><div class="btns"><button id="rot-stay" class="btn">Tetap portrait</button></div></div></div>
 <div id="help" hidden></div>
@@ -93,6 +113,8 @@
 <script src="js/mp.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/online_ui.js"></script>
+<script src="js/menus2.js"></script>
+<script src="js/hud2.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

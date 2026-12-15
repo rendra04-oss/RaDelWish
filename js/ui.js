@@ -14,27 +14,14 @@
   const setText = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } };
   const setSrc = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).src = v; } };
 
-  const QUICK = ['tas', 'toko', 'peta', 'misi'];
-  function dockBtn(t, extra) {
-    return h('button', Object.assign({ class: 'btn dk', 'data-t': t.id, 'aria-label': t.n, title: t.n, onclick: () => { closeMenu(); U.open(t.id); } }, extra || {}), h('img', { src: PA.iconURL(t.i), alt: '' }), h('span', null, t.n), h('em', { style: 'display:none' }));
-  }
-  function buildDock() {
-    const dock = $('dock'); dock.innerHTML = '';
-    QUICK.forEach((id) => { const t = U.TABS.find((x) => x.id === id); if (t) dock.appendChild(dockBtn(t)); });
-    dock.appendChild(h('button', { class: 'btn dk', id: 'menubtn', 'aria-label': 'Menu', title: 'Semua menu', onclick: toggleMenu }, h('img', { src: PA.iconURL('book'), alt: '' }), h('span', null, 'Menu'), h('em', { style: 'display:none' })));
-    const pop = $('mpop'); pop.innerHTML = ''; pop.className = 'px';
-    U.TABS.filter((t) => !QUICK.includes(t.id)).forEach((t) => pop.appendChild(dockBtn(t)));
-    pop.appendChild(h('button', { class: 'btn dk', 'aria-label': 'Bantuan', onclick: () => { closeMenu(); openHelp(); } }, h('b', { class: 'qm' }, '?'), h('span', null, 'Bantuan')));
-  }
-  function toggleMenu() { $('mpop').hidden = !$('mpop').hidden; PA.Audio.play('tab'); }
-  function closeMenu() { $('mpop').hidden = true; }
+  const closeMenu = () => PA.Hud.closePops();
 
   const NEAR_VERB = { toko: 'Masuk Toko', akuarium_room: 'Masuk Akuarium', karakter: 'Salon Karakter', skill: 'Kuil Skill', misi: 'Papan Misi', peta: 'Peta Dunia', tas: 'Statistik & Tas', aq_exit: 'Keluar', aq_tank: 'Atur Ikan Pajangan', aq_deco: 'Ganti Tema' };
   function hud(force) {
     const s = S(), fs = G.fs, rod = G.rodOf(), bait = G.baitOf();
     if (force) for (const k in cache) delete cache[k];
     setText('lv', String(s.lvl));
-    setText('title', s.name + ' · ' + D.titleOf(s.lvl));
+    setText('title', D.titleOf(s.lvl));
     const need = D.xpNeed(s.lvl);
     const pct = s.lvl >= D.MAX_LV ? 100 : Math.min(100, (s.xp / need) * 100);
     const fill = $('xpfill'); const w = pct.toFixed(1) + '%'; if (cache.xpw !== w) { cache.xpw = w; fill.style.width = w; }
@@ -44,56 +31,43 @@
     setText('clock', G.fmtClock());
     setSrc('wicon', PA.iconURL(G.env.weather === 'rain' ? 'rain' : G.isNight() ? 'moon' : 'sun'));
     if (lastCharId !== s.char) { lastCharId = s.char; const c = $('pface').querySelector('canvas'), x = c.getContext('2d'); x.clearRect(0, 0, 22, 20); try { x.drawImage(PA.charPortrait(s.char), 0, 0); } catch (e) { /* abaikan */ } }
-    const rc = $('rodchip');
-    const ru = PA.rodURL(rod); if (cache.rodimg !== ru) { cache.rodimg = ru; rc.querySelector('img').src = ru; }
-    setChip(rc, rod.name, '⚡ ×' + rod.p + ' · ' + rod.eff);
-    const bc = $('baitchip');
-    const bu = bait ? PA.baitURL(bait.id) : PA.iconURL('worm'); if (cache.baitimg !== bu) { cache.baitimg = bu; bc.querySelector('img').src = bu; }
-    setChip(bc, bait ? bait.name : 'Tanpa umpan', bait ? '×' + s.baits[bait.id] : 'Beli di Toko');
-    const badges = { tas: s.bag.length >= G.bagCap() ? '!' : 0, skill: s.sp, misi: U.claimable(), akuarium: G.aqPending() > 0 ? '$' : 0 };
-    document.querySelectorAll('#dock .dk[data-t], #mpop .dk[data-t]').forEach((b) => {
-      const v = badges[b.dataset.t], em = b.querySelector('em'), t = v ? String(v > 99 ? '99+' : v) : '';
-      if (em.textContent !== t) { em.textContent = t; em.style.display = t ? '' : 'none'; }
-    });
-    const mb = $('menubtn'); if (mb) { const v = (badges.skill ? 1 : 0) + (badges.akuarium ? 1 : 0), em = mb.querySelector('em'), t = v ? '•' : ''; if (em.textContent !== t) { em.textContent = t; em.style.display = t ? '' : 'none'; } }
+    PA.Hud.update();
     // tombol aksi + status
-    const st = fs.st, inRoom = Play.mode === 'aq';
-    const labels = { idle: ['LEMPAR', 'tahan & lepas'], charge: ['LEPAS!', 'zona emas'], cast: ['…', ''], wait: ['TUNGGU', 'sabar ya'], bite: ['ANGKAT!', 'sekarang!'], reel: ['TARIK', 'tahan'], result: ['…', ''] };
-    const lb = inRoom ? ['—', 'di dalam ruangan'] : (labels[st] || labels.idle);
+    const st = fs.st, inRoom = Play.mode === 'aq', Hd = PA.Hud, sel = !inRoom && Hd.fishSel();
+    const labels = { idle: ['MANCING', S().bag.length + '/' + G.bagCap()], charge: ['LEPAS!', 'zona emas'], cast: ['…', ''], wait: ['TUNGGU', 'sabar ya'], bite: ['ANGKAT!', 'sekarang!'], reel: ['TARIK', 'tahan biar naik'], result: ['…', ''] };
+    let lb = inRoom ? ['—', 'di dalam ruangan'] : (labels[st] || labels.idle), ds = st;
+    if (sel) { ds = 'hold'; const f = D.FI[sel.id]; lb = Hd.isHeld() ? ['LEPAS', 'simpan ikan'] : ['PEGANG', f.name.length > 13 ? f.name.slice(0, 12) + '…' : f.name]; }
     const act = $('act');
-    if (act.dataset.s !== st) { act.dataset.s = st; document.body.dataset.s = st; }
+    if (act.dataset.s !== ds) { act.dataset.s = ds; }
+    if (document.body.dataset.s !== st) document.body.dataset.s = st;
     const key = lb[0] + lb[1] + (fs.auto ? 'A' : '');
-    if (cache.act !== key) { cache.act = key; act.innerHTML = ''; act.append(fs.auto && st === 'idle' ? 'AUTO' : lb[0], lb[1] && h('small', null, fs.auto ? 'aktif' : lb[1])); }
+    if (cache.act !== key) { cache.act = key; act.innerHTML = ''; act.append(fs.auto && st === 'idle' && !sel ? 'AUTO' : lb[0], lb[1] && h('small', null, fs.auto && !sel ? 'aktif' : lb[1])); }
     let msg = '';
-    if (fs.auto && st !== 'bite') msg = st === 'reel' ? 'Auto menarik…' : st === 'wait' ? 'Auto menunggu gigitan…' : 'Auto memancing aktif';
+    if (Hd.editing) msg = 'Contoh petunjuk';
+    else if (fs.auto && st !== 'bite') msg = st === 'reel' ? 'Auto menarik…' : st === 'wait' ? 'Auto menunggu gigitan…' : 'Auto memancing aktif';
     else if (inRoom) msg = Play.near ? '' : 'Dekati tangki atau konsol untuk mengatur.';
-    else msg = { idle: castCount < 3 ? 'Bidik ke air (analog kanan), tahan LEMPAR' : '', charge: 'Lepas di zona emas!', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: 'Tahan untuk menaikkan zona hijau', result: '' }[st] || '';
-    if (st === 'idle' && !bait && !fs.auto && !inRoom && castCount >= 3) msg = 'Tanpa umpan: beli di Toko';
+    else if (sel) msg = Hd.isHeld() ? 'Memegang ' + D.FI[sel.id].name + ' · tekan LEPAS' : 'Pratinjau ikan · tekan PEGANG';
+    else msg = { idle: castCount < 3 ? 'Bidik ke air (analog kanan), tahan MANCING' : '', charge: 'Lepas di zona emas!', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: 'Tahan untuk menaikkan zona hijau', result: '' }[st] || '';
+    if (st === 'idle' && !bait && !fs.auto && !inRoom && !sel && castCount >= 3) msg = 'Tanpa umpan: ketuk ikon umpan';
     setText('status', msg);
-    const stat = $('status'); stat.style.display = msg ? '' : 'none'; stat.classList.toggle('alert', st === 'bite');
+    const stat = $('status'); if (!Hd.editing) stat.style.display = msg ? '' : 'none'; stat.classList.toggle('alert', st === 'bite');
     const pw = $('power'); const showP = st === 'charge';
-    pw.style.display = showP ? 'block' : 'none';
+    if (!Hd.editing) pw.style.display = showP ? 'block' : 'none';
     if (showP) { pw.querySelector('.fill').style.width = (fs.power * 100).toFixed(1) + '%'; pw.querySelector('.mark').style.left = `calc(${(fs.power * 100).toFixed(1)}% - 2px)`; }
-    const au = $('auto'); const has = G.skill('auto') > 0;
-    au.style.display = has && !inRoom ? '' : 'none'; au.classList.toggle('on', !!fs.auto);
     // tombol interaksi
     const n = Play.near, ib = $('inter'), show = !!n && st === 'idle' && !Play.fade && !fs.auto;
-    ib.hidden = !show;
+    if (!Hd.editing) ib.hidden = !show;
     if (show) { const t = NEAR_VERB[n.act] || n.label; if (cache.inter !== t) { cache.inter = t; ib.querySelector('span').textContent = t; } }
-    $('actcap').textContent = inRoom ? '' : st === 'idle' ? 'LEMPAR PANCING' : st === 'reel' ? 'TARIK IKAN' : st === 'bite' ? 'ANGKAT!' : 'TOMBOL PANCING';
-  }
-  function setChip(el, name, sub) {
-    const b = el.querySelector('b'), sp = el.querySelector('.t span');
-    if (b.textContent !== name) b.textContent = name;
-    if (sp.textContent !== sub) sp.textContent = sub;
+    $('actcap').textContent = inRoom ? '' : sel ? (Hd.isHeld() ? 'LEPAS IKAN' : 'PEGANG IKAN') : st === 'idle' ? 'LEMPAR PANCING' : st === 'reel' ? 'TARIK IKAN' : st === 'bite' ? 'ANGKAT!' : 'TOMBOL PANCING';
   }
   U.hud = hud;
 
   /* ---------- aksi memancing ---------- */
-  const blocked = () => U.isOpen() || cardOpen || !$('dlg').hidden || !$('tut').hidden || !$('help').hidden || $('splash') || Play.fade;
+  const blocked = () => PA.Hud.editing || U.isOpen() || cardOpen || !$('dlg').hidden || !$('tut').hidden || !$('help').hidden || $('splash') || Play.fade;
   function press() {
     PA.Audio.init(); PA.Audio.resume(); startMusicOnce();
     if (blocked()) return;
+    if (PA.Hud.onAct()) { down = false; return; }
     down = true;
     const fs = G.fs;
     if (fs.auto || Play.mode !== 'world') return;
@@ -169,7 +143,7 @@
     window.addEventListener('blur', () => { down = false; for (const k in keys) keys[k] = false; });
     window.addEventListener('keydown', (e) => {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-      if (e.key === 'Escape') { if (!$('help').hidden) { closeHelp(); return; } if (!$('dlg').hidden) { $('dlg').hidden = true; return; } if (U.isOpen()) U.close(); else closeMenu(); return; }
+      if (e.key === 'Escape') { if (!$('help').hidden) { closeHelp(); return; } if (!$('dlg').hidden) { $('dlg').hidden = true; return; } if (PA.Hud.editing) { PA.Hud.edit(false, true); return; } if (U.isOpen()) U.close(); else closeMenu(); return; }
       if (blocked()) return;
       if (/^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(e.code)) { keys[e.code] = true; e.preventDefault(); return; }
       if (e.code === 'Space' || e.code === 'Enter') {
@@ -196,15 +170,12 @@
     });
     $('btn-net').addEventListener('click', () => { PA.Audio.init(); U.open('online'); });
     $('btn-help').addEventListener('click', () => openHelp());
-    $('rodchip').addEventListener('click', () => U.open('toko', { sub: 'joran' }));
-    $('baitchip').addEventListener('click', () => U.open('toko', { sub: 'umpan' }));
     $('locchip').addEventListener('click', () => U.open('peta'));
     $('pface').addEventListener('click', () => U.open(U.TABS.some((t) => t.id === 'karakter') ? 'karakter' : 'stat'));
     $('btn-set').addEventListener('click', () => U.open('atur'));
     $('btn-sound').addEventListener('click', () => { const set = S().set; set.mute = !set.mute; applyAudio(); soundIcon(); PA.Audio.play('click'); G.save(); });
     $('mclose').addEventListener('click', () => U.close());
     $('modal').addEventListener('pointerdown', (e) => { if (e.target === $('modal')) U.close(); });
-    document.addEventListener('pointerdown', (e) => { if (!$('mpop').hidden && !e.target.closest('#mpop, #menubtn')) closeMenu(); });
     // putar layar
     const rot = $('rot'); let stay = false;
     const chk = () => { const portrait = window.innerHeight > window.innerWidth * 1.08; rot.hidden = !(portrait && !stay && !$('splash')); };
@@ -223,6 +194,9 @@
         h('div', { class: 'sect' }, 'Kontrol'),
         h('div', { class: 'hgrid' },
           row('GERAK', 'Analog kiri (atau W A S D / panah) untuk berjalan di pulau.'),
+          row('HOTBAR', 'Slot 1 = joran, slot 2–9 = ikan. Ketuk slot ikan lalu PEGANG untuk mengangkatnya di atas kepala. Tekan lama slot kosong untuk memasang ikan dari Tas. Di PC: tombol 1–9.'),
+          row('HUD', 'Menu → Atur HUD: geser dan ubah ukuran hotbar, tas, joystick, tombol aksi, chat, dll sesukamu.'),
+          row('EMOTE', 'Tombol 😀 di kiri atas: emoji, Joget, Muter, Lompat, Rebahan. Pemain lain ikut melihat.'),
           row('ZOOM', 'Cubit 2 jari di layar untuk zoom in/out kamera (seperti Roblox). Di PC: scroll mouse.'),
           row('BIDIK', 'Analog kanan menentukan arah lempar. Di PC: gerakkan mouse.'),
           row('LEMPAR', 'Tahan lalu lepas di zona emas. Jarak lempar mengikuti kekuatan. (PC: Spasi atau klik tahan)'),
@@ -336,6 +310,7 @@
     const badges = h('div', { class: 'badges' },
       info.isNew && h('span', { class: 'badge' }, 'BARU!'),
       info.rec && !info.isNew && h('span', { class: 'badge r' }, 'REKOR BERAT'),
+      info.target && h('span', { class: 'badge t' }, 'INCARAN +100% XP'),
       mutEl.map((m) => h('span', { class: 'badge m', style: m.tier != null ? `background:${m.col}` : '' }, m.name.toUpperCase())),
       info.newMut && info.newMut.length && !info.isNew ? h('span', { class: 'badge' }, 'MUTASI BARU') : null);
     const keepBtn = h('button', { class: 'btn ok', onclick: () => { const ok = G.keep(item); if (!ok) U.toast('Tas penuh, ikan dijual', 'warn'); PA.Audio.play(ok ? 'click' : 'sell'); nextCard(); hud(true); } }, 'Simpan');
@@ -348,12 +323,13 @@
       h('h3', { class: prism ? 'txt-prism' : '', style: prism ? '' : `color:${rar.color}` }, f.name),
       badges,
       h('div', { class: 'stats' },
-        h('div', null, h('span', null, 'Berat'), PA.fmtKg(item.kg)),
+        h('div', null, h('span', null, 'Berat & panjang'), PA.fmtKg(item.kg) + ' (' + String(G.lenCm(item.kg)).replace('.', ',') + ' cm)'),
         h('div', null, h('span', null, 'Nilai'), U.coin(val)),
         h('div', null, h('span', null, 'XP'), '+' + fmt(info.xp)),
         h('div', null, h('span', null, 'Lokasi'), G.locOf().name)),
       mutEl.length ? h('div', { class: 'desc' }, mutEl.map((m) => m.name + ': ' + m.d).join(' ')) : (ri >= 3 ? h('div', { class: 'desc' }, f.desc) : null),
-      h('div', { class: 'btns' }, sellBtn, keepBtn));
+      h('div', { class: 'xprow' }, h('span', null, 'Lv ' + s.lvl + ' · '), h('b', null, '+' + fmt(info.xp) + ' xp' + (info.target ? ' (+100%)' : '')), h('div', { class: 'xpbar' }, h('i', { style: 'width:' + (s.lvl >= D.MAX_LV ? 100 : Math.min(100, (s.xp / D.xpNeed(s.lvl)) * 100)).toFixed(0) + '%' }))),
+      h('div', { class: 'btns' }, sellBtn, keepBtn, h('button', { class: 'btn', 'aria-label': 'Bagikan', onclick: () => { const t = `Aku dapat ${item.mut && D.MI[item.mut] ? D.MI[item.mut].name + ' ' : ''}${f.name} (${rar.name}) ${PA.fmtKg(item.kg)} di RaDelWish MANIA!`; if (navigator.share) navigator.share({ text: t }).catch(() => {}); else { try { navigator.clipboard.writeText(t); U.toast('Teks disalin', 'good'); } catch (e) { U.toast(t, ''); } } } }, 'Bagikan')));
     const box = $('card'); box.innerHTML = ''; box.hidden = false; box.appendChild(card);
     PA.Render.burst(ri, ...Object.values(PA.Render.catchPoint()));
     if (tier >= 2) {
@@ -391,12 +367,13 @@
   /* ---------- reset / muat ulang ---------- */
   U.afterReset = function () {
     G.fs.auto = false; G.fs.item = null; G.fs.reel = null; G.setState('idle');
-    G.ensureQuests(); applySettings(); Play.resetPos(); PA.Render.reset(); lastCharId = ''; hud(true);
+    G.ensureQuests(); applySettings(); Play.resetPos(); PA.Render.reset(); lastCharId = ''; PA.Hud.reset(); PA.Hud.applyAll(); hud(true);
   };
   function applySettings() {
     const set = S().set;
     document.body.classList.toggle('comfort', !!set.comfort);
-    applyAudio(); soundIcon();
+    document.body.dataset.gfx = set.gfx || 'med';
+    PA.Hud.applySettings(); applyAudio(); soundIcon();
   }
   G.on('reset', () => { applySettings(); });
 
@@ -406,7 +383,7 @@
     if (!modal) {
       const fs = G.fs;
       if (fs.st === 'reel') G.setHold(down && !fs.auto);
-      if (fs.auto && fs.st === 'idle' && !cardOpen && Play.mode === 'world') {
+      if (fs.auto && fs.st === 'idle' && !cardOpen && Play.mode === 'world' && !PA.Hud.fishSel()) {
         autoT += dt;
         if (autoT > 0.9) {
           autoT = 0; const r = Play.autoCast();
@@ -438,7 +415,7 @@
     $('coinimg').src = PA.iconURL('coin');
     $('btn-set').firstChild.src = PA.iconURL('gear');
     $('btn-net').firstChild.src = PA.iconURL('users');
-    buildDock(); bindInput(); applySettings();
+    PA.Hud.init(); bindInput(); applySettings();
     PA.Cloud.init();
     PA.MP.init();
     hud(true);
@@ -452,7 +429,11 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) { savePos(); G.save(); down = false; } });
     window.addEventListener('pagehide', () => { savePos(); G.save(); });
     let last = performance.now();
-    function loop(t) { const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t; try { step(dt); } catch (e) { console.error(e); } requestAnimationFrame(loop); }
+    function loop(t) {
+      const cap = S().set.fps || 60;
+      if (cap < 90 && t - last < 1000 / cap - 3) { requestAnimationFrame(loop); return; }
+      const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t; try { step(dt); } catch (e) { console.error(e); } requestAnimationFrame(loop);
+    }
     requestAnimationFrame(loop);
     if (!window.PA_NO_SW) { try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) { const had = !!navigator.serviceWorker.controller; let done = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || done) return; done = true; try { G.save(); U.toast('Versi baru terpasang. Memuat ulang…', 'good'); } catch (e) { /* abaikan */ } setTimeout(() => location.reload(), 1800); }); navigator.serviceWorker.register('sw.js').catch(() => {}); } } catch (e) { /* tanpa service worker */ } }
     window.PAGAME = { G, D, U, Play, Render: PA.Render, World: PA.World };

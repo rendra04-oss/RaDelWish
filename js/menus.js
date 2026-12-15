@@ -461,11 +461,15 @@ PA.UI = (function () {
      PENGATURAN
      ============================================================ */
   let verTaps = 0, verT = 0;
-  function tabSettings(b) {
+  function setHelpers() {
     const s = S(), set = s.set;
     const sw = (key, label, desc, on) => h('div', { class: 'setrow' }, h('div', { class: 'lab' }, label, desc && h('small', null, desc)), h('button', { class: 'switch' + (set[key] ? ' on' : ''), 'aria-label': label, onclick: () => { set[key] = !set[key]; PA.Audio.play('click'); on && on(); G.save(); refresh(); } }));
     const slider = (key, label, on) => h('div', { class: 'setrow' }, h('div', { class: 'lab' }, label, h('input', { type: 'range', min: 0, max: 100, value: Math.round(set[key] * 100), oninput: (e) => { set[key] = e.target.value / 100; on && on(); }, onchange: () => { G.save(); PA.Audio.play('click'); } })));
     const sel = (key, label, opts, desc, on) => h('div', { class: 'setrow' }, h('div', { class: 'lab' }, label, desc && h('small', null, desc)), h('select', { style: 'width:9rem', onchange: (e) => { set[key] = +e.target.value; G.save(); on && on(); PA.Audio.play('click'); } }, opts.map(([v, n]) => h('option', { value: v, selected: set[key] === v }, n))));
+    return { s, set, sw, slider, sel };
+  }
+  function tabSettings(b) {
+    const { s, set, sw, slider, sel } = setHelpers();
     b.appendChild(h('div', { class: 'sect' }, 'Suara'));
     b.appendChild(slider('music', 'Musik', () => PA.Audio.setMusic(set.music)));
     b.appendChild(slider('sfx', 'Efek suara', () => PA.Audio.setSfx(set.sfx)));
@@ -478,6 +482,10 @@ PA.UI = (function () {
     b.appendChild(sw('skipCard', 'Lewati kartu ikan biasa', 'Kartu hanya muncul untuk Rare ke atas, ikan baru, atau mutasi.'));
     b.appendChild(sel('scale', 'Ukuran pixel', [[0, 'Otomatis'], [2, '2×'], [3, '3×'], [4, '4×'], [5, '5×'], [6, '6×']], 'Perbesar jika layar terlalu kecil.', () => PA.Render.resize()));
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Zoom kamera', h('small', null, 'Cubit 2 jari di layar untuk zoom. Tombol ini mengembalikan ke ukuran awal.')), h('button', { class: 'btn sm', onclick: () => { PA.Render.zoomLive(1, false); toast('Zoom dikembalikan', 'good'); } }, 'Reset')));
+    settingsData(b);
+  }
+  function settingsData(b) {
+    const s = S(), set = s.set;
     b.appendChild(h('div', { class: 'sect' }, 'Profil & data'));
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Nama pemancing', h('input', { type: 'text', maxlength: 16, value: s.name, onchange: (e) => { s.name = (e.target.value || 'Pemancing').slice(0, 16); G.save(); } }))));
     const ta = h('textarea', { placeholder: 'Tempel kode simpanan di sini untuk memuat…' });
@@ -498,8 +506,8 @@ PA.UI = (function () {
       b.appendChild(h('p', { class: 'small dim' }, 'Buka Indeks → pilih ikan → tombol “DEV: pancing ikan ini” untuk memaksa ikan (termasuk ADMIN & GREATEST) di lemparan berikutnya.'));
     }
     b.appendChild(h('div', { class: 'sect' }, 'Tentang'));
-    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4', onclick: () => { verTaps++; clearTimeout(verT); verT = setTimeout(() => (verTaps = 0), 1500); if (verTaps >= 5) { verTaps = 0; set.dev = !set.dev; G.save(); toast(set.dev ? 'Mode pengembang AKTIF' : 'Mode pengembang mati', 'warn'); refresh(); } } }, 'RaDelWish MANIA v2.1 · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.CHARS.length + ' karakter, ' + D.PETS.length + ' pet. (Ketuk tulisan ini 5× untuk mode pengembang.)'));
+    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4', onclick: () => { verTaps++; clearTimeout(verT); verT = setTimeout(() => (verTaps = 0), 1500); if (verTaps >= 5) { verTaps = 0; set.dev = !set.dev; G.save(); toast(set.dev ? 'Mode pengembang AKTIF' : 'Mode pengembang mati', 'warn'); refresh(); } } }, 'RaDelWish MANIA v3.0 · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.CHARS.length + ' karakter, ' + D.PETS.length + ' pet. (Ketuk tulisan ini 5× untuk mode pengembang.)'));
   }
 
-  return { registerTab, h, $, ico, toast, ask, open, close, refresh, rarBadge, rarName, fishImg, mutTags, coin, oddsText, claimable, TABS, isOpen: () => !$('modal').hidden };
+  return { registerTab, setHelpers, settingsData, sellOne, h, $, ico, toast, ask, open, close, refresh, rarBadge, rarName, fishImg, mutTags, coin, oddsText, claimable, TABS, isOpen: () => !$('modal').hidden };
 })();
