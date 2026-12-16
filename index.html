@@ -2,6 +2,13 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<script>
+/* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
+(function(){var BUILD=32;window.PA_BUILD=BUILD;window.PA_VERSION='3.2.0';
+try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
+if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
+else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
+</script>
 <title>RaDelWish MANIA</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#2f86ff">
@@ -116,6 +123,7 @@
 <script src="js/online_ui.js"></script>
 <script src="js/menus2.js"></script>
 <script src="js/hud2.js"></script>
+<script src="js/ota.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

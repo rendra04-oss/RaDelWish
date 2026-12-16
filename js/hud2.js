@@ -103,10 +103,10 @@
   Hd.rodOut = () => S().hsel === 0 && PA.Play.mode === 'world' && !(emo && emo.k === 'rebahan');
   /* untuk render: ikan yang sedang dipratinjau/dipegang pemain */
   Hd.holdSelf = function () { const it = Hd.fishSel(); return it ? { item: it, held } : null; };
-  Hd.heldTag = function () { if (!held) return ''; const it = Hd.fishSel(); return it ? it.id + '|' + (it.mut || '') + '|' + (it.size || '') : ''; };
+  Hd.heldTag = function () { const it = Hd.fishSel(); return it ? it.id + '|' + (it.mut || '') + '|' + (it.size || '') + '|' + (Math.round(it.kg * 100) / 100) : ''; }; // dipratinjau pun terlihat pemain lain
   Hd.parseHold = function (tag) {
     if (!tag) return null; const p = String(tag).split('|'), f = D.FI[p[0]]; if (!f) return null;
-    return { item: { id: f.id, mut: p[1] && D.MI[p[1]] ? p[1] : null, size: p[2] && D.MI[p[2]] ? p[2] : null, kg: 0 }, held: true };
+    return { item: { id: f.id, mut: p[1] && D.MI[p[1]] ? p[1] : null, size: p[2] && D.MI[p[2]] ? p[2] : null, kg: Math.max(0.01, Math.min(1e7, +p[3] || 0.01)) }, held: true };
   };
 
   /* ============================================================
@@ -236,12 +236,12 @@
   };
   function bindFeed() {
     G.on('catch', (results) => results.forEach((r) => {
-      const it = r.item, f = it && D.FI[it.id]; if (!f || f.ri < 3 || it.dev) return;
+      const it = r.item, f = it && D.FI[it.id]; if (!f || f.ri < 8 || it.dev) return; // kabar hanya untuk Eternal ke atas
       Hd.feed({ n: S().name, ch: S().char, f: f.id, m: it.mut || it.size, w: it.kg, odds: it.odds ? Math.max(1, Math.round(1 / it.odds)) : 0 });
     }));
     const n = NET();
     if (n) n.on('feedLive', (e) => {
-      if (e.u === n.uid) return;
+      if (e.u === n.uid || !D.FI[e.f] || D.FI[e.f].ri < 8) return;
       const pl = n.players.find((p) => p.uid === e.u);
       Hd.feed({ n: e.n, ch: pl && pl.ch, f: e.f, m: e.m, w: e.w });
     });

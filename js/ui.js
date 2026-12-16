@@ -47,7 +47,7 @@
     else if (fs.auto && st !== 'bite') msg = st === 'reel' ? 'Auto menarik…' : st === 'wait' ? 'Auto menunggu gigitan…' : 'Auto memancing aktif';
     else if (inRoom) msg = Play.near ? '' : 'Dekati tangki atau konsol untuk mengatur.';
     else if (sel) msg = Hd.isHeld() ? 'Memegang ' + D.FI[sel.id].name + ' · tekan LEPAS' : 'Pratinjau ikan · tekan PEGANG';
-    else msg = { idle: castCount < 3 ? 'Bidik ke air (analog kanan), tahan MANCING' : '', charge: 'Lepas di zona emas!', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: 'Tahan untuk menaikkan zona hijau', result: '' }[st] || '';
+    else msg = { idle: castCount < 3 ? 'Bidik ke air (analog kanan), tahan MANCING' : '', charge: 'Lepas di zona emas!', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: fs.reel && fs.reel.rounds > 1 ? 'Ronde ' + fs.reel.round + '/' + fs.reel.rounds + ' · tahan untuk menaikkan zona hijau' : 'Tahan untuk menaikkan zona hijau', result: '' }[st] || '';
     if (st === 'idle' && !bait && !fs.auto && !inRoom && !sel && castCount >= 3) msg = 'Tanpa umpan: ketuk ikon umpan';
     setText('status', msg);
     const stat = $('status'); if (!Hd.editing) stat.style.display = msg ? '' : 'none'; stat.classList.toggle('alert', st === 'bite');

@@ -721,6 +721,10 @@ PA.Render = (function () {
     R(bx, zy, bw, zh, r.inside ? '#5ed08a' : '#3a9a64'); R(bx, zy, bw, 2, r.inside ? '#b8f4c8' : '#78c898'); R(bx, zy + zh - 2, bw, 2, '#2a7a4c'); R(bx + 1, zy + 2, 2, zh - 4, 'rgba(255,255,255,.25)');
     const fy = top + Math.round((1 - r.f) * bh);
     ctx.drawImage(fishIc[f.ri] || (fishIc[f.ri] = PA.fishIconCanvas(D.RAR[f.ri].color)), bx, fy - 4);
+    if (r.rounds > 1) { // penanda ronde di bawah bar
+      for (let i = 0; i < r.rounds; i++) { const on = i < r.round, cur = i === r.round - 1; R(bx - 2 + i * 5, top + bh + 7, 4, 4, '#0e1a2a'); R(bx - 1 + i * 5, top + bh + 8, 2, 2, on ? (cur ? '#ffe27a' : '#5ed08a') : '#3a4a5a'); }
+      if (r.flash > 0) { ctx.globalAlpha = Math.min(1, r.flash * 1.6); R(bx - 34, top + Math.round(bh / 2) - 7, 30, 14, 'rgba(10,20,34,.85)'); R(bx - 33, top + Math.round(bh / 2) - 6, 28, 12, '#ffd24a'); R(bx - 31, top + Math.round(bh / 2) - 3, Math.round(24 * r.round / r.rounds), 6, '#d8402a'); ctx.globalAlpha = 1; }
+    }
     const px = bx + bw + 6, pw = 6;
     R(px - 2, top - 3, pw + 4, bh + 6, 'rgba(10,20,34,.8)'); R(px - 1, top - 2, pw + 2, bh + 4, '#2a3c52'); R(px, top - 1, pw, bh + 2, '#0e1a2a');
     const ph = Math.round(clamp(r.prog, 0, 1) * bh), pc = r.prog > 0.66 ? '#f2c24a' : r.prog > 0.33 ? '#8ad06a' : '#e0644a';
@@ -766,7 +770,7 @@ PA.Render = (function () {
     const auto = vw >= vh ? Math.round(vh / 195) : Math.round(vw / 210);
     return user ? Math.max(1, Math.min(user, 8)) : Math.max(2, Math.min(auto, 8));
   }
-  function zoomRange() { const b = baseScale(), d = dprNow(); return [Math.max(1, Math.ceil(b * 0.45 * d) / d) / b, Math.max(1, Math.floor(Math.min(b * 2.3, 14) * d) / d) / b]; } // batas pas di grid piksel perangkat
+  function zoomRange() { const b = baseScale(), d = dprNow(), vw = window.innerWidth, vh = window.innerHeight, fit = Math.max(1, Math.floor(Math.min(vw / 540, vh / 420) * d) / d); return [Math.min(1, fit / b), Math.max(1, Math.floor(Math.min(b * 2.3, 14) * d) / d) / b]; } // batas pas di grid piksel perangkat
   const clampZ = (z) => { const r = zoomRange(); return z < r[0] ? r[0] : z > r[1] ? r[1] : z; };
   function snapZoom(z) { const b = baseScale(), d = dprNow(); return clampZ(Math.max(1, Math.round(b * clampZ(z) * d) / d) / b); } // pas ke piksel perangkat → piksel tetap tajam
   function applyScale(force) {

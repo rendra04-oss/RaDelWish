@@ -462,7 +462,8 @@
       fs.item = G.makeItem(f, G.devForce.mut || null, G.devForce.size || null);
       fs.item.rodds = ot; fs.item.odds = ot / Math.max(1, D.byRarity[f.rar].length); fs.item.dev = true; G.devForce = null;
     } else fs.item = G.rollCatch(c);
-    fs.biteIn = Math.max(1.0, (2.4 + Math.random() * 5.2) / c.speed) * (fs.perfect ? 0.85 : 1);
+    // menunggu lebih lama; makin langka ikannya makin lama gigitannya datang
+    fs.biteIn = Math.max(3.2, (6 + Math.random() * 10) * (1 + D.FI[fs.item.id].ri * 0.1) / c.speed) * (fs.perfect ? 0.85 : 1);
     G.setState('cast');
   };
   G.hook = function () {
@@ -471,14 +472,18 @@
     const c = fs.calc;
     const diff = f.diff;
     const mv = f.mv || 'smooth';
+    // jumlah ronde: makin langka (dan makin besar) ikannya, makin banyak ronde & makin sulit
+    const it = fs.item, szT = it.size && D.MI[it.size] ? D.MI[it.size].tier || 0 : 0;
+    const rounds = Math.min(8, [1, 1, 1, 2, 2, 3, 3, 3, 4, 5, 6][f.ri] + (szT >= 1 ? 1 : 0) + (szT >= 3 ? 1 : 0));
+    const hard = 1 + f.ri * 0.012;
     fs.reel = {
-      z: 0.2, vz: 0, f: 0.5, ft: 0.5, tt: 0, prog: 0.3, time: 0, diff, mv,
-      zoneH: clamp(0.24 + c.ctrl - 0.012 * diff, 0.14, 0.62),
+      z: 0.2, vz: 0, f: 0.5, ft: 0.5, tt: 0, prog: 0.3, time: 0, diff, mv, round: 1, rounds, hard,
+      zoneH: clamp(0.24 + c.ctrl - 0.012 * diff, 0.12, 0.62),
       fill: (0.2 + 0.025 * c.power) * c.strength, drain: Math.max(0.06, 0.1 + 0.022 * diff - 0.004 * c.power),
-      speed: 0.2 + 0.05 * diff, hold: false, inside: false, shake: 0,
+      speed: (0.2 + 0.05 * diff) * hard, hold: false, inside: false, shake: 0, flash: 0,
     };
     fs.reel.z = fs.reel.zoneH / 2;
-    fs.autoWait = 2.2 + Math.random() * 1.2;
+    fs.autoWait = 2.2 + Math.random() * 1.2 + (fs.reel.rounds - 1) * 0.9;
     G.setState('reel');
     PA.Audio.play('hook');
   };
@@ -522,10 +527,10 @@
     r.time += dt;
     if (fs.auto) {
       fs.autoWait -= dt;
-      r.prog = clamp(0.3 + (2.2 - Math.max(0, fs.autoWait)) * 0.1, 0.05, 0.9);
+      r.prog = clamp(0.3 + (2.2 - Math.max(0, fs.autoWait)) * 0.1, 0.05, 0.9); r.round = Math.min(r.rounds, 1 + Math.floor((r.time / (2.2 + (r.rounds - 1) * 0.9 + 1.2)) * r.rounds));
       if (fs.autoWait <= 0) {
         const c = fs.calc;
-        const p = clamp(0.62 + 0.045 * c.power - 0.055 * r.diff + (G.state.set.assist || 0) * 0.08, 0.12, 0.97);
+        const p = clamp(0.62 + 0.045 * c.power - 0.055 * r.diff + (G.state.set.assist || 0) * 0.08 - (r.rounds - 1) * 0.05, 0.1, 0.97);
         if (Math.random() < p) finishCatch(); else failCatch();
       }
       return;
@@ -552,7 +557,13 @@
     r.inside = inside;
     r.prog += (inside ? r.fill : -r.drain) * dt;
     r.shake = inside ? 0.4 : 1;
-    if (r.prog >= 1) finishCatch();
+    if (r.flash > 0) r.flash -= dt;
+    if (r.prog >= 1) {
+      if (r.round < r.rounds) { // ronde berikutnya: lebih cepat, zona lebih sempit, pola gerak makin liar
+        r.round++; r.prog = 0.5; r.flash = 1.1; r.speed *= 1.06; r.zoneH = Math.max(0.1, r.zoneH * 0.97); r.drain *= 1.02;
+        r.tt = 0; G.emit('round', r.round); PA.Audio.play('unlock');
+      } else finishCatch();
+    }
     else if (r.prog <= 0) failCatch();
     else if (Math.random() < dt * 14) G.emit('tick');
   }

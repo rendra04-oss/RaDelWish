@@ -192,7 +192,7 @@ PA.MP = (function () {
     if (mpState().toasts === false) return;
     const mut = e.m && D.MI[e.m] ? ' ' + D.MI[e.m].name : '';
     if (f.ri >= 9) { announce(e, f); PA.Audio.play('unlock'); }
-    else toast(`${e.n} dapat ${f.name}${mut} (${D.RAR[f.ri].name})`, f.ri >= 6 ? 'warn' : '');
+    else if (f.ri >= 8) toast(`${e.n} dapat ${f.name}${mut} (${D.RAR[f.ri].name})`, 'warn');
   });
   let unread = 0;
   M.unread = () => unread;
@@ -207,7 +207,7 @@ PA.MP = (function () {
       lbDirty = true;
       if (N.status !== 'online') return;
       contestAdd(it, f);
-      if (f.ri >= 4) N.postFeed({ f: f.id, r: f.ri, m: it.mut || it.size || null, w: it.kg });
+      if (f.ri >= 8) N.postFeed({ f: f.id, r: f.ri, m: it.mut || it.size || null, w: it.kg });
     });
     lbPush(results.some((r) => r.item && D.FI[r.item.id] && D.FI[r.item.id].ri >= 3));
   });

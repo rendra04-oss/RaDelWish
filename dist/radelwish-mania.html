@@ -2,6 +2,13 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<script>
+/* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
+(function(){var BUILD=32;window.PA_BUILD=BUILD;window.PA_VERSION='3.2.0';
+try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
+if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
+else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
+</script>
 <title>RaDelWish MANIA</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#2f86ff">
@@ -5178,7 +5185,8 @@ PA.Net = (function () {
       fs.item = G.makeItem(f, G.devForce.mut || null, G.devForce.size || null);
       fs.item.rodds = ot; fs.item.odds = ot / Math.max(1, D.byRarity[f.rar].length); fs.item.dev = true; G.devForce = null;
     } else fs.item = G.rollCatch(c);
-    fs.biteIn = Math.max(1.0, (2.4 + Math.random() * 5.2) / c.speed) * (fs.perfect ? 0.85 : 1);
+    // menunggu lebih lama; makin langka ikannya makin lama gigitannya datang
+    fs.biteIn = Math.max(3.2, (6 + Math.random() * 10) * (1 + D.FI[fs.item.id].ri * 0.1) / c.speed) * (fs.perfect ? 0.85 : 1);
     G.setState('cast');
   };
   G.hook = function () {
@@ -5187,14 +5195,18 @@ PA.Net = (function () {
     const c = fs.calc;
     const diff = f.diff;
     const mv = f.mv || 'smooth';
+    // jumlah ronde: makin langka (dan makin besar) ikannya, makin banyak ronde & makin sulit
+    const it = fs.item, szT = it.size && D.MI[it.size] ? D.MI[it.size].tier || 0 : 0;
+    const rounds = Math.min(8, [1, 1, 1, 2, 2, 3, 3, 3, 4, 5, 6][f.ri] + (szT >= 1 ? 1 : 0) + (szT >= 3 ? 1 : 0));
+    const hard = 1 + f.ri * 0.012;
     fs.reel = {
-      z: 0.2, vz: 0, f: 0.5, ft: 0.5, tt: 0, prog: 0.3, time: 0, diff, mv,
-      zoneH: clamp(0.24 + c.ctrl - 0.012 * diff, 0.14, 0.62),
+      z: 0.2, vz: 0, f: 0.5, ft: 0.5, tt: 0, prog: 0.3, time: 0, diff, mv, round: 1, rounds, hard,
+      zoneH: clamp(0.24 + c.ctrl - 0.012 * diff, 0.12, 0.62),
       fill: (0.2 + 0.025 * c.power) * c.strength, drain: Math.max(0.06, 0.1 + 0.022 * diff - 0.004 * c.power),
-      speed: 0.2 + 0.05 * diff, hold: false, inside: false, shake: 0,
+      speed: (0.2 + 0.05 * diff) * hard, hold: false, inside: false, shake: 0, flash: 0,
     };
     fs.reel.z = fs.reel.zoneH / 2;
-    fs.autoWait = 2.2 + Math.random() * 1.2;
+    fs.autoWait = 2.2 + Math.random() * 1.2 + (fs.reel.rounds - 1) * 0.9;
     G.setState('reel');
     PA.Audio.play('hook');
   };
@@ -5238,10 +5250,10 @@ PA.Net = (function () {
     r.time += dt;
     if (fs.auto) {
       fs.autoWait -= dt;
-      r.prog = clamp(0.3 + (2.2 - Math.max(0, fs.autoWait)) * 0.1, 0.05, 0.9);
+      r.prog = clamp(0.3 + (2.2 - Math.max(0, fs.autoWait)) * 0.1, 0.05, 0.9); r.round = Math.min(r.rounds, 1 + Math.floor((r.time / (2.2 + (r.rounds - 1) * 0.9 + 1.2)) * r.rounds));
       if (fs.autoWait <= 0) {
         const c = fs.calc;
-        const p = clamp(0.62 + 0.045 * c.power - 0.055 * r.diff + (G.state.set.assist || 0) * 0.08, 0.12, 0.97);
+        const p = clamp(0.62 + 0.045 * c.power - 0.055 * r.diff + (G.state.set.assist || 0) * 0.08 - (r.rounds - 1) * 0.05, 0.1, 0.97);
         if (Math.random() < p) finishCatch(); else failCatch();
       }
       return;
@@ -5268,7 +5280,13 @@ PA.Net = (function () {
     r.inside = inside;
     r.prog += (inside ? r.fill : -r.drain) * dt;
     r.shake = inside ? 0.4 : 1;
-    if (r.prog >= 1) finishCatch();
+    if (r.flash > 0) r.flash -= dt;
+    if (r.prog >= 1) {
+      if (r.round < r.rounds) { // ronde berikutnya: lebih cepat, zona lebih sempit, pola gerak makin liar
+        r.round++; r.prog = 0.5; r.flash = 1.1; r.speed *= 1.06; r.zoneH = Math.max(0.1, r.zoneH * 0.97); r.drain *= 1.02;
+        r.tt = 0; G.emit('round', r.round); PA.Audio.play('unlock');
+      } else finishCatch();
+    }
     else if (r.prog <= 0) failCatch();
     else if (Math.random() < dt * 14) G.emit('tick');
   }
@@ -7964,6 +7982,10 @@ PA.Render = (function () {
     R(bx, zy, bw, zh, r.inside ? '#5ed08a' : '#3a9a64'); R(bx, zy, bw, 2, r.inside ? '#b8f4c8' : '#78c898'); R(bx, zy + zh - 2, bw, 2, '#2a7a4c'); R(bx + 1, zy + 2, 2, zh - 4, 'rgba(255,255,255,.25)');
     const fy = top + Math.round((1 - r.f) * bh);
     ctx.drawImage(fishIc[f.ri] || (fishIc[f.ri] = PA.fishIconCanvas(D.RAR[f.ri].color)), bx, fy - 4);
+    if (r.rounds > 1) { // penanda ronde di bawah bar
+      for (let i = 0; i < r.rounds; i++) { const on = i < r.round, cur = i === r.round - 1; R(bx - 2 + i * 5, top + bh + 7, 4, 4, '#0e1a2a'); R(bx - 1 + i * 5, top + bh + 8, 2, 2, on ? (cur ? '#ffe27a' : '#5ed08a') : '#3a4a5a'); }
+      if (r.flash > 0) { ctx.globalAlpha = Math.min(1, r.flash * 1.6); R(bx - 34, top + Math.round(bh / 2) - 7, 30, 14, 'rgba(10,20,34,.85)'); R(bx - 33, top + Math.round(bh / 2) - 6, 28, 12, '#ffd24a'); R(bx - 31, top + Math.round(bh / 2) - 3, Math.round(24 * r.round / r.rounds), 6, '#d8402a'); ctx.globalAlpha = 1; }
+    }
     const px = bx + bw + 6, pw = 6;
     R(px - 2, top - 3, pw + 4, bh + 6, 'rgba(10,20,34,.8)'); R(px - 1, top - 2, pw + 2, bh + 4, '#2a3c52'); R(px, top - 1, pw, bh + 2, '#0e1a2a');
     const ph = Math.round(clamp(r.prog, 0, 1) * bh), pc = r.prog > 0.66 ? '#f2c24a' : r.prog > 0.33 ? '#8ad06a' : '#e0644a';
@@ -8009,7 +8031,7 @@ PA.Render = (function () {
     const auto = vw >= vh ? Math.round(vh / 195) : Math.round(vw / 210);
     return user ? Math.max(1, Math.min(user, 8)) : Math.max(2, Math.min(auto, 8));
   }
-  function zoomRange() { const b = baseScale(), d = dprNow(); return [Math.max(1, Math.ceil(b * 0.45 * d) / d) / b, Math.max(1, Math.floor(Math.min(b * 2.3, 14) * d) / d) / b]; } // batas pas di grid piksel perangkat
+  function zoomRange() { const b = baseScale(), d = dprNow(), vw = window.innerWidth, vh = window.innerHeight, fit = Math.max(1, Math.floor(Math.min(vw / 540, vh / 420) * d) / d); return [Math.min(1, fit / b), Math.max(1, Math.floor(Math.min(b * 2.3, 14) * d) / d) / b]; } // batas pas di grid piksel perangkat
   const clampZ = (z) => { const r = zoomRange(); return z < r[0] ? r[0] : z > r[1] ? r[1] : z; };
   function snapZoom(z) { const b = baseScale(), d = dprNow(); return clampZ(Math.max(1, Math.round(b * clampZ(z) * d) / d) / b); } // pas ke piksel perangkat → piksel tetap tajam
   function applyScale(force) {
@@ -8744,7 +8766,7 @@ PA.UI = (function () {
       b.appendChild(h('p', { class: 'small dim' }, 'Buka Indeks → pilih ikan → tombol “DEV: pancing ikan ini” untuk memaksa ikan (termasuk ADMIN & GREATEST) di lemparan berikutnya.'));
     }
     b.appendChild(h('div', { class: 'sect' }, 'Tentang'));
-    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4', onclick: () => { verTaps++; clearTimeout(verT); verT = setTimeout(() => (verTaps = 0), 1500); if (verTaps >= 5) { verTaps = 0; set.dev = !set.dev; G.save(); toast(set.dev ? 'Mode pengembang AKTIF' : 'Mode pengembang mati', 'warn'); refresh(); } } }, 'RaDelWish MANIA v3.0 · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.CHARS.length + ' karakter, ' + D.PETS.length + ' pet. (Ketuk tulisan ini 5× untuk mode pengembang.)'));
+    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4', onclick: () => { verTaps++; clearTimeout(verT); verT = setTimeout(() => (verTaps = 0), 1500); if (verTaps >= 5) { verTaps = 0; set.dev = !set.dev; G.save(); toast(set.dev ? 'Mode pengembang AKTIF' : 'Mode pengembang mati', 'warn'); refresh(); } } }, 'RaDelWish MANIA v' + (window.PA_VERSION || '3') + ' · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.CHARS.length + ' karakter, ' + D.PETS.length + ' pet. (Ketuk tulisan ini 5× untuk mode pengembang.)'));
   }
 
   return { registerTab, setHelpers, settingsData, sellOne, h, $, ico, toast, ask, open, close, refresh, rarBadge, rarName, fishImg, mutTags, coin, oddsText, claimable, TABS, isOpen: () => !$('modal').hidden };
@@ -8946,7 +8968,7 @@ PA.MP = (function () {
     if (mpState().toasts === false) return;
     const mut = e.m && D.MI[e.m] ? ' ' + D.MI[e.m].name : '';
     if (f.ri >= 9) { announce(e, f); PA.Audio.play('unlock'); }
-    else toast(`${e.n} dapat ${f.name}${mut} (${D.RAR[f.ri].name})`, f.ri >= 6 ? 'warn' : '');
+    else if (f.ri >= 8) toast(`${e.n} dapat ${f.name}${mut} (${D.RAR[f.ri].name})`, 'warn');
   });
   let unread = 0;
   M.unread = () => unread;
@@ -8961,7 +8983,7 @@ PA.MP = (function () {
       lbDirty = true;
       if (N.status !== 'online') return;
       contestAdd(it, f);
-      if (f.ri >= 4) N.postFeed({ f: f.id, r: f.ri, m: it.mut || it.size || null, w: it.kg });
+      if (f.ri >= 8) N.postFeed({ f: f.id, r: f.ri, m: it.mut || it.size || null, w: it.kg });
     });
     lbPush(results.some((r) => r.item && D.FI[r.item.id] && D.FI[r.item.id].ri >= 3));
   });
@@ -9602,7 +9624,8 @@ PA.Cloud = (function () {
     } else {
       b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Panduan bermain', h('small', null, 'Kontrol, hotbar, emote, dan tips.')), h('button', { class: 'btn sm cta', onclick: () => { U.close(); U.help(); } }, 'Buka')));
       b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Lihat tutorial lagi'), h('button', { class: 'btn sm', onclick: () => { U.close(); PA.UI.tutorial && PA.UI.tutorial(); } }, 'Tampilkan')));
-      b.appendChild(h('p', { class: 'small muted' }, 'RaDelWish MANIA v3.0 · Hotbar, pegang ikan & joran, editor HUD, emote, dan chat pulau.'));
+      b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Pembaruan game', h('small', null, 'Versi ' + (PA.OTA ? PA.OTA.version() : '') + (PA.OTA && PA.OTA.isApp() ? ' · diperbarui otomatis tanpa hapus APK.' : ' · versi web selalu terbaru.'))), h('button', { class: 'btn sm cta', onclick: () => { if (PA.OTA && PA.OTA.isApp()) PA.OTA.check(true, true); else location.reload(); } }, PA.OTA && PA.OTA.isApp() ? 'Cek & pasang' : 'Muat ulang')));
+      b.appendChild(h('p', { class: 'small muted' }, 'RaDelWish MANIA v' + (window.PA_VERSION || '') + ' · Hotbar, pegang ikan & joran HD, editor HUD, emote, chat, dan pembaruan otomatis.'));
     }
   }
 
@@ -9717,10 +9740,10 @@ PA.Cloud = (function () {
   Hd.rodOut = () => S().hsel === 0 && PA.Play.mode === 'world' && !(emo && emo.k === 'rebahan');
   /* untuk render: ikan yang sedang dipratinjau/dipegang pemain */
   Hd.holdSelf = function () { const it = Hd.fishSel(); return it ? { item: it, held } : null; };
-  Hd.heldTag = function () { if (!held) return ''; const it = Hd.fishSel(); return it ? it.id + '|' + (it.mut || '') + '|' + (it.size || '') : ''; };
+  Hd.heldTag = function () { const it = Hd.fishSel(); return it ? it.id + '|' + (it.mut || '') + '|' + (it.size || '') + '|' + (Math.round(it.kg * 100) / 100) : ''; }; // dipratinjau pun terlihat pemain lain
   Hd.parseHold = function (tag) {
     if (!tag) return null; const p = String(tag).split('|'), f = D.FI[p[0]]; if (!f) return null;
-    return { item: { id: f.id, mut: p[1] && D.MI[p[1]] ? p[1] : null, size: p[2] && D.MI[p[2]] ? p[2] : null, kg: 0 }, held: true };
+    return { item: { id: f.id, mut: p[1] && D.MI[p[1]] ? p[1] : null, size: p[2] && D.MI[p[2]] ? p[2] : null, kg: Math.max(0.01, Math.min(1e7, +p[3] || 0.01)) }, held: true };
   };
 
   /* ============================================================
@@ -9850,12 +9873,12 @@ PA.Cloud = (function () {
   };
   function bindFeed() {
     G.on('catch', (results) => results.forEach((r) => {
-      const it = r.item, f = it && D.FI[it.id]; if (!f || f.ri < 3 || it.dev) return;
+      const it = r.item, f = it && D.FI[it.id]; if (!f || f.ri < 8 || it.dev) return; // kabar hanya untuk Eternal ke atas
       Hd.feed({ n: S().name, ch: S().char, f: f.id, m: it.mut || it.size, w: it.kg, odds: it.odds ? Math.max(1, Math.round(1 / it.odds)) : 0 });
     }));
     const n = NET();
     if (n) n.on('feedLive', (e) => {
-      if (e.u === n.uid) return;
+      if (e.u === n.uid || !D.FI[e.f] || D.FI[e.f].ri < 8) return;
       const pl = n.players.find((p) => p.uid === e.u);
       Hd.feed({ n: e.n, ch: pl && pl.ch, f: e.f, m: e.m, w: e.w });
     });
@@ -10028,6 +10051,57 @@ PA.Cloud = (function () {
 })();
 
 ;
+/* js/ota.js */
+/* RaDelWish MANIA — pembaruan otomatis (OTA) untuk APK.
+   Mengunduh bundel terbaru dari GitHub; dipakai pada peluncuran berikutnya (atau langsung lewat tombol). Tanpa uninstall. */
+(function () {
+  'use strict';
+  const PA = (window.PA = window.PA || {});
+  const BASE = 'https://raw.githubusercontent.com/rendra04-oss/RaDelWish/main/';
+  const LS = () => { try { return window.localStorage; } catch (e) { return null; } };
+  const isApp = () => { if (window.Capacitor) return true; const l = LS(); return !!(l && l.getItem('pa_app')); };
+  const O = (PA.OTA = { state: 'idle', remote: null });
+  const stored = () => { const l = LS(); return l ? +l.getItem('pa_ota_b') || 0 : 0; };
+  O.isApp = isApp;
+  O.build = () => Math.max(window.PA_BUILD || 0, stored());
+  O.version = () => window.PA_VERSION || '';
+  const toast = (m, k) => { try { PA.UI.toast(m, k); } catch (e) { /* abaikan */ } };
+  /* periksa & unduh; apply = langsung muat ulang bila ada pembaruan */
+  O.check = async function (manual, apply) {
+    if (O.state === 'busy') return 'busy';
+    const l = LS();
+    if (!l) { if (manual) toast('Penyimpanan tidak tersedia', 'warn'); return 'nostore'; }
+    O.state = 'busy';
+    try {
+      const r = await fetch(BASE + 'version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('v' + r.status);
+      const j = await r.json(); O.remote = j;
+      if (!j || !(j.build > O.build())) { O.state = 'idle'; if (manual) toast('Game sudah versi terbaru (v' + O.version() + ')', 'good'); return 'latest'; }
+      if (manual) toast('Mengunduh pembaruan v' + (j.name || j.build) + '…', '');
+      const rb = await fetch(BASE + (j.file || 'dist/radelwish-mania.html') + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!rb.ok) throw new Error('b' + rb.status);
+      const html = await rb.text(), m = html.match(/var BUILD=(\d+);window\.PA_BUILD/);
+      if (html.length < 300000 || !m || +m[1] !== j.build || html.indexOf('RaDelWish') < 0 || html.slice(-20).indexOf('</html>') < 0) throw new Error('bundel tidak valid');
+      l.setItem('pa_ota_h', html); l.setItem('pa_ota_b', String(j.build)); l.removeItem('pa_ota_try');
+      O.state = 'ready';
+      if (apply) { location.reload(); return 'applied'; }
+      toast('Pembaruan v' + (j.name || j.build) + ' siap. Buka ulang game untuk memakainya.', 'good');
+      return 'ready';
+    } catch (e) {
+      O.state = 'idle'; try { l.removeItem('pa_ota_try'); } catch (e2) { /* abaikan */ }
+      if (manual) toast('Gagal memeriksa pembaruan. Cek koneksi internet.', 'warn');
+      return 'error';
+    }
+  };
+  O.apply = () => { if (O.state === 'ready' || stored() > (window.PA_BUILD || 0)) location.reload(); else return O.check(true, true); };
+  /* peluncuran berhasil → hapus penanda percobaan; lalu cek otomatis di APK */
+  window.addEventListener('load', () => {
+    setTimeout(() => { const l = LS(); if (l) l.removeItem('pa_ota_try'); }, 6000);
+    if (isApp()) setTimeout(() => O.check(false, false), 5000);
+  });
+})();
+
+;
 /* js/ui.js */
 'use strict';
 /* ============================================================
@@ -10078,7 +10152,7 @@ PA.Cloud = (function () {
     else if (fs.auto && st !== 'bite') msg = st === 'reel' ? 'Auto menarik…' : st === 'wait' ? 'Auto menunggu gigitan…' : 'Auto memancing aktif';
     else if (inRoom) msg = Play.near ? '' : 'Dekati tangki atau konsol untuk mengatur.';
     else if (sel) msg = Hd.isHeld() ? 'Memegang ' + D.FI[sel.id].name + ' · tekan LEPAS' : 'Pratinjau ikan · tekan PEGANG';
-    else msg = { idle: castCount < 3 ? 'Bidik ke air (analog kanan), tahan MANCING' : '', charge: 'Lepas di zona emas!', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: 'Tahan untuk menaikkan zona hijau', result: '' }[st] || '';
+    else msg = { idle: castCount < 3 ? 'Bidik ke air (analog kanan), tahan MANCING' : '', charge: 'Lepas di zona emas!', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: fs.reel && fs.reel.rounds > 1 ? 'Ronde ' + fs.reel.round + '/' + fs.reel.rounds + ' · tahan untuk menaikkan zona hijau' : 'Tahan untuk menaikkan zona hijau', result: '' }[st] || '';
     if (st === 'idle' && !bait && !fs.auto && !inRoom && !sel && castCount >= 3) msg = 'Tanpa umpan: ketuk ikon umpan';
     setText('status', msg);
     const stat = $('status'); if (!Hd.editing) stat.style.display = msg ? '' : 'none'; stat.classList.toggle('alert', st === 'bite');
