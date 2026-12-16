@@ -196,7 +196,7 @@
   /* ---------- UI: tab Gaya ---------- */
   const U = () => PA.UI;
   let mode = 'cos';
-  function titleEl(id, big) { const t = C.titleOf(id); const w = document.createElement('span'); w.className = 'tw'; const e = document.createElement('span'); e.className = 'ttl ti-' + t.anim + (big ? ' big' : ''); e.textContent = t.n; w.appendChild(e); return w; }
+  function titleEl(id, big) { const t = C.titleOf(id); const w = document.createElement('span'); w.className = 'tw'; const e = document.createElement('span'); e.className = 'stl ti-' + t.anim + (big ? ' big' : ''); e.textContent = t.n; w.appendChild(e); return w; }
   C.titleEl = titleEl;
   function tabGaya(b) {
     const u = U(), h = u.h, s = S();

@@ -9,7 +9,7 @@ PA.Render = (function () {
   const WPX = MW * TS, HPX = MH * TS, CH = 64, CX = WPX / CH, CY = HPX / CH;
   const hx = PA.hex2rgb;
   let hd = null, hg = null, hdOn = false, hsx = 0, hsy = 0;
-  let cv, ctx, W = 320, H = 180, SC = 3, TT = 0, shake = 0;
+  let cv, ctx, W = 320, H = 180, Q = 1, SC = 3, TT = 0, shake = 0;
   const cam = { x: 0, y: 0 }, camF = { x: 0, y: 0 }; // cam = posisi bulat untuk menggambar, camF = posisi halus
   let parts = [], rings = [], catchAnim = null, lastBob = null;
   const sil = new Map(), fishIc = {};
@@ -478,24 +478,58 @@ PA.Render = (function () {
     HOLDS.set(key, { h: Math.min(Math.round(hh) + 5, 70), label, col: D.RAR[f.ri].color });
     return Math.min(Math.round(hh) + 5, 70);
   }
+  /* ---------- sprite HD: perhalus tepi piksel (EPX) lalu gambar pada resolusi layar ---------- */
+  const hdMap = new WeakMap();
+  function epx(src) {
+    const w = src.width, h = src.height, sg = src.getContext('2d'), sd = sg.getImageData(0, 0, w, h), q = new Uint32Array(sd.data.buffer);
+    const out = document.createElement('canvas'); out.width = w * 2; out.height = h * 2; const og = out.getContext('2d'), od = og.createImageData(w * 2, h * 2), d = new Uint32Array(od.data.buffer), W2 = w * 2;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const P = q[y * w + x], A = y > 0 ? q[(y - 1) * w + x] : 0, B = x < w - 1 ? q[y * w + x + 1] : 0, C = x > 0 ? q[y * w + x - 1] : 0, D2 = y < h - 1 ? q[(y + 1) * w + x] : 0;
+      let p1 = P, p2 = P, p3 = P, p4 = P;
+      if (C === A && C !== D2 && A !== B) p1 = A;
+      if (A === B && A !== C && B !== D2) p2 = B;
+      if (D2 === C && D2 !== B && C !== A) p3 = C;
+      if (B === D2 && B !== A && D2 !== C) p4 = D2;
+      const o = y * 2 * W2 + x * 2; d[o] = p1; d[o + 1] = p2; d[o + W2] = p3; d[o + W2 + 1] = p4;
+    }
+    og.putImageData(od, 0, 0); return out;
+  }
+  function hdOf(c, passes) { let r = hdMap.get(c); if (!r) { r = c; for (let i = 0; i < (passes || 2); i++) r = epx(r); hdMap.set(c, r); } return r; }
+  function blitHD(c, x, y, passes) { // x,y koordinat logis (boleh pecahan 1/Q)
+    const h = hdOf(c, passes); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(h, Math.round(x * Q) / Q, Math.round(y * Q) / Q, c.width, c.height); ctx.imageSmoothingEnabled = false;
+  }
+  const cosCache = new Map();
+  function cosHD(cs, dx, dy, sh, dir, ph) {
+    if (!cs || (ph === 0 ? !(cs.aura || (cs.back && dir !== 1)) : !(cs.hat || (cs.back && dir === 1)))) return;
+    const key = (sh.id || '') + '|' + cs.hat + cs.back + cs.aura + '|' + dir + ph + '|' + Math.floor(TT * 9);
+    let c = cosCache.get(key); const MX = 30, MT = 40, MB = 16;
+    if (!c) {
+      const o = document.createElement('canvas'); o.width = sh.w + MX * 2; o.height = sh.h + MT + MB; const g = o.getContext('2d'); g.imageSmoothingEnabled = false;
+      PA.Cosm.draw(g, cs, MX, MT, sh, dir, TT, ph); c = epx(o);
+      cosCache.set(key, c); if (cosCache.size > 220) cosCache.delete(cosCache.keys().next().value);
+    }
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(c, Math.round((dx - MX) * Q) / Q, Math.round((dy - MT) * Q) / Q, c.width / 2, c.height / 2); ctx.imageSmoothingEnabled = false;
+  }
   function drawChar(id, e, x, y, opt) {
     const sh = PA.charSheet(id), fx = opt.emo ? emoFx(opt.emo.k, opt.emo.age) : null;
     const dir = fx && fx.dir != null ? fx.dir : e.dir, dn = DIRN[dir], moving = opt.moving && !fx;
     const fr = moving ? Math.floor(opt.t * 8) % 4 : 0;
     const bob = moving ? (fr % 2 ? -1 : 0) : 0;
     const ox = fx ? fx.ox : 0, oy = fx ? fx.oy : 0;
-    const dx = Math.round(x - cam.x - sh.w / 2 + ox), dy = Math.round(y - cam.y - sh.feetY + bob + oy);
+    const dx = Math.round(x - cam.x - sh.w / 2 + ox), dy = Math.round(y - cam.y - sh.feetY + bob + oy), dx0 = x - cam.x - sh.w / 2 + ox, dy0 = y - cam.y - sh.feetY + bob + oy;
     shadow(x - cam.x, y - cam.y - 1, oy < -2 ? 5 : 7);
     if (opt.aura) drawAura(x, y, opt.aura.col, opt.aura.k);
     if (fx && fx.rot) {
-      ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y - 2)); ctx.rotate(-Math.PI / 2 * fx.rot); ctx.drawImage(sh.right[0], -Math.round(sh.w / 2), -sh.feetY); ctx.restore();
+      ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y - 2)); ctx.rotate(-Math.PI / 2 * fx.rot); blitHD(sh.right[0], -Math.round(sh.w / 2), -sh.feetY); ctx.restore();
       return { dx, dy, sh };
     }
     const rodCb = fx ? null : opt.rod, cs = opt.cs && PA.Cosm ? opt.cs : null;
-    if (cs) PA.Cosm.draw(ctx, cs, dx, dy, sh, dir, TT, 0);
+    if (cs) cosHD(cs, dx, dy, sh, dir, 0);
     if (rodCb && dir === 1) rodCb(dx, dy, sh);
-    ctx.drawImage(sh[dn][fr], dx, dy);
-    if (cs) PA.Cosm.draw(ctx, cs, dx, dy, sh, dir, TT, 1);
+    blitHD(sh[dn][fr], dx0, dy0);
+    if (cs) cosHD(cs, dx, dy, sh, dir, 1);
     if (rodCb && dir !== 1) rodCb(dx, dy, sh);
     if (opt.hold) drawHold(opt.hold, x + ox, y + oy, sh, opt.holdKey || 'me', opt.holdLabel || '');
     return { dx, dy, sh };
@@ -505,7 +539,7 @@ PA.Render = (function () {
     const img = (p.dir === 2 ? sh.left : sh.right)[fr];
     const hover = sh.floats ? Math.sin(TT * 3) * 1.4 - 3 : 0;
     shadow(x - cam.x, y - cam.y - 1, sh.floats ? 4 : 6);
-    ctx.drawImage(img, Math.round(x - cam.x - sh.w / 2), Math.round(y - cam.y - sh.h + 3 + hover));
+    blitHD(img, x - cam.x - sh.w / 2, y - cam.y - sh.h + 3 + hover);
   }
 
   /* ---------- memancing (top-down) ---------- */
@@ -772,19 +806,24 @@ PA.Render = (function () {
     const auto = vw >= vh ? Math.round(vh / 195) : Math.round(vw / 210);
     return user ? Math.max(1, Math.min(user, 8)) : Math.max(2, Math.min(auto, 8));
   }
-  function zoomRange() { const b = baseScale(), d = dprNow(), vw = window.innerWidth, vh = window.innerHeight, fit = Math.max(1, Math.floor(Math.min(vw / 540, vh / 420) * d) / d); return [Math.min(1, fit / b), Math.max(1, Math.floor(Math.min(b * 2.3, 14) * d) / d) / b]; } // batas pas di grid piksel perangkat
+  function zoomRange() { // zoom-out terjauh = seluruh peta (1536x1024) muat di layar
+    const b = baseScale(), d = dprNow(), vw = window.innerWidth, vh = window.innerHeight;
+    const full = Math.max(0.12, Math.min(vw / (WPX + 24), vh / (HPX + 24)));
+    return [Math.min(1, full / b), Math.max(1, Math.floor(Math.min(b * 2.3, 14) * d) / d / b)];
+  }
   const clampZ = (z) => { const r = zoomRange(); return z < r[0] ? r[0] : z > r[1] ? r[1] : z; };
-  function snapZoom(z) { const b = baseScale(), d = dprNow(); return clampZ(Math.max(1, Math.round(b * clampZ(z) * d) / d) / b); } // pas ke piksel perangkat → piksel tetap tajam
+  function snapZoom(z) { const b = baseScale(), d = dprNow(), c = clampZ(z); if (b * c < 1) return c; return clampZ(Math.max(1, Math.round(b * c * d) / d) / b); } // pas ke piksel perangkat → piksel tetap tajam
   function applyScale(force) {
     const vw = window.innerWidth, vh = window.innerHeight, S = baseScale() * (zoomC = clampZ(zoomC));
     const nW = Math.ceil(vw / S), nH = Math.ceil(vh / S);
-    if (!force && nW === W && nH === H && Math.abs(S - SC) < 1e-4) return;
+    let nQ = Math.max(1, Math.min(3, Math.floor(S * dprNow()))); while (nQ > 1 && nW * nH * nQ * nQ > 1900000) nQ--; // resolusi kanvas = resolusi layar (karakter HD)
+    if (!force && nW === W && nH === H && nQ === Q && Math.abs(S - SC) < 1e-4) return;
     const oW = W, oH = H; SC = S;
-    if (force || nW !== W || nH !== H) {
-      W = nW; H = nH; cv.width = W; cv.height = H; ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+    if (force || nW !== W || nH !== H || nQ !== Q) {
+      W = nW; H = nH; Q = nQ; cv.width = W * Q; cv.height = H * Q; ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
       if (!force) { const dx = (oW - W) / 2, dy = (oH - H) / 2; camF.x += dx; camF.y += dy; cam.x = Math.round(camF.x); cam.y = Math.round(camF.y); } // zoom terpusat di tengah layar
     }
-    cv.style.width = W * SC + 'px'; cv.style.height = H * SC + 'px';
+    cv.style.width = W * SC + 'px'; cv.style.height = H * SC + 'px'; cv.style.imageRendering = SC < 1.5 ? 'auto' : '';
     if (hd) { const d = dprNow(), pw = Math.round(W * SC * d), ph = Math.round(H * SC * d); if (hd.width !== pw || hd.height !== ph) { hd.width = pw; hd.height = ph; } hd.style.width = W * SC + 'px'; hd.style.height = H * SC + 'px'; }
   }
   function resize() { zoomT = clampZ(zoomT); applyScale(true); }
@@ -854,7 +893,7 @@ PA.Render = (function () {
     if (Math.abs(camTx - camF.x) < 0.3) camF.x = camTx; if (Math.abs(camTy - camF.y) < 0.3) camF.y = camTy;
     cam.x = Math.round(camF.x); cam.y = Math.round(camF.y); // kamera bulat: tanah, objek, dan label selalu sejajar (tanpa getar 1px)
     let sx = 0, sy = 0; if (shake > 0) { shake = Math.max(0, shake - dt); sx = Math.round((Math.random() - 0.5) * 4 * shake * 3); sy = Math.round((Math.random() - 0.5) * 4 * shake * 3); }
-    ctx.setTransform(1, 0, 0, 1, sx, sy);
+    ctx.setTransform(Q, 0, 0, Q, sx * Q, sy * Q);
     ambient(dt);
     lights.length = 0;
     const inRoom = Pl.mode === 'aq' && PA.Aqua;
@@ -955,7 +994,16 @@ PA.Render = (function () {
     const sid = key === 'me' ? PA.Net && PA.Net.uid : key.slice(1), say = M && M.saidOf && sid ? M.saidOf(sid) : '';
     let ey = top - 16;
     const tt = ti && PA.D.STI[ti] && ti !== 'pemula' ? PA.D.STI[ti] : null;
-    if (tt) { const tg = tag('t' + key, tt.n, x, top - 12, 'ttl ti-' + tt.anim, 0); if (tg && tg.anim !== tt.anim) { tg.anim = tt.anim; tg.el.className = 'wtag ttl ti-' + tt.anim; } ey -= 14; }
+    if (tt) {
+      const tg = tag('t' + key, tt.n, x, top - 12, 'stl', 0);
+      if (tg) { // teks beranimasi di elemen <i> sendiri (background-clip:text tidak boleh berada di bawah latar kapsul)
+        if (!tg.in) { tg.in = document.createElement('i'); }
+        if (tg.in.parentNode !== tg.sp) { tg.sp.textContent = ''; tg.sp.appendChild(tg.in); }
+        if (tg.anim !== tt.anim) { tg.anim = tt.anim; tg.in.className = 'ti-' + tt.anim; }
+        if (tg.in.textContent !== tt.n) tg.in.textContent = tt.n;
+      }
+      ey -= 14;
+    }
     if (say) { tag('b' + key, say, x, ey, 'bub', 0); ey -= 26; }
     const em = key === 'me' ? Hd.emoSelf() : (EMO_O[key.slice(1)] && (TT - EMO_O[key.slice(1)].t0 < (Hd.DUR[EMO_O[key.slice(1)].k] || 3.4)) ? EMO_O[key.slice(1)] : null);
     const ek = em && Hd.EMOJI[em.k]; if (ek) tag('e' + key, ek, x, ey, 'emo', 0);

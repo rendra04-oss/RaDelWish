@@ -45,7 +45,7 @@
     let msg = '';
     if (Hd.editing) msg = 'Contoh petunjuk';
     else if (fs.auto && st !== 'bite') msg = st === 'reel' ? 'Auto menarik…' : st === 'wait' ? 'Auto menunggu gigitan…' : 'Auto memancing aktif';
-    else if (inRoom) msg = Play.near ? '' : 'Dekati tangki atau konsol untuk mengatur.';
+    else if (inRoom) msg = Play.near ? '' : 'Jelajahi kolam raksasa lewat jembatan kaca. Atur ikan di Panel Ikan, tema di Konsol.';
     else if (sel) msg = Hd.isHeld() ? 'Memegang ' + D.FI[sel.id].name + ' · tekan LEPAS' : 'Pratinjau ikan · tekan PEGANG';
     else msg = { idle: castCount < 3 ? 'Bidik ke air (analog kanan), tahan MANCING' : '', charge: 'Lepas di zona emas!', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: fs.reel && fs.reel.rounds > 1 ? 'Ronde ' + fs.reel.round + '/' + fs.reel.rounds + ' · tahan untuk menaikkan zona hijau' : 'Tahan untuk menaikkan zona hijau', result: '' }[st] || '';
     if (st === 'idle' && !bait && !fs.auto && !inRoom && !sel && castCount >= 3) msg = 'Tanpa umpan: ketuk ikon umpan';
@@ -103,7 +103,7 @@
     let kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), ky = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
     if (kx && ky) { kx *= 0.7071; ky *= 0.7071; }
     const sm = Math.hypot(stickState.mx, stickState.my);
-    inp.mx = sm > 0.05 ? stickState.mx : kx; inp.my = sm > 0.05 ? stickState.my : ky;
+    inp.mx = sm > 0.015 ? stickState.mx : kx; inp.my = sm > 0.015 ? stickState.my : ky;
     if (stickState.aimOn) { inp.aimOn = true; inp.ax = stickState.ax; inp.ay = stickState.ay; }
     else if (mouseXY && performance.now() - mouseT < 1400) {
       const sp = PA.Render.toScreen(Play.P.x, Play.P.y - 10); const dx = mouseXY.x - sp.x, dy = mouseXY.y - sp.y;
@@ -117,7 +117,7 @@
     on(act, 'pointerdown', (e) => { e.preventDefault(); act.classList.add('held'); try { act.setPointerCapture(e.pointerId); } catch (x) { /* abaikan */ } press(); });
     ['pointerup', 'pointercancel'].forEach((ev) => on(act, ev, () => { act.classList.remove('held'); release(); }));
     makeStick($('joy'), (x, y, a) => { stickState.mx = a ? x : 0; stickState.my = a ? y : 0; });
-    makeStick($('aimj'), (x, y, a) => { stickState.aimOn = a && Math.hypot(x, y) > 0.25; if (stickState.aimOn) { stickState.ax = x; stickState.ay = y; } });
+    makeStick($('aimj'), (x, y, a) => { stickState.aimOn = a && Math.hypot(x, y) > 0.06; if (stickState.aimOn) { stickState.ax = x; stickState.ay = y; } });
     // mouse: bidik ke kursor, klik tahan = lempar
     on(sc, 'pointermove', (e) => { if (e.pointerType === 'mouse') { mouseXY = { x: e.clientX, y: e.clientY }; mouseT = performance.now(); } });
     on(sc, 'pointerdown', (e) => { if (e.pointerType !== 'mouse') return; e.preventDefault(); mouseXY = { x: e.clientX, y: e.clientY }; mouseT = performance.now(); updateInput(); if (Play.inp.aimOn) Play.setAim(Math.atan2(Play.inp.ay, Play.inp.ax)); press(); });

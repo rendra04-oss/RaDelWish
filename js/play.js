@@ -50,9 +50,9 @@ PA.Play = (function () {
     let mx = inp.mx, my = inp.my, mag = Math.hypot(mx, my);
     const free = canMove && fs.st === 'idle' && !Play.fade;
     P.moving = false;
-    if (free && mag > 0.14) {
+    if (free && mag > 0.02) {
       if (mag > 1) { mx /= mag; my /= mag; mag = 1; }
-      const sp = Play.speed * (0.45 + 0.55 * mag) * (G.env.weather === 'rain' ? 0.95 : 1);
+      const sp = Play.speed * Math.min(1, 0.1 + mag * 1.05) * (G.env.weather === 'rain' ? 0.95 : 1);
       const dx = mx * sp * dt, dy = my * sp * dt * 0.92;
       if (moveEnt(P, dx, dy)) {
         P.moving = true; P.wt += dt;
@@ -62,7 +62,7 @@ PA.Play = (function () {
       }
     }
     if (inp.aimOn && free) { P.aim = Math.atan2(inp.ay, inp.ax); P.aimShow = 2.5; }
-    if (!P.moving && (inp.aimOn || fs.st !== 'idle')) P.dir = dirOf(P.aim);
+    if (inp.aimOn || fs.st !== 'idle') P.dir = dirOf(P.aim); // bidik: badan selalu menghadap bidikan, boleh sambil berjalan (strafe)
     P.aimShow = Math.max(0, P.aimShow - dt);
     updatePet(dt);
     // area + penemuan + interaksi

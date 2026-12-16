@@ -27,20 +27,23 @@ PA.MP = (function () {
   const toast = (m, k) => { try { U().toast(m, k); } catch (e) { /* UI belum siap */ } };
 
   /* ---------- presence ---------- */
-  let lastMe = '';
+  let lastMe = '', lastPosK = '';
   const stOf = () => { const s = G.fs.st; return s === 'cast' || s === 'wait' ? 'wait' : s === 'bite' ? 'bite' : s === 'reel' ? 'reel' : 'idle'; };
   function syncMe() {
     const s = S(), Pl = PA.Play, P = Pl && Pl.P, st = stOf();
     const cur = { n: N.cleanName(s.name), lv: s.lvl, loc: s.loc, rod: s.rod, st, ch: s.char || 'mimi', pt: s.pet || '', md: Pl && Pl.mode === 'aq' ? 'a' : 'w' };
     if (cur.md === 'a') cur.ao = PA.Aqua && PA.Aqua.visiting() ? PA.Aqua.visiting().uid : N.uid;
     if (P) {
-      cur.x = Math.round(P.x / 2) * 2; cur.y = Math.round(P.y / 2) * 2; cur.d = P.dir | 0; cur.aim = Math.round((P.aim || 0) * 100) / 100;
+      cur.x = Math.round(P.x); cur.y = Math.round(P.y); cur.d = P.dir | 0; cur.aim = Math.round((P.aim || 0) * 100) / 100;
       const c = G.fs && G.fs.cast; if (st !== 'idle' && c && c.x != null) { cur.bx = Math.round(c.x); cur.by = Math.round(c.y); } else { cur.bx = null; cur.by = null; }
     }
     if (PA.Hud) { cur.hd = PA.Hud.heldTag(); cur.em = PA.Hud.emoTag(); }
     if (PA.Cosm) { cur.cs = PA.Cosm.tag(); cur.ti = s.title || 'pemula'; cur.pf = PA.Cosm.pf(); }
-    const key = JSON.stringify(cur);
-    if (key !== lastMe) { lastMe = key; N.setMe(cur); }
+    const slow = Object.assign({}, cur); delete slow.x; delete slow.y; delete slow.d; delete slow.aim;
+    const key = JSON.stringify(slow);
+    if (key !== lastMe) { lastMe = key; lastPosK = ''; N.setMe(cur); return; }
+    const pk = cur.x + ',' + cur.y + ',' + cur.d + ',' + cur.aim;
+    if (pk !== lastPosK && cur.x != null) { if (N.setPos({ x: cur.x, y: cur.y, d: cur.d, aim: cur.aim })) lastPosK = pk; }
   }
 
   /* ---------- pemain lain di dunia terbuka (posisi dihaluskan) ---------- */
@@ -82,9 +85,17 @@ PA.MP = (function () {
       seen[p.uid] = 1;
       let v = vis[p.uid];
       if (!v) v = vis[p.uid] = { x: tp.x, y: tp.y, dir: p.d, mv: false, seed: hash(p.uid) % 100 / 10 };
-      const dx = tp.x - v.x, dy = tp.y - v.y, dist = Math.hypot(dx, dy);
-      if (dist > 220) { v.x = tp.x; v.y = tp.y; } else { v.x += dx * k; v.y += dy * k; }
-      v.mv = dist > 1.5;
+      if (v.lx !== tp.x || v.ly !== tp.y) { // paket posisi baru: taksir kecepatan lalu perkirakan ke depan
+        const nt = performance.now(), gap = Math.min(1, Math.max(0.05, (nt - (v.ut || nt - 150)) / 1000));
+        const nvx = (tp.x - (v.lx == null ? tp.x : v.lx)) / gap, nvy = (tp.y - (v.ly == null ? tp.y : v.ly)) / gap;
+        v.vx = Math.hypot(nvx, nvy) > 140 ? 0 : (v.vx || 0) * 0.4 + nvx * 0.6; v.vy = Math.hypot(nvx, nvy) > 140 ? 0 : (v.vy || 0) * 0.4 + nvy * 0.6;
+        v.lx = tp.x; v.ly = tp.y; v.ut = nt;
+      }
+      const ahead = Math.min(0.22, (now - (v.ut || now)) / 1000 + 0.1), still = now - (v.ut || now) > 700;
+      const gx = tp.x + (still ? 0 : (v.vx || 0) * ahead), gy = tp.y + (still ? 0 : (v.vy || 0) * ahead);
+      const dx = gx - v.x, dy = gy - v.y, dist = Math.hypot(dx, dy), kk = 1 - Math.exp(-dt * 10);
+      if (dist > 220) { v.x = tp.x; v.y = tp.y; v.vx = v.vy = 0; } else { v.x += dx * kk; v.y += dy * kk; }
+      v.mv = dist > 1.2 && !still;
       if (v.mv) v.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); else v.dir = leg ? 0 : p.d;
       if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1) return;
       const ch = p.ch || (D.CHARS[hash(p.uid) % D.CHARS.length] || { id: 'mimi' }).id;
@@ -254,7 +265,7 @@ PA.MP = (function () {
   M.init = function () {
     mpState();
     syncMe();
-    setInterval(syncMe, 500);
+    setInterval(syncMe, 120);
     setInterval(() => { lbPush(); }, 60000);
     setInterval(() => { if (N.status === 'online') { contestSync(); } }, 5000);
     setNet();

@@ -317,7 +317,7 @@
     sh.right = sh.left.map(flip);
     sh.feetY = 31; // baris kaki (dalam sprite, termasuk padding 1)
     sh.hand = { down: [sh.w / 2 + 6, 24], up: [sh.w / 2 - 6, 24], left: [sh.w / 2 - 7, 24], right: [sh.w / 2 + 7, 24] };
-    sheetCache[id] = sh; return sh;
+    sh.id = id; sheetCache[id] = sh; return sh;
   };
   /* potret wajah untuk HUD */
   const portCache = {};

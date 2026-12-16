@@ -335,6 +335,16 @@ PA.Net = (function () {
     clearTimeout(pendPut);
     pendPut = setTimeout(() => putPresence(), Math.max(0, 1200 - (Date.now() - lastPut)));
   };
+  /* jalur cepat: hanya posisi (PATCH kecil ±8x/detik) supaya gerakan pemain lain mulus */
+  let posBusy = false, lastPos = 0;
+  N.setPos = function (o) {
+    Object.assign(me, o);
+    if (N.status !== 'online' || posBusy || Date.now() - lastPos < 110) return false;
+    posBusy = true; lastPos = Date.now();
+    const b = { x: num(me.x, 0, 4000) | 0, y: num(me.y, 0, 4000) | 0, d: num(me.d, 0, 3) | 0, aim: Math.round(num(me.aim, -7, 7) * 100), t: SV };
+    api('PATCH', 'presence/' + N.uid, b).catch(() => {}).then(() => { posBusy = false; });
+    return true;
+  };
   function refreshPlayers(tree) {
     const out = [], now = N.now(), junk = [];
     if (tree) for (const k in tree) {
