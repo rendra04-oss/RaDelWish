@@ -322,6 +322,10 @@ PA.Net = (function () {
     if (me.bx != null && me.st !== 'idle') { body.bx = num(me.bx, 0, 4000) | 0; body.by = num(me.by, 0, 4000) | 0; }
     if (me.hd) body.hd = str(me.hd, 48);
     if (me.em) body.em = str(me.em, 16);
+    if (me.cs && me.cs !== '||') body.cs = str(me.cs, 48);
+    if (me.ti && me.ti !== 'pemula') body.ti = str(me.ti, 16);
+    if (me.pf) body.pf = str(me.pf, 40);
+    if (me.md === 'a' && me.ao) body.ao = str(me.ao, 40);
     if (first) return api('PUT', 'presence/' + N.uid, body);
     return api('PUT', 'presence/' + N.uid, body).catch(() => {});
   }
@@ -340,7 +344,7 @@ PA.Net = (function () {
       if (k === N.uid || age > STALE) continue;
       out.push({ uid: k, n: N.cleanName(p.n), lv: num(p.lv, 1, 9999) | 0, loc: str(p.loc, 20), rod: str(p.rod, 20), st: ['idle', 'wait', 'bite', 'reel'].includes(p.st) ? p.st : 'idle', t: +p.t || 0,
         x: num(p.x, 0, 4000), y: num(p.y, 0, 4000), d: num(p.d, 0, 3) | 0, md: p.md === 'a' ? 'a' : 'w', ch: str(p.ch, 12), pt: str(p.pt, 12), aim: num(p.aim, -700, 700) / 100,
-        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null, hd: str(p.hd, 48), em: str(p.em, 16) });
+        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null, hd: str(p.hd, 48), em: str(p.em, 16), cs: str(p.cs, 48), ti: str(p.ti, 16), pf: str(p.pf, 40), ao: str(p.ao, 40) });
     }
     out.sort((a, b) => (a.uid < b.uid ? -1 : 1));
     const sig = out.map((p) => p.uid + p.n + p.lv + p.loc + p.rod + p.st).join('|');
@@ -386,7 +390,17 @@ PA.Net = (function () {
   N.putLB = function (o) {
     if (N.status !== 'online') return Promise.resolve(false);
     const b = { n: N.cleanName(me.n), lv: num(o.lv, 1, 9999) | 0, tc: num(o.tc, 0, 1e9) | 0, dx: num(o.dx, 0, 999) | 0, bf: str(o.bf, 24), bw: num(o.bw, 0, 1e9), tr: num(o.tr, 0, 10) | 0, ad: num(o.ad, 0, 1e6) | 0, gr: num(o.gr, 0, 1e6) | 0, er: num(o.er, 0, 1e15), st: num(o.st, 0, 99) | 0, t: SV };
-    return api('PUT', 'lb/' + N.uid, b).then(() => true).catch(() => false);
+    return api('PATCH', 'lb/' + N.uid, b).then(() => true).catch(() => false);
+  };
+  /* akuarium publik (disimpan di lb/uid supaya tak perlu mengubah aturan database) */
+  N.putAq = function (o) {
+    if (N.status !== 'online') return Promise.resolve(false);
+    return api('PATCH', 'lb/' + N.uid, { n: N.cleanName(me.n), lv: num(me.lv, 1, 9999) | 0, aq: str(o.aq, 1200), th: str(o.th, 16), sl: num(o.sl, 0, 24) | 0, t: SV }).then(() => true).catch(() => false);
+  };
+  N.getAq = async function (uid) {
+    const j = await api('GET', 'lb/' + encodeURIComponent(uid));
+    if (!j || typeof j !== 'object' || typeof j.aq !== 'string') return null;
+    return { uid, n: N.cleanName(j.n), th: str(j.th, 16), sl: num(j.sl, 0, 24) | 0, aq: j.aq };
   };
   N.getLB = async function () {
     const j = await api('GET', 'lb');

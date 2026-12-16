@@ -491,9 +491,11 @@ PA.Render = (function () {
       ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y - 2)); ctx.rotate(-Math.PI / 2 * fx.rot); ctx.drawImage(sh.right[0], -Math.round(sh.w / 2), -sh.feetY); ctx.restore();
       return { dx, dy, sh };
     }
-    const rodCb = fx ? null : opt.rod;
+    const rodCb = fx ? null : opt.rod, cs = opt.cs && PA.Cosm ? opt.cs : null;
+    if (cs) PA.Cosm.draw(ctx, cs, dx, dy, sh, dir, TT, 0);
     if (rodCb && dir === 1) rodCb(dx, dy, sh);
     ctx.drawImage(sh[dn][fr], dx, dy);
+    if (cs) PA.Cosm.draw(ctx, cs, dx, dy, sh, dir, TT, 1);
     if (rodCb && dir !== 1) rodCb(dx, dy, sh);
     if (opt.hold) drawHold(opt.hold, x + ox, y + oy, sh, opt.holdKey || 'me', opt.holdLabel || '');
     return { dx, dy, sh };
@@ -874,7 +876,7 @@ PA.Render = (function () {
     if (aura && PARTS() && Math.random() < dt * (3 + aura.k * 8)) emit('p', P.x + (Math.random() - 0.5) * 14, P.y - 3 - Math.random() * 8, { vy: -9 - Math.random() * 7, vx: (Math.random() - 0.5) * 3, life: 0.9 + Math.random() * 0.5, max: 1.3, col: Math.random() < 0.4 ? '#ffffff' : aura.col, sz: Math.random() < 0.3 ? 2 : 1 });
     const hf = hs && hs.item ? D.FI[hs.item.id] : null;
     const hlabel = hf ? ((hs.item.mut && D.MI[hs.item.mut] ? D.MI[hs.item.mut].name + ' ' : '') + hf.name + ' · ' + D.RAR[hf.ri].name + ' · ' + PA.Hud.wt(hs.item.kg).replace('gr', ' gr').replace('kg', ' kg')) : '';
-    ents.push({ y: P.y, f: () => drawChar(chId, P, P.x, P.y, { moving: P.moving, t: P.wt, rod: hs ? null : drawRodFor, seed: 1, emo: Hd.emoSelf(), hold: hs, holdLabel: hlabel, aura }) });
+    ents.push({ y: P.y, f: () => drawChar(chId, P, P.x, P.y, { moving: P.moving, t: P.wt, rod: hs ? null : drawRodFor, seed: 1, emo: Hd.emoSelf(), cs: PA.Cosm && PA.Cosm.self(), hold: hs, holdLabel: hlabel, aura }) });
     ents.push({ y: pet.y - 0.5, f: () => drawPet(s.pet || 'oren', pet, pet.x, pet.y) });
     const others = PA.MP && PA.MP.others ? PA.MP.others(inRoom ? 'aq' : 'world', cam.x - 30, cam.y - 40, cam.x + W + 30, cam.y + H + 40) : [];
     others.forEach((o) => ents.push({ y: o.y, f: () => drawOther(o) }));
@@ -930,7 +932,7 @@ PA.Render = (function () {
   function drawOther(o) {
     const e = { dir: o.dir || 0 }, hold = PA.Hud.parseHold(o.hd), emo = otherEmo(o);
     const rodo = D.ROI[o.rod] || D.RODS[0], ac = RODFXC[rodo.fx || 'none'] || (rodo.p >= 3 ? '#8fd8ff' : null);
-    const hs = { moving: !!o.mv, t: TT + (o.seed || 0), seed: o.seed || 0, rod: null, emo, hold, holdKey: 'u' + o.uid, aura: !hold && ac ? { col: ac, k: Math.min(1, 0.3 + rodo.p * 0.08) * (o.st && o.st !== 'idle' ? 1 : 0.6) } : null };
+    const hs = { cs: PA.Cosm && PA.Cosm.parse(o.cs), moving: !!o.mv, t: TT + (o.seed || 0), seed: o.seed || 0, rod: null, emo, hold, holdKey: 'u' + o.uid, aura: !hold && ac ? { col: ac, k: Math.min(1, 0.3 + rodo.p * 0.08) * (o.st && o.st !== 'idle' ? 1 : 0.6) } : null };
     if (hold) { const f = D.FI[hold.item.id]; hs.holdLabel = (hold.item.mut ? D.MI[hold.item.mut].name + ' ' : '') + f.name; }
     if (!hold) {
       hs.rod = (dx, dy, sh) => {
@@ -944,21 +946,24 @@ PA.Render = (function () {
     drawChar(o.ch || 'mimi', e, o.x, o.y, hs);
   }
   const dt60 = () => 1 / 60;
-  function charTags(key, name, cls, x, y) {
+  function charTags(key, name, cls, x, y, ti, uid) {
     const hd = HOLDS.get(key), M = PA.MP, Hd = PA.Hud;
     let top = y - 36;
     if (hd) { top -= hd.h + 2; const t = tag('h' + key, hd.label, x, top, 'hold', 0); if (t) t.el.style.setProperty('--rc', hd.col); top -= 14; }
-    tag(key === 'me' ? 'me' : 'u' + key.slice(1), name, x, top, cls, 0);
+    const nt = tag(key === 'me' ? 'me' : 'u' + key.slice(1), name, x, top, cls, 0);
+    if (nt && uid && !nt.el._pf) { nt.el._pf = 1; nt.el.style.pointerEvents = 'auto'; nt.el.style.cursor = 'pointer'; nt.el.addEventListener('click', () => PA.Cosm && PA.Cosm.openProfile(uid)); }
     const sid = key === 'me' ? PA.Net && PA.Net.uid : key.slice(1), say = M && M.saidOf && sid ? M.saidOf(sid) : '';
     let ey = top - 16;
+    const tt = ti && PA.D.STI[ti] && ti !== 'pemula' ? PA.D.STI[ti] : null;
+    if (tt) { const tg = tag('t' + key, tt.n, x, top - 12, 'ttl ti-' + tt.anim, 0); if (tg && tg.anim !== tt.anim) { tg.anim = tt.anim; tg.el.className = 'wtag ttl ti-' + tt.anim; } ey -= 14; }
     if (say) { tag('b' + key, say, x, ey, 'bub', 0); ey -= 26; }
     const em = key === 'me' ? Hd.emoSelf() : (EMO_O[key.slice(1)] && (TT - EMO_O[key.slice(1)].t0 < (Hd.DUR[EMO_O[key.slice(1)].k] || 3.4)) ? EMO_O[key.slice(1)] : null);
     const ek = em && Hd.EMOJI[em.k]; if (ek) tag('e' + key, ek, x, ey, 'emo', 0);
   }
   function worldTags(inRoom, others) {
     const P = PA.Play.P;
-    others.forEach((o) => charTags('u' + o.uid, o.n + ' Lv' + o.lv, 'ply', o.x, o.y));
-    charTags('me', PA.G.state.name, 'me', P.x, P.y);
+    others.forEach((o) => charTags('u' + o.uid, o.n + ' Lv' + o.lv, 'ply', o.x, o.y, o.ti, o.uid));
+    charTags('me', PA.G.state.name, 'me', P.x, P.y, PA.G.state.title);
     if (inRoom) { PA.Aqua.labels().forEach((l, i) => tag('aq' + i, l.text, l.x, l.y, l.cls || '', 0)); return; }
     const objs = Wd.objs;
     for (let i = 0; i < objs.length; i++) {

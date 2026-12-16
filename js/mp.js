@@ -32,11 +32,13 @@ PA.MP = (function () {
   function syncMe() {
     const s = S(), Pl = PA.Play, P = Pl && Pl.P, st = stOf();
     const cur = { n: N.cleanName(s.name), lv: s.lvl, loc: s.loc, rod: s.rod, st, ch: s.char || 'mimi', pt: s.pet || '', md: Pl && Pl.mode === 'aq' ? 'a' : 'w' };
+    if (cur.md === 'a') cur.ao = PA.Aqua && PA.Aqua.visiting() ? PA.Aqua.visiting().uid : N.uid;
     if (P) {
       cur.x = Math.round(P.x / 2) * 2; cur.y = Math.round(P.y / 2) * 2; cur.d = P.dir | 0; cur.aim = Math.round((P.aim || 0) * 100) / 100;
       const c = G.fs && G.fs.cast; if (st !== 'idle' && c && c.x != null) { cur.bx = Math.round(c.x); cur.by = Math.round(c.y); } else { cur.bx = null; cur.by = null; }
     }
     if (PA.Hud) { cur.hd = PA.Hud.heldTag(); cur.em = PA.Hud.emoTag(); }
+    if (PA.Cosm) { cur.cs = PA.Cosm.tag(); cur.ti = s.title || 'pemula'; cur.pf = PA.Cosm.pf(); }
     const key = JSON.stringify(cur);
     if (key !== lastMe) { lastMe = key; N.setMe(cur); }
   }
@@ -62,11 +64,11 @@ PA.MP = (function () {
   M.goTo = function (uid) {
     const p = N.players.find((q) => q.uid === uid), Pl = PA.Play; if (!p || !Pl) return 'none';
     if (Pl.mode === 'aq') return 'aq';
-    if (p.md === 'a') return 'theirAq';
     if (G.fs.st !== 'idle') return 'busy';
     const v = vis[uid], pos = v ? { x: v.x, y: v.y } : posFor(p); if (!pos) return 'none';
     Pl.teleportXY(pos.x, pos.y + 14); return 'ok';
   };
+  const roomKey = () => (PA.Aqua && PA.Aqua.visiting() ? PA.Aqua.visiting().uid : N.uid);
   M.others = function (mode, x0, y0, x1, y1) {
     if (N.status !== 'online') return [];
     const now = performance.now(), dt = Math.min(0.1, (now - (visT || now)) / 1000); visT = now;
@@ -75,6 +77,7 @@ PA.MP = (function () {
     N.players.slice(0, 40).forEach((p) => {
       const leg = isLegacy(p);
       if (leg ? want !== 'w' : p.md !== want) return;
+      if (want === 'a' && (p.ao || '') !== roomKey()) return;
       const tp = posFor(p); if (!tp) return;
       seen[p.uid] = 1;
       let v = vis[p.uid];
@@ -85,12 +88,32 @@ PA.MP = (function () {
       if (v.mv) v.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); else v.dir = leg ? 0 : p.d;
       if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1) return;
       const ch = p.ch || (D.CHARS[hash(p.uid) % D.CHARS.length] || { id: 'mimi' }).id;
-      out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch, mv: v.mv, st: leg ? 'idle' : p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed, hd: p.hd || '', em: p.em || '' });
+      out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch, mv: v.mv, st: leg ? 'idle' : p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed, hd: p.hd || '', em: p.em || '', cs: p.cs || '', ti: p.ti || '' });
     });
     for (const u in vis) if (!seen[u]) delete vis[u];
     return out;
   };
   M.sync = syncMe;
+  /* bagikan akuarium sendiri bila berubah (dan saat baru online) */
+  let lastPk = '';
+  setInterval(() => {
+    if (N.status !== 'online' || !PA.Aqua) return;
+    const s = S(), pk = PA.Aqua.pack() + '|' + s.aqTheme + '|' + s.aqSlots;
+    if (pk === lastPk) return; lastPk = pk;
+    N.putAq({ aq: PA.Aqua.pack(), th: s.aqTheme, sl: s.aqSlots }).then((ok) => { if (!ok) lastPk = ''; });
+  }, 5000);
+  N.on && N.on('status', () => { lastPk = ''; });
+  /* kunjungi akuarium pemain lain */
+  M.visitAq = async function (uid) {
+    const Pl = PA.Play; if (!Pl || N.status !== 'online') return 'off';
+    if (Pl.mode === 'aq') return 'aq';
+    if (G.fs.st !== 'idle') return 'busy';
+    let d = null; try { d = await N.getAq(uid); } catch (e) { return 'err'; }
+    if (!d) return 'none';
+    d.aq = PA.Aqua.unpack(d.aq); d.th = D.AQTI[d.th] ? d.th : 'klasik'; d.sl = Math.max(4, Math.min(24, d.sl || 4));
+    if (G.fs.st !== 'idle' || Pl.mode === 'aq') return 'busy';
+    Pl.enterAq(d); return 'ok';
+  };
   M.noteSay = (uid, m) => { said[uid] = { m, t: Date.now() }; };
   M.saidOf = (uid) => { const x = said[uid]; return x && Date.now() - x.t < 6500 ? x.m : ''; };
   M.posOf = (uid) => (vis[uid] ? { x: vis[uid].x, y: vis[uid].y } : null);
@@ -114,7 +137,7 @@ PA.MP = (function () {
   };
   M.sameRoom = () => {
     const Pl = PA.Play, P = Pl && Pl.P, md = Pl && Pl.mode === 'aq' ? 'a' : 'w';
-    return N.players.filter((p) => p.md === md && (md === 'a' || !P || Math.hypot(p.x - P.x, p.y - P.y) < 500)).length;
+    return N.players.filter((p) => p.md === md && (md === 'a' ? (p.ao || '') === roomKey() : (!P || Math.hypot(p.x - P.x, p.y - P.y) < 500))).length;
   };
 
   /* ---------- peringkat ---------- */

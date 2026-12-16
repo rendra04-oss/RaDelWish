@@ -25,7 +25,7 @@
       aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
       char: 'mimi', pet: 'oren', pets: ['oren'], found: {}, pos: null,
       set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, dev: false, scale: 0, zoom: 1, autoHot: true, gfx: 'med', fps: 60, parts: true, wanim: true, chatShow: true },
-      hud: {}, daily: { day: '', got: 0 },
+      hud: {}, daily: { day: '', got: 0 }, cos: { hat: '', back: '', aura: '' }, cosOwn: [], title: 'pemula',
       seenTut: false,
     };
   }
@@ -94,6 +94,8 @@
     }
     const pk = G.petPerk ? G.petPerk() : {};
     luck += pk.luck || 0; speed += pk.speed || 0; mut += pk.mut || 0; val += pk.val || 0; trash *= 1 - (pk.trash || 0); admin *= 1 + (pk.admin || 0);
+    const cb = G.cosBonus ? G.cosBonus() : {};
+    luck += cb.luck || 0; speed += cb.speed || 0; mut += cb.mut || 0; val += cb.val || 0;
     const strength = 1 + sk('str') * 0.04;
     const ctrl = rod.ctrl + sk('ctrl') * 0.03 + (s.set.assist || 0) * 0.07 + (pk.ctrl || 0);
     const aB = loc.aBase || D.ADMIN_BASE_ODDS, aM = loc.aMin || D.ADMIN_MIN_ODDS;
@@ -101,7 +103,7 @@
     const godds = clamp(D.GREAT_BASE_ODDS / admin, D.GREAT_MIN_ODDS, D.GREAT_BASE_ODDS);
     return {
       luck, speed, mut: Math.min(mut, 0.6), val, trash: Math.max(0.05, trash), admin, adminOdds: odds, greatOdds: godds,
-      strength, ctrl, xp: (1 + sk('xp') * 0.06) * (1 + (pk.xp || 0)), hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
+      strength, ctrl, xp: (1 + sk('xp') * 0.06) * (1 + (pk.xp || 0)) * (1 + (cb.xp || 0)), hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
       hunter: sk('hunter'), power: rod.p, save: sk('bait') * 0.06, szb: loc.szb || 1, pet: G.petPerk ? G.petPerk() : {},
     };
   };
@@ -421,10 +423,10 @@
     const i = s.aq.findIndex((b) => b.uid === uid); if (i < 0) return 'none';
     G.aqCollect(); s.bag.push(s.aq.splice(i, 1)[0]); return 'ok';
   };
-  G.aqSlotCost = () => Math.round(3000 * Math.pow(2.6, G.state.aqSlots - 4));
+  G.aqSlotCost = () => (G.state.aqSlots < 12 ? Math.round(3000 * Math.pow(2.6, G.state.aqSlots - 4)) : Math.round(3000 * Math.pow(2.6, 8) * Math.pow(1.55, G.state.aqSlots - 12)));
   G.aqBuySlot = function () {
     const s = G.state, c = G.aqSlotCost();
-    if (s.aqSlots >= 12 || s.coins < c) return false;
+    if (s.aqSlots >= 24 || s.coins < c) return false;
     s.coins -= c; s.aqSlots++; return true;
   };
 

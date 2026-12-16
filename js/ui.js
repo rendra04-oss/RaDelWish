@@ -171,7 +171,7 @@
     $('btn-net').addEventListener('click', () => { PA.Audio.init(); U.open('online'); });
     $('btn-help').addEventListener('click', () => openHelp());
     $('locchip').addEventListener('click', () => U.open('peta'));
-    $('pface').addEventListener('click', () => U.open(U.TABS.some((t) => t.id === 'karakter') ? 'karakter' : 'stat'));
+    $('pface').addEventListener('click', () => (PA.Cosm ? PA.Cosm.openProfile('me') : U.open('karakter')));
     $('btn-set').addEventListener('click', () => U.open('atur'));
     $('btn-sound').addEventListener('click', () => { const set = S().set; set.mute = !set.mute; applyAudio(); soundIcon(); PA.Audio.play('click'); G.save(); });
     $('mclose').addEventListener('click', () => U.close());

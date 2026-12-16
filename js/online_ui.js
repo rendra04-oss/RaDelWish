@@ -51,7 +51,7 @@
       h('div', { class: 'grow' }, h('h4', null, n + (me ? ' (kamu)' : ''), ' ', h('span', { class: 'tag' }, 'Lv ' + lv)),
         h('p', null, `${locName(loc)} · ${rodName(rod)}${st ? ' · ' + ST[st] : ''}${p && p.md === 'a' ? ' · di Rumah Akuarium' : ''}`),
         p && MP.isLegacy(p) ? h('p', { style: 'color:#ffb040' }, 'Memakai game versi lama: minta muat ulang halaman 2×. Posisinya diperkirakan di tepi ' + locName(loc) + '.') : null),
-      p ? h('div', { class: 'act' }, goBtn(p)) : null);
+      p ? h('div', { class: 'act' }, h('button', { class: 'btn sm', onclick: () => PA.Cosm && PA.Cosm.openProfile(p.uid) }, 'Profil'), h('button', { class: 'btn sm', onclick: () => PA.Cosm && PA.Cosm.visitAq(p.uid, p.n) }, 'Akuarium'), goBtn(p)) : null);
     list.appendChild(row(N.cleanName(S().name), S().lvl, S().loc, S().rod, null, true));
     N.players.forEach((p) => list.appendChild(row(p.n, p.lv, p.loc, p.rod, p.st, false, p)));
     if (!N.players.length) r.appendChild(note('Belum ada pemain lain. Ajak teman membuka alamat game yang sama, nama kamu bisa diganti di tab Atur.'));

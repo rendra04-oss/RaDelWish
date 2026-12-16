@@ -390,13 +390,13 @@ PA.UI = (function () {
     }
     const grid = h('div', { class: 'grid', style: 'margin-top:.2rem' }); b.appendChild(grid);
     const mul = G.aqBonus ? G.aqBonus() : 1;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 24; i++) {
       const it = s.aq[i];
       if (i >= s.aqSlots) { grid.appendChild(h('button', { class: 'cell lock', onclick: () => toast('Beli slot baru lewat tombol di bawah', 'warn') }, h('div', { class: 'im' }, ico('lock', 'big')), h('div', { class: 'nm dim' }, 'Tangki ' + (i + 1)))); continue; }
       if (it) { const f = D.FI[it.id]; grid.appendChild(h('button', { class: 'cell', title: 'Ketuk untuk mengambil kembali', onclick: () => { const r = G.aqTake(it.uid); PA.Audio.play(r === 'ok' ? 'click' : 'error'); if (r === 'bag') toast('Tas penuh', 'bad'); refresh(); } }, h('div', { class: 'im' }, fishImg(f, it.mut)), h('div', { class: 'nm' }, (i + 1) + '. ' + f.name), h('div', { class: 'gold' }, '+' + rt(G.valueOf(it) * 0.0006 * mul) + '/mnt'))); }
       else grid.appendChild(h('button', { class: 'cell', onclick: () => { sub.toko = null; open('tas'); toast('Ketuk ikon akuarium di ikanmu', 'warn'); } }, h('div', { class: 'im dim', style: 'font-size:2rem' }, '+'), h('div', { class: 'dim' }, 'Kosong ' + (i + 1))));
     }
-    if (s.aqSlots < 12) { const c = G.aqSlotCost(); b.appendChild(h('button', { class: 'btn cta', style: 'margin-top:.6rem', disabled: s.coins < c, onclick: () => { if (G.aqBuySlot()) { PA.Audio.play('buy'); toast('Slot baru!', 'good'); } refresh(); } }, 'Tambah slot tangki ', coin(c))); }
+    if (s.aqSlots < 24) { const c = G.aqSlotCost(); b.appendChild(h('button', { class: 'btn cta', style: 'margin-top:.6rem', disabled: s.coins < c, onclick: () => { if (G.aqBuySlot()) { PA.Audio.play('buy'); toast('Slot baru!', 'good'); } refresh(); } }, 'Tambah slot tangki ', coin(c))); }
   }
 
   /* ============================================================

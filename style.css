@@ -454,3 +454,39 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
 .chatrow input, #ol-cfg { background: #fff; color: var(--txt); border: 2px solid var(--edge); border-radius: 10px; padding: .4rem .5rem; font: inherit; user-select: text; -webkit-user-select: text; }
 .small.ok { color: var(--ok-d); } .small.bad { color: var(--bad); }
 #qrod img,.ql img,.ic img[src^="data:image/png"]{image-rendering:auto}
+
+/* ===== title beranimasi, kosmetik & profil ===== */
+.ttl { font-weight: 900; letter-spacing: .02em; white-space: nowrap; }
+.wtag.ttl span { background: rgba(10, 18, 38, .78); font-size: .52rem; padding: 0 .4rem; border-color: rgba(255,255,255,.55); }
+.ttl.big { font-size: .95rem; }
+@keyframes tisweep { to { background-position: 200% 0; } }
+@keyframes tipulse { 50% { filter: brightness(1.6) saturate(1.3); } }
+@keyframes tiflick { 0%,100% { transform: translateY(0); filter: brightness(1); } 30% { transform: translateY(-.5px); filter: brightness(1.5); } 60% { filter: brightness(.9); } }
+@keyframes tiglitch { 0%,90%,100% { transform: none; text-shadow: none; } 92% { transform: translateX(-2px); text-shadow: 2px 0 #f0f, -2px 0 #0ff; } 96% { transform: translateX(2px); text-shadow: -2px 0 #f0f, 2px 0 #0ff; } }
+.ti-none { color: #d8e8ff; }
+.ti-shine, .ti-rainbow, .ti-gold, .ti-ice, .ti-prism, .ti-fire, .ti-neon { background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+.ti-shine { background-image: linear-gradient(100deg, #7ad0ff 30%, #fff 50%, #7ad0ff 70%); animation: tisweep 2.4s linear infinite; }
+.ti-rainbow { background-image: linear-gradient(90deg, #ff6a6a, #ffd24a, #6aff8a, #4ac8ff, #b46aff, #ff6a6a); animation: tisweep 3s linear infinite; }
+.ti-gold { background-image: linear-gradient(100deg, #c8860a 25%, #fff2a8 50%, #c8860a 75%); animation: tisweep 2.2s linear infinite; }
+.ti-ice { background-image: linear-gradient(100deg, #8ae0ff 25%, #fff 50%, #8ae0ff 75%); animation: tisweep 2.8s linear infinite, tipulse 2.4s ease-in-out infinite; }
+.ti-prism { background-image: linear-gradient(90deg, #ff4a8a, #ffcf3a, #3affc8, #4a8aff, #c84aff, #ff4a8a); animation: tisweep 1.4s linear infinite, tipulse 1.2s ease-in-out infinite; }
+.ti-fire { background-image: linear-gradient(0deg, #ff3a1a, #ffb02a 60%, #fff2a0); background-size: 100% 100%; animation: tiflick .5s ease-in-out infinite; }
+.ti-neon { color: #7af8ff; -webkit-text-fill-color: #7af8ff; text-shadow: 0 0 4px #1ae8ff, 0 0 10px #1ae8ff; animation: tipulse 1.6s ease-in-out infinite; }
+.ti-glitch { color: #6affc8; animation: tiglitch 2.2s steps(1) infinite; }
+#prof { position: fixed; inset: 0; z-index: 70; background: rgba(8, 16, 34, .55); display: flex; align-items: center; justify-content: center; padding: 1rem; backdrop-filter: blur(3px); }
+#prof .pcard { width: min(22rem, 100%); background: linear-gradient(#fffaf0, #eaf4ff); border: 3px solid #fff; border-radius: 1.2rem; box-shadow: 0 .6rem 2rem rgba(10, 30, 80, .45); padding: 1rem; color: #1a2c50; }
+#prof .phead { display: flex; gap: .8rem; align-items: center; }
+#prof .phead img { width: 3.6rem; height: 3.6rem; image-rendering: pixelated; background: linear-gradient(#9fd2ff, #5da6f0); border-radius: 50%; border: 3px solid #fff; padding: .2rem; }
+#prof h3 { margin: 0 0 .15rem; font-size: 1.05rem; }
+#prof .pcos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: .8rem 0; }
+#prof .pslot { text-align: center; background: rgba(40, 90, 170, .1); border: 2px dashed rgba(40, 90, 170, .25); border-radius: .7rem; padding: .3rem .1rem; min-height: 3.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#prof .pslot.on { border-style: solid; background: #fff; }
+#prof .pslot img { width: 2.1rem; height: 2.1rem; image-rendering: pixelated; }
+#prof .pslot small { font-size: .55rem; opacity: .75; line-height: 1.05; }
+#prof .pgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; }
+#prof .pfc { background: #fff; border-radius: .7rem; padding: .35rem .1rem; text-align: center; border: 2px solid rgba(40, 90, 170, .15); }
+#prof .pfc b { display: block; font-size: .8rem; } #prof .pfc small { font-size: .5rem; opacity: .7; }
+#prof .pbtn { display: flex; gap: .5rem; justify-content: center; margin-top: .8rem; }
+
+.tw { display: inline-block; background: #0e1a3a; border-radius: 1rem; padding: .08rem .6rem; border: 2px solid rgba(255,255,255,.5); line-height: 1.25; }
+.tw .ttl.big { font-size: .85rem; }

@@ -7,7 +7,7 @@
    ============================================================ */
 PA.Aqua = (function () {
   const G = PA.G, D = PA.D;
-  const RW = 368, RH = 240, WALLH = 56;
+  const RW = 736, RH = 400, WALLH = 56, NW = 12, NF = 12; // 12 tangki dinding + 12 tangki berdiri = 24 slot
   const S = () => G.state;
   const OL = '#0b1620';
 
@@ -76,7 +76,9 @@ PA.Aqua = (function () {
   ];
   D.AQT = AQT; D.AQTI = {}; AQT.forEach((t) => (D.AQTI[t.id] = t));
   const themeOf = (id) => D.AQTI[id] || AQT[0];
-  const cur = () => themeOf(S().aqTheme);
+  let VIS = null; // {uid,n,th,sl,aq:[...]} saat mengunjungi akuarium pemain lain
+  const AQD = () => (VIS ? VIS.aq : S().aq), SLOTS = () => (VIS ? VIS.sl : S().aqSlots);
+  const cur = () => themeOf(VIS ? VIS.th : S().aqTheme);
 
   /* ---------- fungsi tema di G ---------- */
   G.aqThemeObj = () => cur();
@@ -133,7 +135,7 @@ PA.Aqua = (function () {
   const slotCache = new Map();
   function slotBg(th, slot) {
     const key = th.id + '|' + slot; let s = slotCache.get(key); if (s) return s;
-    const kind = slot < 6 ? 'wall' : 'floor', { w, h } = TK[kind];
+    const kind = slot < NW ? 'wall' : 'floor', { w, h } = TK[kind];
     const [c, g] = mk(w, h), rnd = PA.rng('slot' + key);
     const sandT = h - 5, bands = 7;
     for (let i = 0; i < bands; i++) rect(g, 0, Math.round(i * h / bands), w, Math.ceil(h / bands) + 1, mix(th.wt[0], th.wt[1], i / (bands - 1)));
@@ -195,7 +197,7 @@ PA.Aqua = (function () {
 
   /* isi tangki yang hidup: ikan, gelembung, ikan hias, sinar, kaca */
   function tankLive(ctx, th, slot, x, y, it, open, T) {
-    const kind = slot < 6 ? 'wall' : 'floor', { w, h } = TK[kind];
+    const kind = slot < NW ? 'wall' : 'floor', { w, h } = TK[kind];
     if (!open) { ctx.drawImage(lockWin(kind), x, y); return; }
     const sb = slotBg(th, slot);
     ctx.drawImage(sb.c, x, y);
@@ -241,14 +243,15 @@ PA.Aqua = (function () {
      BAKE RUANGAN (lantai, dinding, karpet, pintu, bingkai tangki)
      ============================================================ */
   const WX = (i) => 22 + 57 * i;               // x jendela tangki dinding
-  const FPOS = [[84, 110], [284, 110], [84, 162], [284, 162], [84, 214], [284, 214]]; // tangki berdiri slot 6..11 (x tengah, y kaki)
-  const CON = { x: 184, y: 110 };
+  const FPOS = []; // tangki berdiri slot 12..23 (x tengah, y kaki): 4 kolom x 3 baris
+  [150, 242, 334].forEach((y) => [100, 252, 484, 636].forEach((x) => FPOS.push([x, y])));
+  const CX = RW / 2, CON = { x: CX, y: 150 }, CARP = CX - 16;
   const SOL = [];                                // kotak padat [x,y,w,h] (koordinat kaki)
   const DECO = [];                               // perabot (benda y-sorted)
   FPOS.forEach(([x, y]) => SOL.push([x - 18, y - 9, 36, 10]));
   SOL.push([CON.x - 14, CON.y - 9, 28, 10]);
-  [[36, 150], [332, 150]].forEach(([x, y]) => { SOL.push([x - 15, y - 6, 30, 7]); DECO.push({ k: 'bench', x, y }); });
-  [[22, 72], [346, 72], [22, 226], [346, 226], [128, 74], [240, 74]].forEach(([x, y]) => { SOL.push([x - 5, y - 4, 10, 6]); DECO.push({ k: 'plant', x, y }); });
+  [[40, 200], [696, 200], [40, 300], [696, 300], [CX - 90, 330], [CX + 90, 330]].forEach(([x, y]) => { SOL.push([x - 15, y - 6, 30, 7]); DECO.push({ k: 'bench', x, y }); });
+  [[22, 72], [714, 72], [22, 386], [714, 386], [CX - 70, 74], [CX + 70, 74], [CX - 50, 220], [CX + 50, 220], [CX - 50, 290], [CX + 50, 290]].forEach(([x, y]) => { SOL.push([x - 5, y - 4, 10, 6]); DECO.push({ k: 'plant', x, y }); });
 
   function floorBake(g, th, rnd) {
     const [a, b, d] = th.fl, y0 = WALLH;
@@ -326,7 +329,7 @@ PA.Aqua = (function () {
     rect(g, 0, 0, RW, 3, th.trim); rect(g, 0, 3, RW, 1, th.trimD);
     rect(g, 0, H - 6, RW, 6, th.trimD); rect(g, 0, H - 6, RW, 1, th.trim);
     // bingkai tangki dinding
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < NW; i++) {
       const x0 = WX(i);
       rect(g, x0 - 6, 47, 52, 5, th.trim); rect(g, x0 - 6, 47, 52, 1, mix(th.trim, '#ffffff', 0.4)); rect(g, x0 - 6, 52, 52, 2, th.trimD);
       rect(g, x0 - 4, 9, 48, 39, OL); rect(g, x0 - 3, 10, 46, 37, th.trim); rect(g, x0 - 2, 11, 44, 35, th.trimD); rect(g, x0 - 1, 12, 42, 33, OL);
@@ -340,13 +343,13 @@ PA.Aqua = (function () {
     floorBake(g, th, rnd); wallBake(g, th, rnd);
     // karpet
     const [c1, c2] = th.cp;
-    rect(g, 168, 98, 32, RH - 98, c1); rect(g, 168, 98, 2, RH - 98, c2); rect(g, 198, 98, 2, RH - 98, c2); rect(g, 172, 98, 1, RH - 98, th.trim); rect(g, 195, 98, 1, RH - 98, th.trim);
-    for (let y = 106; y < RH - 6; y += 12) { rect(g, 181, y, 6, 1, c2); rect(g, 183, y - 2, 2, 5, c2); rect(g, 182, y - 1, 4, 3, c2); }
-    for (let x = 168; x < 200; x += 3) rect(g, x, 96, 2, 2, th.trim);
+    rect(g, CARP, 98, 32, RH - 98, c1); rect(g, CARP, 98, 2, RH - 98, c2); rect(g, CARP + 30, 98, 2, RH - 98, c2); rect(g, CARP + 4, 98, 1, RH - 98, th.trim); rect(g, CARP + 27, 98, 1, RH - 98, th.trim);
+    for (let y = 106; y < RH - 6; y += 12) { rect(g, CARP + 13, y, 6, 1, c2); rect(g, CARP + 15, y - 2, 2, 5, c2); rect(g, CARP + 14, y - 1, 4, 3, c2); }
+    for (let x = CARP; x < CARP + 32; x += 3) rect(g, x, 96, 2, 2, th.trim);
     // pintu & keset
-    rect(g, 160, 224, 48, 16, mix(c1, '#000000', 0.45)); rect(g, 160, 224, 48, 1, th.trim); rect(g, 160, 224, 1, 16, th.trim); rect(g, 207, 224, 1, 16, th.trim);
-    for (let i = 0; i < 5; i++) rect(g, 176 + i, 228 + i, 16 - i * 2, 1, th.trim);
-    rect(g, 158, 218, 5, 22, th.trimD); rect(g, 205, 218, 5, 22, th.trimD); rect(g, 158, 218, 5, 2, th.trim); rect(g, 205, 218, 5, 2, th.trim);
+    const DY = RH - 16; rect(g, CARP - 8, DY, 48, 16, mix(c1, '#000000', 0.45)); rect(g, CARP - 8, DY, 48, 1, th.trim); rect(g, CARP - 8, DY, 1, 16, th.trim); rect(g, CARP + 39, DY, 1, 16, th.trim);
+    for (let i = 0; i < 5; i++) rect(g, CARP + 8 + i, DY + 4 + i, 16 - i * 2, 1, th.trim);
+    rect(g, CARP - 10, DY - 6, 5, 22, th.trimD); rect(g, CARP + 37, DY - 6, 5, 22, th.trimD); rect(g, CARP - 10, DY - 6, 5, 2, th.trim); rect(g, CARP + 37, DY - 6, 5, 2, th.trim);
     // dinding samping (bayangan)
     for (let i = 0; i < 8; i++) { g.globalAlpha = 0.34 - i * 0.04; rect(g, i, 0, 1, RH, '#000000'); rect(g, RW - 1 - i, 0, 1, RH, '#000000'); } g.globalAlpha = 1;
     return c;
@@ -401,10 +404,10 @@ PA.Aqua = (function () {
   }
   /* titik interaksi */
   const INTER = [];
-  for (let i = 0; i < 6; i++) INTER.push({ act: 'aq_tank', slot: i, x: WX(i) + 20, y: 64, r: 25 });
-  FPOS.forEach(([x, y], k) => INTER.push({ act: 'aq_tank', slot: 6 + k, x, y: y + 6, r: 22 }));
+  for (let i = 0; i < NW; i++) INTER.push({ act: 'aq_tank', slot: i, x: WX(i) + 20, y: 64, r: 25 });
+  FPOS.forEach(([x, y], k) => INTER.push({ act: 'aq_tank', slot: NW + k, x, y: y + 6, r: 22 }));
   INTER.push({ act: 'aq_deco', x: CON.x, y: CON.y + 9, r: 22, label: 'Konsol Akuarium' });
-  INTER.push({ act: 'aq_exit', x: 184, y: 230, r: 16, label: 'Pintu Keluar' });
+  INTER.push({ act: 'aq_exit', x: CX, y: RH - 8, r: 18, label: 'Pintu Keluar' });
   function nearest(px, py) {
     let best = null, bd = 1e9;
     for (let i = 0; i < INTER.length; i++) { const o = INTER[i], d = Math.hypot(o.x - px, o.y - py); if (d < o.r && d < bd) { bd = d; best = o; } }
@@ -415,24 +418,24 @@ PA.Aqua = (function () {
     const th = ensure(), [ox, oy] = camPt(cam);
     ctx.fillStyle = '#070d14'; ctx.fillRect(0, 0, W, H);
     ctx.drawImage(bg.c, ox, oy);
-    const s = S();
-    for (let i = 0; i < 6; i++) {
+    const aq = AQD(), sl = SLOTS();
+    for (let i = 0; i < NW; i++) {
       const x = ox + WX(i); if (x < -60 || x > W + 20) continue;
-      tankLive(ctx, th, i, x, oy + 13, s.aq[i], i < s.aqSlots, T);
+      tankLive(ctx, th, i, x, oy + 13, aq[i], i < sl, T);
       // plakat kelangkaan
-      const f = s.aq[i] && D.FI[s.aq[i].id];
-      if (f && i < s.aqSlots) { const rc = D.RAR[f.ri || 0].color; ctx.fillStyle = rc; ctx.fillRect(x + 13, oy + 49, 14, 1); ctx.globalAlpha = 0.5; ctx.fillRect(x + 13, oy + 50, 14, 1); ctx.globalAlpha = 1; }
+      const f = aq[i] && D.FI[aq[i].id];
+      if (f && i < sl) { const rc = D.RAR[f.ri || 0].color; ctx.fillStyle = rc; ctx.fillRect(x + 13, oy + 49, 14, 1); ctx.globalAlpha = 0.5; ctx.fillRect(x + 13, oy + 50, 14, 1); ctx.globalAlpha = 1; }
     }
   }
   function items(ctx, cam, T, ents) {
-    const th = ensure(), [ox, oy] = camPt(cam), s = S(), W = ctx.canvas.width;
+    const th = ensure(), [ox, oy] = camPt(cam), aq = AQD(), sl = SLOTS(), W = ctx.canvas.width;
     FPOS.forEach(([x, y], k) => {
       const sx = ox + x; if (sx < -30 || sx > W + 30) return;
       ents.push({ y, f: () => {
         ctx.drawImage(furn(th, 'tank'), sx - 18, oy + y - 50);
-        tankLive(ctx, th, 6 + k, sx - 15, oy + y - 44, s.aq[6 + k], 6 + k < s.aqSlots, T);
-        const f = s.aq[6 + k] && D.FI[s.aq[6 + k].id];
-        if (f && 6 + k < s.aqSlots) { ctx.fillStyle = D.RAR[f.ri || 0].color; ctx.fillRect(sx - 4, oy + y - 6, 8, 1); }
+        tankLive(ctx, th, NW + k, sx - 15, oy + y - 44, aq[NW + k], NW + k < sl, T);
+        const f = aq[NW + k] && D.FI[aq[NW + k].id];
+        if (f && NW + k < sl) { ctx.fillStyle = D.RAR[f.ri || 0].color; ctx.fillRect(sx - 4, oy + y - 6, 8, 1); }
       } });
     });
     ents.push({ y: CON.y, f: () => {
@@ -449,15 +452,15 @@ PA.Aqua = (function () {
   }
   /* cahaya tangki + partikel suasana (setelah tint) */
   function drawFront(ctx, cam, T, W, H) {
-    const th = ensure(), [ox, oy] = camPt(cam), s = S();
+    const th = ensure(), [ox, oy] = camPt(cam), sl = SLOTS();
     ctx.globalCompositeOperation = 'lighter';
     const pulse = 0.85 + 0.15 * Math.sin(T * 1.3);
     const g1 = glowC(th.gl, 46, 13), g2 = glowC(th.gl, 34, 10);
-    for (let i = 0; i < 6; i++) { const x = ox + WX(i) + 20; if (x < -50 || x > W + 50 || i >= s.aqSlots) continue; ctx.globalAlpha = 0.5 * pulse; ctx.drawImage(g1, Math.round(x - 46), Math.round(oy + 60 - 13)); }
-    FPOS.forEach(([x, y], k) => { const sx = ox + x; if (sx < -50 || sx > W + 50 || 6 + k >= s.aqSlots) return; ctx.globalAlpha = 0.5 * pulse; ctx.drawImage(g2, Math.round(sx - 34), Math.round(oy + y + 2 - 10)); });
+    for (let i = 0; i < NW; i++) { const x = ox + WX(i) + 20; if (x < -50 || x > W + 50 || i >= sl) continue; ctx.globalAlpha = 0.5 * pulse; ctx.drawImage(g1, Math.round(x - 46), Math.round(oy + 60 - 13)); }
+    FPOS.forEach(([x, y], k) => { const sx = ox + x; if (sx < -50 || sx > W + 50 || NW + k >= sl) return; ctx.globalAlpha = 0.5 * pulse; ctx.drawImage(g2, Math.round(sx - 34), Math.round(oy + y + 2 - 10)); });
     ctx.globalAlpha = 0.45; ctx.drawImage(glowC(th.gl, 30, 9), Math.round(ox + CON.x - 30), Math.round(oy + CON.y + 4 - 9));
     // partikel tema
-    const fx = th.fx, n = fx === 'bubble' ? 0 : 34;
+    const fx = th.fx, n = fx === 'bubble' ? 0 : 70;
     for (let i = 0; i < n; i++) {
       const r1 = hsh(i * 3 + 1), r2 = hsh(i * 3 + 2), r3 = hsh(i * 3 + 3);
       let x, y, col = '#ffffff', a = 0.8, sz = 1;
@@ -474,8 +477,7 @@ PA.Aqua = (function () {
 
   /* label DOM */
   function itemLabel(it, slot) {
-    const s = S();
-    if (slot >= s.aqSlots) return 'Tangki ' + (slot + 1) + ' · Terkunci';
+    if (slot >= SLOTS()) return 'Tangki ' + (slot + 1) + ' · Terkunci';
     if (!it) return 'Tangki ' + (slot + 1) + ' · Kosong';
     const f = D.FI[it.id]; if (!f) return 'Tangki ' + (slot + 1);
     let t = f.name;
@@ -484,13 +486,13 @@ PA.Aqua = (function () {
     return t + ' · ' + PA.fmtKg(it.kg);
   }
   function labels() {
-    const P = PA.Play.P, n = PA.Play.near, out = [], s = S();
-    out.push({ text: 'Pintu Keluar', x: 184, y: 214, cls: 'aqt' });
-    const pend = G.aqPending ? G.aqPending() : 0;
-    out.push({ text: 'Konsol · ' + cur().name + (pend > 0 ? ' · +' + PA.fmt(pend) + ' koin' : ''), x: CON.x, y: CON.y - 26, cls: 'aqt' });
+    const n = PA.Play.near, out = [], aq = AQD();
+    out.push({ text: 'Pintu Keluar', x: CX, y: RH - 30, cls: 'aqt' });
+    const pend = G.aqPending && !VIS ? G.aqPending() : 0;
+    out.push({ text: VIS ? 'Akuarium ' + VIS.n + ' · ' + cur().name : 'Konsol · ' + cur().name + (pend > 0 ? ' · +' + PA.fmt(pend) + ' koin' : ''), x: CON.x, y: CON.y - 26, cls: 'aqt' });
     if (n && n.act === 'aq_tank') {
-      const sl = n.slot, top = sl < 6 ? 8 : FPOS[sl - 6][1] - 54;
-      out.push({ text: itemLabel(s.aq[sl], sl), x: sl < 6 ? WX(sl) + 20 : FPOS[sl - 6][0], y: top, cls: 'aqt' });
+      const sl = n.slot, top = sl < NW ? 8 : FPOS[sl - NW][1] - 54;
+      out.push({ text: itemLabel(aq[sl], sl), x: sl < NW ? WX(sl) + 20 : FPOS[sl - NW][0], y: top, cls: 'aqt' });
     }
     return out;
   }
@@ -510,9 +512,13 @@ PA.Aqua = (function () {
   }
 
   G.on('aqtheme', () => { bg = { id: '', c: null }; });
+  /* paket akuarium untuk dibagikan: "id,mut,size,kg;..." */
+  const pack = () => { const s = S(); return s.aq.slice(0, s.aqSlots).map((it) => [it.id, it.mut || '', it.size || '', Math.round(it.kg * 100) / 100].join(',')).join(';'); };
+  const unpack = (str) => String(str || '').split(';').slice(0, 24).map((q) => { const p = q.split(','); const f = D.FI[p[0]]; if (!f) return null; return { uid: 0, id: p[0], mut: p[1] && D.MI[p[1]] ? p[1] : null, size: p[2] && D.MI[p[2]] ? p[2] : null, kg: Math.max(0.01, Math.min(1e7, +p[3] || 0.01)) }; }).filter(Boolean);
   return {
-    RW, RH, bounds: { w: RW, h: RH }, slotPos: (i) => (i < 6 ? { x: WX(i) + 20, y: 64 } : { x: FPOS[i - 6][0], y: FPOS[i - 6][1] + 6 }),
-    spawn: () => ({ x: 184, y: 214 }), move, nearest, drawBack, items, drawFront, labels,
-    tint: () => cur().tint, theme: cur, previewURL, boxBlocked,
+    RW, RH, bounds: { w: RW, h: RH }, slotPos: (i) => (i < NW ? { x: WX(i) + 20, y: 64 } : { x: FPOS[i - NW][0], y: FPOS[i - NW][1] + 6 }),
+    spawn: () => ({ x: CX, y: RH - 32 }), move, nearest, drawBack, items, drawFront, labels,
+    tint: () => cur().tint, theme: cur, previewURL, boxBlocked, pack, unpack, labelFor: (sl) => itemLabel(AQD()[sl], sl),
+    setVisit: (v) => { VIS = v || null; bg = { id: '', c: null }; }, visiting: () => VIS, slots: SLOTS,
   };
 })();

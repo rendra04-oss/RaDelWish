@@ -179,16 +179,18 @@ PA.Play = (function () {
     const act = n.act;
     if (act === 'akuarium_room') { Play.enterAq(); return true; }
     if (act === 'aq_exit') { Play.exitAq(); return true; }
-    if (act === 'aq_tank') { U().open('akuarium', { sub: 'tank' }); return true; }
-    if (act === 'aq_deco') { U().open('akuarium', { sub: 'tema' }); return true; }
+    const vz = PA.Aqua && PA.Aqua.visiting();
+    if (act === 'aq_tank') { if (vz) U().toast(PA.Aqua.labelFor(n.slot), ''); else U().open('akuarium', { sub: 'tank' }); return true; }
+    if (act === 'aq_deco') { if (vz) U().toast('Konsol milik ' + vz.n, ''); else U().open('akuarium', { sub: 'tema' }); return true; }
     U().open(act);
     return true;
   };
   Play.startFade = function (cb) { Play.fade = { a: 0, dir: 1, cb }; };
-  Play.enterAq = function () {
+  Play.enterAq = function (visit) {
     if (!PA.Aqua) return;
+    PA.Aqua.setVisit(visit || null);
     Play.startFade(() => {
-      S().pos = { x: Math.round(P.x), y: Math.round(P.y) };
+      if (Play.mode !== 'aq') S().pos = { x: Math.round(P.x), y: Math.round(P.y) };
       Play.mode = 'aq';
       const sp = PA.Aqua.spawn(); P.x = sp.x; P.y = sp.y; P.dir = 1; P.aim = -Math.PI / 2;
       pet.x = P.x; pet.y = P.y + 10; Play.near = null; areaT = 1;
@@ -198,7 +200,7 @@ PA.Play = (function () {
   };
   Play.exitAq = function () {
     Play.startFade(() => {
-      Play.mode = 'world';
+      Play.mode = 'world'; if (PA.Aqua) PA.Aqua.setVisit(null);
       const p = S().pos; const door = Wd.inter.find((i) => i.act === 'akuarium_room');
       P.x = door ? door.x : Wd.spawn.x; P.y = door ? door.y + 14 : Wd.spawn.y; P.dir = 0; P.aim = Math.PI / 2;
       if (p && Wd.boxBlocked(P.x, P.y)) { P.x = Wd.spawn.x; P.y = Wd.spawn.y; }

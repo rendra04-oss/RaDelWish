@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=32;window.PA_BUILD=BUILD;window.PA_VERSION='3.2.0';
+(function(){var BUILD=33;window.PA_BUILD=BUILD;window.PA_VERSION='3.3.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -477,6 +477,42 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
 .chatrow input, #ol-cfg { background: #fff; color: var(--txt); border: 2px solid var(--edge); border-radius: 10px; padding: .4rem .5rem; font: inherit; user-select: text; -webkit-user-select: text; }
 .small.ok { color: var(--ok-d); } .small.bad { color: var(--bad); }
 #qrod img,.ql img,.ic img[src^="data:image/png"]{image-rendering:auto}
+
+/* ===== title beranimasi, kosmetik & profil ===== */
+.ttl { font-weight: 900; letter-spacing: .02em; white-space: nowrap; }
+.wtag.ttl span { background: rgba(10, 18, 38, .78); font-size: .52rem; padding: 0 .4rem; border-color: rgba(255,255,255,.55); }
+.ttl.big { font-size: .95rem; }
+@keyframes tisweep { to { background-position: 200% 0; } }
+@keyframes tipulse { 50% { filter: brightness(1.6) saturate(1.3); } }
+@keyframes tiflick { 0%,100% { transform: translateY(0); filter: brightness(1); } 30% { transform: translateY(-.5px); filter: brightness(1.5); } 60% { filter: brightness(.9); } }
+@keyframes tiglitch { 0%,90%,100% { transform: none; text-shadow: none; } 92% { transform: translateX(-2px); text-shadow: 2px 0 #f0f, -2px 0 #0ff; } 96% { transform: translateX(2px); text-shadow: -2px 0 #f0f, 2px 0 #0ff; } }
+.ti-none { color: #d8e8ff; }
+.ti-shine, .ti-rainbow, .ti-gold, .ti-ice, .ti-prism, .ti-fire, .ti-neon { background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+.ti-shine { background-image: linear-gradient(100deg, #7ad0ff 30%, #fff 50%, #7ad0ff 70%); animation: tisweep 2.4s linear infinite; }
+.ti-rainbow { background-image: linear-gradient(90deg, #ff6a6a, #ffd24a, #6aff8a, #4ac8ff, #b46aff, #ff6a6a); animation: tisweep 3s linear infinite; }
+.ti-gold { background-image: linear-gradient(100deg, #c8860a 25%, #fff2a8 50%, #c8860a 75%); animation: tisweep 2.2s linear infinite; }
+.ti-ice { background-image: linear-gradient(100deg, #8ae0ff 25%, #fff 50%, #8ae0ff 75%); animation: tisweep 2.8s linear infinite, tipulse 2.4s ease-in-out infinite; }
+.ti-prism { background-image: linear-gradient(90deg, #ff4a8a, #ffcf3a, #3affc8, #4a8aff, #c84aff, #ff4a8a); animation: tisweep 1.4s linear infinite, tipulse 1.2s ease-in-out infinite; }
+.ti-fire { background-image: linear-gradient(0deg, #ff3a1a, #ffb02a 60%, #fff2a0); background-size: 100% 100%; animation: tiflick .5s ease-in-out infinite; }
+.ti-neon { color: #7af8ff; -webkit-text-fill-color: #7af8ff; text-shadow: 0 0 4px #1ae8ff, 0 0 10px #1ae8ff; animation: tipulse 1.6s ease-in-out infinite; }
+.ti-glitch { color: #6affc8; animation: tiglitch 2.2s steps(1) infinite; }
+#prof { position: fixed; inset: 0; z-index: 70; background: rgba(8, 16, 34, .55); display: flex; align-items: center; justify-content: center; padding: 1rem; backdrop-filter: blur(3px); }
+#prof .pcard { width: min(22rem, 100%); background: linear-gradient(#fffaf0, #eaf4ff); border: 3px solid #fff; border-radius: 1.2rem; box-shadow: 0 .6rem 2rem rgba(10, 30, 80, .45); padding: 1rem; color: #1a2c50; }
+#prof .phead { display: flex; gap: .8rem; align-items: center; }
+#prof .phead img { width: 3.6rem; height: 3.6rem; image-rendering: pixelated; background: linear-gradient(#9fd2ff, #5da6f0); border-radius: 50%; border: 3px solid #fff; padding: .2rem; }
+#prof h3 { margin: 0 0 .15rem; font-size: 1.05rem; }
+#prof .pcos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: .8rem 0; }
+#prof .pslot { text-align: center; background: rgba(40, 90, 170, .1); border: 2px dashed rgba(40, 90, 170, .25); border-radius: .7rem; padding: .3rem .1rem; min-height: 3.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#prof .pslot.on { border-style: solid; background: #fff; }
+#prof .pslot img { width: 2.1rem; height: 2.1rem; image-rendering: pixelated; }
+#prof .pslot small { font-size: .55rem; opacity: .75; line-height: 1.05; }
+#prof .pgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; }
+#prof .pfc { background: #fff; border-radius: .7rem; padding: .35rem .1rem; text-align: center; border: 2px solid rgba(40, 90, 170, .15); }
+#prof .pfc b { display: block; font-size: .8rem; } #prof .pfc small { font-size: .5rem; opacity: .7; }
+#prof .pbtn { display: flex; gap: .5rem; justify-content: center; margin-top: .8rem; }
+
+.tw { display: inline-block; background: #0e1a3a; border-radius: 1rem; padding: .08rem .6rem; border: 2px solid rgba(255,255,255,.5); line-height: 1.25; }
+.tw .ttl.big { font-size: .85rem; }
 
 </style>
 </head>
@@ -4586,6 +4622,10 @@ PA.Net = (function () {
     if (me.bx != null && me.st !== 'idle') { body.bx = num(me.bx, 0, 4000) | 0; body.by = num(me.by, 0, 4000) | 0; }
     if (me.hd) body.hd = str(me.hd, 48);
     if (me.em) body.em = str(me.em, 16);
+    if (me.cs && me.cs !== '||') body.cs = str(me.cs, 48);
+    if (me.ti && me.ti !== 'pemula') body.ti = str(me.ti, 16);
+    if (me.pf) body.pf = str(me.pf, 40);
+    if (me.md === 'a' && me.ao) body.ao = str(me.ao, 40);
     if (first) return api('PUT', 'presence/' + N.uid, body);
     return api('PUT', 'presence/' + N.uid, body).catch(() => {});
   }
@@ -4604,7 +4644,7 @@ PA.Net = (function () {
       if (k === N.uid || age > STALE) continue;
       out.push({ uid: k, n: N.cleanName(p.n), lv: num(p.lv, 1, 9999) | 0, loc: str(p.loc, 20), rod: str(p.rod, 20), st: ['idle', 'wait', 'bite', 'reel'].includes(p.st) ? p.st : 'idle', t: +p.t || 0,
         x: num(p.x, 0, 4000), y: num(p.y, 0, 4000), d: num(p.d, 0, 3) | 0, md: p.md === 'a' ? 'a' : 'w', ch: str(p.ch, 12), pt: str(p.pt, 12), aim: num(p.aim, -700, 700) / 100,
-        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null, hd: str(p.hd, 48), em: str(p.em, 16) });
+        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null, hd: str(p.hd, 48), em: str(p.em, 16), cs: str(p.cs, 48), ti: str(p.ti, 16), pf: str(p.pf, 40), ao: str(p.ao, 40) });
     }
     out.sort((a, b) => (a.uid < b.uid ? -1 : 1));
     const sig = out.map((p) => p.uid + p.n + p.lv + p.loc + p.rod + p.st).join('|');
@@ -4650,7 +4690,17 @@ PA.Net = (function () {
   N.putLB = function (o) {
     if (N.status !== 'online') return Promise.resolve(false);
     const b = { n: N.cleanName(me.n), lv: num(o.lv, 1, 9999) | 0, tc: num(o.tc, 0, 1e9) | 0, dx: num(o.dx, 0, 999) | 0, bf: str(o.bf, 24), bw: num(o.bw, 0, 1e9), tr: num(o.tr, 0, 10) | 0, ad: num(o.ad, 0, 1e6) | 0, gr: num(o.gr, 0, 1e6) | 0, er: num(o.er, 0, 1e15), st: num(o.st, 0, 99) | 0, t: SV };
-    return api('PUT', 'lb/' + N.uid, b).then(() => true).catch(() => false);
+    return api('PATCH', 'lb/' + N.uid, b).then(() => true).catch(() => false);
+  };
+  /* akuarium publik (disimpan di lb/uid supaya tak perlu mengubah aturan database) */
+  N.putAq = function (o) {
+    if (N.status !== 'online') return Promise.resolve(false);
+    return api('PATCH', 'lb/' + N.uid, { n: N.cleanName(me.n), lv: num(me.lv, 1, 9999) | 0, aq: str(o.aq, 1200), th: str(o.th, 16), sl: num(o.sl, 0, 24) | 0, t: SV }).then(() => true).catch(() => false);
+  };
+  N.getAq = async function (uid) {
+    const j = await api('GET', 'lb/' + encodeURIComponent(uid));
+    if (!j || typeof j !== 'object' || typeof j.aq !== 'string') return null;
+    return { uid, n: N.cleanName(j.n), th: str(j.th, 16), sl: num(j.sl, 0, 24) | 0, aq: j.aq };
   };
   N.getLB = async function () {
     const j = await api('GET', 'lb');
@@ -4748,7 +4798,7 @@ PA.Net = (function () {
       aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
       char: 'mimi', pet: 'oren', pets: ['oren'], found: {}, pos: null,
       set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, dev: false, scale: 0, zoom: 1, autoHot: true, gfx: 'med', fps: 60, parts: true, wanim: true, chatShow: true },
-      hud: {}, daily: { day: '', got: 0 },
+      hud: {}, daily: { day: '', got: 0 }, cos: { hat: '', back: '', aura: '' }, cosOwn: [], title: 'pemula',
       seenTut: false,
     };
   }
@@ -4817,6 +4867,8 @@ PA.Net = (function () {
     }
     const pk = G.petPerk ? G.petPerk() : {};
     luck += pk.luck || 0; speed += pk.speed || 0; mut += pk.mut || 0; val += pk.val || 0; trash *= 1 - (pk.trash || 0); admin *= 1 + (pk.admin || 0);
+    const cb = G.cosBonus ? G.cosBonus() : {};
+    luck += cb.luck || 0; speed += cb.speed || 0; mut += cb.mut || 0; val += cb.val || 0;
     const strength = 1 + sk('str') * 0.04;
     const ctrl = rod.ctrl + sk('ctrl') * 0.03 + (s.set.assist || 0) * 0.07 + (pk.ctrl || 0);
     const aB = loc.aBase || D.ADMIN_BASE_ODDS, aM = loc.aMin || D.ADMIN_MIN_ODDS;
@@ -4824,7 +4876,7 @@ PA.Net = (function () {
     const godds = clamp(D.GREAT_BASE_ODDS / admin, D.GREAT_MIN_ODDS, D.GREAT_BASE_ODDS);
     return {
       luck, speed, mut: Math.min(mut, 0.6), val, trash: Math.max(0.05, trash), admin, adminOdds: odds, greatOdds: godds,
-      strength, ctrl, xp: (1 + sk('xp') * 0.06) * (1 + (pk.xp || 0)), hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
+      strength, ctrl, xp: (1 + sk('xp') * 0.06) * (1 + (pk.xp || 0)) * (1 + (cb.xp || 0)), hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
       hunter: sk('hunter'), power: rod.p, save: sk('bait') * 0.06, szb: loc.szb || 1, pet: G.petPerk ? G.petPerk() : {},
     };
   };
@@ -5144,10 +5196,10 @@ PA.Net = (function () {
     const i = s.aq.findIndex((b) => b.uid === uid); if (i < 0) return 'none';
     G.aqCollect(); s.bag.push(s.aq.splice(i, 1)[0]); return 'ok';
   };
-  G.aqSlotCost = () => Math.round(3000 * Math.pow(2.6, G.state.aqSlots - 4));
+  G.aqSlotCost = () => (G.state.aqSlots < 12 ? Math.round(3000 * Math.pow(2.6, G.state.aqSlots - 4)) : Math.round(3000 * Math.pow(2.6, 8) * Math.pow(1.55, G.state.aqSlots - 12)));
   G.aqBuySlot = function () {
     const s = G.state, c = G.aqSlotCost();
-    if (s.aqSlots >= 12 || s.coins < c) return false;
+    if (s.aqSlots >= 24 || s.coins < c) return false;
     s.coins -= c; s.aqSlots++; return true;
   };
 
@@ -6448,16 +6500,18 @@ PA.Play = (function () {
     const act = n.act;
     if (act === 'akuarium_room') { Play.enterAq(); return true; }
     if (act === 'aq_exit') { Play.exitAq(); return true; }
-    if (act === 'aq_tank') { U().open('akuarium', { sub: 'tank' }); return true; }
-    if (act === 'aq_deco') { U().open('akuarium', { sub: 'tema' }); return true; }
+    const vz = PA.Aqua && PA.Aqua.visiting();
+    if (act === 'aq_tank') { if (vz) U().toast(PA.Aqua.labelFor(n.slot), ''); else U().open('akuarium', { sub: 'tank' }); return true; }
+    if (act === 'aq_deco') { if (vz) U().toast('Konsol milik ' + vz.n, ''); else U().open('akuarium', { sub: 'tema' }); return true; }
     U().open(act);
     return true;
   };
   Play.startFade = function (cb) { Play.fade = { a: 0, dir: 1, cb }; };
-  Play.enterAq = function () {
+  Play.enterAq = function (visit) {
     if (!PA.Aqua) return;
+    PA.Aqua.setVisit(visit || null);
     Play.startFade(() => {
-      S().pos = { x: Math.round(P.x), y: Math.round(P.y) };
+      if (Play.mode !== 'aq') S().pos = { x: Math.round(P.x), y: Math.round(P.y) };
       Play.mode = 'aq';
       const sp = PA.Aqua.spawn(); P.x = sp.x; P.y = sp.y; P.dir = 1; P.aim = -Math.PI / 2;
       pet.x = P.x; pet.y = P.y + 10; Play.near = null; areaT = 1;
@@ -6467,7 +6521,7 @@ PA.Play = (function () {
   };
   Play.exitAq = function () {
     Play.startFade(() => {
-      Play.mode = 'world';
+      Play.mode = 'world'; if (PA.Aqua) PA.Aqua.setVisit(null);
       const p = S().pos; const door = Wd.inter.find((i) => i.act === 'akuarium_room');
       P.x = door ? door.x : Wd.spawn.x; P.y = door ? door.y + 14 : Wd.spawn.y; P.dir = 0; P.aim = Math.PI / 2;
       if (p && Wd.boxBlocked(P.x, P.y)) { P.x = Wd.spawn.x; P.y = Wd.spawn.y; }
@@ -6508,7 +6562,7 @@ PA.Play = (function () {
    ============================================================ */
 PA.Aqua = (function () {
   const G = PA.G, D = PA.D;
-  const RW = 368, RH = 240, WALLH = 56;
+  const RW = 736, RH = 400, WALLH = 56, NW = 12, NF = 12; // 12 tangki dinding + 12 tangki berdiri = 24 slot
   const S = () => G.state;
   const OL = '#0b1620';
 
@@ -6577,7 +6631,9 @@ PA.Aqua = (function () {
   ];
   D.AQT = AQT; D.AQTI = {}; AQT.forEach((t) => (D.AQTI[t.id] = t));
   const themeOf = (id) => D.AQTI[id] || AQT[0];
-  const cur = () => themeOf(S().aqTheme);
+  let VIS = null; // {uid,n,th,sl,aq:[...]} saat mengunjungi akuarium pemain lain
+  const AQD = () => (VIS ? VIS.aq : S().aq), SLOTS = () => (VIS ? VIS.sl : S().aqSlots);
+  const cur = () => themeOf(VIS ? VIS.th : S().aqTheme);
 
   /* ---------- fungsi tema di G ---------- */
   G.aqThemeObj = () => cur();
@@ -6634,7 +6690,7 @@ PA.Aqua = (function () {
   const slotCache = new Map();
   function slotBg(th, slot) {
     const key = th.id + '|' + slot; let s = slotCache.get(key); if (s) return s;
-    const kind = slot < 6 ? 'wall' : 'floor', { w, h } = TK[kind];
+    const kind = slot < NW ? 'wall' : 'floor', { w, h } = TK[kind];
     const [c, g] = mk(w, h), rnd = PA.rng('slot' + key);
     const sandT = h - 5, bands = 7;
     for (let i = 0; i < bands; i++) rect(g, 0, Math.round(i * h / bands), w, Math.ceil(h / bands) + 1, mix(th.wt[0], th.wt[1], i / (bands - 1)));
@@ -6696,7 +6752,7 @@ PA.Aqua = (function () {
 
   /* isi tangki yang hidup: ikan, gelembung, ikan hias, sinar, kaca */
   function tankLive(ctx, th, slot, x, y, it, open, T) {
-    const kind = slot < 6 ? 'wall' : 'floor', { w, h } = TK[kind];
+    const kind = slot < NW ? 'wall' : 'floor', { w, h } = TK[kind];
     if (!open) { ctx.drawImage(lockWin(kind), x, y); return; }
     const sb = slotBg(th, slot);
     ctx.drawImage(sb.c, x, y);
@@ -6742,14 +6798,15 @@ PA.Aqua = (function () {
      BAKE RUANGAN (lantai, dinding, karpet, pintu, bingkai tangki)
      ============================================================ */
   const WX = (i) => 22 + 57 * i;               // x jendela tangki dinding
-  const FPOS = [[84, 110], [284, 110], [84, 162], [284, 162], [84, 214], [284, 214]]; // tangki berdiri slot 6..11 (x tengah, y kaki)
-  const CON = { x: 184, y: 110 };
+  const FPOS = []; // tangki berdiri slot 12..23 (x tengah, y kaki): 4 kolom x 3 baris
+  [150, 242, 334].forEach((y) => [100, 252, 484, 636].forEach((x) => FPOS.push([x, y])));
+  const CX = RW / 2, CON = { x: CX, y: 150 }, CARP = CX - 16;
   const SOL = [];                                // kotak padat [x,y,w,h] (koordinat kaki)
   const DECO = [];                               // perabot (benda y-sorted)
   FPOS.forEach(([x, y]) => SOL.push([x - 18, y - 9, 36, 10]));
   SOL.push([CON.x - 14, CON.y - 9, 28, 10]);
-  [[36, 150], [332, 150]].forEach(([x, y]) => { SOL.push([x - 15, y - 6, 30, 7]); DECO.push({ k: 'bench', x, y }); });
-  [[22, 72], [346, 72], [22, 226], [346, 226], [128, 74], [240, 74]].forEach(([x, y]) => { SOL.push([x - 5, y - 4, 10, 6]); DECO.push({ k: 'plant', x, y }); });
+  [[40, 200], [696, 200], [40, 300], [696, 300], [CX - 90, 330], [CX + 90, 330]].forEach(([x, y]) => { SOL.push([x - 15, y - 6, 30, 7]); DECO.push({ k: 'bench', x, y }); });
+  [[22, 72], [714, 72], [22, 386], [714, 386], [CX - 70, 74], [CX + 70, 74], [CX - 50, 220], [CX + 50, 220], [CX - 50, 290], [CX + 50, 290]].forEach(([x, y]) => { SOL.push([x - 5, y - 4, 10, 6]); DECO.push({ k: 'plant', x, y }); });
 
   function floorBake(g, th, rnd) {
     const [a, b, d] = th.fl, y0 = WALLH;
@@ -6827,7 +6884,7 @@ PA.Aqua = (function () {
     rect(g, 0, 0, RW, 3, th.trim); rect(g, 0, 3, RW, 1, th.trimD);
     rect(g, 0, H - 6, RW, 6, th.trimD); rect(g, 0, H - 6, RW, 1, th.trim);
     // bingkai tangki dinding
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < NW; i++) {
       const x0 = WX(i);
       rect(g, x0 - 6, 47, 52, 5, th.trim); rect(g, x0 - 6, 47, 52, 1, mix(th.trim, '#ffffff', 0.4)); rect(g, x0 - 6, 52, 52, 2, th.trimD);
       rect(g, x0 - 4, 9, 48, 39, OL); rect(g, x0 - 3, 10, 46, 37, th.trim); rect(g, x0 - 2, 11, 44, 35, th.trimD); rect(g, x0 - 1, 12, 42, 33, OL);
@@ -6841,13 +6898,13 @@ PA.Aqua = (function () {
     floorBake(g, th, rnd); wallBake(g, th, rnd);
     // karpet
     const [c1, c2] = th.cp;
-    rect(g, 168, 98, 32, RH - 98, c1); rect(g, 168, 98, 2, RH - 98, c2); rect(g, 198, 98, 2, RH - 98, c2); rect(g, 172, 98, 1, RH - 98, th.trim); rect(g, 195, 98, 1, RH - 98, th.trim);
-    for (let y = 106; y < RH - 6; y += 12) { rect(g, 181, y, 6, 1, c2); rect(g, 183, y - 2, 2, 5, c2); rect(g, 182, y - 1, 4, 3, c2); }
-    for (let x = 168; x < 200; x += 3) rect(g, x, 96, 2, 2, th.trim);
+    rect(g, CARP, 98, 32, RH - 98, c1); rect(g, CARP, 98, 2, RH - 98, c2); rect(g, CARP + 30, 98, 2, RH - 98, c2); rect(g, CARP + 4, 98, 1, RH - 98, th.trim); rect(g, CARP + 27, 98, 1, RH - 98, th.trim);
+    for (let y = 106; y < RH - 6; y += 12) { rect(g, CARP + 13, y, 6, 1, c2); rect(g, CARP + 15, y - 2, 2, 5, c2); rect(g, CARP + 14, y - 1, 4, 3, c2); }
+    for (let x = CARP; x < CARP + 32; x += 3) rect(g, x, 96, 2, 2, th.trim);
     // pintu & keset
-    rect(g, 160, 224, 48, 16, mix(c1, '#000000', 0.45)); rect(g, 160, 224, 48, 1, th.trim); rect(g, 160, 224, 1, 16, th.trim); rect(g, 207, 224, 1, 16, th.trim);
-    for (let i = 0; i < 5; i++) rect(g, 176 + i, 228 + i, 16 - i * 2, 1, th.trim);
-    rect(g, 158, 218, 5, 22, th.trimD); rect(g, 205, 218, 5, 22, th.trimD); rect(g, 158, 218, 5, 2, th.trim); rect(g, 205, 218, 5, 2, th.trim);
+    const DY = RH - 16; rect(g, CARP - 8, DY, 48, 16, mix(c1, '#000000', 0.45)); rect(g, CARP - 8, DY, 48, 1, th.trim); rect(g, CARP - 8, DY, 1, 16, th.trim); rect(g, CARP + 39, DY, 1, 16, th.trim);
+    for (let i = 0; i < 5; i++) rect(g, CARP + 8 + i, DY + 4 + i, 16 - i * 2, 1, th.trim);
+    rect(g, CARP - 10, DY - 6, 5, 22, th.trimD); rect(g, CARP + 37, DY - 6, 5, 22, th.trimD); rect(g, CARP - 10, DY - 6, 5, 2, th.trim); rect(g, CARP + 37, DY - 6, 5, 2, th.trim);
     // dinding samping (bayangan)
     for (let i = 0; i < 8; i++) { g.globalAlpha = 0.34 - i * 0.04; rect(g, i, 0, 1, RH, '#000000'); rect(g, RW - 1 - i, 0, 1, RH, '#000000'); } g.globalAlpha = 1;
     return c;
@@ -6902,10 +6959,10 @@ PA.Aqua = (function () {
   }
   /* titik interaksi */
   const INTER = [];
-  for (let i = 0; i < 6; i++) INTER.push({ act: 'aq_tank', slot: i, x: WX(i) + 20, y: 64, r: 25 });
-  FPOS.forEach(([x, y], k) => INTER.push({ act: 'aq_tank', slot: 6 + k, x, y: y + 6, r: 22 }));
+  for (let i = 0; i < NW; i++) INTER.push({ act: 'aq_tank', slot: i, x: WX(i) + 20, y: 64, r: 25 });
+  FPOS.forEach(([x, y], k) => INTER.push({ act: 'aq_tank', slot: NW + k, x, y: y + 6, r: 22 }));
   INTER.push({ act: 'aq_deco', x: CON.x, y: CON.y + 9, r: 22, label: 'Konsol Akuarium' });
-  INTER.push({ act: 'aq_exit', x: 184, y: 230, r: 16, label: 'Pintu Keluar' });
+  INTER.push({ act: 'aq_exit', x: CX, y: RH - 8, r: 18, label: 'Pintu Keluar' });
   function nearest(px, py) {
     let best = null, bd = 1e9;
     for (let i = 0; i < INTER.length; i++) { const o = INTER[i], d = Math.hypot(o.x - px, o.y - py); if (d < o.r && d < bd) { bd = d; best = o; } }
@@ -6916,24 +6973,24 @@ PA.Aqua = (function () {
     const th = ensure(), [ox, oy] = camPt(cam);
     ctx.fillStyle = '#070d14'; ctx.fillRect(0, 0, W, H);
     ctx.drawImage(bg.c, ox, oy);
-    const s = S();
-    for (let i = 0; i < 6; i++) {
+    const aq = AQD(), sl = SLOTS();
+    for (let i = 0; i < NW; i++) {
       const x = ox + WX(i); if (x < -60 || x > W + 20) continue;
-      tankLive(ctx, th, i, x, oy + 13, s.aq[i], i < s.aqSlots, T);
+      tankLive(ctx, th, i, x, oy + 13, aq[i], i < sl, T);
       // plakat kelangkaan
-      const f = s.aq[i] && D.FI[s.aq[i].id];
-      if (f && i < s.aqSlots) { const rc = D.RAR[f.ri || 0].color; ctx.fillStyle = rc; ctx.fillRect(x + 13, oy + 49, 14, 1); ctx.globalAlpha = 0.5; ctx.fillRect(x + 13, oy + 50, 14, 1); ctx.globalAlpha = 1; }
+      const f = aq[i] && D.FI[aq[i].id];
+      if (f && i < sl) { const rc = D.RAR[f.ri || 0].color; ctx.fillStyle = rc; ctx.fillRect(x + 13, oy + 49, 14, 1); ctx.globalAlpha = 0.5; ctx.fillRect(x + 13, oy + 50, 14, 1); ctx.globalAlpha = 1; }
     }
   }
   function items(ctx, cam, T, ents) {
-    const th = ensure(), [ox, oy] = camPt(cam), s = S(), W = ctx.canvas.width;
+    const th = ensure(), [ox, oy] = camPt(cam), aq = AQD(), sl = SLOTS(), W = ctx.canvas.width;
     FPOS.forEach(([x, y], k) => {
       const sx = ox + x; if (sx < -30 || sx > W + 30) return;
       ents.push({ y, f: () => {
         ctx.drawImage(furn(th, 'tank'), sx - 18, oy + y - 50);
-        tankLive(ctx, th, 6 + k, sx - 15, oy + y - 44, s.aq[6 + k], 6 + k < s.aqSlots, T);
-        const f = s.aq[6 + k] && D.FI[s.aq[6 + k].id];
-        if (f && 6 + k < s.aqSlots) { ctx.fillStyle = D.RAR[f.ri || 0].color; ctx.fillRect(sx - 4, oy + y - 6, 8, 1); }
+        tankLive(ctx, th, NW + k, sx - 15, oy + y - 44, aq[NW + k], NW + k < sl, T);
+        const f = aq[NW + k] && D.FI[aq[NW + k].id];
+        if (f && NW + k < sl) { ctx.fillStyle = D.RAR[f.ri || 0].color; ctx.fillRect(sx - 4, oy + y - 6, 8, 1); }
       } });
     });
     ents.push({ y: CON.y, f: () => {
@@ -6950,15 +7007,15 @@ PA.Aqua = (function () {
   }
   /* cahaya tangki + partikel suasana (setelah tint) */
   function drawFront(ctx, cam, T, W, H) {
-    const th = ensure(), [ox, oy] = camPt(cam), s = S();
+    const th = ensure(), [ox, oy] = camPt(cam), sl = SLOTS();
     ctx.globalCompositeOperation = 'lighter';
     const pulse = 0.85 + 0.15 * Math.sin(T * 1.3);
     const g1 = glowC(th.gl, 46, 13), g2 = glowC(th.gl, 34, 10);
-    for (let i = 0; i < 6; i++) { const x = ox + WX(i) + 20; if (x < -50 || x > W + 50 || i >= s.aqSlots) continue; ctx.globalAlpha = 0.5 * pulse; ctx.drawImage(g1, Math.round(x - 46), Math.round(oy + 60 - 13)); }
-    FPOS.forEach(([x, y], k) => { const sx = ox + x; if (sx < -50 || sx > W + 50 || 6 + k >= s.aqSlots) return; ctx.globalAlpha = 0.5 * pulse; ctx.drawImage(g2, Math.round(sx - 34), Math.round(oy + y + 2 - 10)); });
+    for (let i = 0; i < NW; i++) { const x = ox + WX(i) + 20; if (x < -50 || x > W + 50 || i >= sl) continue; ctx.globalAlpha = 0.5 * pulse; ctx.drawImage(g1, Math.round(x - 46), Math.round(oy + 60 - 13)); }
+    FPOS.forEach(([x, y], k) => { const sx = ox + x; if (sx < -50 || sx > W + 50 || NW + k >= sl) return; ctx.globalAlpha = 0.5 * pulse; ctx.drawImage(g2, Math.round(sx - 34), Math.round(oy + y + 2 - 10)); });
     ctx.globalAlpha = 0.45; ctx.drawImage(glowC(th.gl, 30, 9), Math.round(ox + CON.x - 30), Math.round(oy + CON.y + 4 - 9));
     // partikel tema
-    const fx = th.fx, n = fx === 'bubble' ? 0 : 34;
+    const fx = th.fx, n = fx === 'bubble' ? 0 : 70;
     for (let i = 0; i < n; i++) {
       const r1 = hsh(i * 3 + 1), r2 = hsh(i * 3 + 2), r3 = hsh(i * 3 + 3);
       let x, y, col = '#ffffff', a = 0.8, sz = 1;
@@ -6975,8 +7032,7 @@ PA.Aqua = (function () {
 
   /* label DOM */
   function itemLabel(it, slot) {
-    const s = S();
-    if (slot >= s.aqSlots) return 'Tangki ' + (slot + 1) + ' · Terkunci';
+    if (slot >= SLOTS()) return 'Tangki ' + (slot + 1) + ' · Terkunci';
     if (!it) return 'Tangki ' + (slot + 1) + ' · Kosong';
     const f = D.FI[it.id]; if (!f) return 'Tangki ' + (slot + 1);
     let t = f.name;
@@ -6985,13 +7041,13 @@ PA.Aqua = (function () {
     return t + ' · ' + PA.fmtKg(it.kg);
   }
   function labels() {
-    const P = PA.Play.P, n = PA.Play.near, out = [], s = S();
-    out.push({ text: 'Pintu Keluar', x: 184, y: 214, cls: 'aqt' });
-    const pend = G.aqPending ? G.aqPending() : 0;
-    out.push({ text: 'Konsol · ' + cur().name + (pend > 0 ? ' · +' + PA.fmt(pend) + ' koin' : ''), x: CON.x, y: CON.y - 26, cls: 'aqt' });
+    const n = PA.Play.near, out = [], aq = AQD();
+    out.push({ text: 'Pintu Keluar', x: CX, y: RH - 30, cls: 'aqt' });
+    const pend = G.aqPending && !VIS ? G.aqPending() : 0;
+    out.push({ text: VIS ? 'Akuarium ' + VIS.n + ' · ' + cur().name : 'Konsol · ' + cur().name + (pend > 0 ? ' · +' + PA.fmt(pend) + ' koin' : ''), x: CON.x, y: CON.y - 26, cls: 'aqt' });
     if (n && n.act === 'aq_tank') {
-      const sl = n.slot, top = sl < 6 ? 8 : FPOS[sl - 6][1] - 54;
-      out.push({ text: itemLabel(s.aq[sl], sl), x: sl < 6 ? WX(sl) + 20 : FPOS[sl - 6][0], y: top, cls: 'aqt' });
+      const sl = n.slot, top = sl < NW ? 8 : FPOS[sl - NW][1] - 54;
+      out.push({ text: itemLabel(aq[sl], sl), x: sl < NW ? WX(sl) + 20 : FPOS[sl - NW][0], y: top, cls: 'aqt' });
     }
     return out;
   }
@@ -7011,10 +7067,14 @@ PA.Aqua = (function () {
   }
 
   G.on('aqtheme', () => { bg = { id: '', c: null }; });
+  /* paket akuarium untuk dibagikan: "id,mut,size,kg;..." */
+  const pack = () => { const s = S(); return s.aq.slice(0, s.aqSlots).map((it) => [it.id, it.mut || '', it.size || '', Math.round(it.kg * 100) / 100].join(',')).join(';'); };
+  const unpack = (str) => String(str || '').split(';').slice(0, 24).map((q) => { const p = q.split(','); const f = D.FI[p[0]]; if (!f) return null; return { uid: 0, id: p[0], mut: p[1] && D.MI[p[1]] ? p[1] : null, size: p[2] && D.MI[p[2]] ? p[2] : null, kg: Math.max(0.01, Math.min(1e7, +p[3] || 0.01)) }; }).filter(Boolean);
   return {
-    RW, RH, bounds: { w: RW, h: RH }, slotPos: (i) => (i < 6 ? { x: WX(i) + 20, y: 64 } : { x: FPOS[i - 6][0], y: FPOS[i - 6][1] + 6 }),
-    spawn: () => ({ x: 184, y: 214 }), move, nearest, drawBack, items, drawFront, labels,
-    tint: () => cur().tint, theme: cur, previewURL, boxBlocked,
+    RW, RH, bounds: { w: RW, h: RH }, slotPos: (i) => (i < NW ? { x: WX(i) + 20, y: 64 } : { x: FPOS[i - NW][0], y: FPOS[i - NW][1] + 6 }),
+    spawn: () => ({ x: CX, y: RH - 32 }), move, nearest, drawBack, items, drawFront, labels,
+    tint: () => cur().tint, theme: cur, previewURL, boxBlocked, pack, unpack, labelFor: (sl) => itemLabel(AQD()[sl], sl),
+    setVisit: (v) => { VIS = v || null; bg = { id: '', c: null }; }, visiting: () => VIS, slots: SLOTS,
   };
 })();
 
@@ -7752,9 +7812,11 @@ PA.Render = (function () {
       ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y - 2)); ctx.rotate(-Math.PI / 2 * fx.rot); ctx.drawImage(sh.right[0], -Math.round(sh.w / 2), -sh.feetY); ctx.restore();
       return { dx, dy, sh };
     }
-    const rodCb = fx ? null : opt.rod;
+    const rodCb = fx ? null : opt.rod, cs = opt.cs && PA.Cosm ? opt.cs : null;
+    if (cs) PA.Cosm.draw(ctx, cs, dx, dy, sh, dir, TT, 0);
     if (rodCb && dir === 1) rodCb(dx, dy, sh);
     ctx.drawImage(sh[dn][fr], dx, dy);
+    if (cs) PA.Cosm.draw(ctx, cs, dx, dy, sh, dir, TT, 1);
     if (rodCb && dir !== 1) rodCb(dx, dy, sh);
     if (opt.hold) drawHold(opt.hold, x + ox, y + oy, sh, opt.holdKey || 'me', opt.holdLabel || '');
     return { dx, dy, sh };
@@ -8135,7 +8197,7 @@ PA.Render = (function () {
     if (aura && PARTS() && Math.random() < dt * (3 + aura.k * 8)) emit('p', P.x + (Math.random() - 0.5) * 14, P.y - 3 - Math.random() * 8, { vy: -9 - Math.random() * 7, vx: (Math.random() - 0.5) * 3, life: 0.9 + Math.random() * 0.5, max: 1.3, col: Math.random() < 0.4 ? '#ffffff' : aura.col, sz: Math.random() < 0.3 ? 2 : 1 });
     const hf = hs && hs.item ? D.FI[hs.item.id] : null;
     const hlabel = hf ? ((hs.item.mut && D.MI[hs.item.mut] ? D.MI[hs.item.mut].name + ' ' : '') + hf.name + ' · ' + D.RAR[hf.ri].name + ' · ' + PA.Hud.wt(hs.item.kg).replace('gr', ' gr').replace('kg', ' kg')) : '';
-    ents.push({ y: P.y, f: () => drawChar(chId, P, P.x, P.y, { moving: P.moving, t: P.wt, rod: hs ? null : drawRodFor, seed: 1, emo: Hd.emoSelf(), hold: hs, holdLabel: hlabel, aura }) });
+    ents.push({ y: P.y, f: () => drawChar(chId, P, P.x, P.y, { moving: P.moving, t: P.wt, rod: hs ? null : drawRodFor, seed: 1, emo: Hd.emoSelf(), cs: PA.Cosm && PA.Cosm.self(), hold: hs, holdLabel: hlabel, aura }) });
     ents.push({ y: pet.y - 0.5, f: () => drawPet(s.pet || 'oren', pet, pet.x, pet.y) });
     const others = PA.MP && PA.MP.others ? PA.MP.others(inRoom ? 'aq' : 'world', cam.x - 30, cam.y - 40, cam.x + W + 30, cam.y + H + 40) : [];
     others.forEach((o) => ents.push({ y: o.y, f: () => drawOther(o) }));
@@ -8191,7 +8253,7 @@ PA.Render = (function () {
   function drawOther(o) {
     const e = { dir: o.dir || 0 }, hold = PA.Hud.parseHold(o.hd), emo = otherEmo(o);
     const rodo = D.ROI[o.rod] || D.RODS[0], ac = RODFXC[rodo.fx || 'none'] || (rodo.p >= 3 ? '#8fd8ff' : null);
-    const hs = { moving: !!o.mv, t: TT + (o.seed || 0), seed: o.seed || 0, rod: null, emo, hold, holdKey: 'u' + o.uid, aura: !hold && ac ? { col: ac, k: Math.min(1, 0.3 + rodo.p * 0.08) * (o.st && o.st !== 'idle' ? 1 : 0.6) } : null };
+    const hs = { cs: PA.Cosm && PA.Cosm.parse(o.cs), moving: !!o.mv, t: TT + (o.seed || 0), seed: o.seed || 0, rod: null, emo, hold, holdKey: 'u' + o.uid, aura: !hold && ac ? { col: ac, k: Math.min(1, 0.3 + rodo.p * 0.08) * (o.st && o.st !== 'idle' ? 1 : 0.6) } : null };
     if (hold) { const f = D.FI[hold.item.id]; hs.holdLabel = (hold.item.mut ? D.MI[hold.item.mut].name + ' ' : '') + f.name; }
     if (!hold) {
       hs.rod = (dx, dy, sh) => {
@@ -8205,21 +8267,24 @@ PA.Render = (function () {
     drawChar(o.ch || 'mimi', e, o.x, o.y, hs);
   }
   const dt60 = () => 1 / 60;
-  function charTags(key, name, cls, x, y) {
+  function charTags(key, name, cls, x, y, ti, uid) {
     const hd = HOLDS.get(key), M = PA.MP, Hd = PA.Hud;
     let top = y - 36;
     if (hd) { top -= hd.h + 2; const t = tag('h' + key, hd.label, x, top, 'hold', 0); if (t) t.el.style.setProperty('--rc', hd.col); top -= 14; }
-    tag(key === 'me' ? 'me' : 'u' + key.slice(1), name, x, top, cls, 0);
+    const nt = tag(key === 'me' ? 'me' : 'u' + key.slice(1), name, x, top, cls, 0);
+    if (nt && uid && !nt.el._pf) { nt.el._pf = 1; nt.el.style.pointerEvents = 'auto'; nt.el.style.cursor = 'pointer'; nt.el.addEventListener('click', () => PA.Cosm && PA.Cosm.openProfile(uid)); }
     const sid = key === 'me' ? PA.Net && PA.Net.uid : key.slice(1), say = M && M.saidOf && sid ? M.saidOf(sid) : '';
     let ey = top - 16;
+    const tt = ti && PA.D.STI[ti] && ti !== 'pemula' ? PA.D.STI[ti] : null;
+    if (tt) { const tg = tag('t' + key, tt.n, x, top - 12, 'ttl ti-' + tt.anim, 0); if (tg && tg.anim !== tt.anim) { tg.anim = tt.anim; tg.el.className = 'wtag ttl ti-' + tt.anim; } ey -= 14; }
     if (say) { tag('b' + key, say, x, ey, 'bub', 0); ey -= 26; }
     const em = key === 'me' ? Hd.emoSelf() : (EMO_O[key.slice(1)] && (TT - EMO_O[key.slice(1)].t0 < (Hd.DUR[EMO_O[key.slice(1)].k] || 3.4)) ? EMO_O[key.slice(1)] : null);
     const ek = em && Hd.EMOJI[em.k]; if (ek) tag('e' + key, ek, x, ey, 'emo', 0);
   }
   function worldTags(inRoom, others) {
     const P = PA.Play.P;
-    others.forEach((o) => charTags('u' + o.uid, o.n + ' Lv' + o.lv, 'ply', o.x, o.y));
-    charTags('me', PA.G.state.name, 'me', P.x, P.y);
+    others.forEach((o) => charTags('u' + o.uid, o.n + ' Lv' + o.lv, 'ply', o.x, o.y, o.ti, o.uid));
+    charTags('me', PA.G.state.name, 'me', P.x, P.y, PA.G.state.title);
     if (inRoom) { PA.Aqua.labels().forEach((l, i) => tag('aq' + i, l.text, l.x, l.y, l.cls || '', 0)); return; }
     const objs = Wd.objs;
     for (let i = 0; i < objs.length; i++) {
@@ -8650,13 +8715,13 @@ PA.UI = (function () {
     }
     const grid = h('div', { class: 'grid', style: 'margin-top:.2rem' }); b.appendChild(grid);
     const mul = G.aqBonus ? G.aqBonus() : 1;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 24; i++) {
       const it = s.aq[i];
       if (i >= s.aqSlots) { grid.appendChild(h('button', { class: 'cell lock', onclick: () => toast('Beli slot baru lewat tombol di bawah', 'warn') }, h('div', { class: 'im' }, ico('lock', 'big')), h('div', { class: 'nm dim' }, 'Tangki ' + (i + 1)))); continue; }
       if (it) { const f = D.FI[it.id]; grid.appendChild(h('button', { class: 'cell', title: 'Ketuk untuk mengambil kembali', onclick: () => { const r = G.aqTake(it.uid); PA.Audio.play(r === 'ok' ? 'click' : 'error'); if (r === 'bag') toast('Tas penuh', 'bad'); refresh(); } }, h('div', { class: 'im' }, fishImg(f, it.mut)), h('div', { class: 'nm' }, (i + 1) + '. ' + f.name), h('div', { class: 'gold' }, '+' + rt(G.valueOf(it) * 0.0006 * mul) + '/mnt'))); }
       else grid.appendChild(h('button', { class: 'cell', onclick: () => { sub.toko = null; open('tas'); toast('Ketuk ikon akuarium di ikanmu', 'warn'); } }, h('div', { class: 'im dim', style: 'font-size:2rem' }, '+'), h('div', { class: 'dim' }, 'Kosong ' + (i + 1))));
     }
-    if (s.aqSlots < 12) { const c = G.aqSlotCost(); b.appendChild(h('button', { class: 'btn cta', style: 'margin-top:.6rem', disabled: s.coins < c, onclick: () => { if (G.aqBuySlot()) { PA.Audio.play('buy'); toast('Slot baru!', 'good'); } refresh(); } }, 'Tambah slot tangki ', coin(c))); }
+    if (s.aqSlots < 24) { const c = G.aqSlotCost(); b.appendChild(h('button', { class: 'btn cta', style: 'margin-top:.6rem', disabled: s.coins < c, onclick: () => { if (G.aqBuySlot()) { PA.Audio.play('buy'); toast('Slot baru!', 'good'); } refresh(); } }, 'Tambah slot tangki ', coin(c))); }
   }
 
   /* ============================================================
@@ -8808,11 +8873,13 @@ PA.MP = (function () {
   function syncMe() {
     const s = S(), Pl = PA.Play, P = Pl && Pl.P, st = stOf();
     const cur = { n: N.cleanName(s.name), lv: s.lvl, loc: s.loc, rod: s.rod, st, ch: s.char || 'mimi', pt: s.pet || '', md: Pl && Pl.mode === 'aq' ? 'a' : 'w' };
+    if (cur.md === 'a') cur.ao = PA.Aqua && PA.Aqua.visiting() ? PA.Aqua.visiting().uid : N.uid;
     if (P) {
       cur.x = Math.round(P.x / 2) * 2; cur.y = Math.round(P.y / 2) * 2; cur.d = P.dir | 0; cur.aim = Math.round((P.aim || 0) * 100) / 100;
       const c = G.fs && G.fs.cast; if (st !== 'idle' && c && c.x != null) { cur.bx = Math.round(c.x); cur.by = Math.round(c.y); } else { cur.bx = null; cur.by = null; }
     }
     if (PA.Hud) { cur.hd = PA.Hud.heldTag(); cur.em = PA.Hud.emoTag(); }
+    if (PA.Cosm) { cur.cs = PA.Cosm.tag(); cur.ti = s.title || 'pemula'; cur.pf = PA.Cosm.pf(); }
     const key = JSON.stringify(cur);
     if (key !== lastMe) { lastMe = key; N.setMe(cur); }
   }
@@ -8838,11 +8905,11 @@ PA.MP = (function () {
   M.goTo = function (uid) {
     const p = N.players.find((q) => q.uid === uid), Pl = PA.Play; if (!p || !Pl) return 'none';
     if (Pl.mode === 'aq') return 'aq';
-    if (p.md === 'a') return 'theirAq';
     if (G.fs.st !== 'idle') return 'busy';
     const v = vis[uid], pos = v ? { x: v.x, y: v.y } : posFor(p); if (!pos) return 'none';
     Pl.teleportXY(pos.x, pos.y + 14); return 'ok';
   };
+  const roomKey = () => (PA.Aqua && PA.Aqua.visiting() ? PA.Aqua.visiting().uid : N.uid);
   M.others = function (mode, x0, y0, x1, y1) {
     if (N.status !== 'online') return [];
     const now = performance.now(), dt = Math.min(0.1, (now - (visT || now)) / 1000); visT = now;
@@ -8851,6 +8918,7 @@ PA.MP = (function () {
     N.players.slice(0, 40).forEach((p) => {
       const leg = isLegacy(p);
       if (leg ? want !== 'w' : p.md !== want) return;
+      if (want === 'a' && (p.ao || '') !== roomKey()) return;
       const tp = posFor(p); if (!tp) return;
       seen[p.uid] = 1;
       let v = vis[p.uid];
@@ -8861,12 +8929,32 @@ PA.MP = (function () {
       if (v.mv) v.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); else v.dir = leg ? 0 : p.d;
       if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1) return;
       const ch = p.ch || (D.CHARS[hash(p.uid) % D.CHARS.length] || { id: 'mimi' }).id;
-      out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch, mv: v.mv, st: leg ? 'idle' : p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed, hd: p.hd || '', em: p.em || '' });
+      out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch, mv: v.mv, st: leg ? 'idle' : p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed, hd: p.hd || '', em: p.em || '', cs: p.cs || '', ti: p.ti || '' });
     });
     for (const u in vis) if (!seen[u]) delete vis[u];
     return out;
   };
   M.sync = syncMe;
+  /* bagikan akuarium sendiri bila berubah (dan saat baru online) */
+  let lastPk = '';
+  setInterval(() => {
+    if (N.status !== 'online' || !PA.Aqua) return;
+    const s = S(), pk = PA.Aqua.pack() + '|' + s.aqTheme + '|' + s.aqSlots;
+    if (pk === lastPk) return; lastPk = pk;
+    N.putAq({ aq: PA.Aqua.pack(), th: s.aqTheme, sl: s.aqSlots }).then((ok) => { if (!ok) lastPk = ''; });
+  }, 5000);
+  N.on && N.on('status', () => { lastPk = ''; });
+  /* kunjungi akuarium pemain lain */
+  M.visitAq = async function (uid) {
+    const Pl = PA.Play; if (!Pl || N.status !== 'online') return 'off';
+    if (Pl.mode === 'aq') return 'aq';
+    if (G.fs.st !== 'idle') return 'busy';
+    let d = null; try { d = await N.getAq(uid); } catch (e) { return 'err'; }
+    if (!d) return 'none';
+    d.aq = PA.Aqua.unpack(d.aq); d.th = D.AQTI[d.th] ? d.th : 'klasik'; d.sl = Math.max(4, Math.min(24, d.sl || 4));
+    if (G.fs.st !== 'idle' || Pl.mode === 'aq') return 'busy';
+    Pl.enterAq(d); return 'ok';
+  };
   M.noteSay = (uid, m) => { said[uid] = { m, t: Date.now() }; };
   M.saidOf = (uid) => { const x = said[uid]; return x && Date.now() - x.t < 6500 ? x.m : ''; };
   M.posOf = (uid) => (vis[uid] ? { x: vis[uid].x, y: vis[uid].y } : null);
@@ -8890,7 +8978,7 @@ PA.MP = (function () {
   };
   M.sameRoom = () => {
     const Pl = PA.Play, P = Pl && Pl.P, md = Pl && Pl.mode === 'aq' ? 'a' : 'w';
-    return N.players.filter((p) => p.md === md && (md === 'a' || !P || Math.hypot(p.x - P.x, p.y - P.y) < 500)).length;
+    return N.players.filter((p) => p.md === md && (md === 'a' ? (p.ao || '') === roomKey() : (!P || Math.hypot(p.x - P.x, p.y - P.y) < 500))).length;
   };
 
   /* ---------- peringkat ---------- */
@@ -9306,7 +9394,7 @@ PA.Cloud = (function () {
       h('div', { class: 'grow' }, h('h4', null, n + (me ? ' (kamu)' : ''), ' ', h('span', { class: 'tag' }, 'Lv ' + lv)),
         h('p', null, `${locName(loc)} · ${rodName(rod)}${st ? ' · ' + ST[st] : ''}${p && p.md === 'a' ? ' · di Rumah Akuarium' : ''}`),
         p && MP.isLegacy(p) ? h('p', { style: 'color:#ffb040' }, 'Memakai game versi lama: minta muat ulang halaman 2×. Posisinya diperkirakan di tepi ' + locName(loc) + '.') : null),
-      p ? h('div', { class: 'act' }, goBtn(p)) : null);
+      p ? h('div', { class: 'act' }, h('button', { class: 'btn sm', onclick: () => PA.Cosm && PA.Cosm.openProfile(p.uid) }, 'Profil'), h('button', { class: 'btn sm', onclick: () => PA.Cosm && PA.Cosm.visitAq(p.uid, p.n) }, 'Akuarium'), goBtn(p)) : null);
     list.appendChild(row(N.cleanName(S().name), S().lvl, S().loc, S().rod, null, true));
     N.players.forEach((p) => list.appendChild(row(p.n, p.lv, p.loc, p.rod, p.st, false, p)));
     if (!N.players.length) r.appendChild(note('Belum ada pemain lain. Ajak teman membuka alamat game yang sama, nama kamu bisa diganti di tab Atur.'));
@@ -9631,6 +9719,277 @@ PA.Cloud = (function () {
 
   const swap = (id, fn) => { const t = U.TABS.find((x) => x.id === id); if (t) t.fn = fn; };
   swap('tas', tabBag); swap('atur', tabSet);
+})();
+
+;
+/* js/cosm.js */
+/* RaDelWish MANIA — kosmetik (topi, punggung, aura kaki) dengan bonus, title beranimasi, dan profil pemain */
+(function () {
+  'use strict';
+  const PA = (window.PA = window.PA || {});
+  const D = PA.D, G = PA.G;
+  const C = (PA.Cosm = {});
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+  /* ---------- data ---------- */
+  D.COSM = [
+    { id: 'jerami', slot: 'hat', n: 'Topi Jerami', price: 1500, lvl: 1, b: { luck: 0.02 }, d: 'Topi petani yang adem.' },
+    { id: 'nelayan', slot: 'hat', n: 'Topi Nelayan', price: 9000, lvl: 8, b: { luck: 0.04, speed: 0.03 }, d: 'Topi ember khas pemancing.' },
+    { id: 'penyihir', slot: 'hat', n: 'Topi Penyihir', price: 45000, lvl: 18, b: { luck: 0.06, mut: 0.01 }, d: 'Bertabur bintang kecil yang berkelip.' },
+    { id: 'mahkota', slot: 'hat', n: 'Mahkota Emas', price: 250000, lvl: 30, b: { luck: 0.09, val: 0.05 }, d: 'Permata merah dan biru berkilau.' },
+    { id: 'halo', slot: 'hat', n: 'Halo Neon', price: 1500000, lvl: 45, b: { luck: 0.14, mut: 0.02, val: 0.05 }, d: 'Cincin cahaya melayang di atas kepala.' },
+    { id: 'naga', slot: 'hat', n: 'Tanduk Naga', price: 8000000, lvl: 60, b: { luck: 0.2, mut: 0.03 }, d: 'Tanduk merah dengan percikan api.' },
+    { id: 'ransel', slot: 'back', n: 'Ransel Pemancing', price: 3000, lvl: 1, b: { luck: 0.015 }, d: 'Muat banyak umpan.' },
+    { id: 'kupu', slot: 'back', n: 'Sayap Kupu-kupu', price: 30000, lvl: 12, b: { luck: 0.05, speed: 0.03 }, d: 'Mengepak pelan, warna pastel.' },
+    { id: 'jubah', slot: 'back', n: 'Jubah Bintang', price: 180000, lvl: 28, b: { luck: 0.08, xp: 0.08 }, d: 'Jubah malam dengan bintang berkelip.' },
+    { id: 'malaikat', slot: 'back', n: 'Sayap Malaikat', price: 900000, lvl: 42, b: { luck: 0.13, val: 0.06 }, d: 'Bulu putih berujung emas.' },
+    { id: 'iblis', slot: 'back', n: 'Sayap Iblis', price: 4000000, lvl: 55, b: { luck: 0.17, mut: 0.03 }, d: 'Sayap kelelawar merah gelap.' },
+    { id: 'api', slot: 'back', n: 'Sayap Api', price: 15000000, lvl: 68, b: { luck: 0.25, mut: 0.04, val: 0.08 }, d: 'Menyala dan menebar bara.' },
+    { id: 'sakura', slot: 'aura', n: 'Cincin Sakura', price: 6000, lvl: 1, b: { luck: 0.02 }, d: 'Kelopak merah muda berputar di kaki.' },
+    { id: 'air', slot: 'aura', n: 'Cincin Air', price: 40000, lvl: 14, b: { luck: 0.02, speed: 0.05 }, d: 'Riak biru yang menari.' },
+    { id: 'petir', slot: 'aura', n: 'Cincin Petir', price: 200000, lvl: 26, b: { luck: 0.07, speed: 0.05 }, d: 'Percikan listrik kuning.' },
+    { id: 'galaksi', slot: 'aura', n: 'Cincin Galaksi', price: 1200000, lvl: 40, b: { luck: 0.12, xp: 0.1 }, d: 'Debu bintang ungu berpendar.' },
+    { id: 'pelangi', slot: 'aura', n: 'Cincin Pelangi', price: 6000000, lvl: 56, b: { luck: 0.18, val: 0.08 }, d: 'Warna berganti tanpa henti.' },
+    { id: 'hampa', slot: 'aura', n: 'Cincin Hampa', price: 20000000, lvl: 70, b: { luck: 0.28, mut: 0.05 }, d: 'Pusaran gelap berurat merah.' },
+  ];
+  D.COI = {}; D.COSM.forEach((c) => (D.COI[c.id] = c));
+  const SLOTN = { hat: 'Topi', back: 'Punggung', aura: 'Aura kaki' };
+  const bar = (s, ri) => { const t = s.stats.byRar || {}; let n = 0; for (const k in t) if (+k >= ri) n += t[k] || 0; return n; };
+  const dexN = (s) => Object.keys(s.dex || {}).length;
+  D.STITLES = [
+    { id: 'pemula', n: 'Pemula', anim: 'none', need: 'Dari awal', test: () => true },
+    { id: 'penyabar', n: 'Si Penyabar', anim: 'shine', need: '100 kali melempar pancing', test: (s) => s.stats.casts >= 100 },
+    { id: 'pemburu', n: 'Pemburu Langka', anim: 'shine', need: 'Tangkap ikan Legendary', test: (s) => bar(s, 5) >= 1 },
+    { id: 'kolektor', n: 'Kolektor Ikan', anim: 'rainbow', need: 'Isi 40 spesies di indeks', test: (s) => dexN(s) >= 40 },
+    { id: 'mutan', n: 'Pemburu Mutasi', anim: 'glitch', need: '50 ikan bermutasi', test: (s) => s.stats.muts >= 50 },
+    { id: 'raja', n: 'Raja Danau', anim: 'gold', need: 'Capai level 25', test: (s) => s.lvl >= 25 },
+    { id: 'juragan', n: 'Juragan Koin', anim: 'gold', need: 'Total penghasilan 1 juta', test: (s) => s.stats.earned >= 1e6 },
+    { id: 'es', n: 'Penguasa Es', anim: 'ice', need: 'Buka Danau Beku', test: (s) => s.locs.includes('beku') },
+    { id: 'kosmik', n: 'Penjelajah Kosmik', anim: 'neon', need: 'Buka Danau Langit', test: (s) => s.locs.includes('langit') },
+    { id: 'legenda', n: 'Legenda Samudra', anim: 'neon', need: 'Tangkap ikan Eternal', test: (s) => bar(s, 8) >= 1 },
+    { id: 'sultan', n: 'Sultan Pancing', anim: 'gold', need: 'Punya 10 juta koin', test: (s) => s.coins >= 1e7 },
+    { id: 'dewa', n: 'Dewa Pancing', anim: 'fire', need: 'Capai level 60', test: (s) => s.lvl >= 60 },
+    { id: 'admin', n: 'Pembasmi ADMIN', anim: 'fire', need: 'Tangkap ikan ADMIN', test: (s) => bar(s, 9) >= 1 },
+    { id: 'greatest', n: 'SANG GREATEST', anim: 'prism', need: 'Tangkap ikan GREATEST', test: (s) => bar(s, 10) >= 1 },
+  ];
+  D.STI = {}; D.STITLES.forEach((t) => (D.STI[t.id] = t));
+
+  /* ---------- logika ---------- */
+  const S = () => G.state;
+  G.cosBonus = function () {
+    const s = S(), o = { luck: 0, speed: 0, mut: 0, val: 0, xp: 0 };
+    if (!s.cos) return o;
+    ['hat', 'back', 'aura'].forEach((k) => { const c = D.COI[s.cos[k]]; if (c && s.cosOwn && s.cosOwn.includes(c.id)) for (const q in c.b) o[q] = (o[q] || 0) + c.b[q]; });
+    return o;
+  };
+  G.cosBuy = function (id) {
+    const s = S(), c = D.COI[id]; if (!c) return 'none';
+    if (s.cosOwn.includes(id)) return 'own';
+    if (s.lvl < c.lvl) return 'lvl';
+    if (s.coins < c.price) return 'coin';
+    s.coins -= c.price; s.cosOwn.push(id); s.cos[c.slot] = id; G.save(); G.emit('cos'); return 'ok';
+  };
+  G.cosUse = function (id) {
+    const s = S(), c = D.COI[id]; if (!c || !s.cosOwn.includes(id)) return;
+    s.cos[c.slot] = s.cos[c.slot] === id ? '' : id; G.save(); G.emit('cos');
+  };
+  G.titleOk = (id) => { const t = D.STI[id]; return !!t && t.test(S()); };
+  G.titleUse = function (id) { if (!G.titleOk(id)) return false; S().title = id; G.save(); G.emit('cos'); return true; };
+  C.tag = () => { const c = S().cos || {}; return [c.hat || '', c.back || '', c.aura || ''].join('|'); };
+  C.parse = (tag) => { if (!tag) return null; const p = String(tag).split('|'); const o = { hat: D.COI[p[0]] && D.COI[p[0]].slot === 'hat' ? p[0] : '', back: D.COI[p[1]] && D.COI[p[1]].slot === 'back' ? p[1] : '', aura: D.COI[p[2]] && D.COI[p[2]].slot === 'aura' ? p[2] : '' }; return o.hat || o.back || o.aura ? o : null; };
+  C.self = () => { const s = S(); if (!s.cos || !s.cosOwn) return null; const o = { hat: s.cosOwn.includes(s.cos.hat) ? s.cos.hat : '', back: s.cosOwn.includes(s.cos.back) ? s.cos.back : '', aura: s.cosOwn.includes(s.cos.aura) ? s.cos.aura : '' }; return o.hat || o.back || o.aura ? o : null; };
+  C.titleOf = (id) => (D.STI[id] || D.STI.pemula);
+  C.pf = () => { const s = S(); let best = 0; const t = s.stats.byRar || {}; for (const k in t) if (t[k] > 0) best = Math.max(best, +k); return [s.stats.catches | 0, dexN(s), best, Math.floor((s.stats.play || 0) / 60)].join('|'); };
+  C.bonusText = (b) => { const L = { luck: 'Luck', speed: 'Gigitan', mut: 'Mutasi', val: 'Harga jual', xp: 'XP' }, out = []; for (const k in b) out.push(L[k] + ' +' + Math.round(b[k] * 1000) / 10 + '%'); return out.join(' · '); };
+
+  /* ---------- gambar kosmetik di karakter ---------- */
+  function headOf(sh) { // atas kepala & titik tengah dari sprite menghadap bawah
+    if (sh.head) return sh.head;
+    if (sh._head) return sh._head;
+    let top = 2, cx = sh.w / 2, hw = 6;
+    try {
+      const cv = sh.down[0], g = cv.getContext('2d'), d = g.getImageData(0, 0, cv.width, cv.height).data;
+      let ty = -1, mn = 99, mx = 0;
+      for (let y = 0; y < cv.height && ty < 0; y++) for (let x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4 + 3] > 40) { ty = y; break; }
+      if (ty >= 0) { top = ty; for (let y = ty; y < ty + 8; y++) for (let x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4 + 3] > 40) { mn = Math.min(mn, x); mx = Math.max(mx, x); } cx = (mn + mx + 1) / 2; hw = Math.max(4, (mx - mn + 1) / 2); }
+    } catch (e) { /* abaikan */ }
+    return (sh._head = { top, cx, hw });
+  }
+  const px = (g, x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  const star = (g, x, y, col) => { px(g, x, y - 1, 1, 3, col); px(g, x - 1, y, 3, 1, col); };
+
+  function drawHat(g, id, hx, ty, hw, t) {
+    const R = (x, y, w, h, c) => px(g, hx + x, ty + y, w, h, c);
+    if (id === 'jerami') { R(-hw - 2, 2, hw * 2 + 4, 2, '#8a6a2a'); R(-hw - 2, 1, hw * 2 + 4, 1, '#e8c870'); R(-hw + 1, -3, hw * 2 - 2, 4, '#f0d888'); R(-hw + 1, -3, hw * 2 - 2, 1, '#fff0b0'); R(-hw + 1, 0, hw * 2 - 2, 1, '#c8302a'); }
+    else if (id === 'nelayan') { R(-hw - 2, 2, hw * 2 + 4, 2, '#2a4a3a'); R(-hw - 1, 1, hw * 2 + 2, 1, '#6a9a78'); R(-hw + 1, -3, hw * 2 - 2, 4, '#5a8a68'); R(-hw + 1, -3, hw * 2 - 2, 1, '#8ac098'); R(-hw + 1, 0, hw * 2 - 2, 1, '#e8d878'); R(hw - 3, -1, 2, 2, '#fff'); }
+    else if (id === 'penyihir') {
+      R(-hw - 3, 2, hw * 2 + 6, 2, '#2a1658'); R(-hw - 2, 1, hw * 2 + 4, 1, '#6a46b8');
+      const lv = [[hw * 2 - 2, 0, 3], [hw * 2 - 5, -3, 3], [hw * 2 - 8, -6, 3], [Math.max(2, hw * 2 - 11), -9, 3]];
+      lv.forEach(([w, y, hh], i) => { R(-Math.floor(w / 2) + (i > 1 ? 1 : 0), y, w, hh, i % 2 ? '#5a38a0' : '#4a2a8a'); R(-Math.floor(w / 2) + (i > 1 ? 1 : 0), y, w, 1, '#8a6ad8'); });
+      R(-hw + 1, 0, hw * 2 - 2, 1, '#ffd24a');
+      if (Math.sin(t * 5) > -0.3) star(g, hx + 1, ty - 5, '#fff6b0'); if (Math.sin(t * 4 + 2) > 0) px(g, hx - 3, ty - 1, 1, 1, '#ffe27a');
+    }
+    else if (id === 'mahkota') {
+      R(-hw + 1, -1, hw * 2 - 2, 3, '#d8a020'); R(-hw + 1, -1, hw * 2 - 2, 1, '#ffe27a'); R(-hw + 1, 1, hw * 2 - 2, 1, '#8a5a10');
+      [-hw + 1, -1, hw - 3].forEach((x, i) => { R(x, -4, 2, 3, '#f0c030'); R(x, -4, 2, 1, '#fff0a0'); px(g, hx + x, ty - 5, 2, 1, i === 1 ? '#5ac8ff' : '#ff4a5a'); });
+      R(-1, 0, 2, 2, '#5ac8ff'); if (Math.sin(t * 6) > 0.5) star(g, hx - hw + 2, ty - 5, '#fff');
+    }
+    else if (id === 'halo') {
+      const by = ty - 4 + Math.round(Math.sin(t * 3) * 1);
+      g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(hx, by, 1, hx, by, 13); gr.addColorStop(0, 'rgba(120,255,240,.4)'); gr.addColorStop(1, 'rgba(120,255,240,0)'); g.fillStyle = gr; g.fillRect(hx - 14, by - 10, 28, 20); g.globalCompositeOperation = 'source-over';
+      R(-hw + 1, by - ty, hw * 2 - 2, 1, '#b8fff6'); R(-hw + 2, by - ty - 1, hw * 2 - 4, 1, '#58f0e0'); R(-hw + 2, by - ty + 1, hw * 2 - 4, 1, '#58f0e0'); R(-hw + 3, by - ty - 1, hw * 2 - 6, 1, '#e8fffc');
+    }
+    else if (id === 'naga') {
+      [-1, 1].forEach((s2) => { const bx = hx + s2 * (hw - 1); px(g, bx - (s2 < 0 ? 2 : 0), ty + 1, 3, 2, '#2a1018'); px(g, bx + s2 * 1 - (s2 < 0 ? 1 : 0), ty - 1, 2, 3, '#c82a2a'); px(g, bx + s2 * 2 - (s2 < 0 ? 1 : 0), ty - 3, 2, 3, '#ff5a3a'); px(g, bx + s2 * 3 - (s2 < 0 ? 1 : 0), ty - 5, 1, 2, '#ffd070'); });
+      const f = (Math.sin(t * 12) + 1) / 2; px(g, hx - 1, ty - 3 - Math.round(f * 2), 2, 2, f > 0.5 ? '#ffb040' : '#ff6a2a');
+    }
+  }
+  function wingRows(g, cx, cy, side, w, h, fl, colA, colB, shape) {
+    for (let r = 0; r < h; r++) {
+      const k = r / h; let ww;
+      if (shape === 'bat') ww = Math.round(w * (r < 3 ? 0.5 + r * 0.17 : 1 - Math.abs(k - 0.35) * 0.7) * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.5 + 0.1)) + 0.25));
+      else if (shape === 'butter') ww = Math.round(w * (k < 0.55 ? 0.65 + k * 0.6 : 1.15 - (k - 0.55) * 1.7));
+      else ww = Math.round(w * (1 - k * 0.55) * (0.7 + 0.3 * Math.sin(Math.PI * Math.min(1, k * 1.8))));
+      ww = Math.max(1, ww);
+      const x0 = side < 0 ? cx - ww - Math.round(fl * (1 - k * 0.3)) : cx + Math.round(fl * (1 - k * 0.3));
+      px(g, x0, cy + r - Math.round(fl * 0.4 * (1 - k)), ww, 1, r % 3 === 1 ? colB : colA);
+      px(g, side < 0 ? x0 : x0 + ww - 1, cy + r - Math.round(fl * 0.4 * (1 - k)), 1, 1, 'rgba(16,10,24,.9)');
+    }
+  }
+  function drawBack(g, id, cx, cy, dir, t, hh) {
+    const side = dir === 2 || dir === 3, fl = (Math.sin(t * 3.4) + 1) * 1.6, off = side ? (dir === 2 ? 2 : -2) : 0;
+    if (id === 'ransel') { px(g, cx - 5 + off, cy + 1, 10, 9, '#3a2418'); px(g, cx - 4 + off, cy + 1, 8, 8, '#8a5a30'); px(g, cx - 4 + off, cy + 1, 8, 1, '#b8844a'); px(g, cx - 2 + off, cy + 5, 4, 3, '#6a3e20'); px(g, cx - 1 + off, cy + 6, 2, 1, '#e8c870'); return; }
+    if (id === 'jubah') {
+      const sw = Math.round(Math.sin(t * 2) * 1.2);
+      for (let r = 0; r < 15; r++) { const w = 12 + Math.round(r * 0.55) + (side ? -4 : 0); px(g, cx - Math.floor(w / 2) + Math.round(sw * r / 14) + off, cy + r, w, 1, r % 4 === 3 ? '#16204a' : '#1e2c66'); px(g, cx - Math.floor(w / 2) + Math.round(sw * r / 14) + off, cy + r, 1, 1, '#0a1030'); }
+      [[-3, 3], [3, 7], [-1, 11], [4, 12], [-4, 8]].forEach(([x, y], i) => { if (Math.sin(t * 4 + i * 1.7) > -0.2) px(g, cx + x + off, cy + y, 1, 1, i % 2 ? '#fff6b0' : '#c8b8ff'); });
+      return;
+    }
+    const sp = side ? 7 : 11, w = side ? 11 : 17;
+    const pal = { kupu: ['#ffb0d8', '#8ac8ff', 'butter'], malaikat: ['#ffffff', '#ffe9a6', 'feather'], iblis: ['#8a1a2a', '#4a0a18', 'bat'], api: ['#ff7a2a', '#ffd04a', 'feather'] }[id];
+    if (!pal) return;
+    if (id === 'malaikat') { g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(cx, cy + 6, 2, cx, cy + 6, 22); gr.addColorStop(0, 'rgba(255,240,180,.25)'); gr.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = gr; g.fillRect(cx - 24, cy - 16, 48, 44); g.globalCompositeOperation = 'source-over'; }
+    const hgt = id === 'kupu' ? 14 : 16;
+    if (side) wingRows(g, cx + off, cy, dir === 2 ? 1 : -1, w, hgt, fl, pal[0], pal[1], pal[2]);
+    else { wingRows(g, cx - 5, cy - 4, -1, w, hgt + 2, fl, pal[0], pal[1], pal[2]); wingRows(g, cx + 5, cy - 4, 1, w, hgt + 2, fl, pal[0], pal[1], pal[2]); }
+    if (id === 'api' && Math.random() < 0.3) px(g, cx + (Math.random() - 0.5) * 24, cy + 4 + Math.random() * 12, 1, 1, '#ffd04a');
+    void sp; void hh;
+  }
+  function drawAura(g, id, gx, gy, t) {
+    const n = 22, spin = t * (id === 'petir' ? 5 : 2);
+    const col = { sakura: ['#ffb0cc', '#ff7aa8'], air: ['#a8e8ff', '#4ab8f0'], petir: ['#fff27a', '#ffffff'], galaksi: ['#c8b8ff', '#7a58e8'], pelangi: null, hampa: ['#ff3b4e', '#5a2a9a'] }[id];
+    g.globalCompositeOperation = 'lighter';
+    const base = col ? col[1] : '#ffffff';
+    const gr = g.createRadialGradient(gx, gy, 1, gx, gy, 15); gr.addColorStop(0, base + '55'); gr.addColorStop(1, base + '00'); g.fillStyle = gr; g.beginPath(); g.ellipse(gx, gy, 15, 7, 0, 0, 6.2832); g.fill();
+    g.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < n; i++) {
+      const a = spin + i * (6.2832 / n), rx = 11 + (id === 'air' ? Math.sin(t * 3 + i) * 1.2 : 0), x = gx + Math.cos(a) * rx, y = gy + Math.sin(a) * rx * 0.42;
+      const c = id === 'pelangi' ? 'hsl(' + ((i * 16 + t * 90) % 360 | 0) + ',95%,62%)' : (i % 3 === 0 ? col[1] : col[0]);
+      if (id === 'petir') { if ((i + Math.floor(t * 12)) % 3 === 0) { px(g, x, y - 1, 1, 3, c); px(g, x + 1, y, 1, 1, '#fff'); } continue; }
+      px(g, x, y, i % 2 ? 2 : 1, 1, c);
+      if (id === 'galaksi' && Math.sin(t * 4 + i) > 0.6) star(g, x, y - 2, '#fff');
+      if (id === 'hampa' && i % 4 === 0) px(g, gx + Math.cos(a * -1.5) * 5, gy + Math.sin(a * -1.5) * 2, 1, 1, '#ff3b4e');
+    }
+    if (id === 'sakura') { for (let i = 0; i < 3; i++) { const q = (t * 0.7 + i / 3) % 1; px(g, gx + Math.sin(t + i * 2.1) * 8, gy - 12 + q * 12, 2, 1, '#ffc0d8'); } }
+    if (id === 'hampa') { g.fillStyle = 'rgba(30,8,40,.35)'; g.beginPath(); g.ellipse(gx, gy, 8, 3.2, 0, 0, 6.2832); g.fill(); }
+  }
+  /* fase 0 = di belakang karakter (aura, punggung bila tak menghadap atas); fase 1 = di depan (topi, punggung saat menghadap atas) */
+  C.draw = function (g, cs, dx, dy, sh, dir, t, phase, only) {
+    if (!cs) return;
+    const hd = headOf(sh), cx = dx + hd.cx, shy = dy + 12;
+    if (phase === 0) {
+      if (cs.aura && (!only || only === 'aura')) drawAura(g, cs.aura, dx + sh.w / 2, dy + sh.feetY - 1, t);
+      if (cs.back && dir !== 1 && (!only || only === 'back')) drawBack(g, cs.back, dx + sh.w / 2, shy, dir, t);
+    } else {
+      if (cs.back && dir === 1 && (!only || only === 'back')) drawBack(g, cs.back, dx + sh.w / 2, shy, dir, t);
+      if (cs.hat && (!only || only === 'hat')) drawHat(g, cs.hat, Math.round(dir === 2 ? cx - 1 : dir === 3 ? cx + 1 : cx), dy + hd.top, Math.max(4, Math.round(hd.hw * 0.8)), t);
+    }
+  };
+  const iconC = {};
+  C.icon = function (id, size) {
+    const k = id + ':' + (size || 36); if (iconC[k]) return iconC[k];
+    const c = D.COI[id]; const cv = document.createElement('canvas'); cv.width = cv.height = size || 36; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    const sh = { w: 36, h: 36, feetY: 28, head: { top: c.slot === 'hat' ? 24 : 12, cx: 18, hw: 6 } };
+    g.save(); const sc = (size || 36) / 36; g.scale(sc, sc); g.translate(18, 20); g.scale(1.55, 1.55); g.translate(-18, -20);
+    if (c.slot === 'hat') C.draw(g, { hat: id }, 0, 0, sh, 0, 0.6, 1, 'hat');
+    else if (c.slot === 'back') { C.draw(g, { back: id }, 0, 0, sh, 0, 0.6, 0, 'back'); }
+    else C.draw(g, { aura: id }, 0, 0, sh, 0, 0.6, 0, 'aura');
+    g.restore(); return (iconC[k] = cv);
+  };
+  C.iconURL = (id) => C.icon(id, 72).toDataURL();
+
+  /* ---------- UI: tab Gaya ---------- */
+  const U = () => PA.UI;
+  let mode = 'cos';
+  function titleEl(id, big) { const t = C.titleOf(id); const w = document.createElement('span'); w.className = 'tw'; const e = document.createElement('span'); e.className = 'ttl ti-' + t.anim + (big ? ' big' : ''); e.textContent = t.n; w.appendChild(e); return w; }
+  C.titleEl = titleEl;
+  function tabGaya(b) {
+    const u = U(), h = u.h, s = S();
+    b.appendChild(h('div', { class: 'sub' }, [['cos', 'Kosmetik'], ['ti', 'Title']].map(([id, n]) => h('button', { class: 'btn sm' + (mode === id ? ' on' : ''), onclick: () => { mode = id; PA.Audio.play('tab'); u.refresh(); } }, n))));
+    if (mode === 'ti') {
+      b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0' }, 'Title tampil di atas namamu dan terlihat semua pemain. Buka dengan mencapai syaratnya.'));
+      const list = h('div', { class: 'list' }); b.appendChild(list);
+      D.STITLES.forEach((t) => {
+        const ok = t.test(s), on = s.title === t.id;
+        list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') + (ok ? '' : ' lock') },
+          h('div', { class: 'grow' }, h('h4', null, titleEl(t.id, true)), h('p', null, ok ? 'Terbuka' : 'Syarat: ' + t.need)),
+          h('div', { class: 'act' }, on ? h('button', { class: 'btn sm', disabled: true }, 'Dipakai') : h('button', { class: 'btn sm ' + (ok ? 'ok' : ''), disabled: !ok, onclick: () => { G.titleUse(t.id); PA.Audio.play('unlock'); u.refresh(); } }, ok ? 'Pakai' : 'Terkunci'))));
+      });
+      return;
+    }
+    const cb = G.cosBonus();
+    b.appendChild(h('div', { class: 'item me', style: 'margin:.3rem 0' }, h('div', { class: 'grow' }, h('h4', null, 'Bonus kosmetik aktif'), h('p', { class: 'gold' }, Object.values(cb).some((v) => v) ? C.bonusText(Object.fromEntries(Object.entries(cb).filter(([, v]) => v))) : 'Belum ada yang dipakai'))));
+    ['hat', 'back', 'aura'].forEach((slot) => {
+      b.appendChild(h('div', { class: 'sect' }, SLOTN[slot]));
+      const list = h('div', { class: 'list' }); b.appendChild(list);
+      D.COSM.filter((c) => c.slot === slot).forEach((c) => {
+        const own = s.cosOwn.includes(c.id), on = s.cos[slot] === c.id, lock = !own && s.lvl < c.lvl;
+        let btn;
+        if (own) btn = h('button', { class: 'btn sm ' + (on ? '' : 'ok'), onclick: () => { G.cosUse(c.id); PA.Audio.play(on ? 'click' : 'unlock'); u.refresh(); } }, on ? 'Lepas' : 'Pakai');
+        else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + c.lvl);
+        else btn = h('button', { class: 'btn sm cta', disabled: s.coins < c.price, onclick: () => { const r = G.cosBuy(c.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); if (r === 'ok') u.toast('Memakai ' + c.n, 'good'); u.refresh(); } }, u.coin ? u.coin(c.price) : '$' + c.price);
+        list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') + (lock ? ' lock' : '') },
+          h('div', { class: 'ic' }, h('img', { src: C.iconURL(c.id), alt: c.n, style: 'image-rendering:pixelated;max-width:92%;max-height:92%' })),
+          h('div', { class: 'grow' }, h('h4', null, c.n), h('p', null, c.d), h('p', { class: 'gold' }, C.bonusText(c.b))),
+          h('div', { class: 'act' }, btn)));
+      });
+    });
+  }
+  const tabIdx = () => U().TABS.findIndex((t) => t.id === 'gaya');
+  if (U() && tabIdx() < 0) U().registerTab({ id: 'gaya', n: 'Gaya', i: 'star', fn: tabGaya }, 'karakter');
+
+  /* ---------- profil pemain ---------- */
+  let ov = null;
+  const wt = (m) => (m >= 60 ? Math.floor(m / 60) + ' jam ' + (m % 60) + ' mnt' : m + ' mnt');
+  C.visitAq = async function (uid, name) {
+    const r = await PA.MP.visitAq(uid), M = { ok: '', off: 'Online belum aktif', aq: 'Keluar dari akuarium dulu', busy: 'Selesaikan memancing dulu', none: (name || 'Pemain ini') + ' belum membagikan akuarium', err: 'Gagal memuat akuarium, coba lagi' };
+    if (r === 'ok') { try { U().close(); } catch (e) { /* abaikan */ } U().toast('Mengunjungi akuarium ' + (name || ''), 'good'); } else U().toast(M[r] || 'Tidak bisa berkunjung', 'warn');
+  };
+  C.openProfile = function (uid) {
+    const N = PA.Net, s = S(), me = !uid || uid === 'me' || (N && uid === N.uid);
+    let p;
+    if (me) {
+      const pf = C.pf().split('|'); p = { n: s.name, lv: s.lvl, ch: s.char, ti: s.title, cs: C.tag(), pf: C.pf(), loc: s.loc, rod: s.rod, pt: s.pet, me: true, _pf: pf };
+    } else { p = N && N.players.find((x) => x.uid === uid); if (!p) { U().toast('Pemain sudah tidak online', 'warn'); return; } }
+    const pf = String(p.pf || '').split('|').map((x) => +x || 0);
+    if (ov) ov.remove();
+    const h = U().h, close = () => { if (ov) { ov.remove(); ov = null; } };
+    const cs = me ? C.parse(C.tag()) : C.parse(p.cs);
+    const cell = (k, v) => h('div', { class: 'pfc' }, h('b', null, v), h('small', null, k));
+    const L = D.LI && D.LI[p.loc], R = D.ROI && D.ROI[p.rod], rar = D.RAR[clamp(pf[2] || 0, 0, 10)];
+    ov = h('div', { id: 'prof', onclick: (e) => { if (e.target === ov) close(); } }, h('div', { class: 'pcard' },
+      h('div', { class: 'phead' }, h('img', { src: PA.portraitURL(p.ch || 'mimi'), alt: '' }), h('div', { class: 'pn' }, h('h3', null, p.n, ' ', h('span', { class: 'tag' }, 'Lv ' + p.lv)), titleEl(p.ti && D.STI[p.ti] ? p.ti : 'pemula', true))),
+      h('div', { class: 'pcos' }, ['hat', 'back', 'aura'].map((k) => { const id = cs && cs[k]; return h('div', { class: 'pslot' + (id ? ' on' : '') }, id ? h('img', { src: C.iconURL(id), alt: '' }) : null, h('small', null, id ? D.COI[id].n : SLOTN[k])); })),
+      h('div', { class: 'pgrid' }, cell('Tangkapan', (pf[0] || 0).toLocaleString('id-ID')), cell('Spesies', pf[1] || 0), cell('Terbaik', rar ? rar.name : '-'), cell('Waktu main', wt(pf[3] || 0))),
+      h('p', { class: 'small dim', style: 'margin:.5rem 0 0;text-align:center' }, (L ? L.name : '') + (R ? ' · ' + R.name : '') + (p.pt && D.PI && D.PI[p.pt] ? ' · Pet ' + D.PI[p.pt].n : '')),
+      h('div', { class: 'pbtn' },
+        !me && PA.MP && PA.MP.goTo ? h('button', { class: 'btn sm ok', onclick: () => { const r = PA.MP.goTo(p.uid); close(); if (r === 'ok') { U().close(); U().toast('Menuju ' + p.n, 'good'); } else U().toast(r === 'aq' ? 'Keluar dari akuarium dulu' : r === 'busy' ? 'Selesaikan memancing dulu' : 'Tidak bisa menemui sekarang', 'warn'); } }, 'Temui') : null,
+        !me ? h('button', { class: 'btn sm cta', onclick: () => { close(); C.visitAq(p.uid, p.n); } }, 'Akuarium') : null,
+        me ? h('button', { class: 'btn sm cta', onclick: () => { close(); U().open('gaya'); } }, 'Ganti gaya') : null,
+        h('button', { class: 'btn sm', onclick: close }, 'Tutup'))));
+    document.body.appendChild(ov);
+  };
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov) { ov.remove(); ov = null; } });
 })();
 
 ;
@@ -10276,7 +10635,7 @@ PA.Cloud = (function () {
     $('btn-net').addEventListener('click', () => { PA.Audio.init(); U.open('online'); });
     $('btn-help').addEventListener('click', () => openHelp());
     $('locchip').addEventListener('click', () => U.open('peta'));
-    $('pface').addEventListener('click', () => U.open(U.TABS.some((t) => t.id === 'karakter') ? 'karakter' : 'stat'));
+    $('pface').addEventListener('click', () => (PA.Cosm ? PA.Cosm.openProfile('me') : U.open('karakter')));
     $('btn-set').addEventListener('click', () => U.open('atur'));
     $('btn-sound').addEventListener('click', () => { const set = S().set; set.mute = !set.mute; applyAudio(); soundIcon(); PA.Audio.play('click'); G.save(); });
     $('mclose').addEventListener('click', () => U.close());
