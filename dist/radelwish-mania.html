@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=34;window.PA_BUILD=BUILD;window.PA_VERSION='3.4.0';
+(function(){var BUILD=35;window.PA_BUILD=BUILD;window.PA_VERSION='3.5.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -199,7 +199,9 @@ body[data-s="reel"] #inter { opacity: .15; pointer-events: none; }
 #chtabs { display: flex; gap: .25rem; pointer-events: auto; }
 #chtabs button { padding: 0 .65rem; height: 1.25rem; font-size: .62rem; font-weight: 900; border: 2px solid var(--edge); border-radius: 999px; background: rgba(255, 253, 242, .9); box-shadow: 0 2px 0 rgba(20, 40, 80, .38); }
 #chtabs button.on { background: var(--blue); color: #fff; }
-#chlog { display: flex; flex-direction: column; gap: 2px; max-height: 6.2rem; overflow: hidden; justify-content: flex-end; }
+#chlog { display: flex; flex-direction: column; gap: 2px; max-height: 6.2rem; overflow: hidden; }
+#chlog > :first-child { margin-top: auto; }
+#chlog.scr { max-height: 9.5rem; overflow-y: auto; pointer-events: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
 #chlog .cm { align-self: flex-start; max-width: 100%; padding: .05rem .5rem; background: rgba(20, 45, 90, .66); color: #fff; border-radius: 10px; font-size: .64rem; line-height: .95rem; font-weight: 700; overflow-wrap: anywhere; animation: cmin .25s; }
 #chlog .cm b { color: #ffe27a; } #chlog .cm.me b { color: #8affc4; } #chlog .cm.old { opacity: .55; }
 #chlog .cm.sys { background: rgba(200, 130, 10, .8); }
@@ -547,7 +549,7 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
   <button id="locchip" class="hu" data-hl="Nama area"><b id="locname">Desa RaDelWish</b><span><img id="wicon" class="ico" alt=""><span id="clock">06:00</span></span></button>
   <div id="feed" class="hu" data-hl="Kabar ikan"></div>
   <div id="chat" class="hu" data-hl="Chat">
-    <div id="chtabs"><button data-c="loc" class="on">Pulau</button><button data-c="all">Global</button></div>
+    
     <div id="chlog"></div>
     <form id="chform" autocomplete="off"><input id="chin" type="text" maxlength="120" placeholder="Ketik pesan…" enterkeyhint="send"><button type="submit" class="btn cta sm">Kirim</button><button type="button" id="chx" class="btn sm" aria-label="Tutup">✕</button></form>
   </div>
@@ -4621,9 +4623,10 @@ PA.Net = (function () {
     const body = { n: N.cleanName(me.n), lv: num(me.lv, 1, 9999) | 0, loc: str(me.loc, 20), rod: str(me.rod, 20), st: ['idle', 'wait', 'bite', 'reel'].includes(me.st) ? me.st : 'idle', t: SV,
       x: num(me.x, 0, 4000) | 0, y: num(me.y, 0, 4000) | 0, d: num(me.d, 0, 3) | 0, md: me.md === 'a' ? 'a' : 'w', ch: str(me.ch, 12), pt: str(me.pt, 12), aim: Math.round(num(me.aim, -7, 7) * 100) };
     if (me.bx != null && me.st !== 'idle') { body.bx = num(me.bx, 0, 4000) | 0; body.by = num(me.by, 0, 4000) | 0; }
+    if (me.rs) body.rs = str(me.rs, 20);
     if (me.hd) body.hd = str(me.hd, 48);
     if (me.em) body.em = str(me.em, 16);
-    if (me.cs && me.cs !== '||') body.cs = str(me.cs, 48);
+    if (me.cs && me.cs !== '|||') body.cs = str(me.cs, 48);
     if (me.ti && me.ti !== 'pemula') body.ti = str(me.ti, 16);
     if (me.pf) body.pf = str(me.pf, 40);
     if (me.md === 'a' && me.ao) body.ao = str(me.ao, 40);
@@ -4655,7 +4658,7 @@ PA.Net = (function () {
       if (k === N.uid || age > STALE) continue;
       out.push({ uid: k, n: N.cleanName(p.n), lv: num(p.lv, 1, 9999) | 0, loc: str(p.loc, 20), rod: str(p.rod, 20), st: ['idle', 'wait', 'bite', 'reel'].includes(p.st) ? p.st : 'idle', t: +p.t || 0,
         x: num(p.x, 0, 4000), y: num(p.y, 0, 4000), d: num(p.d, 0, 3) | 0, md: p.md === 'a' ? 'a' : 'w', ch: str(p.ch, 12), pt: str(p.pt, 12), aim: num(p.aim, -700, 700) / 100,
-        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null, hd: str(p.hd, 48), em: str(p.em, 16), cs: str(p.cs, 48), ti: str(p.ti, 16), pf: str(p.pf, 40), ao: str(p.ao, 40) });
+        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null, rs: str(p.rs, 20), hd: str(p.hd, 48), em: str(p.em, 16), cs: str(p.cs, 48), ti: str(p.ti, 16), pf: str(p.pf, 40), ao: str(p.ao, 40) });
     }
     out.sort((a, b) => (a.uid < b.uid ? -1 : 1));
     const sig = out.map((p) => p.uid + p.n + p.lv + p.loc + p.rod + p.st).join('|');
@@ -4859,6 +4862,16 @@ PA.Net = (function () {
   const sk = (id) => G.state.skills[id] || 0;
   G.skill = sk;
   G.rodOf = () => D.ROI[G.state.rod] || D.RODS[0];
+  /* skin joran: tampilan terpisah dari statistik (joran yang dimiliki gratis, joran lain bisa dibeli ±25% harga) */
+  G.skinOk = (id) => { const s = G.state; return !!D.ROI[id] && (s.rods.includes(id) || (s.rodSkins || []).includes(id)); };
+  G.skinOf = () => { const s = G.state; return (s.rodSkin && G.skinOk(s.rodSkin) && D.ROI[s.rodSkin]) || G.rodOf(); };
+  G.skinPrice = (id) => (D.ROI[id] ? Math.max(50, Math.round(D.ROI[id].price * 0.25)) : 0);
+  G.skinUse = (id) => { const s = G.state; if (id && !G.skinOk(id)) return false; s.rodSkin = id === s.rod ? '' : (id || ''); G.save(); return true; };
+  G.skinBuy = (id) => {
+    const s = G.state, r = D.ROI[id]; if (!r) return 'none'; if (G.skinOk(id)) return 'own';
+    const pr = G.skinPrice(id); if (s.coins < pr) return 'coin';
+    s.coins -= pr; (s.rodSkins = s.rodSkins || []).push(id); s.rodSkin = id; G.save(); return 'ok';
+  };
   G.locOf = () => D.LI[G.state.loc] || D.LOCS[0];
   G.baitOf = () => { const s = G.state; return s.bait && s.baits[s.bait] > 0 ? D.BI[s.bait] : null; };
 
@@ -6703,7 +6716,7 @@ PA.Aqua = (function () {
     let c = fcache.get(key); if (c) return c;
     const src = spr.frames[fr % spr.frames.length];
     const w = Math.max(1, Math.round(spr.w * kk)), h = Math.max(1, Math.round(spr.h * kk));
-    if (kk >= 1) c = src; else { c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h); }
+    if (kk === 1 && !PA.hdSprite) c = src; else { c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(PA.hdSprite ? PA.hdSprite(src) : src, 0, 0, w, h); }
     fcache.set(key, c); return c;
   }
   const KGP = [[0.01, 14], [0.1, 20], [1, 30], [10, 46], [100, 70], [1000, 104]];
@@ -7810,7 +7823,7 @@ PA.Render = (function () {
     const mut = it.mut && D.MI[it.mut] ? D.MI[it.mut] : null, col = mut ? mut.col : D.RAR[f.ri].color;
     if (mut || f.ri >= 4) { const gr = Math.round(Math.max(hw, hh) * 0.9 + 6); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = hold.held ? 0.7 : 0.4; ctx.drawImage(glow(col, gr), cx - gr, cy - gr); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     const fr = spr.frames[Math.floor(TT * 6) % spr.frames.length];
-    ctx.save(); ctx.globalAlpha = hold.held ? 1 : 0.75; ctx.translate(cx, cy); ctx.rotate(Math.sin(TT * 2.2) * 0.07); ctx.scale(sc, sc); ctx.drawImage(fr, -spr.w / 2, -spr.h / 2); ctx.restore(); ctx.globalAlpha = 1;
+    ctx.save(); ctx.globalAlpha = hold.held ? 1 : 0.75; ctx.translate(cx, cy); ctx.rotate(Math.sin(TT * 2.2) * 0.07); ctx.scale(sc, sc); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(hdOf(fr, 2), -spr.w / 2, -spr.h / 2, spr.w, spr.h); ctx.imageSmoothingEnabled = false; ctx.restore(); ctx.globalAlpha = 1;
     if (PARTS() && Math.random() < 0.12) FX.spark(x + (Math.random() - 0.5) * Math.min(hw, 60), y - sh.feetY - Math.min(hh / 2 + 4, 64));
     HOLDS.set(key, { h: Math.min(Math.round(hh) + 5, 70), label, col: D.RAR[f.ri].color });
     return Math.min(Math.round(hh) + 5, 70);
@@ -7836,10 +7849,11 @@ PA.Render = (function () {
     const h = hdOf(c, passes); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(h, Math.round(x * Q) / Q, Math.round(y * Q) / Q, c.width, c.height); ctx.imageSmoothingEnabled = false;
   }
+  PA.hdSprite = (c) => hdOf(c, 2);
   const cosCache = new Map();
   function cosHD(cs, dx, dy, sh, dir, ph) {
-    if (!cs || (ph === 0 ? !(cs.aura || (cs.back && dir !== 1)) : !(cs.hat || (cs.back && dir === 1)))) return;
-    const key = (sh.id || '') + '|' + cs.hat + cs.back + cs.aura + '|' + dir + ph + '|' + Math.floor(TT * 9);
+    if (!cs || (ph === 0 ? !(cs.aura || (cs.back && dir !== 1)) : !(cs.hat || cs.face || (cs.back && dir === 1)))) return;
+    const key = (sh.id || '') + '|' + cs.hat + cs.back + cs.aura + (cs.face || '') + '|' + dir + ph + '|' + Math.floor(TT * 9);
     let c = cosCache.get(key); const MX = 30, MT = 40, MB = 16;
     if (!c) {
       const o = document.createElement('canvas'); o.width = sh.w + MX * 2; o.height = sh.h + MT + MB; const g = o.getContext('2d'); g.imageSmoothingEnabled = false;
@@ -7921,7 +7935,7 @@ PA.Render = (function () {
   /* gambar joran + tali + pelampung + ikan, dipanggil oleh gambar pemain */
   const FS = { tip: null, bob: null, hand: null };
   function drawRodFor(dx, dy, sh) {
-    const G = PA.G, fs = G.fs, P = PA.Play.P, rod = G.rodOf();
+    const G = PA.G, fs = G.fs, P = PA.Play.P, rod = G.skinOf();
     const showing = fs.st !== 'idle' || P.aimShow > 0 || PA.Hud.rodOut();
     FS.tip = null;
     if (!showing) return;
@@ -7998,7 +8012,7 @@ PA.Render = (function () {
   }
   /* di atas entitas: tali, pelampung, tanda seru */
   function drawFishingOver(dt) {
-    const G = PA.G, fs = G.fs, P = PA.Play.P, st = fs.st, rod = G.rodOf();
+    const G = PA.G, fs = G.fs, P = PA.Play.P, st = fs.st, rod = G.skinOf();
     if (PA.Play.mode !== 'world') return;
     const tip = FS.tip;
     // efek joran (tebal & terlihat)
@@ -8047,10 +8061,10 @@ PA.Render = (function () {
     while (baitT > 1 / rate) { baitT -= 1 / rate; emit('p', b.x + (rnd() - 0.5) * 10, b.y + (rnd() - 0.5) * 4, { vy: -5 - rnd() * 6, vx: (rnd() - 0.5) * 6, life: 0.7 + rnd() * 0.5, max: 1.1, col: rnd() < 0.35 ? '#ffffff' : col, sz: rnd() < 0.3 ? 2 : 1 }); }
     ringT += dt; if (ringT > (bite ? 0.45 : 1.25)) { ringT = 0; ring(b.x, b.y, bite ? 15 : 9, bite ? 0.6 : 1.1, col); }
   }
-  function bobberDraw(x, y, dip) {
-    x = Math.round(x); y = Math.round(y + dip);
+  function bobberDraw(x, y, dip, sk) { // pelampung mengikuti warna skin joran
+    sk = (sk || PA.G.skinOf()).skin; x = Math.round(x); y = Math.round(y + dip);
     R(x - 3, y - 1, 7, 2, 'rgba(0,0,0,.2)');
-    R(x - 2, y - 3, 5, 4, '#f4f0e8'); R(x - 2, y - 4, 5, 2, '#e04a4a'); R(x - 1, y - 5, 3, 1, '#e04a4a'); R(x, y - 7, 1, 2, '#e8e8e8');
+    R(x - 2, y - 3, 5, 4, sk.tip); R(x - 2, y - 4, 5, 2, sk.reel); R(x - 1, y - 5, 3, 1, sk.reel); R(x, y - 7, 1, 2, sk.acc); R(x - 2, y - 2, 5, 1, sk.shaft);
   }
   /* efek joran yang tebal: aura, partikel padat, jejak */
   const RODFXC = { petal: '#ff9ec0', snow: '#a8e8ff', arc: '#fff27a', ember: '#ff7a2a', star: '#c8b8ff', void: '#ff3b4e', bubble: '#a8e8ff', foam: '#e8f8ff', glint: '#ffffff', none: null };
@@ -8246,7 +8260,7 @@ PA.Render = (function () {
     // entitas
     const chId = s.char || 'mimi';
     HOLDS.clear();
-    const Hd = PA.Hud, hs = !inRoom ? Hd.holdSelf() : null, rodSt = PA.G.rodOf();
+    const Hd = PA.Hud, hs = !inRoom ? Hd.holdSelf() : null, rodSt = PA.G.skinOf();
     let aura = null;
     if (!inRoom && (hs == null) && (Hd.rodOut() || PA.G.fs.st !== 'idle')) { const ac = RODFXC[rodSt.fx || 'none'] || (rodSt.p >= 3 ? '#8fd8ff' : null); if (ac) aura = { col: ac, k: Math.min(1, 0.35 + rodSt.p * 0.09) * (PA.G.fs.st === 'idle' ? 0.7 : 1) }; }
     if (aura && PARTS() && Math.random() < dt * (3 + aura.k * 8)) emit('p', P.x + (Math.random() - 0.5) * 14, P.y - 3 - Math.random() * 8, { vy: -9 - Math.random() * 7, vx: (Math.random() - 0.5) * 3, life: 0.9 + Math.random() * 0.5, max: 1.3, col: Math.random() < 0.4 ? '#ffffff' : aura.col, sz: Math.random() < 0.3 ? 2 : 1 });
@@ -8255,7 +8269,17 @@ PA.Render = (function () {
     ents.push({ y: P.y, f: () => drawChar(chId, P, P.x, P.y, { moving: P.moving, t: P.wt, rod: hs ? null : drawRodFor, seed: 1, emo: Hd.emoSelf(), cs: PA.Cosm && PA.Cosm.self(), hold: hs, holdLabel: hlabel, aura }) });
     ents.push({ y: pet.y - 0.5, f: () => drawPet(s.pet || 'oren', pet, pet.x, pet.y) });
     const others = PA.MP && PA.MP.others ? PA.MP.others(inRoom ? 'aq' : 'world', cam.x - 30, cam.y - 40, cam.x + W + 30, cam.y + H + 40) : [];
-    others.forEach((o) => ents.push({ y: o.y, f: () => drawOther(o) }));
+    others.forEach((o) => {
+      ents.push({ y: o.y, f: () => drawOther(o) });
+      if (o.pt && PA.D.PI && PA.D.PI[o.pt]) { // pet milik pemain lain mengikuti pemiliknya
+        const q = OPETS.get(o.uid) || { x: o.x - 14, y: o.y + 3, dir: 3, wt: 0, moving: false, seen: 0 }; OPETS.set(o.uid, q); q.seen = frameNo;
+        const sh = PA.petSheet(o.pt), bx = { 0: -13, 1: 13, 2: 15, 3: -15 }[o.dir | 0] || -13, by = { 0: -3, 1: 7, 2: 3, 3: 3 }[o.dir | 0] || 3;
+        const tx = o.x + bx, ty = o.y + by + 3, dx = tx - q.x, dy = ty - q.y, d = Math.hypot(dx, dy); q.moving = false;
+        if (d > 90) { q.x = tx; q.y = ty; } else if (d > 4) { const sp = Math.min(d * 4.2, 70) * dt, k = Math.min(1, sp / d); q.x += dx * k; q.y += dy * k; q.moving = true; if (Math.abs(dx) > 1.5) q.dir = dx > 0 ? 3 : 2; q.wt += dt; } else q.wt += dt * 0.25;
+        ents.push({ y: q.y - 0.5, f: () => drawPet(o.pt, q, q.x, q.y) });
+      }
+    });
+    OPETS.forEach((q, u) => { if (frameNo - q.seen > 30) OPETS.delete(u); });
     // objek terlihat
     objVis.length = 0;
     if (inRoom) PA.Aqua.items(ctx, cam, TT, ents);
@@ -8298,7 +8322,7 @@ PA.Render = (function () {
   }
 
   /* pemain lain (multiplayer) */
-  const EMO_O = {};
+  const EMO_O = {}, OPETS = new Map();
   function otherEmo(o) {
     if (!o.em) { delete EMO_O[o.uid]; return null; }
     const pr = String(o.em).split('.'), k = pr[0], seq = pr[1]; let r = EMO_O[o.uid];
@@ -8307,7 +8331,7 @@ PA.Render = (function () {
   }
   function drawOther(o) {
     const e = { dir: o.dir || 0 }, hold = PA.Hud.parseHold(o.hd), emo = otherEmo(o);
-    const rodo = D.ROI[o.rod] || D.RODS[0], ac = RODFXC[rodo.fx || 'none'] || (rodo.p >= 3 ? '#8fd8ff' : null);
+    const rodo = D.ROI[o.rs] || D.ROI[o.rod] || D.RODS[0], ac = RODFXC[rodo.fx || 'none'] || (rodo.p >= 3 ? '#8fd8ff' : null);
     const hs = { cs: PA.Cosm && PA.Cosm.parse(o.cs), moving: !!o.mv, t: TT + (o.seed || 0), seed: o.seed || 0, rod: null, emo, hold, holdKey: 'u' + o.uid, aura: !hold && ac ? { col: ac, k: Math.min(1, 0.3 + rodo.p * 0.08) * (o.st && o.st !== 'idle' ? 1 : 0.6) } : null };
     if (hold) { const f = D.FI[hold.item.id]; hs.holdLabel = (hold.item.mut ? D.MI[hold.item.mut].name + ' ' : '') + f.name; }
     if (!hold) {
@@ -8316,7 +8340,7 @@ PA.Render = (function () {
         const ang = idle ? Math.atan2(RODV[e.dir][1], RODV[e.dir][0]) : Math.atan2(Math.sin(a) * 0.75 - 0.5, Math.cos(a)); const bend = o.st === 'bite' ? 0.6 + Math.sin(TT * 40) * 0.1 : o.st === 'reel' ? 0.7 : 0.3;
         const tip = PA.drawRod(ctx, rodo, dx + hd[0], dy + hd[1], ang, bend, TT, 20, hdOn ? { noDraw: true } : null);
         if (hdOn) PA.RodHD.queue('u' + o.uid, rodo, tip.pts, !idle, o.st === 'reel');
-        if (o.bx != null && !idle) { const bx = o.bx - cam.x, by = o.by - cam.y; lineTo(tip.x, tip.y, bx, by - 1, o.st === 'wait' ? 4 : 1, '#e6eef0', 0.8); bobberDraw(bx, by, o.st === 'bite' ? 2 : 0); if (o.st === 'wait' && Math.random() < 0.02) ring(o.bx, o.by, 8, 1, '#ffffff'); if (o.st === 'bite') { R(bx - 3, by - 20, 6, 10, '#ffe27a'); R(bx - 1, by - 19, 3, 5, '#d83a2a'); } if (PARTS() && Math.random() < dt60() * 10) emit('p', o.bx + (Math.random() - 0.5) * 8, o.by, { vy: -6, life: 0.8, max: 0.8, col: ac || '#ffffff', sz: 1 }); }
+        if (o.bx != null && !idle) { const bx = o.bx - cam.x, by = o.by - cam.y; lineTo(tip.x, tip.y, bx, by - 1, o.st === 'wait' ? 4 : 1, '#e6eef0', 0.8); bobberDraw(bx, by, o.st === 'bite' ? 2 : 0, rodo); if (o.st === 'wait' && Math.random() < 0.02) ring(o.bx, o.by, 8, 1, '#ffffff'); if (o.st === 'bite') { R(bx - 3, by - 20, 6, 10, '#ffe27a'); R(bx - 1, by - 19, 3, 5, '#d83a2a'); } if (PARTS() && Math.random() < dt60() * 10) emit('p', o.bx + (Math.random() - 0.5) * 8, o.by, { vy: -6, life: 0.8, max: 0.8, col: ac || '#ffffff', sz: 1 }); }
       };
     }
     drawChar(o.ch || 'mimi', e, o.x, o.y, hs);
@@ -8368,7 +8392,7 @@ PA.Render = (function () {
   const API = {
     init, frame, emit, FX, burst, splash, ghostPop, clearGhosts, resize, ring,
     get L() { return {}; }, get W() { return W; }, get H() { return H; }, get SC() { return SC; }, get cam() { return cam; },
-    zoomLive, zoomEnd, zoomRange, get zoom() { return zoomC; }, get zoomTarget() { return zoomT; },
+    opetCount: () => OPETS.size, zoomLive, zoomEnd, zoomRange, get zoom() { return zoomC; }, get zoomTarget() { return zoomT; },
     toScreen(wx, wy) { const r = cv.getBoundingClientRect(), k = r.width / W; return { x: r.left + (wx - cam.x) * k, y: r.top + (wy - cam.y) * k }; },
     shake(t) { shake = Math.max(shake, t || 0.5); },
     startCatch(item) {
@@ -8936,7 +8960,7 @@ PA.MP = (function () {
   const stOf = () => { const s = G.fs.st; return s === 'cast' || s === 'wait' ? 'wait' : s === 'bite' ? 'bite' : s === 'reel' ? 'reel' : 'idle'; };
   function syncMe() {
     const s = S(), Pl = PA.Play, P = Pl && Pl.P, st = stOf();
-    const cur = { n: N.cleanName(s.name), lv: s.lvl, loc: s.loc, rod: s.rod, st, ch: s.char || 'mimi', pt: s.pet || '', md: Pl && Pl.mode === 'aq' ? 'a' : 'w' };
+    const cur = { n: N.cleanName(s.name), lv: s.lvl, loc: s.loc, rod: s.rod, rs: G.skinOf().id === s.rod ? '' : G.skinOf().id, st, ch: s.char || 'mimi', pt: s.pet || '', md: Pl && Pl.mode === 'aq' ? 'a' : 'w' };
     if (cur.md === 'a') cur.ao = PA.Aqua && PA.Aqua.visiting() ? PA.Aqua.visiting().uid : N.uid;
     if (P) {
       cur.x = Math.round(P.x); cur.y = Math.round(P.y); cur.d = P.dir | 0; cur.aim = Math.round((P.aim || 0) * 100) / 100;
@@ -9004,7 +9028,7 @@ PA.MP = (function () {
       if (v.mv) v.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); else v.dir = leg ? 0 : p.d;
       if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1) return;
       const ch = p.ch || (D.CHARS[hash(p.uid) % D.CHARS.length] || { id: 'mimi' }).id;
-      out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch, mv: v.mv, st: leg ? 'idle' : p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed, hd: p.hd || '', em: p.em || '', cs: p.cs || '', ti: p.ti || '' });
+      out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch, mv: v.mv, st: leg ? 'idle' : p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed, rs: p.rs || '', hd: p.hd || '', em: p.em || '', cs: p.cs || '', ti: p.ti || '', pt: p.pt || '' });
     });
     for (const u in vis) if (!seen[u]) delete vis[u];
     return out;
@@ -9826,9 +9850,15 @@ PA.Cloud = (function () {
     { id: 'galaksi', slot: 'aura', n: 'Cincin Galaksi', price: 1200000, lvl: 40, b: { luck: 0.12, xp: 0.1 }, d: 'Debu bintang ungu berpendar.' },
     { id: 'pelangi', slot: 'aura', n: 'Cincin Pelangi', price: 6000000, lvl: 56, b: { luck: 0.18, val: 0.08 }, d: 'Warna berganti tanpa henti.' },
     { id: 'hampa', slot: 'aura', n: 'Cincin Hampa', price: 20000000, lvl: 70, b: { luck: 0.28, mut: 0.05 }, d: 'Pusaran gelap berurat merah.' },
+    { id: 'kacamata', slot: 'face', n: 'Kacamata Hitam', price: 2500, lvl: 1, b: { luck: 0.015 }, d: 'Gaya santai di tepi danau.' },
+    { id: 'hati', slot: 'face', n: 'Kacamata Hati', price: 6000, lvl: 4, b: { luck: 0.02, xp: 0.02 }, d: 'Lensa merah muda berbentuk hati.' },
+    { id: 'goggle', slot: 'face', n: 'Goggle Selam', price: 30000, lvl: 10, b: { luck: 0.04, speed: 0.03 }, d: 'Lensa cyan dengan tali karet.' },
+    { id: 'masker', slot: 'face', n: 'Masker Ninja', price: 90000, lvl: 20, b: { luck: 0.05, val: 0.03 }, d: 'Kain gelap penutup separuh wajah.' },
+    { id: 'visor', slot: 'face', n: 'Visor Cyber', price: 600000, lvl: 35, b: { luck: 0.09, xp: 0.05 }, d: 'Pita neon yang berkedip.' },
+    { id: 'mata', slot: 'face', n: 'Mata Naga', price: 3500000, lvl: 52, b: { luck: 0.15, mut: 0.03 }, d: 'Mata merah membara berkilat.' },
   ];
   D.COI = {}; D.COSM.forEach((c) => (D.COI[c.id] = c));
-  const SLOTN = { hat: 'Topi', back: 'Punggung', aura: 'Aura kaki' };
+  const SLOTN = { hat: 'Topi', face: 'Wajah', back: 'Punggung', aura: 'Aura kaki' }, SLOTS4 = ['hat', 'face', 'back', 'aura'];
   const bar = (s, ri) => { const t = s.stats.byRar || {}; let n = 0; for (const k in t) if (+k >= ri) n += t[k] || 0; return n; };
   const dexN = (s) => Object.keys(s.dex || {}).length;
   D.STITLES = [
@@ -9846,7 +9876,30 @@ PA.Cloud = (function () {
     { id: 'dewa', n: 'Dewa Pancing', anim: 'fire', need: 'Capai level 60', test: (s) => s.lvl >= 60 },
     { id: 'admin', n: 'Pembasmi ADMIN', anim: 'fire', need: 'Tangkap ikan ADMIN', test: (s) => bar(s, 9) >= 1 },
     { id: 'greatest', n: 'SANG GREATEST', anim: 'prism', need: 'Tangkap ikan GREATEST', test: (s) => bar(s, 10) >= 1 },
+    { id: 'tunas', n: 'Tunas Baru', anim: 'none', need: 'Tangkap 1 ikan', test: (s) => s.stats.catches >= 1 },
+    { id: 'tukang', n: 'Tukang Umpan', anim: 'none', need: 'Lempar pancing 25 kali', test: (s) => s.stats.casts >= 25 },
+    { id: 'bocah', n: 'Bocah Danau', anim: 'shine', need: 'Capai level 5', test: (s) => s.lvl >= 5 },
+    { id: 'penabung', n: 'Si Penabung', anim: 'gold', need: 'Punya 1.000 koin', test: (s) => s.coins >= 1000 },
+    { id: 'sahabat', n: 'Sahabat Hewan', anim: 'shine', need: 'Miliki 2 pet', test: (s) => (s.pets || []).length >= 2 },
+    { id: 'modis', n: 'Si Modis', anim: 'rainbow', need: 'Miliki 3 kosmetik', test: (s) => (s.cosOwn || []).length >= 3 },
+    { id: 'jelajah', n: 'Penjelajah', anim: 'shine', need: 'Buka 3 danau', test: (s) => s.locs.length >= 3 },
+    { id: 'juru', n: 'Juru Kail', anim: 'ice', need: 'Tangkap 500 ikan', test: (s) => s.stats.catches >= 500 },
+    { id: 'jitu', n: 'Penembak Jitu', anim: 'neon', need: '50 tarikan sempurna', test: (s) => (s.stats.perfect || 0) >= 50 },
+    { id: 'ahliaq', n: 'Ahli Akuarium', anim: 'ice', need: 'Buka 12 slot kolam raksasa', test: (s) => (s.aqSlots || 0) >= 12 },
+    { id: 'maniak', n: 'Maniak Joran', anim: 'gold', need: 'Miliki 5 joran', test: (s) => s.rods.length >= 5 },
+    { id: 'setia', n: 'Pemain Setia', anim: 'rainbow', need: 'Bermain 10 jam', test: (s) => (s.stats.play || 0) >= 36000 },
+    { id: 'badai', n: 'Penguasa Badai', anim: 'neon', need: 'Tangkap 5.000 ikan', test: (s) => s.stats.catches >= 5000 },
+    { id: 'arsip', n: 'Sang Arsiparis', anim: 'prism', need: 'Isi 100 spesies di indeks', test: (s) => dexN(s) >= 100 },
+    { id: 'raksasa', n: 'Penakluk Raksasa', anim: 'fire', need: 'Tangkap ikan 1 ton atau lebih', test: (s) => (s.stats.best || 0) >= 1000 },
+    { id: 'miliarder', n: 'Miliarder Laut', anim: 'prism', need: 'Total penghasilan 1 miliar', test: (s) => s.stats.earned >= 1e9 },
+    { id: 'mitos', n: 'Pemburu Mitos', anim: 'fire', need: 'Tangkap 10 ikan Eternal atau lebih langka', test: (s) => bar(s, 8) >= 10 },
   ];
+  const TIERS = [['Mudah', ['pemula', 'tunas', 'tukang', 'bocah', 'penabung', 'sahabat', 'modis', 'jelajah', 'penyabar']],
+    ['Sedang', ['pemburu', 'kolektor', 'mutan', 'raja', 'es', 'juru', 'jitu', 'ahliaq', 'maniak', 'setia']],
+    ['Sulit', ['juragan', 'kosmik', 'legenda', 'sultan', 'badai', 'arsip', 'raksasa']],
+    ['Legenda', ['dewa', 'miliarder', 'mitos', 'admin', 'greatest']]];
+  D.STITLES.forEach((t) => { TIERS.forEach(([n, ids], ti) => { const k = ids.indexOf(t.id); if (k >= 0) { t.tier = n; t.ord = ti * 100 + k; } }); if (t.ord == null) t.ord = 999; });
+  D.STITLES.sort((a, b) => a.ord - b.ord);
   D.STI = {}; D.STITLES.forEach((t) => (D.STI[t.id] = t));
 
   /* ---------- logika ---------- */
@@ -9854,7 +9907,7 @@ PA.Cloud = (function () {
   G.cosBonus = function () {
     const s = S(), o = { luck: 0, speed: 0, mut: 0, val: 0, xp: 0 };
     if (!s.cos) return o;
-    ['hat', 'back', 'aura'].forEach((k) => { const c = D.COI[s.cos[k]]; if (c && s.cosOwn && s.cosOwn.includes(c.id)) for (const q in c.b) o[q] = (o[q] || 0) + c.b[q]; });
+    SLOTS4.forEach((k) => { const c = D.COI[s.cos[k]]; if (c && s.cosOwn && s.cosOwn.includes(c.id)) for (const q in c.b) o[q] = (o[q] || 0) + c.b[q]; });
     return o;
   };
   G.cosBuy = function (id) {
@@ -9870,9 +9923,9 @@ PA.Cloud = (function () {
   };
   G.titleOk = (id) => { const t = D.STI[id]; return !!t && t.test(S()); };
   G.titleUse = function (id) { if (!G.titleOk(id)) return false; S().title = id; G.save(); G.emit('cos'); return true; };
-  C.tag = () => { const c = S().cos || {}; return [c.hat || '', c.back || '', c.aura || ''].join('|'); };
-  C.parse = (tag) => { if (!tag) return null; const p = String(tag).split('|'); const o = { hat: D.COI[p[0]] && D.COI[p[0]].slot === 'hat' ? p[0] : '', back: D.COI[p[1]] && D.COI[p[1]].slot === 'back' ? p[1] : '', aura: D.COI[p[2]] && D.COI[p[2]].slot === 'aura' ? p[2] : '' }; return o.hat || o.back || o.aura ? o : null; };
-  C.self = () => { const s = S(); if (!s.cos || !s.cosOwn) return null; const o = { hat: s.cosOwn.includes(s.cos.hat) ? s.cos.hat : '', back: s.cosOwn.includes(s.cos.back) ? s.cos.back : '', aura: s.cosOwn.includes(s.cos.aura) ? s.cos.aura : '' }; return o.hat || o.back || o.aura ? o : null; };
+  C.tag = () => { const c = S().cos || {}; return [c.hat || '', c.back || '', c.aura || '', c.face || ''].join('|'); };
+  C.parse = (tag) => { if (!tag) return null; const p = String(tag).split('|'); const o = { hat: D.COI[p[0]] && D.COI[p[0]].slot === 'hat' ? p[0] : '', back: D.COI[p[1]] && D.COI[p[1]].slot === 'back' ? p[1] : '', aura: D.COI[p[2]] && D.COI[p[2]].slot === 'aura' ? p[2] : '', face: D.COI[p[3]] && D.COI[p[3]].slot === 'face' ? p[3] : '' }; return o.hat || o.back || o.aura || o.face ? o : null; };
+  C.self = () => { const s = S(); if (!s.cos || !s.cosOwn) return null; const o = { hat: s.cosOwn.includes(s.cos.hat) ? s.cos.hat : '', back: s.cosOwn.includes(s.cos.back) ? s.cos.back : '', aura: s.cosOwn.includes(s.cos.aura) ? s.cos.aura : '', face: s.cosOwn.includes(s.cos.face) ? s.cos.face : '' }; return o.hat || o.back || o.aura || o.face ? o : null; };
   C.titleOf = (id) => (D.STI[id] || D.STI.pemula);
   C.pf = () => { const s = S(); let best = 0; const t = s.stats.byRar || {}; for (const k in t) if (t[k] > 0) best = Math.max(best, +k); return [s.stats.catches | 0, dexN(s), best, Math.floor((s.stats.play || 0) / 60)].join('|'); };
   C.bonusText = (b) => { const L = { luck: 'Luck', speed: 'Gigitan', mut: 'Mutasi', val: 'Harga jual', xp: 'XP' }, out = []; for (const k in b) out.push(L[k] + ' +' + Math.round(b[k] * 1000) / 10 + '%'); return out.join(' · '); };
@@ -9931,6 +9984,34 @@ PA.Cloud = (function () {
       px(g, side < 0 ? x0 : x0 + ww - 1, cy + r - Math.round(fl * 0.4 * (1 - k)), 1, 1, 'rgba(16,10,24,.9)');
     }
   }
+  function drawFace(g, id, cx, ey, dir, t) {
+    if (dir === 1) return;
+    const front = dir === 0, sx = dir === 2 ? cx - 8 : cx + 3;
+    const P = (x, y, w, h, c) => px(g, x, y, w, h, c);
+    if (id === 'kacamata') {
+      if (front) { P(cx - 6, ey - 1, 5, 4, '#10141c'); P(cx + 1, ey - 1, 5, 4, '#10141c'); P(cx - 1, ey, 2, 1, '#10141c'); P(cx - 5, ey, 1, 1, '#6aa8e8'); P(cx + 2, ey, 1, 1, '#6aa8e8'); P(cx - 6, ey - 1, 5, 1, '#3a4660'); P(cx + 1, ey - 1, 5, 1, '#3a4660'); }
+      else { P(sx, ey - 1, 5, 4, '#10141c'); P(sx + 1, ey, 1, 1, '#6aa8e8'); P(sx, ey - 1, 5, 1, '#3a4660'); P(dir === 2 ? sx + 5 : sx - 3, ey, 3, 1, '#10141c'); }
+    } else if (id === 'hati') {
+      const heart = (x, y) => { P(x, y, 2, 1, '#ff5a8a'); P(x + 3, y, 2, 1, '#ff5a8a'); P(x - 1, y + 1, 7, 1, '#ff7aa8'); P(x, y + 2, 5, 1, '#ff5a8a'); P(x + 1, y + 3, 3, 1, '#e03a6a'); P(x + 2, y + 4, 1, 1, '#c02a56'); P(x, y + 1, 1, 1, '#ffd0e0'); };
+      if (front) { heart(cx - 6, ey - 1); heart(cx + 1, ey - 1); P(cx - 1, ey, 2, 1, '#e03a6a'); } else heart(sx, ey - 1);
+    } else if (id === 'goggle') {
+      const lens = (x) => { P(x, ey - 1, 5, 5, '#1a2a3a'); P(x + 1, ey, 3, 3, '#58e0f0'); P(x + 1, ey, 1, 1, '#ffffff'); P(x + 3, ey + 2, 1, 1, '#2a9ac0'); };
+      if (front) { P(cx - 8, ey + 1, 16, 1, '#2a2a34'); lens(cx - 6); lens(cx + 1); P(cx - 1, ey + 1, 2, 1, '#e8a02a'); } else { lens(sx); P(dir === 2 ? sx + 5 : sx - 5, ey + 1, 5, 1, '#2a2a34'); }
+    } else if (id === 'masker') {
+      if (front) { P(cx - 5, ey + 3, 11, 4, '#1c2030'); P(cx - 5, ey + 3, 11, 1, '#3a4260'); P(cx - 6, ey + 2, 1, 2, '#1c2030'); P(cx + 6, ey + 2, 1, 2, '#1c2030'); P(cx - 2, ey + 5, 5, 1, '#0e1220'); }
+      else { P(sx - (dir === 2 ? 0 : -1), ey + 3, 6, 4, '#1c2030'); P(sx - (dir === 2 ? 0 : -1), ey + 3, 6, 1, '#3a4260'); }
+    } else if (id === 'visor') {
+      const hue = (Math.sin(t * 4) + 1) / 2, c1 = hue > 0.5 ? '#ff3ad8' : '#3af0ff';
+      if (front) { P(cx - 7, ey - 1, 14, 3, '#14102a'); P(cx - 6, ey, 12, 1, c1); P(cx - 6 + Math.floor(((t * 14) % 12)), ey, 2, 1, '#ffffff'); P(cx - 7, ey + 2, 14, 1, '#6a1ab8'); }
+      else { P(sx - 1, ey - 1, 7, 3, '#14102a'); P(sx, ey, 5, 1, c1); }
+    } else if (id === 'mata') {
+      const pu = 0.6 + 0.4 * Math.sin(t * 6);
+      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 * pu; g.fillStyle = '#ff3a1a';
+      const xs = front ? [cx - 5, cx + 2] : [sx + 1];
+      xs.forEach((x) => { g.beginPath(); g.arc(x + 1.5, ey + 1, 4.5, 0, 6.2832); g.fill(); }); g.restore();
+      xs.forEach((x) => { P(x, ey, 3, 2, '#ff2a10'); P(x + 1, ey, 1, 2, '#ffe27a'); P(x, ey - 1, 3, 1, '#7a0a08'); });
+    }
+  }
   function drawBack(g, id, cx, cy, dir, t, hh) {
     const side = dir === 2 || dir === 3, fl = (Math.sin(t * 3.4) + 1) * 1.6, off = side ? (dir === 2 ? 2 : -2) : 0;
     if (id === 'ransel') { px(g, cx - 5 + off, cy + 1, 10, 9, '#3a2418'); px(g, cx - 4 + off, cy + 1, 8, 8, '#8a5a30'); px(g, cx - 4 + off, cy + 1, 8, 1, '#b8844a'); px(g, cx - 2 + off, cy + 5, 4, 3, '#6a3e20'); px(g, cx - 1 + off, cy + 6, 2, 1, '#e8c870'); return; }
@@ -9977,6 +10058,7 @@ PA.Cloud = (function () {
       if (cs.back && dir !== 1 && (!only || only === 'back')) drawBack(g, cs.back, dx + sh.w / 2, shy, dir, t);
     } else {
       if (cs.back && dir === 1 && (!only || only === 'back')) drawBack(g, cs.back, dx + sh.w / 2, shy, dir, t);
+      if (cs.face && (!only || only === 'face')) drawFace(g, cs.face, Math.round(dir === 2 ? cx - 1 : dir === 3 ? cx + 1 : cx), dy + hd.top + 12, dir, t);
       if (cs.hat && (!only || only === 'hat')) drawHat(g, cs.hat, Math.round(dir === 2 ? cx - 1 : dir === 3 ? cx + 1 : cx), dy + hd.top, Math.max(4, Math.round(hd.hw * 0.8)), t);
     }
   };
@@ -9987,6 +10069,7 @@ PA.Cloud = (function () {
     const sh = { w: 36, h: 36, feetY: 28, head: { top: c.slot === 'hat' ? 24 : 12, cx: 18, hw: 6 } };
     g.save(); const sc = (size || 36) / 36; g.scale(sc, sc); g.translate(18, 20); g.scale(1.55, 1.55); g.translate(-18, -20);
     if (c.slot === 'hat') C.draw(g, { hat: id }, 0, 0, sh, 0, 0.6, 1, 'hat');
+    else if (c.slot === 'face') { sh.head.top = 7; C.draw(g, { face: id }, 0, 0, sh, 0, 0.6, 1, 'face'); }
     else if (c.slot === 'back') { C.draw(g, { back: id }, 0, 0, sh, 0, 0.6, 0, 'back'); }
     else C.draw(g, { aura: id }, 0, 0, sh, 0, 0.6, 0, 'aura');
     g.restore(); return (iconC[k] = cv);
@@ -10000,21 +10083,36 @@ PA.Cloud = (function () {
   C.titleEl = titleEl;
   function tabGaya(b) {
     const u = U(), h = u.h, s = S();
-    b.appendChild(h('div', { class: 'sub' }, [['cos', 'Kosmetik'], ['ti', 'Title']].map(([id, n]) => h('button', { class: 'btn sm' + (mode === id ? ' on' : ''), onclick: () => { mode = id; PA.Audio.play('tab'); u.refresh(); } }, n))));
+    b.appendChild(h('div', { class: 'sub' }, [['cos', 'Kosmetik'], ['rod', 'Skin Joran'], ['ti', 'Title']].map(([id, n]) => h('button', { class: 'btn sm' + (mode === id ? ' on' : ''), onclick: () => { mode = id; PA.Audio.play('tab'); u.refresh(); } }, n))));
     if (mode === 'ti') {
       b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0' }, 'Title tampil di atas namamu dan terlihat semua pemain. Buka dengan mencapai syaratnya.'));
       const list = h('div', { class: 'list' }); b.appendChild(list);
       D.STITLES.forEach((t) => {
         const ok = t.test(s), on = s.title === t.id;
         list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') + (ok ? '' : ' lock') },
-          h('div', { class: 'grow' }, h('h4', null, titleEl(t.id, true)), h('p', null, ok ? 'Terbuka' : 'Syarat: ' + t.need)),
+          h('div', { class: 'grow' }, h('h4', null, titleEl(t.id, true)), h('p', null, h('b', { class: 'gold' }, '[' + (t.tier || '?') + '] '), ok ? 'Terbuka · ' + t.need : 'Syarat: ' + t.need)),
           h('div', { class: 'act' }, on ? h('button', { class: 'btn sm', disabled: true }, 'Dipakai') : h('button', { class: 'btn sm ' + (ok ? 'ok' : ''), disabled: !ok, onclick: () => { G.titleUse(t.id); PA.Audio.play('unlock'); u.refresh(); } }, ok ? 'Pakai' : 'Terkunci'))));
+      });
+      return;
+    }
+    if (mode === 'rod') {
+      b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0' }, 'Skin hanya mengubah tampilan joran, efek, dan warna pelampung. Statistik tetap dari joran yang kamu pegang. Joran yang kamu miliki gratis dipakai sebagai skin.'));
+      const list = h('div', { class: 'list' }); b.appendChild(list);
+      const cur = G.skinOf().id;
+      D.RODS.forEach((r) => {
+        const ok = G.skinOk(r.id), on = cur === r.id;
+        let btn;
+        if (ok) btn = h('button', { class: 'btn sm ' + (on ? '' : 'ok'), disabled: on, onclick: () => { G.skinUse(r.id); PA.Audio.play('unlock'); u.refresh(); } }, on ? 'Dipakai' : 'Pakai');
+        else btn = h('button', { class: 'btn sm cta', disabled: s.coins < G.skinPrice(r.id), onclick: () => { const x = G.skinBuy(r.id); PA.Audio.play(x === 'ok' ? 'unlock' : 'error'); u.refresh(); } }, u.coin ? u.coin(G.skinPrice(r.id)) : '$' + G.skinPrice(r.id));
+        list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') },
+          h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), alt: r.name, style: 'image-rendering:auto;max-width:92%;max-height:92%' })),
+          h('div', { class: 'grow' }, h('h4', null, r.name), h('p', null, 'Efek: ' + r.eff)), h('div', { class: 'act' }, btn)));
       });
       return;
     }
     const cb = G.cosBonus();
     b.appendChild(h('div', { class: 'item me', style: 'margin:.3rem 0' }, h('div', { class: 'grow' }, h('h4', null, 'Bonus kosmetik aktif'), h('p', { class: 'gold' }, Object.values(cb).some((v) => v) ? C.bonusText(Object.fromEntries(Object.entries(cb).filter(([, v]) => v))) : 'Belum ada yang dipakai'))));
-    ['hat', 'back', 'aura'].forEach((slot) => {
+    SLOTS4.forEach((slot) => {
       b.appendChild(h('div', { class: 'sect' }, SLOTN[slot]));
       const list = h('div', { class: 'list' }); b.appendChild(list);
       D.COSM.filter((c) => c.slot === slot).forEach((c) => {
@@ -10054,7 +10152,7 @@ PA.Cloud = (function () {
     const L = D.LI && D.LI[p.loc], R = D.ROI && D.ROI[p.rod], rar = D.RAR[clamp(pf[2] || 0, 0, 10)];
     ov = h('div', { id: 'prof', onclick: (e) => { if (e.target === ov) close(); } }, h('div', { class: 'pcard' },
       h('div', { class: 'phead' }, h('img', { src: PA.portraitURL(p.ch || 'mimi'), alt: '' }), h('div', { class: 'pn' }, h('h3', null, p.n, ' ', h('span', { class: 'tag' }, 'Lv ' + p.lv)), titleEl(p.ti && D.STI[p.ti] ? p.ti : 'pemula', true))),
-      h('div', { class: 'pcos' }, ['hat', 'back', 'aura'].map((k) => { const id = cs && cs[k]; return h('div', { class: 'pslot' + (id ? ' on' : '') }, id ? h('img', { src: C.iconURL(id), alt: '' }) : null, h('small', null, id ? D.COI[id].n : SLOTN[k])); })),
+      h('div', { class: 'pcos' }, SLOTS4.map((k) => { const id = cs && cs[k]; return h('div', { class: 'pslot' + (id ? ' on' : '') }, id ? h('img', { src: C.iconURL(id), alt: '' }) : null, h('small', null, id ? D.COI[id].n : SLOTN[k])); })),
       h('div', { class: 'pgrid' }, cell('Tangkapan', (pf[0] || 0).toLocaleString('id-ID')), cell('Spesies', pf[1] || 0), cell('Terbaik', rar ? rar.name : '-'), cell('Waktu main', wt(pf[3] || 0))),
       h('p', { class: 'small dim', style: 'margin:.5rem 0 0;text-align:center' }, (L ? L.name : '') + (R ? ' · ' + R.name : '') + (p.pt && D.PI && D.PI[p.pt] ? ' · Pet ' + D.PI[p.pt].n : '')),
       h('div', { class: 'pbtn' },
@@ -10245,24 +10343,26 @@ PA.Cloud = (function () {
   /* ============================================================
      CHAT DOCK
      ============================================================ */
-  let chTab = 'loc', chOpen = false, chSig = '', chLock = 0;
+  let chOpen = false, chSig = '', chLock = 0;
   const prevOpen = PA.MP && PA.MP.chatOpen;
-  function chatList() {
-    const n = NET(), arr = (n && n.chat) || [], loc = S().loc;
-    const f = chTab === 'all' ? arr : arr.filter((m) => m.l && m.l === loc);
-    return f.slice(-4);
+  function chatList() { // chat global saja; terbuka = riwayat 50 pesan yang bisa digulir
+    const n = NET(), arr = (n && n.chat) || [];
+    return chOpen ? arr.slice(-50) : arr.slice(-4);
   }
   function renderChat(force) {
     const n = NET(), list = chatList(), now = n ? n.now() : Date.now();
-    const sig = chTab + '|' + chOpen + '|' + list.map((m) => m.k || m.t).join(',') + '|' + (n ? n.status : '') + '|' + list.map((m) => (now - m.t > 40000 ? 'o' : 'n')).join('');
+    const sig = chOpen + '|' + list.map((m) => m.k || m.t).join(',') + '|' + (n ? n.status : '') + '|' + list.map((m) => (now - m.t > 40000 ? 'o' : 'n')).join('');
     if (sig === chSig && !force) return; chSig = sig;
-    const log = $('chlog'); log.innerHTML = '';
+    const log = $('chlog'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 28, prevTop = log.scrollTop, wasOpen = log.classList.contains('scr');
+    log.classList.toggle('scr', chOpen); log.innerHTML = '';
     if (n && n.status !== 'online') { log.appendChild(h('div', { class: 'cm sys' }, 'Online belum aktif: chat butuh server.')); return; }
-    if (!list.length && (chOpen || Hd.editing)) log.appendChild(h('div', { class: 'cm sys' }, chTab === 'loc' ? 'Belum ada obrolan di perairan ini.' : 'Belum ada obrolan. Sapa pemain lain!'));
+    if (!list.length && (chOpen || Hd.editing)) log.appendChild(h('div', { class: 'cm sys' }, 'Belum ada obrolan. Sapa pemain lain!'));
     list.forEach((m) => {
       const old = now - m.t > 40000; if (old && !chOpen && now - m.t > 120000) return;
       log.appendChild(h('div', { class: 'cm' + (m.u === n.uid ? ' me' : '') + (old ? ' old' : '') }, h('b', null, m.n + ': '), m.m));
     });
+    // pertahankan posisi gulir: ke bawah hanya bila pemain memang sedang di bawah (atau baru dibuka)
+    if (chOpen) log.scrollTop = !wasOpen || atEnd ? log.scrollHeight : prevTop;
   }
   function setChat(open) {
     chOpen = !!open; $('chat').classList.toggle('open', chOpen); renderChat(true);
@@ -10271,7 +10371,6 @@ PA.Cloud = (function () {
   }
   function bindChat() {
     if (PA.MP) PA.MP.chatOpen = () => chOpen || (prevOpen ? prevOpen() : false);
-    document.querySelectorAll('#chtabs button').forEach((b) => b.addEventListener('click', () => { chTab = b.dataset.c; document.querySelectorAll('#chtabs button').forEach((x) => x.classList.toggle('on', x === b)); play('tab'); renderChat(true); }));
     $('btn-chat').addEventListener('click', () => setChat(!chOpen));
     $('chx').addEventListener('click', () => setChat(false));
     $('chform').addEventListener('submit', (e) => {

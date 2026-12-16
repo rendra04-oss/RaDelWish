@@ -320,9 +320,10 @@ PA.Net = (function () {
     const body = { n: N.cleanName(me.n), lv: num(me.lv, 1, 9999) | 0, loc: str(me.loc, 20), rod: str(me.rod, 20), st: ['idle', 'wait', 'bite', 'reel'].includes(me.st) ? me.st : 'idle', t: SV,
       x: num(me.x, 0, 4000) | 0, y: num(me.y, 0, 4000) | 0, d: num(me.d, 0, 3) | 0, md: me.md === 'a' ? 'a' : 'w', ch: str(me.ch, 12), pt: str(me.pt, 12), aim: Math.round(num(me.aim, -7, 7) * 100) };
     if (me.bx != null && me.st !== 'idle') { body.bx = num(me.bx, 0, 4000) | 0; body.by = num(me.by, 0, 4000) | 0; }
+    if (me.rs) body.rs = str(me.rs, 20);
     if (me.hd) body.hd = str(me.hd, 48);
     if (me.em) body.em = str(me.em, 16);
-    if (me.cs && me.cs !== '||') body.cs = str(me.cs, 48);
+    if (me.cs && me.cs !== '|||') body.cs = str(me.cs, 48);
     if (me.ti && me.ti !== 'pemula') body.ti = str(me.ti, 16);
     if (me.pf) body.pf = str(me.pf, 40);
     if (me.md === 'a' && me.ao) body.ao = str(me.ao, 40);
@@ -354,7 +355,7 @@ PA.Net = (function () {
       if (k === N.uid || age > STALE) continue;
       out.push({ uid: k, n: N.cleanName(p.n), lv: num(p.lv, 1, 9999) | 0, loc: str(p.loc, 20), rod: str(p.rod, 20), st: ['idle', 'wait', 'bite', 'reel'].includes(p.st) ? p.st : 'idle', t: +p.t || 0,
         x: num(p.x, 0, 4000), y: num(p.y, 0, 4000), d: num(p.d, 0, 3) | 0, md: p.md === 'a' ? 'a' : 'w', ch: str(p.ch, 12), pt: str(p.pt, 12), aim: num(p.aim, -700, 700) / 100,
-        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null, hd: str(p.hd, 48), em: str(p.em, 16), cs: str(p.cs, 48), ti: str(p.ti, 16), pf: str(p.pf, 40), ao: str(p.ao, 40) });
+        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null, rs: str(p.rs, 20), hd: str(p.hd, 48), em: str(p.em, 16), cs: str(p.cs, 48), ti: str(p.ti, 16), pf: str(p.pf, 40), ao: str(p.ao, 40) });
     }
     out.sort((a, b) => (a.uid < b.uid ? -1 : 1));
     const sig = out.map((p) => p.uid + p.n + p.lv + p.loc + p.rod + p.st).join('|');

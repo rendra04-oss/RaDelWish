@@ -26,9 +26,15 @@
     { id: 'galaksi', slot: 'aura', n: 'Cincin Galaksi', price: 1200000, lvl: 40, b: { luck: 0.12, xp: 0.1 }, d: 'Debu bintang ungu berpendar.' },
     { id: 'pelangi', slot: 'aura', n: 'Cincin Pelangi', price: 6000000, lvl: 56, b: { luck: 0.18, val: 0.08 }, d: 'Warna berganti tanpa henti.' },
     { id: 'hampa', slot: 'aura', n: 'Cincin Hampa', price: 20000000, lvl: 70, b: { luck: 0.28, mut: 0.05 }, d: 'Pusaran gelap berurat merah.' },
+    { id: 'kacamata', slot: 'face', n: 'Kacamata Hitam', price: 2500, lvl: 1, b: { luck: 0.015 }, d: 'Gaya santai di tepi danau.' },
+    { id: 'hati', slot: 'face', n: 'Kacamata Hati', price: 6000, lvl: 4, b: { luck: 0.02, xp: 0.02 }, d: 'Lensa merah muda berbentuk hati.' },
+    { id: 'goggle', slot: 'face', n: 'Goggle Selam', price: 30000, lvl: 10, b: { luck: 0.04, speed: 0.03 }, d: 'Lensa cyan dengan tali karet.' },
+    { id: 'masker', slot: 'face', n: 'Masker Ninja', price: 90000, lvl: 20, b: { luck: 0.05, val: 0.03 }, d: 'Kain gelap penutup separuh wajah.' },
+    { id: 'visor', slot: 'face', n: 'Visor Cyber', price: 600000, lvl: 35, b: { luck: 0.09, xp: 0.05 }, d: 'Pita neon yang berkedip.' },
+    { id: 'mata', slot: 'face', n: 'Mata Naga', price: 3500000, lvl: 52, b: { luck: 0.15, mut: 0.03 }, d: 'Mata merah membara berkilat.' },
   ];
   D.COI = {}; D.COSM.forEach((c) => (D.COI[c.id] = c));
-  const SLOTN = { hat: 'Topi', back: 'Punggung', aura: 'Aura kaki' };
+  const SLOTN = { hat: 'Topi', face: 'Wajah', back: 'Punggung', aura: 'Aura kaki' }, SLOTS4 = ['hat', 'face', 'back', 'aura'];
   const bar = (s, ri) => { const t = s.stats.byRar || {}; let n = 0; for (const k in t) if (+k >= ri) n += t[k] || 0; return n; };
   const dexN = (s) => Object.keys(s.dex || {}).length;
   D.STITLES = [
@@ -46,7 +52,30 @@
     { id: 'dewa', n: 'Dewa Pancing', anim: 'fire', need: 'Capai level 60', test: (s) => s.lvl >= 60 },
     { id: 'admin', n: 'Pembasmi ADMIN', anim: 'fire', need: 'Tangkap ikan ADMIN', test: (s) => bar(s, 9) >= 1 },
     { id: 'greatest', n: 'SANG GREATEST', anim: 'prism', need: 'Tangkap ikan GREATEST', test: (s) => bar(s, 10) >= 1 },
+    { id: 'tunas', n: 'Tunas Baru', anim: 'none', need: 'Tangkap 1 ikan', test: (s) => s.stats.catches >= 1 },
+    { id: 'tukang', n: 'Tukang Umpan', anim: 'none', need: 'Lempar pancing 25 kali', test: (s) => s.stats.casts >= 25 },
+    { id: 'bocah', n: 'Bocah Danau', anim: 'shine', need: 'Capai level 5', test: (s) => s.lvl >= 5 },
+    { id: 'penabung', n: 'Si Penabung', anim: 'gold', need: 'Punya 1.000 koin', test: (s) => s.coins >= 1000 },
+    { id: 'sahabat', n: 'Sahabat Hewan', anim: 'shine', need: 'Miliki 2 pet', test: (s) => (s.pets || []).length >= 2 },
+    { id: 'modis', n: 'Si Modis', anim: 'rainbow', need: 'Miliki 3 kosmetik', test: (s) => (s.cosOwn || []).length >= 3 },
+    { id: 'jelajah', n: 'Penjelajah', anim: 'shine', need: 'Buka 3 danau', test: (s) => s.locs.length >= 3 },
+    { id: 'juru', n: 'Juru Kail', anim: 'ice', need: 'Tangkap 500 ikan', test: (s) => s.stats.catches >= 500 },
+    { id: 'jitu', n: 'Penembak Jitu', anim: 'neon', need: '50 tarikan sempurna', test: (s) => (s.stats.perfect || 0) >= 50 },
+    { id: 'ahliaq', n: 'Ahli Akuarium', anim: 'ice', need: 'Buka 12 slot kolam raksasa', test: (s) => (s.aqSlots || 0) >= 12 },
+    { id: 'maniak', n: 'Maniak Joran', anim: 'gold', need: 'Miliki 5 joran', test: (s) => s.rods.length >= 5 },
+    { id: 'setia', n: 'Pemain Setia', anim: 'rainbow', need: 'Bermain 10 jam', test: (s) => (s.stats.play || 0) >= 36000 },
+    { id: 'badai', n: 'Penguasa Badai', anim: 'neon', need: 'Tangkap 5.000 ikan', test: (s) => s.stats.catches >= 5000 },
+    { id: 'arsip', n: 'Sang Arsiparis', anim: 'prism', need: 'Isi 100 spesies di indeks', test: (s) => dexN(s) >= 100 },
+    { id: 'raksasa', n: 'Penakluk Raksasa', anim: 'fire', need: 'Tangkap ikan 1 ton atau lebih', test: (s) => (s.stats.best || 0) >= 1000 },
+    { id: 'miliarder', n: 'Miliarder Laut', anim: 'prism', need: 'Total penghasilan 1 miliar', test: (s) => s.stats.earned >= 1e9 },
+    { id: 'mitos', n: 'Pemburu Mitos', anim: 'fire', need: 'Tangkap 10 ikan Eternal atau lebih langka', test: (s) => bar(s, 8) >= 10 },
   ];
+  const TIERS = [['Mudah', ['pemula', 'tunas', 'tukang', 'bocah', 'penabung', 'sahabat', 'modis', 'jelajah', 'penyabar']],
+    ['Sedang', ['pemburu', 'kolektor', 'mutan', 'raja', 'es', 'juru', 'jitu', 'ahliaq', 'maniak', 'setia']],
+    ['Sulit', ['juragan', 'kosmik', 'legenda', 'sultan', 'badai', 'arsip', 'raksasa']],
+    ['Legenda', ['dewa', 'miliarder', 'mitos', 'admin', 'greatest']]];
+  D.STITLES.forEach((t) => { TIERS.forEach(([n, ids], ti) => { const k = ids.indexOf(t.id); if (k >= 0) { t.tier = n; t.ord = ti * 100 + k; } }); if (t.ord == null) t.ord = 999; });
+  D.STITLES.sort((a, b) => a.ord - b.ord);
   D.STI = {}; D.STITLES.forEach((t) => (D.STI[t.id] = t));
 
   /* ---------- logika ---------- */
@@ -54,7 +83,7 @@
   G.cosBonus = function () {
     const s = S(), o = { luck: 0, speed: 0, mut: 0, val: 0, xp: 0 };
     if (!s.cos) return o;
-    ['hat', 'back', 'aura'].forEach((k) => { const c = D.COI[s.cos[k]]; if (c && s.cosOwn && s.cosOwn.includes(c.id)) for (const q in c.b) o[q] = (o[q] || 0) + c.b[q]; });
+    SLOTS4.forEach((k) => { const c = D.COI[s.cos[k]]; if (c && s.cosOwn && s.cosOwn.includes(c.id)) for (const q in c.b) o[q] = (o[q] || 0) + c.b[q]; });
     return o;
   };
   G.cosBuy = function (id) {
@@ -70,9 +99,9 @@
   };
   G.titleOk = (id) => { const t = D.STI[id]; return !!t && t.test(S()); };
   G.titleUse = function (id) { if (!G.titleOk(id)) return false; S().title = id; G.save(); G.emit('cos'); return true; };
-  C.tag = () => { const c = S().cos || {}; return [c.hat || '', c.back || '', c.aura || ''].join('|'); };
-  C.parse = (tag) => { if (!tag) return null; const p = String(tag).split('|'); const o = { hat: D.COI[p[0]] && D.COI[p[0]].slot === 'hat' ? p[0] : '', back: D.COI[p[1]] && D.COI[p[1]].slot === 'back' ? p[1] : '', aura: D.COI[p[2]] && D.COI[p[2]].slot === 'aura' ? p[2] : '' }; return o.hat || o.back || o.aura ? o : null; };
-  C.self = () => { const s = S(); if (!s.cos || !s.cosOwn) return null; const o = { hat: s.cosOwn.includes(s.cos.hat) ? s.cos.hat : '', back: s.cosOwn.includes(s.cos.back) ? s.cos.back : '', aura: s.cosOwn.includes(s.cos.aura) ? s.cos.aura : '' }; return o.hat || o.back || o.aura ? o : null; };
+  C.tag = () => { const c = S().cos || {}; return [c.hat || '', c.back || '', c.aura || '', c.face || ''].join('|'); };
+  C.parse = (tag) => { if (!tag) return null; const p = String(tag).split('|'); const o = { hat: D.COI[p[0]] && D.COI[p[0]].slot === 'hat' ? p[0] : '', back: D.COI[p[1]] && D.COI[p[1]].slot === 'back' ? p[1] : '', aura: D.COI[p[2]] && D.COI[p[2]].slot === 'aura' ? p[2] : '', face: D.COI[p[3]] && D.COI[p[3]].slot === 'face' ? p[3] : '' }; return o.hat || o.back || o.aura || o.face ? o : null; };
+  C.self = () => { const s = S(); if (!s.cos || !s.cosOwn) return null; const o = { hat: s.cosOwn.includes(s.cos.hat) ? s.cos.hat : '', back: s.cosOwn.includes(s.cos.back) ? s.cos.back : '', aura: s.cosOwn.includes(s.cos.aura) ? s.cos.aura : '', face: s.cosOwn.includes(s.cos.face) ? s.cos.face : '' }; return o.hat || o.back || o.aura || o.face ? o : null; };
   C.titleOf = (id) => (D.STI[id] || D.STI.pemula);
   C.pf = () => { const s = S(); let best = 0; const t = s.stats.byRar || {}; for (const k in t) if (t[k] > 0) best = Math.max(best, +k); return [s.stats.catches | 0, dexN(s), best, Math.floor((s.stats.play || 0) / 60)].join('|'); };
   C.bonusText = (b) => { const L = { luck: 'Luck', speed: 'Gigitan', mut: 'Mutasi', val: 'Harga jual', xp: 'XP' }, out = []; for (const k in b) out.push(L[k] + ' +' + Math.round(b[k] * 1000) / 10 + '%'); return out.join(' · '); };
@@ -131,6 +160,34 @@
       px(g, side < 0 ? x0 : x0 + ww - 1, cy + r - Math.round(fl * 0.4 * (1 - k)), 1, 1, 'rgba(16,10,24,.9)');
     }
   }
+  function drawFace(g, id, cx, ey, dir, t) {
+    if (dir === 1) return;
+    const front = dir === 0, sx = dir === 2 ? cx - 8 : cx + 3;
+    const P = (x, y, w, h, c) => px(g, x, y, w, h, c);
+    if (id === 'kacamata') {
+      if (front) { P(cx - 6, ey - 1, 5, 4, '#10141c'); P(cx + 1, ey - 1, 5, 4, '#10141c'); P(cx - 1, ey, 2, 1, '#10141c'); P(cx - 5, ey, 1, 1, '#6aa8e8'); P(cx + 2, ey, 1, 1, '#6aa8e8'); P(cx - 6, ey - 1, 5, 1, '#3a4660'); P(cx + 1, ey - 1, 5, 1, '#3a4660'); }
+      else { P(sx, ey - 1, 5, 4, '#10141c'); P(sx + 1, ey, 1, 1, '#6aa8e8'); P(sx, ey - 1, 5, 1, '#3a4660'); P(dir === 2 ? sx + 5 : sx - 3, ey, 3, 1, '#10141c'); }
+    } else if (id === 'hati') {
+      const heart = (x, y) => { P(x, y, 2, 1, '#ff5a8a'); P(x + 3, y, 2, 1, '#ff5a8a'); P(x - 1, y + 1, 7, 1, '#ff7aa8'); P(x, y + 2, 5, 1, '#ff5a8a'); P(x + 1, y + 3, 3, 1, '#e03a6a'); P(x + 2, y + 4, 1, 1, '#c02a56'); P(x, y + 1, 1, 1, '#ffd0e0'); };
+      if (front) { heart(cx - 6, ey - 1); heart(cx + 1, ey - 1); P(cx - 1, ey, 2, 1, '#e03a6a'); } else heart(sx, ey - 1);
+    } else if (id === 'goggle') {
+      const lens = (x) => { P(x, ey - 1, 5, 5, '#1a2a3a'); P(x + 1, ey, 3, 3, '#58e0f0'); P(x + 1, ey, 1, 1, '#ffffff'); P(x + 3, ey + 2, 1, 1, '#2a9ac0'); };
+      if (front) { P(cx - 8, ey + 1, 16, 1, '#2a2a34'); lens(cx - 6); lens(cx + 1); P(cx - 1, ey + 1, 2, 1, '#e8a02a'); } else { lens(sx); P(dir === 2 ? sx + 5 : sx - 5, ey + 1, 5, 1, '#2a2a34'); }
+    } else if (id === 'masker') {
+      if (front) { P(cx - 5, ey + 3, 11, 4, '#1c2030'); P(cx - 5, ey + 3, 11, 1, '#3a4260'); P(cx - 6, ey + 2, 1, 2, '#1c2030'); P(cx + 6, ey + 2, 1, 2, '#1c2030'); P(cx - 2, ey + 5, 5, 1, '#0e1220'); }
+      else { P(sx - (dir === 2 ? 0 : -1), ey + 3, 6, 4, '#1c2030'); P(sx - (dir === 2 ? 0 : -1), ey + 3, 6, 1, '#3a4260'); }
+    } else if (id === 'visor') {
+      const hue = (Math.sin(t * 4) + 1) / 2, c1 = hue > 0.5 ? '#ff3ad8' : '#3af0ff';
+      if (front) { P(cx - 7, ey - 1, 14, 3, '#14102a'); P(cx - 6, ey, 12, 1, c1); P(cx - 6 + Math.floor(((t * 14) % 12)), ey, 2, 1, '#ffffff'); P(cx - 7, ey + 2, 14, 1, '#6a1ab8'); }
+      else { P(sx - 1, ey - 1, 7, 3, '#14102a'); P(sx, ey, 5, 1, c1); }
+    } else if (id === 'mata') {
+      const pu = 0.6 + 0.4 * Math.sin(t * 6);
+      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 * pu; g.fillStyle = '#ff3a1a';
+      const xs = front ? [cx - 5, cx + 2] : [sx + 1];
+      xs.forEach((x) => { g.beginPath(); g.arc(x + 1.5, ey + 1, 4.5, 0, 6.2832); g.fill(); }); g.restore();
+      xs.forEach((x) => { P(x, ey, 3, 2, '#ff2a10'); P(x + 1, ey, 1, 2, '#ffe27a'); P(x, ey - 1, 3, 1, '#7a0a08'); });
+    }
+  }
   function drawBack(g, id, cx, cy, dir, t, hh) {
     const side = dir === 2 || dir === 3, fl = (Math.sin(t * 3.4) + 1) * 1.6, off = side ? (dir === 2 ? 2 : -2) : 0;
     if (id === 'ransel') { px(g, cx - 5 + off, cy + 1, 10, 9, '#3a2418'); px(g, cx - 4 + off, cy + 1, 8, 8, '#8a5a30'); px(g, cx - 4 + off, cy + 1, 8, 1, '#b8844a'); px(g, cx - 2 + off, cy + 5, 4, 3, '#6a3e20'); px(g, cx - 1 + off, cy + 6, 2, 1, '#e8c870'); return; }
@@ -177,6 +234,7 @@
       if (cs.back && dir !== 1 && (!only || only === 'back')) drawBack(g, cs.back, dx + sh.w / 2, shy, dir, t);
     } else {
       if (cs.back && dir === 1 && (!only || only === 'back')) drawBack(g, cs.back, dx + sh.w / 2, shy, dir, t);
+      if (cs.face && (!only || only === 'face')) drawFace(g, cs.face, Math.round(dir === 2 ? cx - 1 : dir === 3 ? cx + 1 : cx), dy + hd.top + 12, dir, t);
       if (cs.hat && (!only || only === 'hat')) drawHat(g, cs.hat, Math.round(dir === 2 ? cx - 1 : dir === 3 ? cx + 1 : cx), dy + hd.top, Math.max(4, Math.round(hd.hw * 0.8)), t);
     }
   };
@@ -187,6 +245,7 @@
     const sh = { w: 36, h: 36, feetY: 28, head: { top: c.slot === 'hat' ? 24 : 12, cx: 18, hw: 6 } };
     g.save(); const sc = (size || 36) / 36; g.scale(sc, sc); g.translate(18, 20); g.scale(1.55, 1.55); g.translate(-18, -20);
     if (c.slot === 'hat') C.draw(g, { hat: id }, 0, 0, sh, 0, 0.6, 1, 'hat');
+    else if (c.slot === 'face') { sh.head.top = 7; C.draw(g, { face: id }, 0, 0, sh, 0, 0.6, 1, 'face'); }
     else if (c.slot === 'back') { C.draw(g, { back: id }, 0, 0, sh, 0, 0.6, 0, 'back'); }
     else C.draw(g, { aura: id }, 0, 0, sh, 0, 0.6, 0, 'aura');
     g.restore(); return (iconC[k] = cv);
@@ -200,21 +259,36 @@
   C.titleEl = titleEl;
   function tabGaya(b) {
     const u = U(), h = u.h, s = S();
-    b.appendChild(h('div', { class: 'sub' }, [['cos', 'Kosmetik'], ['ti', 'Title']].map(([id, n]) => h('button', { class: 'btn sm' + (mode === id ? ' on' : ''), onclick: () => { mode = id; PA.Audio.play('tab'); u.refresh(); } }, n))));
+    b.appendChild(h('div', { class: 'sub' }, [['cos', 'Kosmetik'], ['rod', 'Skin Joran'], ['ti', 'Title']].map(([id, n]) => h('button', { class: 'btn sm' + (mode === id ? ' on' : ''), onclick: () => { mode = id; PA.Audio.play('tab'); u.refresh(); } }, n))));
     if (mode === 'ti') {
       b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0' }, 'Title tampil di atas namamu dan terlihat semua pemain. Buka dengan mencapai syaratnya.'));
       const list = h('div', { class: 'list' }); b.appendChild(list);
       D.STITLES.forEach((t) => {
         const ok = t.test(s), on = s.title === t.id;
         list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') + (ok ? '' : ' lock') },
-          h('div', { class: 'grow' }, h('h4', null, titleEl(t.id, true)), h('p', null, ok ? 'Terbuka' : 'Syarat: ' + t.need)),
+          h('div', { class: 'grow' }, h('h4', null, titleEl(t.id, true)), h('p', null, h('b', { class: 'gold' }, '[' + (t.tier || '?') + '] '), ok ? 'Terbuka · ' + t.need : 'Syarat: ' + t.need)),
           h('div', { class: 'act' }, on ? h('button', { class: 'btn sm', disabled: true }, 'Dipakai') : h('button', { class: 'btn sm ' + (ok ? 'ok' : ''), disabled: !ok, onclick: () => { G.titleUse(t.id); PA.Audio.play('unlock'); u.refresh(); } }, ok ? 'Pakai' : 'Terkunci'))));
+      });
+      return;
+    }
+    if (mode === 'rod') {
+      b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0' }, 'Skin hanya mengubah tampilan joran, efek, dan warna pelampung. Statistik tetap dari joran yang kamu pegang. Joran yang kamu miliki gratis dipakai sebagai skin.'));
+      const list = h('div', { class: 'list' }); b.appendChild(list);
+      const cur = G.skinOf().id;
+      D.RODS.forEach((r) => {
+        const ok = G.skinOk(r.id), on = cur === r.id;
+        let btn;
+        if (ok) btn = h('button', { class: 'btn sm ' + (on ? '' : 'ok'), disabled: on, onclick: () => { G.skinUse(r.id); PA.Audio.play('unlock'); u.refresh(); } }, on ? 'Dipakai' : 'Pakai');
+        else btn = h('button', { class: 'btn sm cta', disabled: s.coins < G.skinPrice(r.id), onclick: () => { const x = G.skinBuy(r.id); PA.Audio.play(x === 'ok' ? 'unlock' : 'error'); u.refresh(); } }, u.coin ? u.coin(G.skinPrice(r.id)) : '$' + G.skinPrice(r.id));
+        list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') },
+          h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), alt: r.name, style: 'image-rendering:auto;max-width:92%;max-height:92%' })),
+          h('div', { class: 'grow' }, h('h4', null, r.name), h('p', null, 'Efek: ' + r.eff)), h('div', { class: 'act' }, btn)));
       });
       return;
     }
     const cb = G.cosBonus();
     b.appendChild(h('div', { class: 'item me', style: 'margin:.3rem 0' }, h('div', { class: 'grow' }, h('h4', null, 'Bonus kosmetik aktif'), h('p', { class: 'gold' }, Object.values(cb).some((v) => v) ? C.bonusText(Object.fromEntries(Object.entries(cb).filter(([, v]) => v))) : 'Belum ada yang dipakai'))));
-    ['hat', 'back', 'aura'].forEach((slot) => {
+    SLOTS4.forEach((slot) => {
       b.appendChild(h('div', { class: 'sect' }, SLOTN[slot]));
       const list = h('div', { class: 'list' }); b.appendChild(list);
       D.COSM.filter((c) => c.slot === slot).forEach((c) => {
@@ -254,7 +328,7 @@
     const L = D.LI && D.LI[p.loc], R = D.ROI && D.ROI[p.rod], rar = D.RAR[clamp(pf[2] || 0, 0, 10)];
     ov = h('div', { id: 'prof', onclick: (e) => { if (e.target === ov) close(); } }, h('div', { class: 'pcard' },
       h('div', { class: 'phead' }, h('img', { src: PA.portraitURL(p.ch || 'mimi'), alt: '' }), h('div', { class: 'pn' }, h('h3', null, p.n, ' ', h('span', { class: 'tag' }, 'Lv ' + p.lv)), titleEl(p.ti && D.STI[p.ti] ? p.ti : 'pemula', true))),
-      h('div', { class: 'pcos' }, ['hat', 'back', 'aura'].map((k) => { const id = cs && cs[k]; return h('div', { class: 'pslot' + (id ? ' on' : '') }, id ? h('img', { src: C.iconURL(id), alt: '' }) : null, h('small', null, id ? D.COI[id].n : SLOTN[k])); })),
+      h('div', { class: 'pcos' }, SLOTS4.map((k) => { const id = cs && cs[k]; return h('div', { class: 'pslot' + (id ? ' on' : '') }, id ? h('img', { src: C.iconURL(id), alt: '' }) : null, h('small', null, id ? D.COI[id].n : SLOTN[k])); })),
       h('div', { class: 'pgrid' }, cell('Tangkapan', (pf[0] || 0).toLocaleString('id-ID')), cell('Spesies', pf[1] || 0), cell('Terbaik', rar ? rar.name : '-'), cell('Waktu main', wt(pf[3] || 0))),
       h('p', { class: 'small dim', style: 'margin:.5rem 0 0;text-align:center' }, (L ? L.name : '') + (R ? ' · ' + R.name : '') + (p.pt && D.PI && D.PI[p.pt] ? ' · Pet ' + D.PI[p.pt].n : '')),
       h('div', { class: 'pbtn' },

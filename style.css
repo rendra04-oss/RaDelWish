@@ -176,7 +176,9 @@ body[data-s="reel"] #inter { opacity: .15; pointer-events: none; }
 #chtabs { display: flex; gap: .25rem; pointer-events: auto; }
 #chtabs button { padding: 0 .65rem; height: 1.25rem; font-size: .62rem; font-weight: 900; border: 2px solid var(--edge); border-radius: 999px; background: rgba(255, 253, 242, .9); box-shadow: 0 2px 0 rgba(20, 40, 80, .38); }
 #chtabs button.on { background: var(--blue); color: #fff; }
-#chlog { display: flex; flex-direction: column; gap: 2px; max-height: 6.2rem; overflow: hidden; justify-content: flex-end; }
+#chlog { display: flex; flex-direction: column; gap: 2px; max-height: 6.2rem; overflow: hidden; }
+#chlog > :first-child { margin-top: auto; }
+#chlog.scr { max-height: 9.5rem; overflow-y: auto; pointer-events: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
 #chlog .cm { align-self: flex-start; max-width: 100%; padding: .05rem .5rem; background: rgba(20, 45, 90, .66); color: #fff; border-radius: 10px; font-size: .64rem; line-height: .95rem; font-weight: 700; overflow-wrap: anywhere; animation: cmin .25s; }
 #chlog .cm b { color: #ffe27a; } #chlog .cm.me b { color: #8affc4; } #chlog .cm.old { opacity: .55; }
 #chlog .cm.sys { background: rgba(200, 130, 10, .8); }

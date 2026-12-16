@@ -174,24 +174,26 @@
   /* ============================================================
      CHAT DOCK
      ============================================================ */
-  let chTab = 'loc', chOpen = false, chSig = '', chLock = 0;
+  let chOpen = false, chSig = '', chLock = 0;
   const prevOpen = PA.MP && PA.MP.chatOpen;
-  function chatList() {
-    const n = NET(), arr = (n && n.chat) || [], loc = S().loc;
-    const f = chTab === 'all' ? arr : arr.filter((m) => m.l && m.l === loc);
-    return f.slice(-4);
+  function chatList() { // chat global saja; terbuka = riwayat 50 pesan yang bisa digulir
+    const n = NET(), arr = (n && n.chat) || [];
+    return chOpen ? arr.slice(-50) : arr.slice(-4);
   }
   function renderChat(force) {
     const n = NET(), list = chatList(), now = n ? n.now() : Date.now();
-    const sig = chTab + '|' + chOpen + '|' + list.map((m) => m.k || m.t).join(',') + '|' + (n ? n.status : '') + '|' + list.map((m) => (now - m.t > 40000 ? 'o' : 'n')).join('');
+    const sig = chOpen + '|' + list.map((m) => m.k || m.t).join(',') + '|' + (n ? n.status : '') + '|' + list.map((m) => (now - m.t > 40000 ? 'o' : 'n')).join('');
     if (sig === chSig && !force) return; chSig = sig;
-    const log = $('chlog'); log.innerHTML = '';
+    const log = $('chlog'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 28, prevTop = log.scrollTop, wasOpen = log.classList.contains('scr');
+    log.classList.toggle('scr', chOpen); log.innerHTML = '';
     if (n && n.status !== 'online') { log.appendChild(h('div', { class: 'cm sys' }, 'Online belum aktif: chat butuh server.')); return; }
-    if (!list.length && (chOpen || Hd.editing)) log.appendChild(h('div', { class: 'cm sys' }, chTab === 'loc' ? 'Belum ada obrolan di perairan ini.' : 'Belum ada obrolan. Sapa pemain lain!'));
+    if (!list.length && (chOpen || Hd.editing)) log.appendChild(h('div', { class: 'cm sys' }, 'Belum ada obrolan. Sapa pemain lain!'));
     list.forEach((m) => {
       const old = now - m.t > 40000; if (old && !chOpen && now - m.t > 120000) return;
       log.appendChild(h('div', { class: 'cm' + (m.u === n.uid ? ' me' : '') + (old ? ' old' : '') }, h('b', null, m.n + ': '), m.m));
     });
+    // pertahankan posisi gulir: ke bawah hanya bila pemain memang sedang di bawah (atau baru dibuka)
+    if (chOpen) log.scrollTop = !wasOpen || atEnd ? log.scrollHeight : prevTop;
   }
   function setChat(open) {
     chOpen = !!open; $('chat').classList.toggle('open', chOpen); renderChat(true);
@@ -200,7 +202,6 @@
   }
   function bindChat() {
     if (PA.MP) PA.MP.chatOpen = () => chOpen || (prevOpen ? prevOpen() : false);
-    document.querySelectorAll('#chtabs button').forEach((b) => b.addEventListener('click', () => { chTab = b.dataset.c; document.querySelectorAll('#chtabs button').forEach((x) => x.classList.toggle('on', x === b)); play('tab'); renderChat(true); }));
     $('btn-chat').addEventListener('click', () => setChat(!chOpen));
     $('chx').addEventListener('click', () => setChat(false));
     $('chform').addEventListener('submit', (e) => {

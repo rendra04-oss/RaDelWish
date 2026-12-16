@@ -75,6 +75,16 @@
   const sk = (id) => G.state.skills[id] || 0;
   G.skill = sk;
   G.rodOf = () => D.ROI[G.state.rod] || D.RODS[0];
+  /* skin joran: tampilan terpisah dari statistik (joran yang dimiliki gratis, joran lain bisa dibeli ±25% harga) */
+  G.skinOk = (id) => { const s = G.state; return !!D.ROI[id] && (s.rods.includes(id) || (s.rodSkins || []).includes(id)); };
+  G.skinOf = () => { const s = G.state; return (s.rodSkin && G.skinOk(s.rodSkin) && D.ROI[s.rodSkin]) || G.rodOf(); };
+  G.skinPrice = (id) => (D.ROI[id] ? Math.max(50, Math.round(D.ROI[id].price * 0.25)) : 0);
+  G.skinUse = (id) => { const s = G.state; if (id && !G.skinOk(id)) return false; s.rodSkin = id === s.rod ? '' : (id || ''); G.save(); return true; };
+  G.skinBuy = (id) => {
+    const s = G.state, r = D.ROI[id]; if (!r) return 'none'; if (G.skinOk(id)) return 'own';
+    const pr = G.skinPrice(id); if (s.coins < pr) return 'coin';
+    s.coins -= pr; (s.rodSkins = s.rodSkins || []).push(id); s.rodSkin = id; G.save(); return 'ok';
+  };
   G.locOf = () => D.LI[G.state.loc] || D.LOCS[0];
   G.baitOf = () => { const s = G.state; return s.bait && s.baits[s.bait] > 0 ? D.BI[s.bait] : null; };
 

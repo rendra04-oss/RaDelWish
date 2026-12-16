@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=34;window.PA_BUILD=BUILD;window.PA_VERSION='3.4.0';
+(function(){var BUILD=35;window.PA_BUILD=BUILD;window.PA_VERSION='3.5.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -54,7 +54,7 @@ else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_ap
   <button id="locchip" class="hu" data-hl="Nama area"><b id="locname">Desa RaDelWish</b><span><img id="wicon" class="ico" alt=""><span id="clock">06:00</span></span></button>
   <div id="feed" class="hu" data-hl="Kabar ikan"></div>
   <div id="chat" class="hu" data-hl="Chat">
-    <div id="chtabs"><button data-c="loc" class="on">Pulau</button><button data-c="all">Global</button></div>
+    
     <div id="chlog"></div>
     <form id="chform" autocomplete="off"><input id="chin" type="text" maxlength="120" placeholder="Ketik pesan…" enterkeyhint="send"><button type="submit" class="btn cta sm">Kirim</button><button type="button" id="chx" class="btn sm" aria-label="Tutup">✕</button></form>
   </div>

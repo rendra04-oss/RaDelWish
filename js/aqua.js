@@ -137,7 +137,7 @@ PA.Aqua = (function () {
     let c = fcache.get(key); if (c) return c;
     const src = spr.frames[fr % spr.frames.length];
     const w = Math.max(1, Math.round(spr.w * kk)), h = Math.max(1, Math.round(spr.h * kk));
-    if (kk >= 1) c = src; else { c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h); }
+    if (kk === 1 && !PA.hdSprite) c = src; else { c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(PA.hdSprite ? PA.hdSprite(src) : src, 0, 0, w, h); }
     fcache.set(key, c); return c;
   }
   const KGP = [[0.01, 14], [0.1, 20], [1, 30], [10, 46], [100, 70], [1000, 104]];
