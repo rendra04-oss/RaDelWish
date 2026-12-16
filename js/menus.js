@@ -139,7 +139,7 @@ PA.UI = (function () {
     else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + r.lvl);
     else btn = h('button', { class: 'btn sm cta', disabled: s.coins < r.price, onclick: () => { const res = G.buyRod(r.id); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); if (res === 'ok') toast(r.name + ' dibeli!', 'good'); refresh(); } }, coin(r.price));
     return h('div', { class: 'item' + (eq ? ' eq' : '') + (lock ? ' lock' : '') },
-      h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), style: 'width:2.8rem;height:2.8rem', alt: '' })),
+      h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), style: 'width:2.8rem;height:2.8rem;image-rendering:auto', alt: '' })),
       h('div', { class: 'grow' }, h('h4', null, r.name, h('span', { class: 'pw' }, '⚡ ×' + r.p)), h('p', null, st), h('p', { class: 'gold' }, r.eff + ': ' + r.effd)),
       h('div', { class: 'act' }, btn));
   }

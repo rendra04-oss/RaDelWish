@@ -8,6 +8,7 @@ PA.Render = (function () {
   const D = PA.D, Wd = PA.World, TS = Wd.TS, MW = Wd.MW, MH = Wd.MH, T = Wd.T;
   const WPX = MW * TS, HPX = MH * TS, CH = 64, CX = WPX / CH, CY = HPX / CH;
   const hx = PA.hex2rgb;
+  let hd = null, hg = null, hdOn = false, hsx = 0, hsy = 0;
   let cv, ctx, W = 320, H = 180, SC = 3, TT = 0, shake = 0;
   const cam = { x: 0, y: 0 }, camF = { x: 0, y: 0 }; // cam = posisi bulat untuk menggambar, camF = posisi halus
   let parts = [], rings = [], catchAnim = null, lastBob = null;
@@ -452,19 +453,30 @@ PA.Render = (function () {
     ctx.drawImage(glow(col, r), sx, sy); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
   /* ikan yang dipegang / dipratinjau di atas kepala; mengembalikan tingginya */
+  /* panjang ikan (piksel dunia) menurut BERAT; tingkat Giant+ menurut pulau (1 pulau ≈ 480 px) */
+  const KGT = [[0.01, 7], [0.1, 10], [1, 15], [10, 24], [100, 38], [1000, 56]], ISL = 480;
+  function fishLen(item) {
+    const kg = Math.max(0.01, item.kg || 0.01);
+    let L;
+    if (kg <= KGT[0][0]) L = KGT[0][1];
+    else if (kg >= KGT[KGT.length - 1][0]) L = KGT[KGT.length - 1][1] * (1 + Math.log10(kg / 1000) * 0.5);
+    else { let i = 1; while (kg > KGT[i][0]) i++; const a = KGT[i - 1], b = KGT[i], k = Math.log(kg / a[0]) / Math.log(b[0] / a[0]); L = a[1] + (b[1] - a[1]) * k; }
+    const z = item.size && D.MI[item.size];
+    if (z && z.isl) L = Math.max(L, z.isl * ISL);
+    return L;
+  }
   function drawHold(hold, x, y, sh, key, label) {
     const it = hold.item, f = D.FI[it.id]; if (!f) return 0;
     const spr = PA.fishSprite(f, it.mut || null);
-    const zs = it.size && D.MI[it.size] ? Math.max(0.8, Math.min(1.5, D.MI[it.size].sc)) : 1;
-    const sc = Math.min(1.2, 30 / Math.max(spr.w, spr.h)) * zs, hw = spr.w * sc, hh = spr.h * sc;
-    const bob = Math.sin(TT * 3 + (x % 7)) * 1.4, cx = Math.round(x - cam.x), cy = Math.round(y - cam.y - sh.feetY - hh / 2 - 4 + bob);
+    const sc = fishLen(it) / Math.max(spr.w, spr.h), hw = spr.w * sc, hh = spr.h * sc;
+    const bob = Math.sin(TT * 3 + (x % 7)) * 1.4, cx = Math.round(x - cam.x), cy = Math.round(y - cam.y - sh.feetY - Math.min(hh / 2 + 4, 64) + bob);
     const mut = it.mut && D.MI[it.mut] ? D.MI[it.mut] : null, col = mut ? mut.col : D.RAR[f.ri].color;
     if (mut || f.ri >= 4) { const gr = Math.round(Math.max(hw, hh) * 0.9 + 6); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = hold.held ? 0.7 : 0.4; ctx.drawImage(glow(col, gr), cx - gr, cy - gr); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     const fr = spr.frames[Math.floor(TT * 6) % spr.frames.length];
     ctx.save(); ctx.globalAlpha = hold.held ? 1 : 0.75; ctx.translate(cx, cy); ctx.rotate(Math.sin(TT * 2.2) * 0.07); ctx.scale(sc, sc); ctx.drawImage(fr, -spr.w / 2, -spr.h / 2); ctx.restore(); ctx.globalAlpha = 1;
-    if (PARTS() && Math.random() < 0.12) FX.spark(x + (Math.random() - 0.5) * hw, y - sh.feetY - hh / 2 - 4);
-    HOLDS.set(key, { h: Math.round(hh) + 5, label, col: D.RAR[f.ri].color });
-    return Math.round(hh) + 5;
+    if (PARTS() && Math.random() < 0.12) FX.spark(x + (Math.random() - 0.5) * Math.min(hw, 60), y - sh.feetY - Math.min(hh / 2 + 4, 64));
+    HOLDS.set(key, { h: Math.min(Math.round(hh) + 5, 70), label, col: D.RAR[f.ri].color });
+    return Math.min(Math.round(hh) + 5, 70);
   }
   function drawChar(id, e, x, y, opt) {
     const sh = PA.charSheet(id), fx = opt.emo ? emoFx(opt.emo.k, opt.emo.age) : null;
@@ -502,8 +514,7 @@ PA.Render = (function () {
     sil.set(key, s); return s;
   }
   function fishScale(item, spr) {
-    const z = item.size && D.MI[item.size] ? D.MI[item.size].sc : 1;
-    return Math.min(1, 30 / Math.max(spr.w, spr.h)) * Math.min(1.8, z);
+    return fishLen(item) / Math.max(spr.w, spr.h);
   }
   function drawFishAt(spr, x, y, ang, sc, alpha, silh, ri) {
     const sx = x - cam.x, sy = y - cam.y; if (sx < -60 || sy < -60 || sx > W + 60 || sy > H + 60) return;
@@ -544,7 +555,8 @@ PA.Render = (function () {
     const hd = sh.hand[DIRN[P.dir]], hxp = dx + hd[0], hyp = dy + hd[1];
     const ra = rodAngle(P, fs, rod);
     const len = 23 + Math.min(8, rod.p);
-    const tip = PA.drawRod(ctx, rod, hxp, hyp, ra.ang, ra.bend, TT, len);
+    const tip = PA.drawRod(ctx, rod, hxp, hyp, ra.ang, ra.bend, TT, len, hdOn ? { noDraw: true } : null);
+    if (hdOn) PA.RodHD.queue('me', rod, tip.pts, fs.st !== 'idle', fs.st === 'reel');
     FS.tip = tip; FS.hand = [hxp, hyp];
   }
 
@@ -617,7 +629,7 @@ PA.Render = (function () {
     if (PA.Play.mode !== 'world') return;
     const tip = FS.tip;
     // efek joran (tebal & terlihat)
-    if (tip) rodEffects(dt, tip, rod, st);
+    if (tip && !hdOn) rodEffects(dt, tip, rod, st);
     if (!tip || !fs.cast || (st !== 'cast' && st !== 'wait' && st !== 'bite' && st !== 'reel')) {
       if (tip && (st === 'charge' || st === 'result')) lineTo(tip.x, tip.y, tip.x + (st === 'charge' ? -1 : 2), tip.y + 8, 2, '#e6eef0', 0.75);
       return;
@@ -767,6 +779,7 @@ PA.Render = (function () {
       if (!force) { const dx = (oW - W) / 2, dy = (oH - H) / 2; camF.x += dx; camF.y += dy; cam.x = Math.round(camF.x); cam.y = Math.round(camF.y); } // zoom terpusat di tengah layar
     }
     cv.style.width = W * SC + 'px'; cv.style.height = H * SC + 'px';
+    if (hd) { const d = dprNow(), pw = Math.round(W * SC * d), ph = Math.round(H * SC * d); if (hd.width !== pw || hd.height !== ph) { hd.width = pw; hd.height = ph; } hd.style.width = W * SC + 'px'; hd.style.height = H * SC + 'px'; }
   }
   function resize() { zoomT = clampZ(zoomT); applyScale(true); }
   function zoomLive(z, hold) { zoomT = clampZ(z); zoomIdle = 0.25; if (hold) pinching = true; }
@@ -778,7 +791,11 @@ PA.Render = (function () {
     else if (!pinching && zoomIdle <= 0 && Math.abs(zoomT - zoomSaved) > 0.001) { zoomSaved = zoomT; try { PA.G.state.set.zoom = +zoomT.toFixed(3); PA.G.save(); } catch (e) { /* abaikan */ } }
   }
   function init(canvas) {
-    cv = canvas; prepWater(); zoomC = zoomT = zoomSaved = clampZ(+PA.G.state.set.zoom || 1); resize(); snapCam();
+    cv = canvas;
+    try {
+      if (PA.RodHD) { hd = document.createElement('canvas'); hd.id = 'hdfx'; hd.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;image-rendering:auto'; cv.parentNode.insertBefore(hd, cv.nextSibling); hg = hd.getContext('2d'); hdOn = !!hg; }
+    } catch (e) { hd = null; hg = null; hdOn = false; }
+    prepWater(); zoomC = zoomT = zoomSaved = clampZ(+PA.G.state.set.zoom || 1); resize(); snapCam();
     window.addEventListener('resize', resize);
   }
   function snapCam() { camTarget(); camF.x = camTx; camF.y = camTy; cam.x = Math.round(camF.x); cam.y = Math.round(camF.y); }
@@ -895,6 +912,7 @@ PA.Render = (function () {
     // fade layar
     if (Pl.fade) { ctx.fillStyle = `rgba(6,14,22,${clamp(Pl.fade.a, 0, 1)})`; ctx.fillRect(-4, -4, W + 8, H + 8); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (hdOn) { hg.setTransform(1, 0, 0, 1, 0, 0); hg.clearRect(0, 0, hd.width, hd.height); PA.RodHD.flush(hg, cam, SC * dprNow(), sx, sy, TT, dt, PARTS()); }
   }
 
   /* pemain lain (multiplayer) */
@@ -914,7 +932,8 @@ PA.Render = (function () {
       hs.rod = (dx, dy, sh) => {
         const hd = sh.hand[DIRN[e.dir]], a = o.aim || 0, idle = !o.st || o.st === 'idle';
         const ang = idle ? Math.atan2(RODV[e.dir][1], RODV[e.dir][0]) : Math.atan2(Math.sin(a) * 0.75 - 0.5, Math.cos(a)); const bend = o.st === 'bite' ? 0.6 + Math.sin(TT * 40) * 0.1 : o.st === 'reel' ? 0.7 : 0.3;
-        const tip = PA.drawRod(ctx, rodo, dx + hd[0], dy + hd[1], ang, bend, TT, 20);
+        const tip = PA.drawRod(ctx, rodo, dx + hd[0], dy + hd[1], ang, bend, TT, 20, hdOn ? { noDraw: true } : null);
+        if (hdOn) PA.RodHD.queue('u' + o.uid, rodo, tip.pts, !idle, o.st === 'reel');
         if (o.bx != null && !idle) { const bx = o.bx - cam.x, by = o.by - cam.y; lineTo(tip.x, tip.y, bx, by - 1, o.st === 'wait' ? 4 : 1, '#e6eef0', 0.8); bobberDraw(bx, by, o.st === 'bite' ? 2 : 0); if (o.st === 'wait' && Math.random() < 0.02) ring(o.bx, o.by, 8, 1, '#ffffff'); if (o.st === 'bite') { R(bx - 3, by - 20, 6, 10, '#ffe27a'); R(bx - 1, by - 19, 3, 5, '#d83a2a'); } if (PARTS() && Math.random() < dt60() * 10) emit('p', o.bx + (Math.random() - 0.5) * 8, o.by, { vy: -6, life: 0.8, max: 0.8, col: ac || '#ffffff', sz: 1 }); }
       };
     }
@@ -960,7 +979,7 @@ PA.Render = (function () {
     shake(t) { shake = Math.max(shake, t || 0.5); },
     startCatch(item) {
       const f = D.FI[item.id], spr = PA.fishSprite(f, item.mut || null), c = PA.G.fs.cast, b = lastBob || (c && { x: c.x, y: c.y }) || { x: PA.Play.P.x, y: PA.Play.P.y + 20 };
-      catchAnim = { spr, t: 0, dur: 0.7, x0: b.x, y0: b.y, sc: Math.min(1, 26 / Math.max(spr.w, spr.h)) * Math.min(1.6, item.size && D.MI[item.size] ? D.MI[item.size].sc : 1) };
+      catchAnim = { spr, t: 0, dur: 0.7, x0: b.x, y0: b.y, sc: Math.min(fishLen(item), 90) / Math.max(spr.w, spr.h) };
       splash(b.x, b.y, 14);
     },
     catchPoint() { const P = PA.Play.P; return { x: P.x, y: P.y - 30 }; },

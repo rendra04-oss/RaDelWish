@@ -66,7 +66,7 @@
       const e = slotEls[i]; if (!e) continue;
       if (i === 0) {
         const rod = G.rodOf(), k = rod.id + (s.hsel === 0 ? 's' : '');
-        if (e.key !== k) { e.key = k; e.img.src = PA.rodURL(rod); e.sw.textContent = '⚡' + rod.p; e.b.classList.toggle('sel', s.hsel === 0); }
+        if (e.key !== k) { e.key = k; e.img.style.imageRendering = 'auto'; e.img.src = PA.rodURL(rod); e.sw.textContent = '⚡' + rod.p; e.b.classList.toggle('sel', s.hsel === 0); }
         continue;
       }
       const it = G.hotItem(i - 1), sel = s.hsel === i, k = (it ? it.uid + '|' + it.kg : 'e') + (sel ? 's' : '') + (sel && held ? 'h' : '');

@@ -165,6 +165,7 @@
       a = ang + bend * k * k * 1.4;
       x += Math.cos(a); y += Math.sin(a);
     }
+    if (o.noDraw) return { x: pts[len][0], y: pts[len][1], pts };
     const P = rod.p, thAt = (k) => (k < 0.35 && P >= 8 ? 3 : k < 0.62 ? 2 : (P >= 6 && k < 0.8 ? 2 : 1)), th = 2;
     const R = (X, Y, col, w, h) => { ctx.fillStyle = col; ctx.fillRect(Math.round(X), Math.round(Y), w || 1, h || 1); };
     // halo berpendar untuk joran kuat
