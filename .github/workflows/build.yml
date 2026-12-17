@@ -144,6 +144,17 @@ jobs:
                   f.write("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <color name=\"ic_launcher_background\">#0E1E38</color>\n</resources>\n")
           '
 
+      - name: Izin Mikrofon (Voice Room)
+        run: |
+          python3 - <<'PY'
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p).read()
+          for perm in ("android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"):
+              if perm not in s:
+                  s = s.replace("</manifest>", '    <uses-permission android:name="%s" />\n</manifest>' % perm)
+          open(p, "w").write(s)
+          PY
+
       - name: Sync & Build APK Debug
         run: |
           npx cap sync android
