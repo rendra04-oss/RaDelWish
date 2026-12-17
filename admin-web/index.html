@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1830">
+<meta name="robots" content="noindex,nofollow">
+<title>RaDelWish MANIA · Admin Panel</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <div class="logincard">
+    <img src="icon.png" alt="" class="logo">
+    <h1>Admin Panel</h1>
+    <p class="muted">RaDelWish MANIA · kendali penuh jalannya game</p>
+    <button id="btn-login" class="btn pri">Masuk dengan Google</button>
+    <p id="login-msg" class="msg"></p>
+  </div>
+</div>
+
+<div id="noadmin" class="login" hidden>
+  <div class="logincard">
+    <h1>Akun ini belum admin</h1>
+    <p class="muted">Kamu masuk sebagai <b id="na-mail"></b>. Agar jadi admin, buka Firebase Console → Realtime Database → Data, lalu tambahkan node ini:</p>
+    <div class="code"><span>admins / <b id="na-uid"></b></span><button class="btn sm" id="na-copy">Salin UID</button></div>
+    <p class="muted">Isi nilainya <code>true</code> (boolean). Setelah itu muat ulang halaman ini. Pastikan rules terbaru dari <code>firebase-rules.json</code> sudah dipublikasikan.</p>
+    <div class="row"><button class="btn" id="na-retry">Muat ulang</button><button class="btn" id="na-out">Keluar</button></div>
+  </div>
+</div>
+
+<div id="app" class="app" hidden>
+  <aside class="side">
+    <div class="brand"><img src="icon.png" alt=""><div><b>RaDelWish</b><small>ADMIN PANEL</small></div></div>
+    <nav id="nav">
+      <button data-p="dash" class="on">Dashboard</button>
+      <button data-p="players">Pemain</button>
+      <button data-p="config">Pengaturan Game</button>
+      <button data-p="event">Event</button>
+      <button data-p="ann">Pengumuman</button>
+      <button data-p="mod">Moderasi</button>
+      <button data-p="admins">Admin</button>
+      <button data-p="log">Log</button>
+    </nav>
+    <div class="me"><span id="me-mail" class="muted"></span><button class="btn sm" id="btn-out">Keluar</button></div>
+  </aside>
+  <main class="main">
+    <header class="bar"><h2 id="title">Dashboard</h2><span id="net" class="pill">●</span></header>
+    <div id="toast" class="toast" hidden></div>
+    <section id="p-dash" class="page"></section>
+    <section id="p-players" class="page" hidden></section>
+    <section id="p-config" class="page" hidden></section>
+    <section id="p-event" class="page" hidden></section>
+    <section id="p-ann" class="page" hidden></section>
+    <section id="p-mod" class="page" hidden></section>
+    <section id="p-admins" class="page" hidden></section>
+    <section id="p-log" class="page" hidden></section>
+  </main>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="dlg-body"></form></dialog>
+
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

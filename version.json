@@ -1,1 +1,1 @@
-{ "build": 36, "name": "3.6.0", "file": "dist/radelwish-mania.html", "notes": "voice room WebRTC + pemutar musik YouTube/Spotify (pulau dinamis)" }
+{ "build": 37, "name": "3.7.0", "file": "dist/radelwish-mania.html", "notes": "Admin Panel web (Vercel), ID akun unik, hapus mode dev, kendali game dari admin, login Google native APK" }

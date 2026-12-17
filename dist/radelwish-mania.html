@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=36;window.PA_BUILD=BUILD;window.PA_VERSION='3.6.0';
+(function(){var BUILD=37;window.PA_BUILD=BUILD;window.PA_VERSION='3.7.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -573,6 +573,14 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
 .isl { width: min(17rem, 56vw); }
 .isl.empty .isl-pill .pv, .isl.empty .isl-pill .pl, .isl.empty .isl-pill .nx { display: none; }
 .isl.empty:not(.vc) .isl-eq { opacity: .4; }
+
+.ctlb { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(6, 12, 28, .94); padding: 1rem; }
+.ctlb[hidden] { display: none; }
+.ctlbox { max-width: 22rem; text-align: center; padding: 1.1rem 1.2rem; background: var(--panel, #12233f); border: 3px solid var(--line, #2c4a7a); border-radius: .8rem; color: var(--ink, #fff); }
+.ctlbox h3 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.ctlbox p { margin: 0 0 .8rem; line-height: 1.45; font-size: .9rem; white-space: pre-wrap; }
+.pidbox { display: flex; align-items: center; gap: .5rem; padding: .45rem .6rem; border: 2px dashed var(--line, #2c4a7a); border-radius: .6rem; margin: .4rem 0; }
+.pidbox b { font-family: ui-monospace, Menlo, monospace; letter-spacing: .06em; font-size: 1rem; flex: 1; }
 
 </style>
 </head>
@@ -4870,7 +4878,7 @@ PA.Net = (function () {
       quests: { day: '', list: [] },
       aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
       char: 'mimi', pet: 'oren', pets: ['oren'], found: {}, pos: null,
-      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, dev: false, scale: 0, zoom: 1, autoHot: true, gfx: 'med', fps: 60, parts: true, wanim: true, chatShow: true },
+      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, scale: 0, zoom: 1, autoHot: true, gfx: 'med', fps: 60, parts: true, wanim: true, chatShow: true },
       hud: {}, daily: { day: '', got: 0 }, cos: { hat: '', back: '', aura: '' }, cosOwn: [], title: 'pemula',
       seenTut: false,
     };
@@ -4881,6 +4889,7 @@ PA.Net = (function () {
     try {
       const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_SAVE_KEY);
       if (raw) G.state = merge(newState(), JSON.parse(raw));
+      if (G.state.set) delete G.state.set.dev; // mode dev lama dihapus
     } catch (e) { console.warn('save rusak', e); }
     return G.state;
   };
@@ -4936,7 +4945,7 @@ PA.Net = (function () {
 
   G.calc = function (perfect) {
     const s = G.state, rod = G.rodOf(), loc = G.locOf(), bait = G.baitOf();
-    const st = s.stars || 0;
+    const st = s.stars || 0, rc = G.rcm || ((k) => 1);
     let luck = 1 + rod.luck + sk('luck') * 0.04 + s.lvl * 0.004 + loc.luck + st * 0.03 + (perfect ? 0.1 : 0) + (G.env.weather === 'rain' ? 0.05 : 0);
     let speed = 1 + rod.speed + sk('speed') * 0.05 + (G.env.weather === 'rain' ? 0.1 : 0);
     let mut = 0.03 + rod.mut + sk('mut') * 0.006;
@@ -4952,14 +4961,15 @@ PA.Net = (function () {
     luck += pk.luck || 0; speed += pk.speed || 0; mut += pk.mut || 0; val += pk.val || 0; trash *= 1 - (pk.trash || 0); admin *= 1 + (pk.admin || 0);
     const cb = G.cosBonus ? G.cosBonus() : {};
     luck += cb.luck || 0; speed += cb.speed || 0; mut += cb.mut || 0; val += cb.val || 0;
+    luck *= rc('luck'); speed *= rc('speed'); mut *= rc('mut'); val *= rc('coin'); admin *= rc('adm');
     const strength = 1 + sk('str') * 0.04;
     const ctrl = rod.ctrl + sk('ctrl') * 0.03 + (s.set.assist || 0) * 0.07 + (pk.ctrl || 0);
     const aB = loc.aBase || D.ADMIN_BASE_ODDS, aM = loc.aMin || D.ADMIN_MIN_ODDS;
     const odds = clamp(aB / admin, aM, aB);
-    const godds = clamp(D.GREAT_BASE_ODDS / admin, D.GREAT_MIN_ODDS, D.GREAT_BASE_ODDS);
+    const godds = clamp(D.GREAT_BASE_ODDS / (admin * rc('great')), D.GREAT_MIN_ODDS, D.GREAT_BASE_ODDS);
     return {
       luck, speed, mut: Math.min(mut, 0.6), val, trash: Math.max(0.05, trash), admin, adminOdds: odds, greatOdds: godds,
-      strength, ctrl, xp: (1 + sk('xp') * 0.06) * (1 + (pk.xp || 0)) * (1 + (cb.xp || 0)), hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
+      strength, ctrl, xp: (1 + sk('xp') * 0.06) * (1 + (pk.xp || 0)) * (1 + (cb.xp || 0)) * rc('xp'), hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
       hunter: sk('hunter'), power: rod.p, save: sk('bait') * 0.06, szb: loc.szb || 1, pet: G.petPerk ? G.petPerk() : {},
     };
   };
@@ -8664,7 +8674,7 @@ PA.UI = (function () {
      INDEKS
      ============================================================ */
   function tabDex(b) {
-    const s = S(), dev = s.set.dev;
+    const s = S(), dev = false; // mode dev dihapus: kontrol game kini lewat Admin Panel web
     if (sub.dexId && D.FI[sub.dexId]) return dexDetail(b, D.FI[sub.dexId]);
     const total = D.FISH.filter((f) => f.rar !== 'trash').length, got = PA.discovered(s);
     b.appendChild(h('div', { class: 'row', style: 'margin-bottom:.4rem' }, h('b', null, `Ditemukan ${got}/${total}`), h('div', { class: 'grow bar' }, h('i', { style: `width:${(got / total) * 100}%` }))));
@@ -8681,7 +8691,7 @@ PA.UI = (function () {
     });
   }
   function dexDetail(b, f) {
-    const s = S(), d = s.dex[f.id], dev = s.set.dev, known = !!d || dev;
+    const s = S(), d = s.dex[f.id], dev = false, known = !!d;
     b.appendChild(h('button', { class: 'btn sm', onclick: () => { sub.dexId = null; PA.Audio.play('back'); refresh(); } }, '← Kembali'));
     const mut = sub.dexMut || null;
     const spr = PA.fishSprite(f, mut);
@@ -8715,7 +8725,6 @@ PA.UI = (function () {
       });
       b.appendChild(chips);
     }
-    if (dev) b.appendChild(h('button', { class: 'btn cta', style: 'width:100%;margin-top:.6rem', onclick: () => { G.devForce = { id: f.id, mut: sub.dexMut || null }; PA.Audio.play('unlock'); toast('Lemparan berikutnya: ' + f.name, 'warn'); close(); } }, 'DEV: pancing ikan ini di lemparan berikutnya'));
   }
 
   /* ============================================================
@@ -8932,8 +8941,7 @@ PA.UI = (function () {
   /* ============================================================
      PENGATURAN
      ============================================================ */
-  let verTaps = 0, verT = 0;
-  function setHelpers() {
+    function setHelpers() {
     const s = S(), set = s.set;
     const sw = (key, label, desc, on) => h('div', { class: 'setrow' }, h('div', { class: 'lab' }, label, desc && h('small', null, desc)), h('button', { class: 'switch' + (set[key] ? ' on' : ''), 'aria-label': label, onclick: () => { set[key] = !set[key]; PA.Audio.play('click'); on && on(); G.save(); refresh(); } }));
     const slider = (key, label, on) => h('div', { class: 'setrow' }, h('div', { class: 'lab' }, label, h('input', { type: 'range', min: 0, max: 100, value: Math.round(set[key] * 100), oninput: (e) => { set[key] = e.target.value / 100; on && on(); }, onchange: () => { G.save(); PA.Audio.play('click'); } })));
@@ -8968,17 +8976,8 @@ PA.UI = (function () {
         h('button', { class: 'btn sm grow', onclick: () => ask('Memuat kode akan menimpa progres sekarang. Lanjut?', () => { if (G.importSave(ta.value)) { PA.Audio.play('unlock'); PA.UI.afterReset && PA.UI.afterReset(); close(); toast('Progres dimuat', 'good'); } else { PA.Audio.play('error'); toast('Kode tidak valid', 'bad'); } }) }, 'Impor'))));
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Hapus semua progres', h('small', null, 'Tidak bisa dibatalkan.')), h('button', { class: 'btn sm bad', onclick: () => ask('Hapus SEMUA progres dan mulai dari awal?', () => { G.reset(); PA.UI.afterReset && PA.UI.afterReset(); close(); toast('Mulai dari awal', 'warn'); }, { cls: 'bad', yes: 'Hapus' }) }, 'Reset')));
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Lihat tutorial lagi'), h('button', { class: 'btn sm', onclick: () => { close(); PA.UI.tutorial && PA.UI.tutorial(); } }, 'Tampilkan')));
-    if (set.dev) {
-      b.appendChild(h('div', { class: 'sect' }, 'Mode pengembang (uji coba)'));
-      const dv = (label, fn, cls) => h('button', { class: 'btn sm ' + (cls || ''), onclick: () => { fn(); PA.Audio.play('click'); G.save(); refresh(); } }, label);
-      b.appendChild(h('div', { class: 'sub' },
-        dv('+1jt koin', () => G.addCoins(1e6)), dv('+1M koin', () => G.addCoins(1e9)), dv('+10 level', () => { for (let i = 0; i < 10; i++) { G.state.xp = D.xpNeed(G.state.lvl); G.addXp(0); } }),
-        dv('+10 poin skill', () => (S().sp += 10)), dv('Buka semua joran & peta', () => { D.RODS.forEach((r) => !S().rods.includes(r.id) && S().rods.push(r.id)); D.LOCS.forEach((l) => !S().locs.includes(l.id) && S().locs.push(l.id)); D.BAITS.forEach((x) => (S().baits[x.id] = (S().baits[x.id] || 0) + 100)); }),
-        dv('Hujan', () => { G.env.weather = 'rain'; G.env.wTimer = 60; }), dv('Malam', () => { G.env.t = 0.62; }), dv('Siang', () => { G.env.t = 0.25; })));
-      b.appendChild(h('p', { class: 'small dim' }, 'Buka Indeks → pilih ikan → tombol “DEV: pancing ikan ini” untuk memaksa ikan (termasuk ADMIN & GREATEST) di lemparan berikutnya.'));
-    }
     b.appendChild(h('div', { class: 'sect' }, 'Tentang'));
-    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4', onclick: () => { verTaps++; clearTimeout(verT); verT = setTimeout(() => (verTaps = 0), 1500); if (verTaps >= 5) { verTaps = 0; set.dev = !set.dev; G.save(); toast(set.dev ? 'Mode pengembang AKTIF' : 'Mode pengembang mati', 'warn'); refresh(); } } }, 'RaDelWish MANIA v' + (window.PA_VERSION || '3') + ' · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.CHARS.length + ' karakter, ' + D.PETS.length + ' pet. (Ketuk tulisan ini 5× untuk mode pengembang.)'));
+    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4' }, 'RaDelWish MANIA v' + (window.PA_VERSION || '3') + ' · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.CHARS.length + ' karakter, ' + D.PETS.length + ' pet.'));
   }
 
   return { registerTab, setHelpers, settingsData, sellOne, h, $, ico, toast, ask, open, close, refresh, rarBadge, rarName, fishImg, mutTags, coin, oddsText, claimable, TABS, isOpen: () => !$('modal').hidden };
@@ -9660,6 +9659,7 @@ PA.Cloud = (function () {
   function akun(r) {
     const C = PA.Cloud, acc = N.account();
     r.appendChild(h('div', { class: 'sect' }, 'Akun Google · simpanan cloud'));
+    if (PA.Ctl && PA.Ctl.pid) r.appendChild(h('div', { class: 'pidbox' }, h('small', null, 'ID Akun'), h('b', { id: 'pid-val' }, PA.Ctl.pid), h('button', { class: 'btn sm', onclick: () => { try { navigator.clipboard.writeText(PA.Ctl.pid).then(() => U.toast('ID disalin', 'good'), () => U.toast('Salin manual: ' + PA.Ctl.pid)); } catch (e) { U.toast('ID: ' + PA.Ctl.pid); } } }, 'Salin')));
     if (!N.configured()) { r.appendChild(note('Server online belum diatur. Atur dulu di tab Server, lalu kamu bisa masuk dengan Google.')); return; }
     if (N.status === 'error') r.appendChild(note(N.error, 'bad'));
     if (acc.signedIn) {
@@ -9687,6 +9687,12 @@ PA.Cloud = (function () {
     }
     r.appendChild(note('Masuk dengan Google supaya progresmu tersimpan di cloud dan bisa dilanjutkan di perangkat lain tanpa backup manual. Yang disimpan: progres game dan nama. Email hanya dipakai untuk login.'));
     const wv = !/^https?:$/.test(location.protocol) || !!window.Capacitor;
+    if (wv && PA.Ctl && PA.Ctl.nativeGoogle()) {
+      if (N.status !== 'online') { r.appendChild(note(N.status === 'connecting' ? 'Menyambung ke server…' : 'Belum online. Nyalakan online di tab Server dulu.', 'dim')); return; }
+      const msg = h('p', { class: 'small bad', id: 'g-err', style: 'line-height:1.4' });
+      r.appendChild(h('div', { class: 'sub' }, h('button', { class: 'btn cta', id: 'g-native', onclick: () => { msg.textContent = ''; N.loginNativeGoogle().then((res) => { U.toast('Masuk sebagai ' + (res.email || 'akun Google'), 'good'); PA.Audio.play('unlock'); U.refresh(); }, (e) => { if (!e.cancel) { PA.Audio.play('error'); msg.textContent = N.describeGoogle(e); } }); } }, 'Masuk dengan Google')));
+      r.appendChild(msg); return;
+    }
     if (wv) { r.appendChild(note('Login Google tidak bisa dipakai di aplikasi APK atau file lokal. Buka game lewat alamat web (Netlify) atau pasang sebagai PWA.', 'warn')); return; }
     if (!N.googleEnabled()) {
       r.appendChild(note(N.cfgInfo().authMode !== 'anon' ? 'Login Google butuh mode login anonim (isi apiKey Firebase di tab Server).' : 'Login Google belum diatur di game ini. Isi "Web client ID" Google di bawah (lihat README bagian Login Google).', 'warn'));
@@ -10579,6 +10585,212 @@ PA.Cloud = (function () {
   if (U() && !U().TABS.find((t) => t.id === 'suara')) U().registerTab({ id: 'suara', n: 'Suara', i: 'music', fn: tabSuara }, 'stat');
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(init, 0)); else setTimeout(init, 0);
   V._debug = { peers, sync };
+})();
+
+;
+/* js/ctl.js */
+/* ============================================================
+   RaDelWish MANIA — Ctl: ID akun unik + kendali jarak jauh dari Admin Panel web
+   - ID unik tiap akun (RD-XXXX-XXXX), disimpan di users/<uid> dan pidx/<ID>
+   - config/game  : pengaturan global (pengganda, event, pengumuman, pemeliharaan, dll.)
+   - bans/<uid>, mutes/<uid> : moderasi
+   - cmd/<uid>/<id> : perintah satu kali dari admin (koin, ikan, pesan, dll.)
+   Semua lewat Firebase RTDB yang sama dengan multiplayer. Tanpa server tambahan.
+   ============================================================ */
+(function () {
+  'use strict';
+  const PA = window.PA, N = PA.Net, G = PA.G, D = PA.D;
+  const Ctl = (PA.Ctl = {});
+  const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // tanpa 0 O 1 I
+  const LS = (() => { try { return window.localStorage; } catch (e) { return null; } })();
+  const lget = (k) => { try { return LS && LS.getItem(k); } catch (e) { return null; } };
+  const lset = (k, v) => { try { LS && LS.setItem(k, v); } catch (e) { /* abaikan */ } };
+  const ev = {}; Ctl.on = (e, f) => ((ev[e] = ev[e] || []).push(f), f);
+  const emit = (e, d) => (ev[e] || []).forEach((f) => { try { f(d); } catch (x) { console.error(x); } });
+
+  /* ---------- ID unik ---------- */
+  function hash32(s, seed) { let h = 2166136261 ^ seed; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); h ^= h >>> 13; } h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^ (h >>> 16)) >>> 0; }
+  Ctl.pidFor = function (uid, salt) {
+    const a = hash32(String(uid) + '|' + (salt | 0), 0x9e37), b = hash32(String(uid) + '#' + (salt | 0), 0x85eb);
+    let out = '', x = a, y = b;
+    for (let i = 0; i < 8; i++) { const v = i < 4 ? x : y; out += AL[v & 31]; if (i < 4) x >>>= 5; else y >>>= 5; }
+    return 'RD-' + out.slice(0, 4) + '-' + out.slice(4);
+  };
+  Ctl.pid = lget('pa_pid') || '';
+  Ctl.pidOk = (p) => /^RD-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(String(p || ''));
+  Ctl.platform = () => (window.Capacitor ? 'apk' : /^https?:$/.test(location.protocol) ? 'web' : 'file');
+
+  async function claimPid() {
+    const uid = N.uid; if (!uid) return;
+    const cur = await N.api('GET', 'users/' + uid + '/pid').catch(() => null);
+    if (Ctl.pidOk(cur)) { Ctl.pid = cur; lset('pa_pid', cur); return; }
+    for (let salt = 0; salt < 8; salt++) {
+      const p = Ctl.pidFor(uid, salt);
+      const owner = await N.api('GET', 'pidx/' + p).catch(() => undefined);
+      if (owner === undefined) throw new Error('pidx');
+      if (owner && owner !== uid) continue;
+      if (!owner) { try { await N.api('PUT', 'pidx/' + p, uid); } catch (e) { continue; } }
+      Ctl.pid = p; lset('pa_pid', p); return;
+    }
+  }
+  async function pushUser() {
+    const uid = N.uid; if (!uid || !Ctl.pid) return;
+    const s = G.state, acc = N.account();
+    const b = { pid: Ctl.pid, n: N.cleanName(s.name), lv: Math.max(1, Math.min(9999, s.lvl | 0)), co: Math.max(0, Math.min(9e15, Math.round(s.coins || 0))), g: acc.signedIn ? 1 : 0, b: window.PA_BUILD | 0, pl: Ctl.platform(), t: { '.sv': 'timestamp' } };
+    const has = await N.api('GET', 'users/' + uid + '/c').catch(() => null);
+    if (!has) b.c = { '.sv': 'timestamp' };
+    await N.api('PATCH', 'users/' + uid, b);
+  }
+  Ctl.registerNow = async function () {
+    if (N.status !== 'online' || !N.uid) return false;
+    try { await claimPid(); await pushUser(); emit('pid', Ctl.pid); return true; } catch (e) { return false; }
+  };
+
+  /* ---------- pengaturan global ---------- */
+  const DEF = { luck: 1, speed: 1, xp: 1, coin: 1, mut: 1, adm: 1, great: 1 };
+  Ctl.cfg = {};
+  function evActive() { const e = Ctl.cfg.ev; return e && e.until > Date.now() ? e : null; }
+  const clampM = (v) => Math.max(0.05, Math.min(1000, +v || 1));
+  G.rcm = function (k) {
+    const c = Ctl.cfg, e = evActive();
+    let v = c && c[k] != null ? clampM(c[k]) : 1; if (e && e[k] != null) v *= clampM(e[k]);
+    return v;
+  };
+  Ctl.mults = () => { const o = {}; Object.keys(DEF).forEach((k) => (o[k] = G.rcm(k))); return o; };
+  Ctl.chatOn = () => Ctl.cfg.chat !== false;
+  Ctl.voiceOn = () => Ctl.cfg.voice !== false;
+  Ctl.muted = false; Ctl.banned = null;
+
+  /* ---------- lapisan blokir (pemeliharaan / banned / versi) ---------- */
+  function block(kind, title, msg, canRetry) {
+    let el = document.getElementById('ctl-block');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'ctl-block'; el.className = 'ctlb';
+      el.innerHTML = '<div class="ctlbox px"><h3></h3><p></p><div class="btns"></div></div>';
+      document.body.appendChild(el);
+    }
+    el.dataset.kind = kind; el.hidden = false;
+    el.querySelector('h3').textContent = title; el.querySelector('p').textContent = msg;
+    const bt = el.querySelector('.btns'); bt.textContent = '';
+    if (canRetry) { const b = document.createElement('button'); b.className = 'btn cta'; b.textContent = kind === 'ver' ? 'Muat ulang' : 'Coba lagi'; b.onclick = () => { if (kind === 'ver') { try { PA.OTA && PA.OTA.apply ? PA.OTA.apply() : location.reload(); } catch (e) { location.reload(); } } else pull(true); }; bt.appendChild(b); }
+  }
+  function unblock(kind) { const el = document.getElementById('ctl-block'); if (el && !el.hidden && (!kind || el.dataset.kind === kind)) { el.hidden = true; } }
+  Ctl.isBlocked = () => { const el = document.getElementById('ctl-block'); return !!(el && !el.hidden); };
+
+  function toast(m, k) { try { PA.UI.toast(m, k); } catch (e) { /* abaikan */ } }
+  function modal(title, text) {
+    try { PA.UI.ask(title + '\n\n' + text, null, { noCancel: true, yes: 'OK' }); } catch (e) { toast(text); }
+  }
+
+  function applyCfg(c) {
+    Ctl.cfg = c && typeof c === 'object' ? c : {};
+    const m = Ctl.cfg.maint;
+    if (m && m.on) block('maint', 'Sedang pemeliharaan', String(m.msg || 'Game sedang dirapikan admin. Kembali sebentar lagi ya.').slice(0, 300), true);
+    else unblock('maint');
+    const mb = +Ctl.cfg.minBuild || 0;
+    if (mb > (window.PA_BUILD | 0)) block('ver', 'Perlu pembaruan', 'Versi game ini sudah terlalu lama. Muat ulang untuk memperbarui otomatis.', true);
+    else unblock('ver');
+    const a = Ctl.cfg.ann;
+    if (a && a.id && a.text && (!a.until || a.until > Date.now()) && lget('pa_ann') !== String(a.id)) {
+      lset('pa_ann', String(a.id)); modal(String(a.title || 'Pengumuman'), String(a.text).slice(0, 400));
+    }
+    emit('cfg', Ctl.cfg);
+  }
+
+  /* ---------- perintah admin ---------- */
+  const num = (v, lo, hi) => Math.max(lo, Math.min(hi, +v || 0));
+  function applyCmd(c) {
+    const s = G.state, a = c.a;
+    switch (c.k) {
+      case 'coin': { const n = Math.round(num(a, -1e13, 1e13)); if (n >= 0) G.addCoins(n); else s.coins = Math.max(0, s.coins + n); toast('Admin ' + (n >= 0 ? 'memberi ' : 'mengambil ') + PA.fmt(Math.abs(n)) + ' koin', 'good'); return true; }
+      case 'sp': { const n = Math.round(num(a, -9999, 9999)); s.sp = Math.max(0, s.sp + n); toast('Admin ' + (n >= 0 ? 'memberi ' : 'mengambil ') + Math.abs(n) + ' poin skill', 'good'); return true; }
+      case 'xp': { const n = Math.round(num(a, 0, 1e12)); G.addXp(n); toast('Admin memberi ' + PA.fmt(n) + ' XP', 'good'); return true; }
+      case 'msg': { modal('Pesan dari Admin', String(a || '').slice(0, 300)); return true; }
+      case 'fish': {
+        const f = a && D.FI[a.id]; if (!f) return false;
+        const it = G.makeItem(f, a.mut && D.MI && D.MI[a.mut] ? a.mut : null, null);
+        if (+a.kg > 0) it.kg = Math.min(1e9, +a.kg);
+        const kept = G.keep(it); toast('Admin memberi ikan: ' + f.name + (kept ? '' : ' (tas penuh, dijual)'), 'good'); return true;
+      }
+      case 'force': { const f = a && D.FI[a.id]; if (!f) return false; G.devForce = { id: f.id, mut: a.mut || null }; toast('Admin: lemparan berikutnya ' + f.name, 'warn'); return true; }
+      case 'rod': { if (!D.RI[a] && !(D.RODS || []).some((r) => r.id === a)) return false; if (!s.rods.includes(a)) s.rods.push(a); toast('Admin membuka joran', 'good'); return true; }
+      case 'loc': { if (!D.LI[a]) return false; if (!s.locs.includes(a)) s.locs.push(a); toast('Admin membuka lokasi', 'good'); return true; }
+      case 'bait': { const id = a && a.id; if (!D.BI[id]) return false; s.baits[id] = (s.baits[id] || 0) + Math.round(num(a.n, 1, 9999)); toast('Admin memberi umpan', 'good'); return true; }
+      case 'name': { s.name = N.cleanName(a); return true; }
+      case 'kick': setTimeout(() => location.reload(), 600); return true;
+      default: return false;
+    }
+  }
+  let pulling = false;
+  async function pullCmds() {
+    if (!N.uid || N.status !== 'online') return;
+    const j = await N.api('GET', 'cmd/' + N.uid).catch(() => null);
+    if (!j || typeof j !== 'object') return;
+    const ids = Object.keys(j).sort((x, y) => (j[x].t || 0) - (j[y].t || 0));
+    let did = false;
+    for (const id of ids) {
+      const c = j[id];
+      let ok = false; try { ok = c && typeof c === 'object' && applyCmd(c); } catch (e) { console.error(e); }
+      if (ok) did = true;
+      await N.api('DELETE', 'cmd/' + N.uid + '/' + id).catch(() => {});
+    }
+    if (did) { try { G.save(); PA.UI.refresh && PA.UI.refresh(); } catch (e) { /* abaikan */ } }
+  }
+
+  /* ---------- tarik pengaturan, ban, bisu, perintah ---------- */
+  async function pull(force) {
+    if (pulling && !force) return; pulling = true;
+    try {
+      if (N.status !== 'online' || !N.uid) return;
+      const [cfg, ban, mute] = await Promise.all([
+        N.api('GET', 'config/game').catch(() => undefined),
+        N.api('GET', 'bans/' + N.uid).catch(() => undefined),
+        N.api('GET', 'mutes/' + N.uid).catch(() => undefined)]);
+      if (cfg !== undefined) applyCfg(cfg);
+      if (ban !== undefined) {
+        if (ban && (!ban.until || ban.until > Date.now())) {
+          Ctl.banned = ban;
+          block('ban', 'Akun dibatasi', 'Akun kamu dibatasi oleh admin' + (ban.r ? ': ' + String(ban.r).slice(0, 160) : '.') + (ban.until ? ' Sampai ' + new Date(ban.until).toLocaleString('id-ID') + '.' : '') + ' ID akun: ' + (Ctl.pid || '-'), true);
+          try { N.disconnect(); } catch (e) { /* abaikan */ }
+        } else { if (Ctl.banned) unblock('ban'); Ctl.banned = null; }
+      }
+      if (mute !== undefined) Ctl.muted = !!(mute && (!mute.until || mute.until > Date.now()));
+      await pullCmds();
+    } finally { pulling = false; }
+  }
+  Ctl.pull = pull;
+
+  /* chat dibatasi bila admin menutup chat atau akun dibisukan */
+  const say0 = N.say;
+  N.say = function (text, loc) {
+    if (Ctl.muted) { toast('Kamu sedang dibisukan oleh admin', 'bad'); return 'bisu'; }
+    if (!Ctl.chatOn()) { toast('Obrolan sedang ditutup admin', 'warn'); return 'tutup'; }
+    return say0.call(N, text, loc);
+  };
+
+  /* ---------- Google native untuk APK ---------- */
+  Ctl.nativeGoogle = () => { try { return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication || null; } catch (e) { return null; } };
+  N.loginNativeGoogle = async function () {
+    const P = Ctl.nativeGoogle(); if (!P) throw new Error('Plugin login Google tidak ada di aplikasi ini.');
+    let r;
+    try { r = await P.signInWithGoogle({ skipNativeAuth: true }); } catch (e) { const m = String((e && (e.message || e.code)) || e); if (/cancel|dismiss|12501/i.test(m)) { const x = new Error('Login dibatalkan.'); x.cancel = true; throw x; } throw new Error(m); }
+    const idt = r && r.credential && r.credential.idToken;
+    if (!idt) throw new Error('Google tidak mengembalikan token.');
+    return N.loginGoogle(idt);
+  };
+
+  /* ---------- siklus ---------- */
+  let timer = 0;
+  function start() {
+    if (timer) return;
+    Ctl.registerNow().then(() => pull(true));
+    timer = setInterval(() => { pull(); }, 25000);
+    setInterval(() => { if (N.status === 'online' && Ctl.pid) pushUser().catch(() => {}); }, 120000);
+  }
+  function stop() { clearInterval(timer); timer = 0; }
+  N.on('status', (s) => { if (s === 'online') start(); else stop(); });
+  N.on('account', () => { if (N.status === 'online') Ctl.registerNow(); });
+  if (N.status === 'online') start();
 })();
 
 ;

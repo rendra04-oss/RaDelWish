@@ -24,7 +24,7 @@
       quests: { day: '', list: [] },
       aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
       char: 'mimi', pet: 'oren', pets: ['oren'], found: {}, pos: null,
-      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, dev: false, scale: 0, zoom: 1, autoHot: true, gfx: 'med', fps: 60, parts: true, wanim: true, chatShow: true },
+      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, scale: 0, zoom: 1, autoHot: true, gfx: 'med', fps: 60, parts: true, wanim: true, chatShow: true },
       hud: {}, daily: { day: '', got: 0 }, cos: { hat: '', back: '', aura: '' }, cosOwn: [], title: 'pemula',
       seenTut: false,
     };
@@ -35,6 +35,7 @@
     try {
       const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_SAVE_KEY);
       if (raw) G.state = merge(newState(), JSON.parse(raw));
+      if (G.state.set) delete G.state.set.dev; // mode dev lama dihapus
     } catch (e) { console.warn('save rusak', e); }
     return G.state;
   };
@@ -90,7 +91,7 @@
 
   G.calc = function (perfect) {
     const s = G.state, rod = G.rodOf(), loc = G.locOf(), bait = G.baitOf();
-    const st = s.stars || 0;
+    const st = s.stars || 0, rc = G.rcm || ((k) => 1);
     let luck = 1 + rod.luck + sk('luck') * 0.04 + s.lvl * 0.004 + loc.luck + st * 0.03 + (perfect ? 0.1 : 0) + (G.env.weather === 'rain' ? 0.05 : 0);
     let speed = 1 + rod.speed + sk('speed') * 0.05 + (G.env.weather === 'rain' ? 0.1 : 0);
     let mut = 0.03 + rod.mut + sk('mut') * 0.006;
@@ -106,14 +107,15 @@
     luck += pk.luck || 0; speed += pk.speed || 0; mut += pk.mut || 0; val += pk.val || 0; trash *= 1 - (pk.trash || 0); admin *= 1 + (pk.admin || 0);
     const cb = G.cosBonus ? G.cosBonus() : {};
     luck += cb.luck || 0; speed += cb.speed || 0; mut += cb.mut || 0; val += cb.val || 0;
+    luck *= rc('luck'); speed *= rc('speed'); mut *= rc('mut'); val *= rc('coin'); admin *= rc('adm');
     const strength = 1 + sk('str') * 0.04;
     const ctrl = rod.ctrl + sk('ctrl') * 0.03 + (s.set.assist || 0) * 0.07 + (pk.ctrl || 0);
     const aB = loc.aBase || D.ADMIN_BASE_ODDS, aM = loc.aMin || D.ADMIN_MIN_ODDS;
     const odds = clamp(aB / admin, aM, aB);
-    const godds = clamp(D.GREAT_BASE_ODDS / admin, D.GREAT_MIN_ODDS, D.GREAT_BASE_ODDS);
+    const godds = clamp(D.GREAT_BASE_ODDS / (admin * rc('great')), D.GREAT_MIN_ODDS, D.GREAT_BASE_ODDS);
     return {
       luck, speed, mut: Math.min(mut, 0.6), val, trash: Math.max(0.05, trash), admin, adminOdds: odds, greatOdds: godds,
-      strength, ctrl, xp: (1 + sk('xp') * 0.06) * (1 + (pk.xp || 0)) * (1 + (cb.xp || 0)), hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
+      strength, ctrl, xp: (1 + sk('xp') * 0.06) * (1 + (pk.xp || 0)) * (1 + (cb.xp || 0)) * rc('xp'), hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
       hunter: sk('hunter'), power: rod.p, save: sk('bait') * 0.06, szb: loc.szb || 1, pet: G.petPerk ? G.petPerk() : {},
     };
   };

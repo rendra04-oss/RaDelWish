@@ -159,6 +159,7 @@
   function akun(r) {
     const C = PA.Cloud, acc = N.account();
     r.appendChild(h('div', { class: 'sect' }, 'Akun Google · simpanan cloud'));
+    if (PA.Ctl && PA.Ctl.pid) r.appendChild(h('div', { class: 'pidbox' }, h('small', null, 'ID Akun'), h('b', { id: 'pid-val' }, PA.Ctl.pid), h('button', { class: 'btn sm', onclick: () => { try { navigator.clipboard.writeText(PA.Ctl.pid).then(() => U.toast('ID disalin', 'good'), () => U.toast('Salin manual: ' + PA.Ctl.pid)); } catch (e) { U.toast('ID: ' + PA.Ctl.pid); } } }, 'Salin')));
     if (!N.configured()) { r.appendChild(note('Server online belum diatur. Atur dulu di tab Server, lalu kamu bisa masuk dengan Google.')); return; }
     if (N.status === 'error') r.appendChild(note(N.error, 'bad'));
     if (acc.signedIn) {
@@ -186,6 +187,12 @@
     }
     r.appendChild(note('Masuk dengan Google supaya progresmu tersimpan di cloud dan bisa dilanjutkan di perangkat lain tanpa backup manual. Yang disimpan: progres game dan nama. Email hanya dipakai untuk login.'));
     const wv = !/^https?:$/.test(location.protocol) || !!window.Capacitor;
+    if (wv && PA.Ctl && PA.Ctl.nativeGoogle()) {
+      if (N.status !== 'online') { r.appendChild(note(N.status === 'connecting' ? 'Menyambung ke server…' : 'Belum online. Nyalakan online di tab Server dulu.', 'dim')); return; }
+      const msg = h('p', { class: 'small bad', id: 'g-err', style: 'line-height:1.4' });
+      r.appendChild(h('div', { class: 'sub' }, h('button', { class: 'btn cta', id: 'g-native', onclick: () => { msg.textContent = ''; N.loginNativeGoogle().then((res) => { U.toast('Masuk sebagai ' + (res.email || 'akun Google'), 'good'); PA.Audio.play('unlock'); U.refresh(); }, (e) => { if (!e.cancel) { PA.Audio.play('error'); msg.textContent = N.describeGoogle(e); } }); } }, 'Masuk dengan Google')));
+      r.appendChild(msg); return;
+    }
     if (wv) { r.appendChild(note('Login Google tidak bisa dipakai di aplikasi APK atau file lokal. Buka game lewat alamat web (Netlify) atau pasang sebagai PWA.', 'warn')); return; }
     if (!N.googleEnabled()) {
       r.appendChild(note(N.cfgInfo().authMode !== 'anon' ? 'Login Google butuh mode login anonim (isi apiKey Firebase di tab Server).' : 'Login Google belum diatur di game ini. Isi "Web client ID" Google di bawah (lihat README bagian Login Google).', 'warn'));

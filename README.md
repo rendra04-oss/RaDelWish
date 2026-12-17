@@ -52,14 +52,20 @@ Peluang keduanya diperkecil oleh pengali yang sama, jadi bisa dinaikkan lewat:
 
 Dengan semua bonus maksimal, ADMIN sekitar 1 : 265 ribu dan GREATEST sekitar 1 : 2,6 juta per lemparan. Ada batas bawah (ADMIN 1 : 100 ribu, GREATEST 1 : 1 juta) supaya tidak pernah jadi pasti. Saat GREATEST keluar, peluangnya dibagi rata ke IWAK PECEL dan MIE AYAM. Tabel peluang lengkap dengan angka kamu sendiri ada di menu **Statistik**.
 
-## Mode dev: melihat ikan ADMIN dan GREATEST tanpa menunggu
+## Admin Panel (web, gratis di Vercel)
 
-1. Buka **Atur**.
-2. Ketuk tulisan "RaDelWish MANIA v1.3 ..." di bagian bawah 5 kali sampai muncul "Mode pengembang AKTIF".
-3. Buka **Indeks**, pilih ikan apa saja.
-4. Tekan **DEV: pancing ikan ini di lemparan berikutnya** (kamu bisa memilih mutasi pratinjau dulu), lalu lempar kail. Lemparan itu pasti mendapat ikan tersebut.
+Mode dev di dalam game sudah dihapus. Semua kendali game kini lewat **Admin Panel** di folder `admin-web/`:
+dashboard, daftar pemain (ID unik `RD-XXXX-XXXX`), kirim koin/XP/ikan/pesan, paksa ikan, ban/bisu/kick,
+pengganda global (luck, XP, harga jual, mutasi, peluang ADMIN/GREATEST), event berwaktu, pengumuman, moderasi chat, daftar admin, log.
 
-Tangkapan mode dev tidak masuk pengumuman, lomba, atau peringkat.
+Langkah pasang (sekali saja):
+1. **Rules**: Firebase Console → Realtime Database → Rules → tempel isi `firebase-rules.json` → Publish.
+2. **Deploy**: vercel.com → Add New Project → pilih repo ini → *Root Directory* = `admin-web` → Deploy (tanpa build command).
+3. **Izinkan domain**: Firebase Console → Authentication → Settings → Authorized domains → tambahkan domain `*.vercel.app`-mu.
+4. **Jadikan dirimu admin**: buka panel, masuk dengan Google. Panel menampilkan UID-mu. Tambahkan di Realtime Database → Data node `admins` → child `UID-mu` bernilai `true` (boolean). Muat ulang panel.
+5. Admin berikutnya bisa ditambah dari menu **Admin** cukup dengan ID Akun pemain.
+
+Pemain menerima pengaturan dan perintah admin otomatis (±25 detik) selama online.
 
 ## Menjalankan di komputer
 
