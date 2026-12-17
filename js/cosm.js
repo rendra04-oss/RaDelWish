@@ -26,6 +26,38 @@
     { id: 'galaksi', slot: 'aura', n: 'Cincin Galaksi', price: 1200000, lvl: 40, b: { luck: 0.12, xp: 0.1 }, d: 'Debu bintang ungu berpendar.' },
     { id: 'pelangi', slot: 'aura', n: 'Cincin Pelangi', price: 6000000, lvl: 56, b: { luck: 0.18, val: 0.08 }, d: 'Warna berganti tanpa henti.' },
     { id: 'hampa', slot: 'aura', n: 'Cincin Hampa', price: 20000000, lvl: 70, b: { luck: 0.28, mut: 0.05 }, d: 'Pusaran gelap berurat merah.' },
+    { id: 'kupluk', slot: 'hat', n: 'Kupluk Salju', price: 20000, lvl: 6, b: { luck: 0.04, mut: 0.005 }, d: 'Kupluk rajut merah dengan pom-pom putih.' },
+    { id: 'bando', slot: 'hat', n: 'Bando Sakura', price: 20000, lvl: 6, b: { luck: 0.03, xp: 0.04 }, d: 'Bunga sakura merah muda di kedua sisi.' },
+    { id: 'kristal', slot: 'back', n: 'Sayap Kristal', price: 28000000, lvl: 75, b: { luck: 0.3, mut: 0.05, val: 0.08 }, d: 'Bulu kristal es yang berkilau tajam.' },
+    { id: 'semesta', slot: 'back', n: 'Sayap Semesta', price: 65000000, lvl: 85, b: { luck: 0.4, mut: 0.06, xp: 0.12 }, d: 'Selaput galaksi dengan bintang yang berkelip.' },
+    { id: 'kaos_putih', slot: 'top', n: 'Kaos Putih', price: 800, lvl: 1, b: { luck: 0.01 }, o: { c: '#f2f4fa', c2: '#c8d0e0' }, d: 'Kaos polos yang nyaman.' },
+    { id: 'kaos_merah', slot: 'top', n: 'Kaos Merah', price: 1500, lvl: 1, b: { luck: 0.01 }, o: { c: '#e8483c', c2: '#ffd0c8' }, d: 'Merah menyala, semangat mancing.' },
+    { id: 'hoodie_biru', slot: 'top', n: 'Hoodie Biru', price: 8000, lvl: 5, b: { luck: 0.02 }, o: { outfit: 'hoodie', c: '#3a6ad8', c2: '#e4eeff' }, d: 'Hangat untuk pagi berkabut.' },
+    { id: 'hoodie_hitam', slot: 'top', n: 'Hoodie Hitam', price: 12000, lvl: 8, b: { luck: 0.025 }, o: { outfit: 'hoodie', c: '#2c2c3a', c2: '#e8283c' }, d: 'Gaya misterius, tali merah.' },
+    { id: 'jaket_kulit', slot: 'top', n: 'Jaket Kulit', price: 40000, lvl: 12, b: { luck: 0.03, speed: 0.02 }, o: { outfit: 'jacket', c: '#3a2a24', c2: '#d8a020' }, d: 'Jaket tebal dengan resleting emas.' },
+    { id: 'seragam', slot: 'top', n: 'Seragam Pelaut', price: 60000, lvl: 15, b: { luck: 0.03, xp: 0.03 }, o: { outfit: 'sailor', c: '#f4f8ff', c2: '#3a6ac8', acc: ['ribbon'] }, d: 'Seragam sekolah rapi.' },
+    { id: 'kimono_sakura', slot: 'top', n: 'Kimono Sakura', price: 120000, lvl: 20, b: { luck: 0.05 }, o: { outfit: 'kimono', c: '#ffb0cc', c2: '#e8508c' }, d: 'Motif sakura yang anggun.' },
+    { id: 'seragam_ninja', slot: 'top', n: 'Seragam Ninja', price: 180000, lvl: 25, b: { luck: 0.05, val: 0.02 }, o: { outfit: 'ninja', c: '#2a2a3a', c2: '#e84048' }, d: 'Senyap dan gesit.' },
+    { id: 'mantel_malam', slot: 'top', n: 'Mantel Malam', price: 600000, lvl: 35, b: { luck: 0.08, xp: 0.04 }, o: { outfit: 'coat', c: '#1c2034', c2: '#3a6ad8' }, d: 'Mantel panjang biru malam.' },
+    { id: 'gaun_putri', slot: 'top', n: 'Gaun Putri', price: 900000, lvl: 40, b: { luck: 0.09, val: 0.04 }, o: { outfit: 'dress', c: '#f8c8ec', c2: '#ffffff' }, d: 'Gaun pesta yang mengembang.' },
+    { id: 'jubah_naga', slot: 'top', n: 'Jubah Naga', price: 6000000, lvl: 58, b: { luck: 0.16, mut: 0.02 }, o: { outfit: 'cape', c: '#8a1a2a', c2: '#ffd04a' }, d: 'Jubah merah dengan sulaman naga emas.' },
+    { id: 'baju_emas', slot: 'top', n: 'Baju Emas', price: 14000000, lvl: 66, b: { luck: 0.2, val: 0.08, mut: 0.02 }, o: { outfit: 'jacket', c: '#f0c030', c2: '#fff4b0' }, d: 'Berkilau seperti harta karun.' },
+    { id: 'jeans', slot: 'pants', n: 'Celana Jeans', price: 1000, lvl: 1, b: { luck: 0.01 }, o: { legs: 'long', c: '#3a5a9a' }, d: 'Biru klasik.' },
+    { id: 'celana_hitam', slot: 'pants', n: 'Celana Hitam', price: 3000, lvl: 3, b: { luck: 0.012 }, o: { legs: 'long', c: '#22222c' }, d: 'Rapi dan serbaguna.' },
+    { id: 'kargo', slot: 'pants', n: 'Celana Kargo', price: 12000, lvl: 7, b: { luck: 0.015, speed: 0.02 }, o: { legs: 'long', c: '#6a7a4a' }, d: 'Banyak kantong untuk umpan.' },
+    { id: 'pendek', slot: 'pants', n: 'Celana Pendek', price: 1500, lvl: 1, b: { luck: 0.01 }, o: { legs: 'short', c: '#3a8ad8' }, d: 'Santai di tepi danau.' },
+    { id: 'pendek_pantai', slot: 'pants', n: 'Celana Pantai', price: 9000, lvl: 6, b: { luck: 0.02 }, o: { legs: 'short', c: '#ff8a3a' }, d: 'Oranye cerah ala pantai.' },
+    { id: 'rok_sekolah', slot: 'pants', n: 'Rok Sekolah', price: 4000, lvl: 3, b: { luck: 0.01, xp: 0.015 }, o: { legs: 'skirt', c: '#3a6ac8' }, d: 'Rok lipit biru.' },
+    { id: 'rok_pink', slot: 'pants', n: 'Rok Pink', price: 15000, lvl: 9, b: { luck: 0.02 }, o: { legs: 'skirt', c: '#ff7aa8' }, d: 'Manis dan ceria.' },
+    { id: 'celana_emas', slot: 'pants', n: 'Celana Emas', price: 5000000, lvl: 55, b: { luck: 0.12, val: 0.06 }, o: { legs: 'long', c: '#d8a020' }, d: 'Tenunan benang emas.' },
+    { id: 'sneaker', slot: 'shoes', n: 'Sneaker Merah', price: 1200, lvl: 1, b: { luck: 0.01 }, o: { st: 'sneaker', c: '#e84048' }, d: 'Sol putih, siap lari.' },
+    { id: 'sepatu_hitam', slot: 'shoes', n: 'Sepatu Hitam', price: 2000, lvl: 2, b: { luck: 0.01 }, o: { st: 'plain', c: '#22222c' }, d: 'Sepatu formal mengkilap.' },
+    { id: 'sandal', slot: 'shoes', n: 'Sandal Jepit', price: 1500, lvl: 1, b: { luck: 0.008 }, o: { st: 'sandal', c: '#c8884a' }, d: 'Ringan dan adem.' },
+    { id: 'boots_kulit', slot: 'shoes', n: 'Boots Kulit', price: 25000, lvl: 10, b: { luck: 0.02, speed: 0.03 }, o: { st: 'boot', c: '#5a3a24' }, d: 'Kuat menembus lumpur.' },
+    { id: 'boots_salju', slot: 'shoes', n: 'Boots Salju', price: 70000, lvl: 16, b: { luck: 0.04 }, o: { st: 'boot', c: '#e8f0ff' }, d: 'Bulu putih tebal.' },
+    { id: 'sepatu_neon', slot: 'shoes', n: 'Sneaker Neon', price: 400000, lvl: 30, b: { luck: 0.07, speed: 0.04 }, o: { st: 'sneaker', c: '#3af0ff' }, d: 'Menyala di malam hari.' },
+    { id: 'boots_api', slot: 'shoes', n: 'Boots Api', price: 3000000, lvl: 50, b: { luck: 0.13, mut: 0.02 }, o: { st: 'boot', c: '#c8302a' }, d: 'Panas membara.' },
+    { id: 'sepatu_emas', slot: 'shoes', n: 'Boots Emas', price: 9000000, lvl: 62, b: { luck: 0.18, val: 0.06 }, o: { st: 'boot', c: '#f0c030' }, d: 'Setiap langkah berkilau.' },
     { id: 'kacamata', slot: 'face', n: 'Kacamata Hitam', price: 2500, lvl: 1, b: { luck: 0.015 }, d: 'Gaya santai di tepi danau.' },
     { id: 'hati', slot: 'face', n: 'Kacamata Hati', price: 6000, lvl: 4, b: { luck: 0.02, xp: 0.02 }, d: 'Lensa merah muda berbentuk hati.' },
     { id: 'goggle', slot: 'face', n: 'Goggle Selam', price: 30000, lvl: 10, b: { luck: 0.04, speed: 0.03 }, d: 'Lensa cyan dengan tali karet.' },
@@ -34,7 +66,7 @@
     { id: 'mata', slot: 'face', n: 'Mata Naga', price: 3500000, lvl: 52, b: { luck: 0.15, mut: 0.03 }, d: 'Mata merah membara berkilat.' },
   ];
   D.COI = {}; D.COSM.forEach((c) => (D.COI[c.id] = c));
-  const SLOTN = { hat: 'Topi', face: 'Wajah', back: 'Punggung', aura: 'Aura kaki' }, SLOTS4 = ['hat', 'face', 'back', 'aura'];
+  const SLOTN = { hat: 'Topi', face: 'Wajah', back: 'Punggung / Sayap', aura: 'Aura kaki', top: 'Baju', pants: 'Celana / Rok', shoes: 'Sepatu' }, SLOTS4 = ['hat', 'face', 'back', 'aura', 'top', 'pants', 'shoes'];
   const bar = (s, ri) => { const t = s.stats.byRar || {}; let n = 0; for (const k in t) if (+k >= ri) n += t[k] || 0; return n; };
   const dexN = (s) => Object.keys(s.dex || {}).length;
   D.STITLES = [
@@ -99,9 +131,20 @@
   };
   G.titleOk = (id) => { const t = D.STI[id]; return !!t && t.test(S()); };
   G.titleUse = function (id) { if (!G.titleOk(id)) return false; S().title = id; G.save(); G.emit('cos'); return true; };
-  C.tag = () => { const c = S().cos || {}; return [c.hat || '', c.back || '', c.aura || '', c.face || ''].join('|'); };
-  C.parse = (tag) => { if (!tag) return null; const p = String(tag).split('|'); const o = { hat: D.COI[p[0]] && D.COI[p[0]].slot === 'hat' ? p[0] : '', back: D.COI[p[1]] && D.COI[p[1]].slot === 'back' ? p[1] : '', aura: D.COI[p[2]] && D.COI[p[2]].slot === 'aura' ? p[2] : '', face: D.COI[p[3]] && D.COI[p[3]].slot === 'face' ? p[3] : '' }; return o.hat || o.back || o.aura || o.face ? o : null; };
-  C.self = () => { const s = S(); if (!s.cos || !s.cosOwn) return null; const o = { hat: s.cosOwn.includes(s.cos.hat) ? s.cos.hat : '', back: s.cosOwn.includes(s.cos.back) ? s.cos.back : '', aura: s.cosOwn.includes(s.cos.aura) ? s.cos.aura : '', face: s.cosOwn.includes(s.cos.face) ? s.cos.face : '' }; return o.hat || o.back || o.aura || o.face ? o : null; };
+  const curLook = () => { const s = S(), c = D.CI[s.char]; return c && c.custom && s.look ? PA.lookCode(s.look) : ''; };
+  C.tag = () => { const c = S().cos || {}; return [c.hat || '', c.back || '', c.aura || '', c.face || '', c.top || '', c.pants || '', c.shoes || '', curLook()].join('|'); };
+  const okSlot = (id, slot) => (D.COI[id] && D.COI[id].slot === slot ? id : '');
+  C.parse = (tag) => {
+    if (!tag) return null; const p = String(tag).split('|');
+    const o = { hat: okSlot(p[0], 'hat'), back: okSlot(p[1], 'back'), aura: okSlot(p[2], 'aura'), face: okSlot(p[3], 'face'), top: okSlot(p[4], 'top'), pants: okSlot(p[5], 'pants'), shoes: okSlot(p[6], 'shoes'), look: PA.lookParse(p[7]) };
+    return o.hat || o.back || o.aura || o.face || o.top || o.pants || o.shoes || o.look ? o : null;
+  };
+  C.self = () => {
+    const s = S(); if (!s.cos || !s.cosOwn) return null;
+    const own = (k) => (s.cosOwn.includes(s.cos[k]) ? s.cos[k] : '');
+    const o = { hat: own('hat'), back: own('back'), aura: own('aura'), face: own('face'), top: own('top'), pants: own('pants'), shoes: own('shoes'), look: curLook() ? PA.lookParse(curLook()) : null };
+    return o.hat || o.back || o.aura || o.face || o.top || o.pants || o.shoes || o.look ? o : null;
+  };
   C.titleOf = (id) => (D.STI[id] || D.STI.pemula);
   C.pf = () => { const s = S(); let best = 0; const t = s.stats.byRar || {}; for (const k in t) if (t[k] > 0) best = Math.max(best, +k); return [s.stats.catches | 0, dexN(s), best, Math.floor((s.stats.play || 0) / 60)].join('|'); };
   C.bonusText = (b) => { const L = { luck: 'Luck', speed: 'Gigitan', mut: 'Mutasi', val: 'Harga jual', xp: 'XP' }, out = []; for (const k in b) out.push(L[k] + ' +' + Math.round(b[k] * 1000) / 10 + '%'); return out.join(' · '); };
@@ -147,17 +190,15 @@
       [-1, 1].forEach((s2) => { const bx = hx + s2 * (hw - 1); px(g, bx - (s2 < 0 ? 2 : 0), ty + 1, 3, 2, '#2a1018'); px(g, bx + s2 * 1 - (s2 < 0 ? 1 : 0), ty - 1, 2, 3, '#c82a2a'); px(g, bx + s2 * 2 - (s2 < 0 ? 1 : 0), ty - 3, 2, 3, '#ff5a3a'); px(g, bx + s2 * 3 - (s2 < 0 ? 1 : 0), ty - 5, 1, 2, '#ffd070'); });
       const f = (Math.sin(t * 12) + 1) / 2; px(g, hx - 1, ty - 3 - Math.round(f * 2), 2, 2, f > 0.5 ? '#ffb040' : '#ff6a2a');
     }
-  }
-  function wingRows(g, cx, cy, side, w, h, fl, colA, colB, shape) {
-    for (let r = 0; r < h; r++) {
-      const k = r / h; let ww;
-      if (shape === 'bat') ww = Math.round(w * (r < 3 ? 0.5 + r * 0.17 : 1 - Math.abs(k - 0.35) * 0.7) * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.5 + 0.1)) + 0.25));
-      else if (shape === 'butter') ww = Math.round(w * (k < 0.55 ? 0.65 + k * 0.6 : 1.15 - (k - 0.55) * 1.7));
-      else ww = Math.round(w * (1 - k * 0.55) * (0.7 + 0.3 * Math.sin(Math.PI * Math.min(1, k * 1.8))));
-      ww = Math.max(1, ww);
-      const x0 = side < 0 ? cx - ww - Math.round(fl * (1 - k * 0.3)) : cx + Math.round(fl * (1 - k * 0.3));
-      px(g, x0, cy + r - Math.round(fl * 0.4 * (1 - k)), ww, 1, r % 3 === 1 ? colB : colA);
-      px(g, side < 0 ? x0 : x0 + ww - 1, cy + r - Math.round(fl * 0.4 * (1 - k)), 1, 1, 'rgba(16,10,24,.9)');
+    else if (id === 'kupluk') {
+      R(-hw, -2, hw * 2, 5, '#d8383c'); R(-hw, -2, hw * 2, 1, '#f46a6a'); R(-hw - 1, 2, hw * 2 + 2, 2, '#f4f4f8');
+      for (let i = -hw + 1; i < hw; i += 2) R(i, -1, 1, 3, '#a82028');
+      R(-2, -6, 5, 4, '#fafcff'); R(-1, -7, 3, 1, '#fafcff'); R(-2, -6, 2, 1, '#cfe0ff'); R(1, -4, 2, 2, '#cfd8ee');
+    }
+    else if (id === 'bando') {
+      R(-hw, 0, hw * 2, 1, '#e8508c'); R(-hw + 1, -1, hw * 2 - 2, 1, '#ff90b8');
+      [-1, 1].forEach((s2) => { const fx = s2 * (hw - 1); R(fx - 1, -3, 3, 3, '#ffb4cc'); R(fx, -4, 1, 1, '#ffd8e6'); R(fx, -2, 1, 1, '#fff0a0'); R(fx - 2, -2, 1, 1, '#ff8ab0'); R(fx + 2, -2, 1, 1, '#ff8ab0'); });
+      if (Math.sin(t * 4) > 0.6) star(g, hx + hw, ty - 5, '#fff');
     }
   }
   function drawFace(g, id, cx, ey, dir, t) {
@@ -197,15 +238,66 @@
       [[-3, 3], [3, 7], [-1, 11], [4, 12], [-4, 8]].forEach(([x, y], i) => { if (Math.sin(t * 4 + i * 1.7) > -0.2) px(g, cx + x + off, cy + y, 1, 1, i % 2 ? '#fff6b0' : '#c8b8ff'); });
       return;
     }
-    const sp = side ? 7 : 11, w = side ? 11 : 17;
-    const pal = { kupu: ['#ffb0d8', '#8ac8ff', 'butter'], malaikat: ['#ffffff', '#ffe9a6', 'feather'], iblis: ['#8a1a2a', '#4a0a18', 'bat'], api: ['#ff7a2a', '#ffd04a', 'feather'] }[id];
-    if (!pal) return;
-    if (id === 'malaikat') { g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(cx, cy + 6, 2, cx, cy + 6, 22); gr.addColorStop(0, 'rgba(255,240,180,.25)'); gr.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = gr; g.fillRect(cx - 24, cy - 16, 48, 44); g.globalCompositeOperation = 'source-over'; }
-    const hgt = id === 'kupu' ? 14 : 16;
-    if (side) wingRows(g, cx + off, cy, dir === 2 ? 1 : -1, w, hgt, fl, pal[0], pal[1], pal[2]);
-    else { wingRows(g, cx - 5, cy - 4, -1, w, hgt + 2, fl, pal[0], pal[1], pal[2]); wingRows(g, cx + 5, cy - 4, 1, w, hgt + 2, fl, pal[0], pal[1], pal[2]); }
-    if (id === 'api' && Math.random() < 0.3) px(g, cx + (Math.random() - 0.5) * 24, cy + 4 + Math.random() * 12, 1, 1, '#ffd04a');
-    void sp; void hh;
+    const W = WINGS[id]; if (!W) return;
+    thickWings(g, W, cx, cy, dir, t);
+    void hh;
+  }
+  /* ---------- sayap tebal: kipas bulu berlapis + selaput + cahaya ---------- */
+  const WINGS = {
+    kupu: { fans: [{ n: 7, a0: -78, a1: -8, L: 30, w: 6 }, { n: 5, a0: 14, a1: 62, L: 21, w: 5 }], cols: ['#ffb0d8', '#ff7ab8', '#8ac8ff'], edge: '#ffffff', out: '#5a2a58', glow: '#ffa8e0', mem: '#ffc8e8', dots: true },
+    malaikat: { fans: [{ n: 9, a0: -74, a1: -4, L: 33, w: 6 }, { n: 6, a0: 10, a1: 58, L: 23, w: 5 }], cols: ['#ffffff', '#f4f8ff', '#ffe9a6'], edge: '#ffd24a', out: '#b8a070', glow: '#fff0b0', halo: true },
+    iblis: { fans: [{ n: 5, a0: -84, a1: -4, L: 34, w: 3 }, { n: 3, a0: 14, a1: 46, L: 22, w: 3 }], cols: ['#8a1a2a', '#c8283a', '#4a0a18'], edge: '#ff5a6a', out: '#200408', glow: '#ff2a3a', mem: '#7a1424', bat: true },
+    api: { fans: [{ n: 9, a0: -76, a1: -2, L: 34, w: 6 }, { n: 6, a0: 12, a1: 60, L: 24, w: 5 }], cols: ['#ff5a1a', '#ff9a2a', '#ffd84a'], edge: '#fff4b0', out: '#7a1a08', glow: '#ff8a2a', fire: true },
+    kristal: { fans: [{ n: 8, a0: -80, a1: -6, L: 36, w: 6 }, { n: 5, a0: 12, a1: 56, L: 25, w: 5 }], cols: ['#bdf4ff', '#7ae0ff', '#e8fcff'], edge: '#ffffff', out: '#2a6a9a', glow: '#7af0ff', sparkle: true },
+    semesta: { fans: [{ n: 10, a0: -80, a1: -2, L: 38, w: 7 }, { n: 7, a0: 10, a1: 64, L: 27, w: 6 }], cols: ['#6a3ad8', '#b04af0', '#3a1a8a'], edge: '#ffe0ff', out: '#12062e', glow: '#a86aff', mem: '#2a1260', sparkle: true, stars: true },
+  };
+  function thickWings(g, W, cx, cy, dir, t) {
+    const side = dir === 2 || dir === 3, flap = Math.sin(t * 3.4), sq = side ? 0.5 : 1;
+    const draw1 = (sgn, ox) => {
+      const px0 = cx + ox, py0 = cy + 2;
+      // cahaya di belakang sayap
+      g.save(); g.globalCompositeOperation = 'lighter';
+      const gr = g.createRadialGradient(px0 + sgn * 12 * sq, py0, 2, px0 + sgn * 12 * sq, py0, 34 * Math.max(0.6, sq)); gr.addColorStop(0, W.glow + '55'); gr.addColorStop(1, W.glow + '00'); g.fillStyle = gr; g.fillRect(px0 - 44, py0 - 40, 88, 80); g.restore();
+      W.fans.forEach((fan, fi) => {
+        const tips = [[px0, py0 + (fi ? 3 : -1)]];
+        for (let j = 0; j < fan.n; j++) {
+          const k = fan.n > 1 ? j / (fan.n - 1) : 0, base = (fan.a0 + (fan.a1 - fan.a0) * k) * Math.PI / 180;
+          const ang = base + flap * 0.2 * (fi ? 0.7 : 1) * (1 - k * 0.3) + Math.sin(t * 2 + j) * 0.03;
+          const len = fan.L * (W.bat ? 0.8 + 0.2 * Math.sin(Math.PI * Math.min(1, k * 0.9 + 0.1)) : 0.72 + 0.28 * Math.sin(Math.PI * (0.25 + 0.75 * (1 - Math.abs(k - 0.25)))) ) * Math.max(0.55, sq + (side ? 0.2 : 0));
+          const dx = Math.cos(ang) * sgn * (side ? 0.6 : 1), dy = Math.sin(ang);
+          const col = W.cols[(j + fi) % 2], col2 = W.cols[2];
+          for (let sidx = 2, st = Math.ceil(len); sidx <= st; sidx++) {
+            const u = sidx / len, wd = Math.max(1, Math.round(fan.w * (W.bat ? 0.5 : 1) * (1 - Math.pow(u, 1.6) * 0.78)));
+            const x = px0 + dx * sidx, y = py0 + dy * sidx + u * u * 5;
+            px(g, x - wd / 2 - 1 * (sgn < 0 ? 0 : 0), y - wd / 2, 2, wd, W.out);          // garis tepi
+          }
+          for (let sidx = 2, st = Math.ceil(len); sidx <= st; sidx++) {
+            const u = sidx / len, wd = Math.max(1, Math.round(fan.w * (W.bat ? 0.5 : 1) * (1 - Math.pow(u, 1.6) * 0.78)) - 1);
+            const x = px0 + dx * sidx, y = py0 + dy * sidx + u * u * 5;
+            px(g, x - wd / 2, y - wd / 2, 2, wd, u > 0.7 ? col2 : col);
+            if (wd > 1) px(g, x - wd / 2, y - wd / 2, 2, 1, W.edge);                         // kilau atas
+          }
+          const tx = px0 + dx * len, ty = py0 + Math.sin(ang) * len + 5;
+          tips.push([tx, ty]);
+          if (W.sparkle && Math.sin(t * 5 + j * 1.9 + fi) > 0.7) star(g, Math.round(tx), Math.round(ty), '#ffffff');
+          if (W.fire && Math.random() < 0.05) px(g, tx + (Math.random() - 0.5) * 4, ty - Math.random() * 6, 1, 1, '#ffe27a');
+        }
+        if (W.mem) { // selaput antar jari
+          g.save(); g.globalAlpha = 0.85; g.fillStyle = W.mem; g.beginPath(); g.moveTo(tips[0][0], tips[0][1]);
+          for (let i = 1; i < tips.length; i++) { const q = tips[i], pq = tips[i - 1], mx = (q[0] + pq[0]) / 2 * 0.9 + px0 * 0.1, my = (q[1] + pq[1]) / 2 - 1; if (i > 1) g.quadraticCurveTo(mx, my + 3, q[0], q[1]); else g.lineTo(q[0], q[1]); }
+          g.closePath(); g.fill(); g.restore();
+          if (W.bat) for (let i = 1; i < tips.length; i++) { g.strokeStyle = W.out; g.lineWidth = 1.2; g.beginPath(); g.moveTo(tips[0][0], tips[0][1]); g.lineTo(tips[i][0], tips[i][1]); g.stroke(); }
+        }
+        // pangkal sayap tebal (otot/penutup bulu)
+        g.fillStyle = W.cols[0]; g.beginPath(); g.ellipse(px0 + sgn * 5 * sq, py0 + (fi ? 4 : -2), 7 * Math.max(0.6, sq), 5, sgn * -0.3, 0, 6.2832); g.fill();
+        g.fillStyle = W.edge; g.globalAlpha = 0.7; g.beginPath(); g.ellipse(px0 + sgn * 6 * sq, py0 + (fi ? 3 : -3), 4 * Math.max(0.6, sq), 2, sgn * -0.3, 0, 6.2832); g.fill(); g.globalAlpha = 1;
+        if (W.dots) for (let i = 0; i < 4; i++) px(g, px0 + sgn * (9 + i * 5) * sq, py0 + (fi ? 5 : -6) - i * (fi ? -1 : 2), 2, 2, i % 2 ? '#ffffff' : '#8a5ad8');
+      });
+      if (W.stars) for (let i = 0; i < 6; i++) if (Math.sin(t * 3 + i * 2.3 + sgn) > 0.2) px(g, px0 + sgn * (6 + i * 5) * sq, py0 - 14 + ((i * 7) % 24), 1, 1, '#fff');
+    };
+    if (side) draw1(dir === 2 ? 1 : -1, dir === 2 ? 2 : -2);
+    else { draw1(-1, -4); draw1(1, 4); }
+    if (W.halo) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,240,170,.12)'; g.beginPath(); g.ellipse(cx, cy + 6, 20, 16, 0, 0, 6.2832); g.fill(); g.restore(); }
   }
   function drawAura(g, id, gx, gy, t) {
     const n = 22, spin = t * (id === 'petir' ? 5 : 2);
@@ -242,6 +334,14 @@
   C.icon = function (id, size) {
     const k = id + ':' + (size || 36); if (iconC[k]) return iconC[k];
     const c = D.COI[id]; const cv = document.createElement('canvas'); cv.width = cv.height = size || 36; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    if (c.slot === 'top' || c.slot === 'pants' || c.slot === 'shoes') {
+      const sk = c.slot === 'pants' && c.o.legs === 'skirt' || id === 'gaun_putri' || id === 'kimono_sakura' || id === 'seragam' ? 'cewek' : 'cowok', cs = {}; cs[c.slot] = id;
+      if (c.slot === 'top' && ['gaun_putri', 'kimono_sakura', 'seragam'].includes(id)) cs.pants = 'rok_sekolah';
+      const sh = PA.charSheet(sk, cs), src = sh.down[0], y0 = c.slot === 'top' ? 15 : c.slot === 'pants' ? 22 : 27, hh = c.slot === 'top' ? 11 : c.slot === 'pants' ? 8 : 5, ww = Math.min(src.width, c.slot === 'top' ? 28 : 16);
+      const sc = Math.min(cv.width / ww, cv.height / hh) * 0.95, dw = ww * sc, dh = hh * sc;
+      g.drawImage(src, Math.round((src.width - ww) / 2), y0, ww, hh, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+      return (iconC[k] = cv);
+    }
     const sh = { w: 36, h: 36, feetY: 28, head: { top: c.slot === 'hat' ? 24 : 12, cx: 18, hw: 6 } };
     g.save(); const sc = (size || 36) / 36; g.scale(sc, sc); g.translate(18, 20); g.scale(1.55, 1.55); g.translate(-18, -20);
     if (c.slot === 'hat') C.draw(g, { hat: id }, 0, 0, sh, 0, 0.6, 1, 'hat');
@@ -327,7 +427,7 @@
     const cell = (k, v) => h('div', { class: 'pfc' }, h('b', null, v), h('small', null, k));
     const L = D.LI && D.LI[p.loc], R = D.ROI && D.ROI[p.rod], rar = D.RAR[clamp(pf[2] || 0, 0, 10)];
     ov = h('div', { id: 'prof', onclick: (e) => { if (e.target === ov) close(); } }, h('div', { class: 'pcard' },
-      h('div', { class: 'phead' }, h('img', { src: PA.portraitURL(p.ch || 'mimi'), alt: '' }), h('div', { class: 'pn' }, h('h3', null, p.n, ' ', h('span', { class: 'tag' }, 'Lv ' + p.lv)), titleEl(p.ti && D.STI[p.ti] ? p.ti : 'pemula', true))),
+      h('div', { class: 'phead' }, h('img', { src: PA.portraitURL(p.ch || 'mimi', cs), alt: '' }), h('div', { class: 'pn' }, h('h3', null, p.n, ' ', h('span', { class: 'tag' }, 'Lv ' + p.lv)), titleEl(p.ti && D.STI[p.ti] ? p.ti : 'pemula', true))),
       h('div', { class: 'pcos' }, SLOTS4.map((k) => { const id = cs && cs[k]; return h('div', { class: 'pslot' + (id ? ' on' : '') }, id ? h('img', { src: C.iconURL(id), alt: '' }) : null, h('small', null, id ? D.COI[id].n : SLOTN[k])); })),
       h('div', { class: 'pgrid' }, cell('Tangkapan', (pf[0] || 0).toLocaleString('id-ID')), cell('Spesies', pf[1] || 0), cell('Terbaik', rar ? rar.name : '-'), cell('Waktu main', wt(pf[3] || 0))),
       h('p', { class: 'small dim', style: 'margin:.5rem 0 0;text-align:center' }, (L ? L.name : '') + (R ? ' · ' + R.name : '') + (p.pt && D.PI && D.PI[p.pt] ? ' · Pet ' + D.PI[p.pt].n : '')),

@@ -66,6 +66,7 @@
     return v;
   };
   Ctl.mults = () => { const o = {}; Object.keys(DEF).forEach((k) => (o[k] = G.rcm(k))); return o; };
+  G.forcedWeather = () => (Ctl.cfg.weather && G.WEATHER[Ctl.cfg.weather] ? Ctl.cfg.weather : '');
   Ctl.chatOn = () => Ctl.cfg.chat !== false;
   Ctl.voiceOn = () => Ctl.cfg.voice !== false;
   Ctl.muted = false; Ctl.banned = null;

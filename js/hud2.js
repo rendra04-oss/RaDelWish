@@ -225,7 +225,7 @@
   Hd.feed = function (o) {
     const box = $('feed'), f = D.FI[o.f]; if (!f) return;
     const ri = f.ri, rar = D.RAR[ri], cv = h('canvas', { width: 22, height: 20 });
-    try { cv.getContext('2d').drawImage(PA.charPortrait(o.ch || 'mimi'), 0, 0); } catch (e) { /* abaikan */ }
+    try { cv.getContext('2d').drawImage(PA.charPortrait(o.ch || 'mimi', PA.Cosm && o.cs ? PA.Cosm.parse(o.cs) : null), 0, 0); } catch (e) { /* abaikan */ }
     const col = rar.prism ? '#ffd36a' : rar.color, mut = o.m && D.MI[o.m] ? D.MI[o.m].name + ' ' : '';
     const el = h('div', { class: 'fb' + (o.sample ? ' sample' : ''), style: o.sample ? 'animation:none' : '' }, cv,
       h('div', { class: 'ft' }, h('small', null, h('b', null, o.n), ' berhasil mendapatkan'), h('div', { class: 'fn', style: 'color:' + col }, h('b', null, mut + f.name))),

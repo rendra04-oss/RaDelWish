@@ -24,6 +24,20 @@
     { id: 'shiro', n: 'Shiro', type: 'kece', d: 'Berambut putih bermata merah. Hoodie hitamnya menutup separuh wajah.', skin: '#fbe8dc', hair: '#f4f6fc', hair2: '#ffffff', eye: '#e8283c', style: 'messy', top: '#2c2c3a', top2: '#e8283c', bottom: '#2c2c3a', shoes: '#f4f6fc', outfit: 'hoodie', accent: '#e8283c', acc: ['mask'], blush: false },
     { id: 'hana', n: 'Hana', type: 'kece', d: 'Kunoichi berkuncir tinggi. Gesit, tajam, dan jago melempar kail.', skin: '#f2d2b6', hair: '#3ac878', hair2: '#9af0b8', eye: '#1a8a50', style: 'ponytail', top: '#2a4a3a', top2: '#3ac878', bottom: '#243a30', shoes: '#1a2a22', outfit: 'ninja', accent: '#f2f2f2', acc: ['headband'], blush: false },
   ];
+  /* karakter dasar yang bisa dikustomisasi (bukan satu set penuh): cowok & cewek */
+  D.CHARS.unshift(
+    { id: 'cowok', n: 'Cowok', type: 'dasar', custom: true, g: 'm', d: 'Avatar dasar cowok. Atur kulit, rambut, mata, lalu pakai baju, celana, dan sepatu sesukamu.', skin: '#f0cfb0', hair: '#2a2420', hair2: '#5a4a40', eye: '#4a3020', style: 'short', top: '#e8ecf4', top2: '#c8d0e0', bottom: '#3a4258', shoes: '#4a3a30', legs: 'long', accent: '#5a8ae8', acc: [] },
+    { id: 'cewek', n: 'Cewek', type: 'dasar', custom: true, g: 'f', d: 'Avatar dasar cewek. Atur kulit, rambut, mata, lalu pakai baju, rok atau celana, dan sepatu sesukamu.', skin: '#ffe3d0', hair: '#5a3a2a', hair2: '#8a6448', eye: '#3a78d8', style: 'long', top: '#f8dcea', top2: '#ffffff', bottom: '#6a7ac0', shoes: '#8a5a4a', legs: 'skirt', accent: '#ff7aa8', acc: [], blush: true });
+  D.LOOK = {
+    skin: ['#ffe3d0', '#f6d2b0', '#e8b890', '#c8946a', '#9a6a46', '#6a4430'],
+    hair: ['#2a2420', '#5a3a2a', '#8a5a38', '#c89a58', '#f0d070', '#e8402a', '#ff9ec8', '#7ac8f4', '#8ad8b8', '#b8a0f0', '#f4f6fc', '#3ac878'],
+    eye: ['#4a3020', '#3a78d8', '#2a9a78', '#b04af0', '#e04048', '#d8a020'],
+    style: ['short', 'spiky', 'messy', 'ponytail', 'long', 'bob', 'twin'],
+    styleN: ['Pendek', 'Runcing', 'Acak', 'Kuncir', 'Panjang', 'Bob', 'Kuncir Dua'],
+  };
+  const b36 = (n) => n.toString(36);
+  PA.lookCode = (l) => { l = l || {}; return b36(l.skin | 0) + b36(l.style | 0) + b36(l.hair | 0) + b36(l.eye | 0); };
+  PA.lookParse = (c) => { c = String(c || ''); if (!/^[0-9a-z]{4}$/.test(c)) return null; const L = D.LOOK, v = (i, a) => { const n = parseInt(c[i], 36); return n < a.length ? n : 0; }; return { skin: v(0, L.skin), style: v(1, L.style), hair: v(2, L.hair), eye: v(3, L.eye) }; };
   D.CI = {}; D.CHARS.forEach((c) => (D.CI[c.id] = c));
 
   /* ---------- DATA PET ---------- */
@@ -43,6 +57,10 @@
     { id: 'hantu', n: 'Hantu', kind: 'ghost', d: 'Hantu kecil ramah. Takut dengan lampu kilat.', col: '#e4ecff', col2: '#8aa0e8', price: 1500000, lvl: 48, perk: { admin: 0.1, mut: 0.006 }, pd: 'ADMIN +10% · mutasi +0,6%' },
     { id: 'drako', n: 'Drako', kind: 'dragon', d: 'Naga bayi merah. Sesekali bersin api kecil.', col: '#e8503a', col2: '#ffd070', price: 5000000, lvl: 58, perk: { admin: 0.18, luck: 0.04 }, pd: 'ADMIN +18% · Luck +4%' },
     { id: 'pecel', n: 'Iwak Pecel Mini', kind: 'fishpet', d: 'Iwak pecel kecil yang melayang. Hadiah bagi yang pernah menangkap yang asli.', col: '#c8863a', col2: '#58b848', price: 0, lvl: 1, need: 'iwak_pecel', perk: { admin: 0.3, luck: 0.06, val: 0.1 }, pd: 'ADMIN +30% · Luck +6% · Harga +10%' },
+    { id: 'naga_emas', n: 'Naga Emas', kind: 'dragon', d: 'Naga emas muda. Sisiknya berkilau seperti harta karun.', col: '#f0c030', col2: '#fff0a0', price: 20000000, lvl: 66, perk: { admin: 0.3, luck: 0.08, val: 0.1 }, pd: 'ADMIN +30% · Luck +8% · Harga +10%' },
+    { id: 'rubah_biru', n: 'Kitsune Biru', kind: 'fox2', d: 'Rubah ekor sembilan penuh api biru. Mutasi suka padanya.', col: '#cfe8ff', col2: '#3a6ae8', price: 35000000, lvl: 72, perk: { mut: 0.03, luck: 0.1, xp: 0.1 }, pd: 'Mutasi +3% · Luck +10% · XP +10%' },
+    { id: 'hantu_semesta', n: 'Hantu Semesta', kind: 'ghost', d: 'Hantu yang menelan bintang. Dunia terasa lebih beruntung.', col: '#6a4ae8', col2: '#ffd0ff', price: 60000000, lvl: 80, perk: { admin: 0.5, luck: 0.12, mut: 0.04 }, pd: 'ADMIN +50% · Luck +12% · Mutasi +4%' },
+    { id: 'paus_mini', n: 'Paus Langit', kind: 'fishpet', d: 'Paus mungil yang berenang di udara dan menarik ikan langka.', col: '#58c8f8', col2: '#e8fcff', price: 120000000, lvl: 88, perk: { admin: 0.7, luck: 0.15, val: 0.2, speed: 0.1 }, pd: 'ADMIN +70% · Luck +15% · Harga +20% · Cepat +10%' },
   ];
   D.PI = {}; D.PETS.forEach((p) => (D.PI[p.id] = p));
   PA.G.petPerk = function () { const p = D.PI[PA.G.state.pet]; return (p && PA.G.state.pets.includes(p.id) && p.perk) || {}; };
@@ -62,6 +80,7 @@
      GENERATOR KARAKTER
      ============================================================ */
   const GW = 26, GH = 34, CX = 13, HY = 11;
+  PA.shadeHex = (hex, k) => shade(hex, k);
   function shade(hex, k) { const c = PA.hex2rgb(hex).map((v) => clamp(Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k), 0, 255)); return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join(''); }
   const hash = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + (s || 0) * 2147483647) | 0; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967295; };
 
@@ -86,22 +105,36 @@
     /* ---- kaki ---- */
     const legTop = 24 + by;
     const shoeP = I.shoe, legP = S.outfit === 'ninja' || S.outfit === 'jacket' || S.outfit === 'coat' || S.outfit === 'cape' || S.outfit === 'overall' || S.outfit === 'hoodie' ? I.bot : I.skin;
-    const legC = dress ? I.skin : legP;
+    let legC = dress ? I.skin : legP;
+    if (S.legs === 'long') legC = I.bot; else if (S.legs === 'short' || S.legs === 'skirt') legC = I.skin;
+    const sst = S.shoeStyle || 'plain';
     if (!side) {
       const lift = (k) => (step === k ? 1 : 0);
       [[-3, 1], [1, -1]].forEach(([dx, k]) => {
         const l = lift(k); const x0 = Math.round(cx + dx - 0.5);
         g.rect(x0, legTop, 3, 5 - l - by, legC);
-        g.rect(x0 - 0, 28 - l, 3, 2, shoeP);
+        if (S.legs === 'short') g.rect(x0, legTop, 3, 2, I.bot);
+        if (sst === 'boot') g.rect(x0, 26 - l, 3, 4, shoeP);
+        else if (sst === 'sneaker') { g.rect(x0, 28 - l, 3, 1, shoeP); g.rect(x0, 29 - l, 3, 1, I.eyeW); }
+        else if (sst === 'sandal') { g.rect(x0, 28 - l, 3, 1, I.skin); g.rect(x0, 29 - l, 3, 1, shoeP); }
+        else g.rect(x0 - 0, 28 - l, 3, 2, shoeP);
         if (S.outfit === 'ninja') g.rect(x0, 26 - l, 3, 1, I.top2);
       });
     } else {
       const f = step * 2;  // maju/mundur
-      g.rect(Math.round(cx - 1 + f), legTop, 3, 5 - by, legC); g.rect(Math.round(cx - 2 + f), 28, 4, 2, shoeP);
-      g.rect(Math.round(cx - 1 - f), legTop, 3, 5 - by, legC); g.rect(Math.round(cx - 1 - f), 28, 4, 2, shoeP);
+      [f, -f].forEach((ff, i) => {
+        const x0 = Math.round(cx - 1 + ff), xs = i ? Math.round(cx - 1 - f) : Math.round(cx - 2 + f);
+        g.rect(x0, legTop, 3, 5 - by, legC);
+        if (S.legs === 'short') g.rect(x0, legTop, 3, 2, I.bot);
+        if (sst === 'boot') g.rect(i ? x0 : xs + 1, 26, 3, 4, shoeP);
+        else if (sst === 'sneaker') { g.rect(i ? x0 - 1 : xs, 28, 4, 1, shoeP); g.rect(i ? x0 - 1 : xs, 29, 4, 1, I.eyeW); }
+        else if (sst === 'sandal') { g.rect(i ? x0 - 1 : xs, 28, 4, 1, I.skin); g.rect(i ? x0 - 1 : xs, 29, 4, 1, shoeP); }
+        else g.rect(i ? x0 - 0 : xs, 28, 4, 2, shoeP);
+      });
     }
     /* ---- badan ---- */
     body(g, S, I, dir, cx, ty, by, step, dress, longOutfit);
+    if (S.legs === 'skirt' && !dress && !longOutfit) { g.poly([[cx - 4.5, ty + 6], [cx + 4.5, ty + 6], [cx + 7, ty + 11], [cx - 7, ty + 11]], I.bot); g.rect(Math.round(cx - 7), ty + 10, 14, 1, I.top2); }
     /* ---- kepala ---- */
     g.ellipse(cx, hy, 8, 7.2, I.skin, (x, y) => { const d = ((x - cx) / 8) * 0.45 + ((y - hy) / 7.2) * 0.75; return d > 0.9 ? 1 : d > 0.3 ? 2 : 3; });
     if (side) { g.rect(Math.round(cx - 8), hy + 1, 1, 3, I.skin, 3); } // pipi
@@ -303,9 +336,29 @@
   const sheetCache = {};
   const flip = (cv) => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.translate(cv.width, 0); x.scale(-1, 1); x.drawImage(cv, 0, 0); return c; };
   /* PA.charSheet(id) → { down:[4 canvas], up:[4], left:[4], right:[4], w, h, feetY } */
-  PA.charSheet = function (id) {
-    if (sheetCache[id]) return sheetCache[id];
-    const S = D.CI[id] || D.CHARS[0];
+  const SPECC = new Map();
+  /* spec akhir = karakter dasar + tampilan (kulit/rambut/mata) + pakaian (baju/celana/sepatu) */
+  PA.charSpec = function (id, cs) {
+    const base = D.CI[id] || D.CHARS[0], S = Object.assign({}, base);
+    if (base.custom && cs && cs.look) {
+      const L = D.LOOK, k = cs.look;
+      S.skin = L.skin[k.skin] || S.skin; S.style = L.style[k.style] || S.style; S.hair = L.hair[k.hair] || S.hair; S.eye = L.eye[k.eye] || S.eye;
+      S.hair2 = (PA.shadeHex || ((x) => x))(S.hair, 1.35);
+    }
+    if (cs) {
+      const t = cs.top && D.COI[cs.top], p = cs.pants && D.COI[cs.pants], sh = cs.shoes && D.COI[cs.shoes];
+      if (t && t.o) { S.outfit = t.o.outfit || undefined; S.top = t.o.c; S.top2 = t.o.c2 || t.o.c; if (t.o.acc) S.acc = (S.acc || []).concat(t.o.acc); }
+      if (p && p.o) { S.legs = p.o.legs; S.bottom = p.o.c; if (!t && S.outfit && ['dress', 'sailor', 'kimono'].includes(S.outfit) && p.o.legs !== 'skirt') S.outfit = undefined; }
+      if (sh && sh.o) { S.shoeStyle = sh.o.st; S.shoes = sh.o.c; }
+      if (t && t.o && ['dress', 'kimono', 'sailor'].includes(t.o.outfit) && p && p.o) { S.legs = p.o.legs; }
+    }
+    return S;
+  };
+  PA.charKey = (id, cs) => { if (!cs) return id; const c = D.CI[id], t = cs.top || '', p = cs.pants || '', sh = cs.shoes || '', l = c && c.custom && cs.look ? PA.lookCode(cs.look) : ''; return t || p || sh || l ? id + '|' + [t, p, sh, l].join(',') : id; };
+  PA.charSheet = function (id, cs) {
+    const key = PA.charKey(id, cs);
+    if (sheetCache[key]) return sheetCache[key];
+    const S = PA.charSpec(id, cs);
     const sh = { w: 0, h: 0, feetY: 0, hand: { down: [0, 0], up: [0, 0], left: [0, 0], right: [0, 0] } };
     ['down', 'up', 'left'].forEach((dir) => {
       sh[dir] = [0, 1, 2, 3].map((fr) => {
@@ -317,19 +370,22 @@
     sh.right = sh.left.map(flip);
     sh.feetY = 31; // baris kaki (dalam sprite, termasuk padding 1)
     sh.hand = { down: [sh.w / 2 + 6, 24], up: [sh.w / 2 - 6, 24], left: [sh.w / 2 - 7, 24], right: [sh.w / 2 + 7, 24] };
-    sh.id = id; sheetCache[id] = sh; return sh;
+    sh.id = id; sh.key = key; sheetCache[key] = sh;
+    const ks = Object.keys(sheetCache); if (ks.length > 90) { for (const k of ks) { if (!D.CI[k]) { delete sheetCache[k]; if (Object.keys(sheetCache).length <= 70) break; } } }
+    return sh;
   };
   /* potret wajah untuk HUD */
   const portCache = {};
-  PA.charPortrait = function (id) {
-    if (portCache[id]) return portCache[id];
-    const sh = PA.charSheet(id), src = sh.down[0];
+  PA.charPortrait = function (id, cs) {
+    const key = PA.charKey(id, cs);
+    if (portCache[key]) return portCache[key];
+    const sh = PA.charSheet(id, cs), src = sh.down[0];
     const c = document.createElement('canvas'); c.width = 22; c.height = 20;
     c.getContext('2d').drawImage(src, 2, 1, 22, 20, 0, 0, 22, 20);
-    return (portCache[id] = c);
+    return (portCache[key] = c);
   };
-  PA.charURL = (id) => PA.charSheet(id).down[0].toDataURL();
-  PA.portraitURL = (id) => PA.charPortrait(id).toDataURL();
+  PA.charURL = (id, cs) => PA.charSheet(id, cs).down[0].toDataURL();
+  PA.portraitURL = (id, cs) => PA.charPortrait(id, cs).toDataURL();
 
   /* ============================================================
      GENERATOR PET  (sisi kiri; kanan = cermin) — sprite ±16x14

@@ -24,7 +24,7 @@
       quests: { day: '', list: [] },
       aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
       char: 'mimi', pet: 'oren', pets: ['oren'], found: {}, pos: null,
-      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, scale: 0, zoom: 1, autoHot: true, gfx: 'med', fps: 60, parts: true, wanim: true, chatShow: true },
+      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, scale: 0, zoom: 1, autoHot: true, gfx: 'auto', fps: 60, parts: true, wanim: true, chatShow: true },
       hud: {}, daily: { day: '', got: 0 }, cos: { hat: '', back: '', aura: '' }, cosOwn: [], title: 'pemula',
       seenTut: false,
     };
@@ -35,7 +35,7 @@
     try {
       const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_SAVE_KEY);
       if (raw) G.state = merge(newState(), JSON.parse(raw));
-      if (G.state.set) delete G.state.set.dev; // mode dev lama dihapus
+      if (G.state.set) { delete G.state.set.dev; if (!G.state.set.gfxMig) { G.state.set.gfxMig = 1; if (G.state.set.gfx === 'med') G.state.set.gfx = 'auto'; } }
     } catch (e) { console.warn('save rusak', e); }
     return G.state;
   };
@@ -60,7 +60,18 @@
   G.reset = function () { G.state = newState(); G.save(); G.emit('reset'); };
 
   /* ---------- lingkungan: waktu & cuaca ---------- */
-  G.env = { t: 0.18, weather: 'clear', wTimer: 120, wAmt: 0 };
+  G.env = { t: 0.18, weather: 'clear', wTimer: 120, wAmt: 0, wk: 'rain' };
+  /* cuaca & musim: bonus gameplay (luck, speed, mut, ctrl, val, xp) dan teks */
+  G.WEATHER = {
+    clear: { n: 'Cerah' },
+    rain: { n: 'Hujan', w: 30, t: [50, 110], luck: 0.05, speed: 0.1, msg: 'Hujan turun… Luck +5%, gigitan +10%' },
+    snow: { n: 'Musim Salju', w: 18, t: [60, 120], luck: 0.08, mut: 0.02, speed: -0.04, msg: 'Salju turun! Luck +8%, mutasi +2%, gerak melambat' },
+    heat: { n: 'Musim Panas', w: 18, t: [60, 120], speed: 0.15, val: 0.1, luck: -0.02, msg: 'Terik matahari! Gigitan +15%, harga jual +10%' },
+    sakura: { n: 'Musim Sakura', w: 22, t: [60, 130], luck: 0.1, xp: 0.1, msg: 'Kelopak sakura berguguran! Luck +10%, XP +10%' },
+    storm: { n: 'Badai Angin', w: 12, t: [40, 80], luck: 0.25, speed: 0.2, ctrl: -0.08, msg: 'Badai angin! Luck +25%, gigitan +20%, tapi tarikan lebih berat' },
+  };
+  G.wx = () => G.WEATHER[G.env.weather] || G.WEATHER.clear;
+  G.forcedWeather = () => '';
   G.hour = () => (G.env.t * 24 + 6) % 24;
   G.isNight = () => { const h = G.hour(); return h >= 19.5 || h < 5; };
   G.daylight = function () {
@@ -92,10 +103,10 @@
   G.calc = function (perfect) {
     const s = G.state, rod = G.rodOf(), loc = G.locOf(), bait = G.baitOf();
     const st = s.stars || 0, rc = G.rcm || ((k) => 1);
-    let luck = 1 + rod.luck + sk('luck') * 0.04 + s.lvl * 0.004 + loc.luck + st * 0.03 + (perfect ? 0.1 : 0) + (G.env.weather === 'rain' ? 0.05 : 0);
-    let speed = 1 + rod.speed + sk('speed') * 0.05 + (G.env.weather === 'rain' ? 0.1 : 0);
-    let mut = 0.03 + rod.mut + sk('mut') * 0.006;
-    let val = 1 + rod.val + sk('merch') * 0.05 + st * 0.05;
+    let luck = 1 + rod.luck + sk('luck') * 0.04 + s.lvl * 0.004 + loc.luck + st * 0.03 + (perfect ? 0.1 : 0) + (G.wx().luck || 0);
+    let speed = 1 + rod.speed + sk('speed') * 0.05 + (G.wx().speed || 0);
+    let mut = 0.03 + rod.mut + sk('mut') * 0.006 + (G.wx().mut || 0);
+    let val = 1 + rod.val + sk('merch') * 0.05 + st * 0.05 + (G.wx().val || 0);
     let trash = 1 - sk('hunter') * 0.08;
     let admin = rod.admin * Math.pow(1.25, sk('admin')) * (1 + st * 0.02) * (loc.id === 'hampa' ? 1.5 : 1);
     if (bait) {
@@ -109,13 +120,13 @@
     luck += cb.luck || 0; speed += cb.speed || 0; mut += cb.mut || 0; val += cb.val || 0;
     luck *= rc('luck'); speed *= rc('speed'); mut *= rc('mut'); val *= rc('coin'); admin *= rc('adm');
     const strength = 1 + sk('str') * 0.04;
-    const ctrl = rod.ctrl + sk('ctrl') * 0.03 + (s.set.assist || 0) * 0.07 + (pk.ctrl || 0);
+    const ctrl = rod.ctrl + (G.wx().ctrl || 0) + sk('ctrl') * 0.03 + (s.set.assist || 0) * 0.07 + (pk.ctrl || 0);
     const aB = loc.aBase || D.ADMIN_BASE_ODDS, aM = loc.aMin || D.ADMIN_MIN_ODDS;
     const odds = clamp(aB / admin, aM, aB);
     const godds = clamp(D.GREAT_BASE_ODDS / (admin * rc('great')), D.GREAT_MIN_ODDS, D.GREAT_BASE_ODDS);
     return {
       luck, speed, mut: Math.min(mut, 0.6), val, trash: Math.max(0.05, trash), admin, adminOdds: odds, greatOdds: godds,
-      strength, ctrl, xp: (1 + sk('xp') * 0.06) * (1 + (pk.xp || 0)) * (1 + (cb.xp || 0)) * rc('xp'), hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
+      strength, ctrl, xp: (1 + sk('xp') * 0.06) * (1 + (pk.xp || 0)) * (1 + (cb.xp || 0)) * (1 + (G.wx().xp || 0)) * rc('xp'), hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
       hunter: sk('hunter'), power: rod.p, save: sk('bait') * 0.06, szb: loc.szb || 1, pet: G.petPerk ? G.petPerk() : {},
     };
   };
@@ -511,8 +522,15 @@
     const e = G.env;
     e.t = (e.t + dt / DAY_LEN) % 1;
     e.wTimer -= dt;
-    if (e.wTimer <= 0) { e.weather = e.weather === 'clear' && Math.random() < 0.28 ? 'rain' : 'clear'; e.wTimer = e.weather === 'rain' ? 50 + Math.random() * 60 : 90 + Math.random() * 150; G.emit('weather', e.weather); }
-    e.wAmt += ((e.weather === 'rain' ? 1 : 0) - e.wAmt) * Math.min(1, dt * 0.4);
+    const forced = G.forcedWeather();
+    if (forced && G.WEATHER[forced]) { if (e.weather !== forced) { e.weather = forced; e.wTimer = 600; if (forced !== 'clear') e.wk = forced; G.emit('weather', e.weather); } }
+    else if (e.wTimer <= 0 || (!forced && e.wTimer > 400)) {
+      let nw = 'clear';
+      if (e.weather === 'clear' && Math.random() < 0.6) { const ks = Object.keys(G.WEATHER).filter((k) => G.WEATHER[k].w); let tot = 0; ks.forEach((k) => (tot += G.WEATHER[k].w)); let r = Math.random() * tot; for (const k of ks) { r -= G.WEATHER[k].w; if (r <= 0) { nw = k; break; } } }
+      e.weather = nw; const t = (G.WEATHER[nw].t) || [90, 240]; e.wTimer = nw === 'clear' ? 90 + Math.random() * 150 : t[0] + Math.random() * (t[1] - t[0]);
+      if (nw !== 'clear') e.wk = nw; G.emit('weather', e.weather);
+    }
+    e.wAmt += ((e.weather !== 'clear' ? 1 : 0) - e.wAmt) * Math.min(1, dt * 0.4);
 
     fs.t += dt;
     switch (fs.st) {

@@ -29,8 +29,8 @@
     setText('coinn', PA.fmtFull(s.coins));
     setText('locname', G.area ? G.area.name : '');
     setText('clock', G.fmtClock());
-    setSrc('wicon', PA.iconURL(G.env.weather === 'rain' ? 'rain' : G.isNight() ? 'moon' : 'sun'));
-    if (lastCharId !== s.char) { lastCharId = s.char; const c = $('pface').querySelector('canvas'), x = c.getContext('2d'); x.clearRect(0, 0, 22, 20); try { x.drawImage(PA.charPortrait(s.char), 0, 0); } catch (e) { /* abaikan */ } }
+    setSrc('wicon', PA.iconURL({ rain: 'rain', snow: 'snow', storm: 'storm', sakura: 'sakura', heat: 'heat' }[G.env.weather] || (G.isNight() ? 'moon' : 'sun')));
+    const cs0 = PA.Cosm && PA.Cosm.self(), ck = PA.charKey(s.char, cs0); if (lastCharId !== ck) { lastCharId = ck; const c = $('pface').querySelector('canvas'), x = c.getContext('2d'); x.clearRect(0, 0, 22, 20); try { x.drawImage(PA.charPortrait(s.char, cs0), 0, 0); } catch (e) { /* abaikan */ } }
     PA.Hud.update();
     // tombol aksi + status
     const st = fs.st, inRoom = Play.mode === 'aq', Hd = PA.Hud, sel = !inRoom && Hd.fishSel();
@@ -256,7 +256,7 @@
   G.on('level', (lv) => { PA.Audio.play('level'); U.toast(`LEVEL NAIK! Lv ${lv} · +poin skill`, 'good'); });
   G.on('ach', (a) => { PA.Audio.play('unlock'); U.toast('Pencapaian: ' + a.n, 'warn'); });
   G.on('baitOut', (b) => U.toast(b.name + ' habis!', 'warn'));
-  G.on('weather', (w) => U.toast(w === 'rain' ? 'Hujan turun… Luck +5%, gigitan +10%' : 'Hujan reda', ''));
+  G.on('weather', (w) => U.toast((G.WEATHER[w] && G.WEATHER[w].msg) || 'Cuaca cerah kembali', ''));
   G.on('loc', (id) => { U.toast('Memancing di ' + D.LI[id].name, ''); hud(true); });
   G.on('baitOut', () => hud(true));
 
@@ -430,9 +430,9 @@
     window.addEventListener('pagehide', () => { savePos(); G.save(); });
     let last = performance.now();
     function loop(t) {
-      const cap = S().set.fps || 60;
+      const cap = PA.Perf ? PA.Perf.fpsCap() : (S().set.fps || 60);
       if (cap < 90 && t - last < 1000 / cap - 3) { requestAnimationFrame(loop); return; }
-      const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t; try { step(dt); } catch (e) { console.error(e); } requestAnimationFrame(loop);
+      const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); if (PA.Perf) { PA.Perf.feed(t - last); PA.Perf.tick(dt); } last = t; try { step(dt); } catch (e) { console.error(e); } requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
     if (!window.PA_NO_SW) { try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) { const had = !!navigator.serviceWorker.controller; let done = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || done) return; done = true; try { G.save(); U.toast('Versi baru terpasang. Memuat ulang…', 'good'); } catch (e) { /* abaikan */ } setTimeout(() => location.reload(), 1800); }); navigator.serviceWorker.register('sw.js').catch(() => {}); } } catch (e) { /* tanpa service worker */ } }

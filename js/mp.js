@@ -98,7 +98,7 @@ PA.MP = (function () {
       v.mv = dist > 1.2 && !still;
       if (v.mv) v.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); else v.dir = leg ? 0 : p.d;
       if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1) return;
-      const ch = p.ch || (D.CHARS[hash(p.uid) % D.CHARS.length] || { id: 'mimi' }).id;
+      const ch = p.ch || ((D.CHARS.filter((c) => !c.custom))[hash(p.uid) % (D.CHARS.length - 2)] || { id: 'mimi' }).id;
       out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch, mv: v.mv, st: leg ? 'idle' : p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed, rs: p.rs || '', hd: p.hd || '', em: p.em || '', cs: p.cs || '', ti: p.ti || '', pt: p.pt || '' });
     });
     for (const u in vis) if (!seen[u]) delete vis[u];

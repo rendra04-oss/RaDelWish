@@ -406,7 +406,7 @@ PA.UI = (function () {
     b.appendChild(subBar('karakter', [['char', 'Karakter (' + D.CHARS.length + ')'], ['pet', 'Pet Pendamping (' + D.PETS.length + ')']], 'char'));
     if (mode === 'char') {
       b.appendChild(h('p', { class: 'small dim', style: 'margin:0 0 .4rem' }, 'Pilih penampilan pemancingmu. Gratis dan bisa diganti kapan saja. Pemain lain melihat karaktermu.'));
-      [['lucu', 'Lucu & Imut'], ['kece', 'Kece & Keren']].forEach(([tp, nm]) => {
+      [['dasar', 'Avatar Dasar (bisa dikustomisasi)'], ['lucu', 'Lucu & Imut'], ['kece', 'Kece & Keren']].forEach(([tp, nm]) => {
         b.appendChild(h('div', { class: 'sect' }, nm));
         const grid = h('div', { class: 'grid' }); b.appendChild(grid);
         D.CHARS.filter((c) => c.type === tp).forEach((c) => grid.appendChild(h('button', { class: 'cell' + (s.char === c.id ? ' on' : ''), onclick: () => { G.charUse(c.id); PA.Audio.play('unlock'); refresh(); } },
@@ -414,7 +414,17 @@ PA.UI = (function () {
           h('div', { class: 'nm' }, c.n), s.char === c.id && h('div', { class: 'gold' }, 'Dipakai'))));
       });
       const c = D.CI[s.char] || D.CHARS[0];
-      b.appendChild(h('div', { class: 'item', style: 'margin-top:.6rem' }, h('div', { class: 'ic', style: 'width:4rem;height:4.4rem' }, h('img', { src: PA.charURL(c.id), alt: '', style: 'height:3.8rem;image-rendering:pixelated' })), h('div', { class: 'grow' }, h('h4', null, c.n, h('span', { class: 'tag' }, c.type === 'lucu' ? 'Lucu' : 'Kece')), h('p', null, c.d))));
+      b.appendChild(h('div', { class: 'item', style: 'margin-top:.6rem' }, h('div', { class: 'ic', style: 'width:4rem;height:4.4rem' }, h('img', { src: PA.charURL(c.id, PA.Cosm && PA.Cosm.self()), alt: '', style: 'height:3.8rem;image-rendering:pixelated' })), h('div', { class: 'grow' }, h('h4', null, c.n, h('span', { class: 'tag' }, c.type === 'lucu' ? 'Lucu' : 'Kece')), h('p', null, c.d))));
+      if (c.custom) {
+        const L = D.LOOK, lk = s.look || (s.look = { skin: 0, style: 0, hair: 0, eye: 0 });
+        const row = (title, key, arr, isCol, names) => {
+          b.appendChild(h('div', { class: 'sect' }, title));
+          const w = h('div', { class: 'lookrow' }); b.appendChild(w);
+          arr.forEach((v, i) => w.appendChild(h('button', { class: 'lk' + ((lk[key] | 0) === i ? ' on' : '') + (isCol ? '' : ' tx'), title: names ? names[i] : '', style: isCol ? 'background:' + v : '', onclick: () => { lk[key] = i; G.save(); G.emit('cos'); PA.Audio.play('click'); refresh(); } }, isCol ? '' : (names ? names[i] : v))));
+        };
+        row('Warna kulit', 'skin', L.skin, true); row('Gaya rambut', 'style', L.style, false, L.styleN); row('Warna rambut', 'hair', L.hair, true); row('Warna mata', 'eye', L.eye, true);
+        b.appendChild(h('p', { class: 'small dim', style: 'margin:.4rem 0' }, 'Baju, celana, dan sepatu dipilih di tab Gaya, jadi bisa dipadukan bebas.'));
+      }
       return;
     }
     b.appendChild(h('p', { class: 'small dim', style: 'margin:0 0 .4rem' }, 'Pet mengikutimu berkeliling dan memberi bonus pasif selama dipakai. Pet yang dibeli menjadi milikmu selamanya.'));

@@ -94,6 +94,7 @@ PA.Audio = (function () {
     sell() { tone(988, 0.06, 'square', 0.04, { lp: 3000 }); tone(1319, 0.14, 'square', 0.04, { delay: 0.06, lp: 3000 }); },
     buy() { tone(523, 0.07, 'triangle', 0.07); tone(659, 0.07, 'triangle', 0.07, { delay: 0.07 }); tone(784, 0.14, 'triangle', 0.07, { delay: 0.14 }); },
     level() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.08, { delay: i * 0.09, wet: 0.35 })); },
+    thunder() { tone(46, 1.4, 'sawtooth', 0.05, { attack: 0.02, wet: 0.7 }); tone(70, 0.9, 'triangle', 0.05, { delay: 0.08, wet: 0.6 }); tone(33, 1.8, 'sine', 0.08, { delay: 0.15, wet: 0.8 }); },
     unlock() { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'sine', 0.07, { delay: i * 0.07, wet: 0.5 })); },
     trash() { tone(160, 0.25, 'triangle', 0.08, { slide: 90, lp: 700 }); noise(0.15, 0.04, 500); },
     /* jingle tangkapan berdasarkan rarity (0..9) */

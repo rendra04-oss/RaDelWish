@@ -89,7 +89,7 @@
       h('button', { class: 'switch' + (set[key] !== false && set[key] ? ' on' : ''), 'aria-label': label, onclick: () => { set[key] = !(set[key] !== false && set[key]); G.save(); play('click'); on && on(); U.refresh(); } }));
     const apply = () => { document.body.dataset.gfx = set.gfx || 'med'; PA.Hud.applySettings(); document.body.classList.toggle('comfort', !!set.comfort); };
     if (cat === 'tampil') {
-      b.appendChild(seg('gfx', 'Grafis', [['low', 'Rendah'], ['med', 'Sedang'], ['high', 'Tinggi']], 'Rendah: tanpa cahaya & efek ambient (hemat baterai).', apply));
+      b.appendChild(seg('gfx', 'Grafis', [['auto', 'Otomatis'], ['low', 'Rendah'], ['med', 'Sedang'], ['high', 'Tinggi']], 'Otomatis menurunkan kualitas sendiri bila game terasa berat. Rendah paling ringan dan hemat baterai.', () => { apply(); PA.Perf && PA.Perf.setMode(set.gfx); }));
       b.appendChild(seg('fps', 'Frame rate', [[30, '30'], [60, '60'], [90, '90'], [120, '120']], 'Dibatasi oleh refresh rate layar.'));
       b.appendChild(tg('parts', 'Partikel', 'Kilau joran, umpan, dan percikan.', () => { set.reduceFx = !set.parts; }));
       b.appendChild(tg('wanim', 'Animasi air', 'Kilau & gelombang air bergerak.'));

@@ -208,14 +208,15 @@
     const maint = sw('Mode pemeliharaan (blokir semua pemain)', c.maint && c.maint.on, 'cf-maint'), maintMsg = h('textarea', { id: 'cf-maintmsg', value: (c.maint && c.maint.msg) || '' });
     const chat = sw('Obrolan global terbuka', c.chat !== false, 'cf-chat'), voice = sw('Voice room terbuka', c.voice !== false, 'cf-voice');
     const minB = numIn(c.minBuild || 0, '1', 'cf-minbuild');
+    const wxSel = h('select', { id: 'cf-weather' }, ...[['', 'Otomatis (acak)'], ['clear', 'Cerah'], ['rain', 'Hujan'], ['snow', 'Musim Salju'], ['heat', 'Musim Panas'], ['sakura', 'Musim Sakura'], ['storm', 'Badai Angin']].map(([v, l]) => h('option', { value: v, text: l }))); wxSel.value = c.weather || '';
     el.appendChild(h('div', { class: 'card' }, h('h3', { text: 'Pengganda global' }), h('p', { class: 'muted', text: '1 = normal. Berlaku untuk semua pemain, diperbarui otomatis ±25 detik. Batas 0,05–1000.' }),
       h('div', { class: 'grid' }, ...MULTS.map(([k, l]) => field(l, ins[k])))));
-    el.appendChild(h('div', { class: 'card', style: 'margin-top:.8rem' }, h('h3', { text: 'Kontrol akses' }), h('div', { class: 'row' }, chat, voice, maint),
+    el.appendChild(h('div', { class: 'card', style: 'margin-top:.8rem' }, h('h3', { text: 'Kontrol akses' }), h('div', { class: 'row' }, chat, voice, maint), field('Cuaca / musim (paksa untuk semua pemain)', wxSel),
       field('Pesan pemeliharaan', maintMsg), field('Versi minimum (build). Pemain di bawah ini diminta memperbarui. 0 = mati.', minB)));
     el.appendChild(h('div', { class: 'row', style: 'margin-top:.8rem' },
       h('button', { class: 'btn pri', id: 'cf-save', onclick: async () => {
         const o = {}; for (const [k] of MULTS) { const v = parseFloat(ins[k].value); o[k] = isFinite(v) ? Math.max(0.05, Math.min(1000, v)) : 1; }
-        o.chat = $('cf-chat').checked; o.voice = $('cf-voice').checked; o.maint = { on: $('cf-maint').checked, msg: $('cf-maintmsg').value.slice(0, 300) }; o.minBuild = Math.max(0, parseInt($('cf-minbuild').value, 10) || 0);
+        o.chat = $('cf-chat').checked; o.voice = $('cf-voice').checked; o.maint = { on: $('cf-maint').checked, msg: $('cf-maintmsg').value.slice(0, 300) }; o.minBuild = Math.max(0, parseInt($('cf-minbuild').value, 10) || 0); o.weather = $('cf-weather').value;
         await run(async () => { await patch('config/game', o); await logA('simpan pengaturan: ' + JSON.stringify(o).slice(0, 120)); }, 'Pengaturan disimpan');
       } }, 'Simpan pengaturan'),
       h('button', { class: 'btn', onclick: () => { MULTS.forEach(([k]) => (ins[k].value = 1)); toast('Pengganda direset di form, tekan Simpan'); } }, 'Reset pengganda ke 1')));

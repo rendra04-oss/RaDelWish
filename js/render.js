@@ -199,8 +199,7 @@ PA.Render = (function () {
           if (wsum < 0.001) { const ti = (Math.min(MH - 1, Math.max(0, wy >> 3))) * MW + Math.min(MW - 1, Math.max(0, wx >> 3)); const z = ZP[Math.max(0, zon[ti] - 1)]; sr = z.sh[0]; sg = z.sh[1]; sb = z.sh[2]; dr = z.dp[0]; dg = z.dp[1]; db = z.dp[2]; wsum = 1; }
           sr /= wsum; sg /= wsum; sb /= wsum; dr /= wsum; dg /= wsum; db /= wsum;
           let f = Math.min(1, dd / 8); f = Math.pow(f, 0.72);
-          const q = Math.floor(f * 6 + BAY[((j & 3) << 2) | (i & 3)] / 16);
-          const ff = Math.min(6, q) / 6;
+          const ff = Math.min(1, Math.max(0, f + (BAY[((j & 3) << 2) | (i & 3)] / 16 - 0.47) * 0.035));
           let r = sr + (dr - sr) * ff, g = sg + (dg - sg) * ff, b = sb + (db - sb) * ff;
           // bayangan dermaga di air
           const above = tt[(j + PADN - 3) * SZ + (i + PADN)];
@@ -234,8 +233,10 @@ PA.Render = (function () {
           } else if (dl > 3) {
             const w1 = vn(wx, wy * 1.9, 5, 33), w2 = vn(wx + 3, wy * 1.9 + 2, 5, 33);
             const ha = ff > 0.85 ? 34 : 64;
-            if (w1 > 0.74) { if (!h1D) h1D = new Uint8ClampedArray(CH * CH * 4); h1D[o] = zp.hi[0]; h1D[o + 1] = zp.hi[1]; h1D[o + 2] = zp.hi[2]; h1D[o + 3] = ha; }
-            if (w2 > 0.74) { if (!h2D) h2D = new Uint8ClampedArray(CH * CH * 4); h2D[o] = zp.hi[0]; h2D[o + 1] = zp.hi[1]; h2D[o + 2] = zp.hi[2]; h2D[o + 3] = ha; }
+            const sm = (v) => { const u = Math.min(1, Math.max(0, (v - 0.64) / 0.16)); return u * u * (3 - 2 * u); };
+            const s1 = sm(w1), s2 = sm(w2);
+            if (s1 > 0.04) { if (!h1D) h1D = new Uint8ClampedArray(CH * CH * 4); h1D[o] = zp.hi[0]; h1D[o + 1] = zp.hi[1]; h1D[o + 2] = zp.hi[2]; h1D[o + 3] = Math.round(ha * 1.15 * s1); }
+            if (s2 > 0.04) { if (!h2D) h2D = new Uint8ClampedArray(CH * CH * 4); h2D[o] = zp.hi[0]; h2D[o + 1] = zp.hi[1]; h2D[o + 2] = zp.hi[2]; h2D[o + 3] = Math.round(ha * 1.15 * s2); }
             if (dl > 3 && ihash(wx, wy, 53) < 0.0045) sparks.push(i, j, ihash(wx, wy, 55), zid === 'magma' ? 1 : zid === 'hampa' ? 2 : zid === 'bintang' ? 3 : 0);
           }
         } else {
@@ -352,7 +353,8 @@ PA.Render = (function () {
     let c = mixc(night, day, d);
     const warm = d > 0.02 && d < 0.98 ? Math.max(0, 1 - Math.abs(d - 0.5) * 2.2) : 0;
     if (warm > 0) c = mixc(c, [255, 176, 120], warm * 0.35);
-    const rain = G.env.wAmt; if (rain > 0.02) c = mixc(c, [168, 180, 200], rain * 0.38);
+    const rain = G.env.wAmt;
+    if (rain > 0.02) { const wk = G.env.wk, T = { rain: [[168, 180, 200], 0.38], snow: [[214, 228, 250], 0.3], heat: [[255, 220, 150], 0.22], sakura: [[255, 214, 232], 0.2], storm: [[96, 108, 138], 0.55] }[wk] || [[168, 180, 200], 0.38]; c = mixc(c, T[0], rain * T[1]); }
     if (AMB[area]) { const a = AMB[area]; c = [c[0] * a[0] / 255, c[1] * a[1] / 255, c[2] * a[2] / 255]; }
     if (inRoom && PA.Aqua) { const t = PA.Aqua.tint(); if (t) c = t; }
     const k = Math.min(1, dt * 2.5);
@@ -362,6 +364,7 @@ PA.Render = (function () {
   const LIGHTK = { lamp: ['#ffe2a0', 26, -22], crystal: ['#7af0ff', 16, -12], cavegrass: ['#7af0e0', 8, -4], lavarock: ['#ff8a30', 14, -6], ember: ['#ff9a40', 8, -2], startree: ['#ffe890', 18, -14], starflower: ['#fff0a0', 8, -4], voidcrystal: ['#c080ff', 18, -14], voidshard: ['#c080ff', 8, -3], abysscrystal: ['#60f0f0', 18, -12], shrine: ['#9fe8ff', 26, -16], shop: ['#ffd890', 30, -18], salon: ['#ffc0d8', 24, -14], aq: ['#8ae8ff', 34, -20], cloudflower: ['#ffd8f0', 8, -4], mush: ['#ffb0a0', 5, -3] };
   const lights = [];
   function drawLights() {
+    if (PA.Perf && !PA.Perf.lv().fx) return;
     const dk = clamp(ambDark * 1.5, 0, 1);
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < lights.length; i++) {
@@ -378,14 +381,45 @@ PA.Render = (function () {
   }
 
   /* hujan & partikel ambien per area */
-  let rain = [], fogT = 0;
+  let rain = [], fogT = 0, flakes = [], petals = [], gusts = [], flash = 0, flashT = 8;
+  const WSEED = (n, f) => { const a = []; for (let i = 0; i < n; i++) a.push(f(i)); return a; };
   function drawWeather(dt) {
-    const G = PA.G, a = G.env.wAmt;
+    const G = PA.G, a = G.env.wAmt, wk = G.env.wk;
     if (a > 0.03 && PA.Play.mode === 'world') {
-      if (!rain.length) for (let i = 0; i < 140; i++) rain.push({ x: Math.random() * 1.2, y: Math.random(), v: 0.7 + Math.random() * 0.6 });
-      ctx.fillStyle = 'rgba(205,224,244,.6)'; const n = Math.floor(rain.length * a);
-      for (let i = 0; i < n; i++) { const d = rain[i]; d.y += d.v * dt * 1.8; d.x -= d.v * dt * 0.25; if (d.y > 1) { d.y = -0.05; d.x = Math.random() * 1.2; } if (d.x < -0.1) d.x += 1.2; ctx.fillRect(Math.round(d.x * W), Math.round(d.y * H), 1, 3); }
-      if (Math.random() < dt * 40 * a) { const wx = cam.x + Math.random() * W, wy = cam.y + Math.random() * H; if (Wd.zoneAt(wx, wy)) ring(wx, wy, 5, 0.45, '#ffffff'); }
+      if (wk === 'rain' || wk === 'storm') {
+        const st = wk === 'storm';
+        if (!rain.length) rain = WSEED(260, () => ({ x: Math.random() * 1.4, y: Math.random(), v: 0.7 + Math.random() * 0.6 }));
+        ctx.fillStyle = st ? 'rgba(190,206,230,.7)' : 'rgba(205,224,244,.6)'; const n = Math.floor((st ? 260 : 140) * a * (PA.Perf ? PA.Perf.partScale() : 1));
+        const wind = st ? 0.7 : 0.25, len = st ? 6 : 3;
+        for (let i = 0; i < n; i++) { const d = rain[i]; d.y += d.v * dt * (st ? 2.6 : 1.8); d.x -= d.v * dt * wind; if (d.y > 1) { d.y = -0.05; d.x = Math.random() * 1.4; } if (d.x < -0.1) d.x += 1.4; const px = Math.round(d.x * W), py = Math.round(d.y * H); ctx.fillRect(px, py, 1, len); if (st) ctx.fillRect(px - 1, py + len, 1, 2); }
+        if (Math.random() < dt * (st ? 55 : 40) * a) { const wx = cam.x + Math.random() * W, wy = cam.y + Math.random() * H; if (Wd.zoneAt(wx, wy)) ring(wx, wy, 5, 0.45, '#ffffff'); }
+        if (st) {
+          if (!gusts.length) gusts = WSEED(7, () => ({ x: Math.random() * 1.3, y: Math.random(), l: 20 + Math.random() * 40, v: 1.4 + Math.random() }));
+          ctx.fillStyle = 'rgba(235,242,255,.22)';
+          for (let i = 0; i < gusts.length; i++) { const g = gusts[i]; g.x -= g.v * dt * 1.1 * a; if (g.x < -0.3) { g.x = 1.2; g.y = Math.random(); } ctx.fillRect(Math.round(g.x * W), Math.round(g.y * H), Math.round(g.l), 1); }
+          flashT -= dt; if (flashT <= 0) { flash = 1; flashT = 6 + Math.random() * 9; try { PA.Audio.play('thunder'); } catch (e) { /* tanpa suara */ } }
+          if (flash > 0.01) { ctx.fillStyle = 'rgba(235,240,255,' + (flash * 0.55).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); flash *= Math.pow(0.04, dt); }
+        }
+      } else if (wk === 'snow') {
+        if (!flakes.length) flakes = WSEED(340, () => ({ x: Math.random(), y: Math.random(), v: 0.06 + Math.random() * 0.12, s: Math.random() < 0.12 ? 3 : Math.random() < 0.7 ? 2 : 1, ph: Math.random() * 6.28 }));
+        ctx.fillStyle = '#f6fcff'; const n = Math.floor(flakes.length * a * (PA.Perf ? PA.Perf.partScale() : 1));
+        for (let i = 0; i < n; i++) { const d = flakes[i]; d.y += d.v * dt * 0.9; d.x += Math.sin(TT * 0.8 + d.ph) * dt * 0.02 - dt * 0.006; if (d.y > 1.02) { d.y = -0.03; d.x = Math.random(); } if (d.x < 0) d.x += 1; const fx = Math.round(d.x * W), fy = Math.round(d.y * H); ctx.globalAlpha = 0.6 + 0.4 * d.s / 3; ctx.fillRect(fx, fy, d.s, d.s); if (d.s === 3) { ctx.fillRect(fx - 1, fy + 1, 5, 1); ctx.fillRect(fx + 1, fy - 1, 1, 5); } }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = 'rgba(236,246,255,' + (0.1 * a).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
+      } else if (wk === 'sakura') {
+        if (!petals.length) petals = WSEED(190, () => ({ x: Math.random() * 1.3, y: Math.random(), v: 0.06 + Math.random() * 0.08, ph: Math.random() * 6.28, c: Math.random() < 0.5 ? '#ff9cc2' : Math.random() < 0.5 ? '#ffd0e2' : '#ff6fa6' }));
+        const n = Math.floor(petals.length * a * (PA.Perf ? PA.Perf.partScale() : 1));
+        for (let i = 0; i < n; i++) { const d = petals[i]; d.y += d.v * dt; d.x -= (0.03 + Math.sin(TT * 0.9 + d.ph) * 0.02) * dt * 1.4; if (d.y > 1.03) { d.y = -0.03; d.x = Math.random() * 1.3; } if (d.x < -0.05) d.x += 1.3; const f = Math.floor((TT * 3 + d.ph) % 2); ctx.fillStyle = d.c; const px = Math.round(d.x * W), py = Math.round(d.y * H); if (f) { ctx.fillRect(px, py, 3, 2); ctx.fillRect(px + 1, py + 2, 1, 1); } else { ctx.fillRect(px, py, 2, 3); ctx.fillRect(px + 2, py + 1, 1, 1); } }
+        ctx.fillStyle = 'rgba(255,180,214,' + (0.1 * a).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
+      } else if (wk === 'heat') {
+        // silau matahari + riak panas
+        const g = ctx.createRadialGradient(W * 0.86, -H * 0.1, 4, W * 0.86, -H * 0.1, Math.max(W, H) * 0.95);
+        g.addColorStop(0, 'rgba(255,240,170,' + (0.62 * a).toFixed(3) + ')'); g.addColorStop(0.5, 'rgba(255,200,110,' + (0.2 * a).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,200,110,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(255,236,180,' + (0.07 * a).toFixed(3) + ')';
+        for (let i = 0; i < 9; i++) { const y = ((i * 53 + TT * 6) % (H + 20)) - 10, off = Math.sin(TT * 1.6 + i * 1.7) * 6; ctx.fillRect(Math.round(off + 10), Math.round(y), Math.max(20, W - 20), 2); }
+        if (Math.random() < dt * 3 * a) emit('p', cam.x + Math.random() * W, cam.y + H * (0.4 + Math.random() * 0.6), { vy: -6, vx: (Math.random() - 0.5) * 3, life: 1.6, max: 1.6, col: '#fff2b0', sz: 1 });
+      }
     }
     const ar = G.area ? G.area.id : '';
     if (ar === 'rawa' || ar === 'hampa' || ar === 'gua') {
@@ -427,7 +461,7 @@ PA.Render = (function () {
     if (SHAD[o.kind] && !o.water) shadow(sx, sy - 1, SHAD[o.kind]);
     if (o.water) { const bob = Math.round(Math.sin(TT * 1.4 + o.x) * 0.6); ctx.drawImage(art.c, dx, dy + bob); return; }
     if (SWAY[o.kind] && art.h > 16) {
-      const sw = Math.round(Math.sin(TT * 1.3 + o.x * 0.07 + o.y * 0.05) * 0.75), cut = Math.floor(art.h * 0.55);
+      const wb = PA.G.env.weather === 'storm' ? 1 + PA.G.env.wAmt * 2.4 : 1, sw = Math.round(Math.sin(TT * (1.3 * wb) + o.x * 0.07 + o.y * 0.05) * 0.75 * wb), cut = Math.floor(art.h * 0.55);
       ctx.drawImage(art.c, 0, 0, art.w, cut, dx + sw, dy, art.w, cut); ctx.drawImage(art.c, 0, cut, art.w, art.h - cut, dx, dy + cut, art.w, art.h - cut);
     } else if (SWAY[o.kind]) { const sw = Math.round(Math.sin(TT * 1.6 + o.x * 0.09) * 0.6); ctx.drawImage(art.c, dx + sw, dy); }
     else ctx.drawImage(art.c, dx, dy);
@@ -437,7 +471,7 @@ PA.Render = (function () {
   /* ---------- karakter / pet ---------- */
   const DIRN = ['down', 'up', 'left', 'right'];
   const SET = () => PA.G.state.set;
-  const PARTS = () => SET().parts !== false && SET().gfx !== 'low';
+  const PARTS = () => SET().parts !== false && (!PA.Perf || PA.Perf.level() > 0);
   const HOLDS = new Map(); // label & tinggi ikan yang dipegang (dipakai worldTags)
   /* gerakan emote: geser, arah, rebah */
   function emoFx(k, age) {
@@ -479,7 +513,7 @@ PA.Render = (function () {
     return Math.min(Math.round(hh) + 5, 70);
   }
   /* ---------- sprite HD: perhalus tepi piksel (EPX) lalu gambar pada resolusi layar ---------- */
-  const hdMap = new WeakMap();
+  let hdMap = new WeakMap();
   function epx(src) {
     const w = src.width, h = src.height, sg = src.getContext('2d'), sd = sg.getImageData(0, 0, w, h), q = new Uint32Array(sd.data.buffer);
     const out = document.createElement('canvas'); out.width = w * 2; out.height = h * 2; const og = out.getContext('2d'), od = og.createImageData(w * 2, h * 2), d = new Uint32Array(od.data.buffer), W2 = w * 2;
@@ -494,8 +528,10 @@ PA.Render = (function () {
     }
     og.putImageData(od, 0, 0); return out;
   }
-  function hdOf(c, passes) { let r = hdMap.get(c); if (!r) { r = c; for (let i = 0; i < (passes || 2); i++) r = epx(r); hdMap.set(c, r); } return r; }
+  let hdMap2 = hdMap; const epxN = () => (PA.Perf ? PA.Perf.lv().epx : 2);
+  function hdOf(c, passes) { let r = hdMap2.get(c); if (!r) { r = c; const n = passes != null ? Math.min(passes, Math.max(1, epxN())) : epxN(); for (let i = 0; i < n; i++) r = epx(r); hdMap2.set(c, r); } return r; }
   function blitHD(c, x, y, passes) { // x,y koordinat logis (boleh pecahan 1/Q)
+    if (epxN() === 0) { ctx.drawImage(c, Math.round(x * Q) / Q, Math.round(y * Q) / Q); return; }
     const h = hdOf(c, passes); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(h, Math.round(x * Q) / Q, Math.round(y * Q) / Q, c.width, c.height); ctx.imageSmoothingEnabled = false;
   }
@@ -503,18 +539,18 @@ PA.Render = (function () {
   const cosCache = new Map();
   function cosHD(cs, dx, dy, sh, dir, ph) {
     if (!cs || (ph === 0 ? !(cs.aura || (cs.back && dir !== 1)) : !(cs.hat || cs.face || (cs.back && dir === 1)))) return;
-    const key = (sh.id || '') + '|' + cs.hat + cs.back + cs.aura + (cs.face || '') + '|' + dir + ph + '|' + Math.floor(TT * 9);
+    const key = (sh.key || sh.id || '') + '|' + cs.hat + cs.back + cs.aura + (cs.face || '') + '|' + dir + ph + '|' + Math.floor(TT * (PA.Perf ? PA.Perf.cosFps() : 9));
     let c = cosCache.get(key); const MX = 30, MT = 40, MB = 16;
     if (!c) {
       const o = document.createElement('canvas'); o.width = sh.w + MX * 2; o.height = sh.h + MT + MB; const g = o.getContext('2d'); g.imageSmoothingEnabled = false;
-      PA.Cosm.draw(g, cs, MX, MT, sh, dir, TT, ph); c = epx(o);
+      PA.Cosm.draw(g, cs, MX, MT, sh, dir, TT, ph); c = epxN() === 0 ? o : epx(o);
       cosCache.set(key, c); if (cosCache.size > 220) cosCache.delete(cosCache.keys().next().value);
     }
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(c, Math.round((dx - MX) * Q) / Q, Math.round((dy - MT) * Q) / Q, c.width / 2, c.height / 2); ctx.imageSmoothingEnabled = false;
+    const e0 = epxN() === 0; ctx.imageSmoothingEnabled = !e0; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(c, Math.round((dx - MX) * Q) / Q, Math.round((dy - MT) * Q) / Q, e0 ? c.width : c.width / 2, e0 ? c.height : c.height / 2); ctx.imageSmoothingEnabled = false;
   }
   function drawChar(id, e, x, y, opt) {
-    const sh = PA.charSheet(id), fx = opt.emo ? emoFx(opt.emo.k, opt.emo.age) : null;
+    const cs = opt.cs && PA.Cosm ? opt.cs : null, sh = PA.charSheet(id, cs), fx = opt.emo ? emoFx(opt.emo.k, opt.emo.age) : null;
     const dir = fx && fx.dir != null ? fx.dir : e.dir, dn = DIRN[dir], moving = opt.moving && !fx;
     const fr = moving ? Math.floor(opt.t * 8) % 4 : 0;
     const bob = moving ? (fr % 2 ? -1 : 0) : 0;
@@ -526,7 +562,7 @@ PA.Render = (function () {
       ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y - 2)); ctx.rotate(-Math.PI / 2 * fx.rot); blitHD(sh.right[0], -Math.round(sh.w / 2), -sh.feetY); ctx.restore();
       return { dx, dy, sh };
     }
-    const rodCb = fx ? null : opt.rod, cs = opt.cs && PA.Cosm ? opt.cs : null;
+    const rodCb = fx ? null : opt.rod;
     if (cs) cosHD(cs, dx, dy, sh, dir, 0);
     if (rodCb && dir === 1) rodCb(dx, dy, sh);
     blitHD(sh[dn][fr], dx0, dy0);
@@ -807,9 +843,9 @@ PA.Render = (function () {
     const auto = vw >= vh ? Math.round(vh / 195) : Math.round(vw / 210);
     return user ? Math.max(1, Math.min(user, 8)) : Math.max(2, Math.min(auto, 8));
   }
-  function zoomRange() { // zoom-out terjauh = seluruh peta (1536x1024) muat di layar
+  function zoomRange() { // zoom-out terjauh dibatasi (±960×640 px dunia)
     const b = baseScale(), d = dprNow(), vw = window.innerWidth, vh = window.innerHeight;
-    const full = Math.max(0.12, Math.min(vw / (WPX + 24), vh / (HPX + 24)));
+    const full = Math.max(0.5, vw / 960, vh / 640); // zoom-out terjauh: ±960×640 px dunia (tidak terlalu jauh)
     return [Math.min(1, full / b), Math.max(1, Math.floor(Math.min(b * 2.3, 14) * d) / d / b)];
   }
   const clampZ = (z) => { const r = zoomRange(); return z < r[0] ? r[0] : z > r[1] ? r[1] : z; };
@@ -817,7 +853,8 @@ PA.Render = (function () {
   function applyScale(force) {
     const vw = window.innerWidth, vh = window.innerHeight, S = baseScale() * (zoomC = clampZ(zoomC));
     const nW = Math.ceil(vw / S), nH = Math.ceil(vh / S);
-    let nQ = Math.max(1, Math.min(3, Math.floor(S * dprNow()))); while (nQ > 1 && nW * nH * nQ * nQ > 1900000) nQ--; // resolusi kanvas = resolusi layar (karakter HD)
+    const LVp = PA.Perf ? PA.Perf.lv() : { cap: 1900000, qMax: 3, hdDpr: 1.5, hd: true };
+    let nQ = Math.max(1, Math.min(LVp.qMax, Math.floor(S * dprNow()))); while (nQ > 1 && nW * nH * nQ * nQ > LVp.cap) nQ--; // resolusi kanvas = resolusi layar (karakter HD)
     if (!force && nW === W && nH === H && nQ === Q && Math.abs(S - SC) < 1e-4) return;
     const oW = W, oH = H; SC = S;
     if (force || nW !== W || nH !== H || nQ !== Q) {
@@ -825,7 +862,7 @@ PA.Render = (function () {
       if (!force) { const dx = (oW - W) / 2, dy = (oH - H) / 2; camF.x += dx; camF.y += dy; cam.x = Math.round(camF.x); cam.y = Math.round(camF.y); } // zoom terpusat di tengah layar
     }
     cv.style.width = W * SC + 'px'; cv.style.height = H * SC + 'px'; cv.style.imageRendering = SC < 1.5 ? 'auto' : '';
-    if (hd) { const d = dprNow(), pw = Math.round(W * SC * d), ph = Math.round(H * SC * d); if (hd.width !== pw || hd.height !== ph) { hd.width = pw; hd.height = ph; } hd.style.width = W * SC + 'px'; hd.style.height = H * SC + 'px'; }
+    if (hd) { hdOn = !!hg && LVp.hd; hd.style.display = hdOn ? '' : 'none'; const d = Math.min(dprNow(), LVp.hdDpr || 1), pw = Math.round(W * SC * d), ph = Math.round(H * SC * d); if (hd.width !== pw || hd.height !== ph) { hd.width = pw; hd.height = ph; } hd.style.width = W * SC + 'px'; hd.style.height = H * SC + 'px'; }
   }
   function resize() { zoomT = clampZ(zoomT); applyScale(true); }
   function zoomLive(z, hold) { zoomT = clampZ(z); zoomIdle = 0.25; if (hold) pinching = true; }
@@ -968,7 +1005,7 @@ PA.Render = (function () {
     // fade layar
     if (Pl.fade) { ctx.fillStyle = `rgba(6,14,22,${clamp(Pl.fade.a, 0, 1)})`; ctx.fillRect(-4, -4, W + 8, H + 8); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (hdOn) { hg.setTransform(1, 0, 0, 1, 0, 0); hg.clearRect(0, 0, hd.width, hd.height); PA.RodHD.flush(hg, cam, SC * dprNow(), sx, sy, TT, dt, PARTS()); }
+    if (hdOn) { hg.setTransform(1, 0, 0, 1, 0, 0); hg.clearRect(0, 0, hd.width, hd.height); PA.RodHD.flush(hg, cam, hd.width / W, sx, sy, TT, dt, PARTS()); }
   }
 
   /* pemain lain (multiplayer) */
@@ -1055,6 +1092,8 @@ PA.Render = (function () {
     warm() { const c0 = Math.floor(cam.x / CH), c1 = Math.floor((cam.x + W) / CH), r0 = Math.floor(cam.y / CH), r1 = Math.floor((cam.y + H) / CH); for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) if (x >= 0 && y >= 0 && x < CX && y < CY) chunkAt(x, y); },
     snap: snapCam,
     bakeChunk: chunkAt,
+    applyQuality() { hdMap = new WeakMap(); hdMap2 = hdMap; cosCache.clear(); applyScale(true); },
+    get Q() { return Q; },
   };
   return API;
 })();

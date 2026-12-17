@@ -52,7 +52,7 @@ PA.Play = (function () {
     P.moving = false;
     if (free && mag > 0.02) {
       if (mag > 1) { mx /= mag; my /= mag; mag = 1; }
-      const sp = Play.speed * Math.min(1, 0.1 + mag * 1.05) * (G.env.weather === 'rain' ? 0.95 : 1);
+      const sp = Play.speed * Math.min(1, 0.1 + mag * 1.05) * ({ rain: 0.95, snow: 0.94, storm: 0.9, heat: 0.97 }[G.env.weather] || 1);
       const dx = mx * sp * dt, dy = my * sp * dt * 0.92;
       if (moveEnt(P, dx, dy)) {
         P.moving = true; P.wt += dt;

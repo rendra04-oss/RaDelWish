@@ -232,3 +232,10 @@ Progres disimpan otomatis di browser (localStorage, kunci `radelwish.save.v1`) s
 ## Catatan
 
 Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai font monospace bawaan dan tetap bisa dimainkan.
+
+
+## Pembaruan 3.8.0
+- Cuaca & musim: salju, panas, sakura, badai angin (bonus berbeda tiap cuaca, bisa dipaksa dari Admin Panel).
+- Grafis Otomatis/Rendah/Sedang/Tinggi: game menurunkan kualitas sendiri bila berat (Rendah ±5× lebih ringan).
+- Avatar cowok & cewek yang bisa dikustomisasi (kulit, rambut, mata) + baju, celana/rok, sepatu terpisah.
+- Sayap tebal HD (termasuk Sayap Kristal & Semesta), topi baru, 4 pet super kuat, air lebih halus, zoom-out lebih dekat.
