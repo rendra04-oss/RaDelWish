@@ -155,6 +155,18 @@ jobs:
           open(p, "w").write(s)
           PY
 
+      - name: Google Sign-In Native (Web Client ID)
+        run: |
+          if [ ! -f "google-services.json" ]; then
+            mkdir -p android/app/src/main/res/values
+            cat > android/app/src/main/res/values/google_web_client.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="default_web_client_id" translatable="false">514086265223-b1227b63767336110858.apps.googleusercontent.com</string>
+          </resources>
+          XML
+          fi
+
       - name: Sync & Build APK Debug
         run: |
           npx cap sync android
