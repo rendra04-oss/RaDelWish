@@ -1,1 +1,1 @@
-{ "build": 45, "name": "4.0.1", "file": "dist/radelwish-mania.html", "notes": "v4.0.1: layout tiap pulau beda, perbaikan lag, tangan memegang joran/ikan, bobot ikan acak, nerf ukuran visual" }
+{ "build": 46, "name": "4.0.2", "file": "dist/radelwish-mania.html", "notes": "v4.0.2: ikan jauh lebih HD (penghalusan noise, siluet tajam, kilau) di semua tampilan" }

@@ -564,15 +564,19 @@ PA.Render = (function () {
   const fishMap = new WeakMap();
   function fishHD(fr) {
     let o = fishMap.get(fr); if (o) return o;
-    const r = hdOf(fr, 2); o = document.createElement('canvas'); o.width = r.width; o.height = r.height; const g = o.getContext('2d');
+    const r = epx(epx(fr)); o = document.createElement('canvas'); o.width = r.width; o.height = r.height; const g = o.getContext('2d');
     try {
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-      g.filter = 'blur(0.7px)'; g.drawImage(r, 0, 0); g.filter = 'none'; g.globalAlpha = 0.6; g.drawImage(r, 0, 0); g.globalAlpha = 1;
+      g.filter = 'blur(1.5px)'; g.drawImage(r, 0, 0); g.filter = 'none'; // haluskan dither/noise piksel jadi gradasi warna
+      g.globalAlpha = 0.5; g.drawImage(r, 0, 0); g.globalAlpha = 1; // pertahankan detail & garis tepi
+      g.globalCompositeOperation = 'destination-in'; g.drawImage(r, 0, 0); // siluet tetap tajam
       g.globalCompositeOperation = 'source-atop';
-      const gr = g.createLinearGradient(0, 0, 0, o.height); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(0.38, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, 'rgba(10,25,60,.0)'); gr.addColorStop(1, 'rgba(10,25,60,.26)');
+      const gr = g.createLinearGradient(0, 0, 0, o.height); gr.addColorStop(0, 'rgba(255,255,255,.26)'); gr.addColorStop(0.35, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, 'rgba(10,25,60,0)'); gr.addColorStop(1, 'rgba(10,25,60,.3)');
       g.fillStyle = gr; g.fillRect(0, 0, o.width, o.height);
+      const rg = g.createRadialGradient(o.width * 0.5, o.height * 0.32, 0, o.width * 0.5, o.height * 0.32, o.width * 0.38); rg.addColorStop(0, 'rgba(255,255,255,.2)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, o.width, o.height);
       g.globalCompositeOperation = 'source-over';
-    } catch (e) { g.drawImage(r, 0, 0); }
+    } catch (e) { g.globalCompositeOperation = 'source-over'; g.drawImage(r, 0, 0); }
     fishMap.set(fr, o); return o;
   }
   function blitHD(c, x, y, passes) { // x,y koordinat logis (boleh pecahan 1/Q)
@@ -580,7 +584,7 @@ PA.Render = (function () {
     const h = hdOf(c, passes); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(h, Math.round(x * Q) / Q, Math.round(y * Q) / Q, c.width, c.height); ctx.imageSmoothingEnabled = false;
   }
-  PA.hdSprite = (c) => hdOf(c, 2);
+  PA.hdSprite = (c) => fishHD(c);
   /* aksesoris tebal & HD: kontur gelap tebal (efek stiker) + cahaya lembut di sekeliling, dibuat sekali lalu di-cache */
   function cosBold(c, glowOnly) {
     const P = 6, W = c.width + P * 2, H = c.height + P * 2, o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
@@ -844,7 +848,7 @@ PA.Render = (function () {
     const p = clamp(a.t / a.dur, 0, 1);
     const x = lerp(a.x0, P.x, p), y = lerp(a.y0, P.y - 26, p) - Math.sin(Math.PI * p) * 34;
     const fr = a.spr.frames[Math.floor(TT * 16) % a.spr.frames.length], sc = a.sc;
-    ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y)); ctx.rotate(p * 5.0); ctx.scale(sc, sc); ctx.drawImage(fr, -fr.width / 2, -fr.height / 2); ctx.restore();
+    ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y)); ctx.rotate(p * 5.0); ctx.scale(sc, sc); ctx.drawImage(fishHD(fr), -fr.width / 2, -fr.height / 2, fr.width, fr.height); ctx.restore();
     if (Math.random() < dt * 40) emit('p', x, y, { vy: 6, g: 20, life: 0.4, max: 0.4, col: '#e8f8ff', sz: 1 });
     if (p >= 1) catchAnim = null;
   }
@@ -1147,6 +1151,7 @@ PA.Render = (function () {
 
   const API = {
     init, frame, emit, FX, burst, splash, ghostPop, clearGhosts, resize, ring,
+    fishHD: (fr) => fishHD(fr),
     reloadWorld() { chunks.fill(undefined); try { prepWater(); } catch (e) { if (window.console) console.error(e); } try { snapCam(); } catch (e) {} },
     get L() { return {}; }, get W() { return W; }, get H() { return H; }, get SC() { return SC; }, get cam() { return cam; },
     opetCount: () => OPETS.size, zoomLive, zoomEnd, zoomRange, get zoom() { return zoomC; }, get zoomTarget() { return zoomT; },

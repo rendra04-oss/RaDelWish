@@ -262,3 +262,6 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 - Perbaikan lag: animasi kilau air digeser dihapus (memberatkan GPU/CPU).
 - Tangan memegang joran lebih rapi (satu lengan), lengan terangkat saat memegang ikan.
 - Bobot ikan acak di seluruh rentang; ADMIN & GREATEST tak lagi ringan. Ukuran visual ikan Giant+ dikecilkan.
+
+## 4.0.2
+- Ikan lebih HD: EPX 4× + penghalusan dither/noise, siluet tetap tajam, kilau & bayangan. Dipakai di dunia, kolam raksasa, animasi tangkapan, kartu ikan & dex.

@@ -214,9 +214,9 @@ PA.UI = (function () {
     const mut = sub.dexMut || null;
     const spr = PA.fishSprite(f, mut);
     const sc = Math.max(1, Math.min(5, Math.floor(150 / Math.max(spr.w, spr.h))));
-    const cv = h('canvas', { width: spr.w, height: spr.h, style: `width:${spr.w * sc}px;height:${spr.h * sc}px;${known ? '' : 'filter:brightness(0) opacity(.5)'}` });
+    const cv = h('canvas', { width: spr.w * 4, height: spr.h * 4, style: `width:${spr.w * sc}px;height:${spr.h * sc}px;${known ? '' : 'filter:brightness(0) opacity(.5)'}` });
     const cx = cv.getContext('2d'); let fi = 0;
-    const draw = () => { cx.clearRect(0, 0, spr.w, spr.h); cx.drawImage(spr.frames[fi++ % spr.frames.length], 0, 0); };
+    const draw = () => { cx.clearRect(0, 0, spr.w * 4, spr.h * 4); const fr = spr.frames[fi++ % spr.frames.length]; cx.imageSmoothingEnabled = true; cx.drawImage(PA.hdSprite ? PA.hdSprite(fr) : fr, 0, 0, spr.w * 4, spr.h * 4); };
     draw(); dexTimer = setInterval(draw, 66);
     const r = D.RAR[f.ri];
     b.appendChild(h('div', { class: 'item', style: 'margin-top:.5rem;flex-direction:column;text-align:center' },

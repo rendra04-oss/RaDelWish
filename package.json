@@ -1,6 +1,6 @@
 {
   "name": "radelwish-mania",
-  "version": "4.0.1",
+  "version": "4.0.2",
   "private": true,
   "description": "RaDelWish MANIA: game memancing pixel art dunia terbuka online (HTML5 Canvas, PWA).",
   "scripts": {

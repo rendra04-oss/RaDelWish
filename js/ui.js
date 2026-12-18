@@ -300,9 +300,9 @@
     const avail = Math.max(110, Math.min(210, window.innerHeight * 0.32));
     const sc = Math.max(1, Math.min(6, Math.floor(Math.min(270 / spr.w, avail / spr.h))));
     const vis = zi ? (zi.sc < 1 ? 0.72 : Math.min(1.18, 1 + (zi.sc - 1) * 0.28)) : 1;
-    const cv = h('canvas', { width: spr.w, height: spr.h, style: `width:${spr.w * sc}px;height:${spr.h * sc}px;${vis !== 1 ? `transform:scale(${vis})` : ''}` });
+    const cv = h('canvas', { width: spr.w * 4, height: spr.h * 4, style: `width:${spr.w * sc}px;height:${spr.h * sc}px;${vis !== 1 ? `transform:scale(${vis})` : ''}` });
     const cx = cv.getContext('2d'); let fi = 0;
-    const draw = () => { cx.clearRect(0, 0, spr.w, spr.h); cx.drawImage(spr.frames[fi++ % spr.frames.length], 0, 0); };
+    const draw = () => { cx.clearRect(0, 0, spr.w * 4, spr.h * 4); const fr = spr.frames[fi++ % spr.frames.length]; cx.imageSmoothingEnabled = true; cx.drawImage(PA.hdSprite ? PA.hdSprite(fr) : fr, 0, 0, spr.w * 4, spr.h * 4); };
     draw(); clearInterval(cardTimer); cardTimer = setInterval(draw, 150);
     const prism = !!rar.prism, big = ri >= 6;
     const mutEl = [item.mut && D.MI[item.mut], item.size && D.MI[item.size]].filter(Boolean);
