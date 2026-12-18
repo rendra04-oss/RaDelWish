@@ -38,7 +38,7 @@ PA.MP = (function () {
       const c = G.fs && G.fs.cast; if (st !== 'idle' && c && c.x != null) { cur.bx = Math.round(c.x); cur.by = Math.round(c.y); } else { cur.bx = null; cur.by = null; }
     }
     if (PA.Hud) { cur.hd = PA.Hud.heldTag(); cur.em = PA.Hud.emoTag(); }
-    if (PA.Cosm) { cur.cs = PA.Cosm.tag(); cur.ti = s.title || 'pemula'; cur.pf = PA.Cosm.pf(); }
+    if (PA.Cosm) { cur.cs = PA.Cosm.tag(); cur.ti = s.title || 'pemula'; cur.pf = PA.Cosm.pf(); cur.pi = (PA.Ctl && PA.Ctl.pid) || ''; }
     const slow = Object.assign({}, cur); delete slow.x; delete slow.y; delete slow.d; delete slow.aim;
     const key = JSON.stringify(slow);
     if (key !== lastMe) { lastMe = key; lastPosK = ''; N.setMe(cur); return; }

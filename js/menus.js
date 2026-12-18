@@ -105,7 +105,7 @@ PA.UI = (function () {
       const bd = badgeOf(x);
       tabs.appendChild(h('button', { class: 'tab' + (x.id === cur ? ' on' : ''), onclick: () => { if (x.id !== cur) open(x.id); } }, h('img', { src: PA.iconURL(x.i), alt: '' }), x.n, bd && h('em', null, bd)));
     });
-    body.innerHTML = '';
+    body.innerHTML = ''; body.dataset.tab = cur;
     t.fn(body);
     body.scrollTop = keep;
     const on = tabs.querySelector('.on'); if (on && reset) on.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -449,6 +449,7 @@ PA.UI = (function () {
      ============================================================ */
   function tabStats(b) {
     const s = S(), c = G.calc(), ot = G.oddsTable(c), st = s.stats;
+    if (PA.Ctl && PA.Ctl.pid) b.appendChild(h('div', { class: 'pidbox' }, h('small', null, 'ID Akun'), h('b', null, PA.Ctl.pid), h('button', { class: 'btn sm', onclick: () => { try { navigator.clipboard.writeText(PA.Ctl.pid).then(() => toast('ID disalin', 'good'), () => toast('ID: ' + PA.Ctl.pid)); } catch (e) { toast('ID: ' + PA.Ctl.pid); } } }, 'Salin')));
     b.appendChild(h('div', { class: 'sect' }, 'Peluang per lemparan (kondisi sekarang)'));
     const t = h('table', { class: 't' });
     t.appendChild(h('tr', null, h('th', null, 'Rarity'), h('th', { class: 'r' }, 'Peluang'), h('th', { class: 'r' }, 'Pernah')));

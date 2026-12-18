@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=38;window.PA_BUILD=BUILD;window.PA_VERSION='3.8.0';
+(function(){var BUILD=39;window.PA_BUILD=BUILD;window.PA_VERSION='3.8.1';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -585,6 +585,8 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
 .lookrow { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 .5rem; }
 .lookrow .lk { min-width: 2.4rem; height: 2.4rem; border-radius: .7rem; border: 3px solid rgba(30, 60, 120, .25); padding: 0 .5rem; font: inherit; font-size: .8rem; cursor: pointer; background: #fff; color: #234; }
 .lookrow .lk.on { border-color: #ffb020; box-shadow: 0 0 0 2px #fff inset, 0 0 8px rgba(255, 176, 32, .8); }
+
+.pfid { margin: .35rem 0 0; text-align: center; font-weight: 900; font-size: .8rem; letter-spacing: .08em; color: #3a5a9a; user-select: all; }
 
 </style>
 </head>
@@ -4703,6 +4705,7 @@ PA.Net = (function () {
     if (me.cs && !/^\|*$/.test(me.cs)) body.cs = str(me.cs, 160);
     if (me.ti && me.ti !== 'pemula') body.ti = str(me.ti, 16);
     if (me.pf) body.pf = str(me.pf, 40);
+    if (me.pi && /^RD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(me.pi)) body.pi = me.pi;
     if (me.vr) { body.vr = str(me.vr, 12); if (me.vm) body.vm = 1; if (typeof me.vx === 'string' && me.vx) body.vx = me.vx.slice(0, 16000); }
     if (me.md === 'a' && me.ao) body.ao = str(me.ao, 40);
     if (first) return api('PUT', 'presence/' + N.uid, body);
@@ -4734,7 +4737,7 @@ PA.Net = (function () {
       if (k === N.uid || age > STALE) continue;
       out.push({ uid: k, n: N.cleanName(p.n), lv: num(p.lv, 1, 9999) | 0, loc: str(p.loc, 20), rod: str(p.rod, 20), st: ['idle', 'wait', 'bite', 'reel'].includes(p.st) ? p.st : 'idle', t: +p.t || 0,
         x: num(p.x, 0, 4000), y: num(p.y, 0, 4000), d: num(p.d, 0, 3) | 0, md: p.md === 'a' ? 'a' : 'w', ch: str(p.ch, 12), pt: str(p.pt, 12), aim: num(p.aim, -700, 700) / 100,
-        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null, rs: str(p.rs, 20), hd: str(p.hd, 48), em: str(p.em, 16), cs: str(p.cs, 160), ti: str(p.ti, 16), pf: str(p.pf, 40), ao: str(p.ao, 40), vr: str(p.vr, 12), vm: p.vm ? 1 : 0 });
+        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null, rs: str(p.rs, 20), hd: str(p.hd, 48), em: str(p.em, 16), cs: str(p.cs, 160), ti: str(p.ti, 16), pf: str(p.pf, 40), pi: /^RD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(p.pi || '') ? p.pi : '', ao: str(p.ao, 40), vr: str(p.vr, 12), vm: p.vm ? 1 : 0 });
     }
     out.sort((a, b) => (a.uid < b.uid ? -1 : 1));
     const sig = out.map((p) => p.uid + p.n + p.lv + p.loc + p.rod + p.st + p.vr + p.vm).join('|');
@@ -8709,7 +8712,7 @@ PA.UI = (function () {
       const bd = badgeOf(x);
       tabs.appendChild(h('button', { class: 'tab' + (x.id === cur ? ' on' : ''), onclick: () => { if (x.id !== cur) open(x.id); } }, h('img', { src: PA.iconURL(x.i), alt: '' }), x.n, bd && h('em', null, bd)));
     });
-    body.innerHTML = '';
+    body.innerHTML = ''; body.dataset.tab = cur;
     t.fn(body);
     body.scrollTop = keep;
     const on = tabs.querySelector('.on'); if (on && reset) on.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -9053,6 +9056,7 @@ PA.UI = (function () {
      ============================================================ */
   function tabStats(b) {
     const s = S(), c = G.calc(), ot = G.oddsTable(c), st = s.stats;
+    if (PA.Ctl && PA.Ctl.pid) b.appendChild(h('div', { class: 'pidbox' }, h('small', null, 'ID Akun'), h('b', null, PA.Ctl.pid), h('button', { class: 'btn sm', onclick: () => { try { navigator.clipboard.writeText(PA.Ctl.pid).then(() => toast('ID disalin', 'good'), () => toast('ID: ' + PA.Ctl.pid)); } catch (e) { toast('ID: ' + PA.Ctl.pid); } } }, 'Salin')));
     b.appendChild(h('div', { class: 'sect' }, 'Peluang per lemparan (kondisi sekarang)'));
     const t = h('table', { class: 't' });
     t.appendChild(h('tr', null, h('th', null, 'Rarity'), h('th', { class: 'r' }, 'Peluang'), h('th', { class: 'r' }, 'Pernah')));
@@ -9157,7 +9161,7 @@ PA.MP = (function () {
       const c = G.fs && G.fs.cast; if (st !== 'idle' && c && c.x != null) { cur.bx = Math.round(c.x); cur.by = Math.round(c.y); } else { cur.bx = null; cur.by = null; }
     }
     if (PA.Hud) { cur.hd = PA.Hud.heldTag(); cur.em = PA.Hud.emoTag(); }
-    if (PA.Cosm) { cur.cs = PA.Cosm.tag(); cur.ti = s.title || 'pemula'; cur.pf = PA.Cosm.pf(); }
+    if (PA.Cosm) { cur.cs = PA.Cosm.tag(); cur.ti = s.title || 'pemula'; cur.pf = PA.Cosm.pf(); cur.pi = (PA.Ctl && PA.Ctl.pid) || ''; }
     const slow = Object.assign({}, cur); delete slow.x; delete slow.y; delete slow.d; delete slow.aim;
     const key = JSON.stringify(slow);
     if (key !== lastMe) { lastMe = key; lastPosK = ''; N.setMe(cur); return; }
@@ -10451,6 +10455,7 @@ PA.Cloud = (function () {
       h('div', { class: 'phead' }, h('img', { src: PA.portraitURL(p.ch || 'mimi', cs), alt: '' }), h('div', { class: 'pn' }, h('h3', null, p.n, ' ', h('span', { class: 'tag' }, 'Lv ' + p.lv)), titleEl(p.ti && D.STI[p.ti] ? p.ti : 'pemula', true))),
       h('div', { class: 'pcos' }, SLOTS4.map((k) => { const id = cs && cs[k]; return h('div', { class: 'pslot' + (id ? ' on' : '') }, id ? h('img', { src: C.iconURL(id), alt: '' }) : null, h('small', null, id ? D.COI[id].n : SLOTN[k])); })),
       h('div', { class: 'pgrid' }, cell('Tangkapan', (pf[0] || 0).toLocaleString('id-ID')), cell('Spesies', pf[1] || 0), cell('Terbaik', rar ? rar.name : '-'), cell('Waktu main', wt(pf[3] || 0))),
+      (me ? (PA.Ctl && PA.Ctl.pid) : p.pi) ? h('p', { class: 'pfid', title: 'ID unik akun' }, 'ID ' + (me ? PA.Ctl.pid : p.pi)) : null,
       h('p', { class: 'small dim', style: 'margin:.5rem 0 0;text-align:center' }, (L ? L.name : '') + (R ? ' · ' + R.name : '') + (p.pt && D.PI && D.PI[p.pt] ? ' · Pet ' + D.PI[p.pt].n : '')),
       h('div', { class: 'pbtn' },
         !me && PA.MP && PA.MP.goTo ? h('button', { class: 'btn sm ok', onclick: () => { const r = PA.MP.goTo(p.uid); close(); if (r === 'ok') { U().close(); U().toast('Menuju ' + p.n, 'good'); } else U().toast(r === 'aq' ? 'Keluar dari akuarium dulu' : r === 'busy' ? 'Selesaikan memancing dulu' : 'Tidak bisa menemui sekarang', 'warn'); } }, 'Temui') : null,
@@ -10529,7 +10534,22 @@ PA.Cloud = (function () {
     const n = NET(); if (n) n.setMe({ vr: '', vm: 0, vx: '' });
     if (!silent) { play('tab'); toast('Keluar dari voice.'); } render(); ui();
   };
-  V.toggleMute = function () { if (!room || listenOnly) return; muted = !muted; if (local) local.getAudioTracks().forEach((t) => (t.enabled = !muted)); pushState(); play('tab'); ui(); };
+  const MIC = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  let micBusy = false;
+  function setSenders(track) { peers.forEach((p) => { p.pc.getSenders().forEach((sn) => { if (!sn.track || sn.track.kind === 'audio' || !track) { try { sn.replaceTrack(track); } catch (e) { /* abaikan */ } } }); }); }
+  V.toggleMute = async function () {
+    if (!room || listenOnly || micBusy) return;
+    micBusy = true;
+    try {
+      if (!muted) { muted = true; mySpeaking = false; setSenders(null); if (local) { local.getTracks().forEach((t) => t.stop()); local = null; myAn = null; } }
+      else {
+        try { local = await navigator.mediaDevices.getUserMedia({ audio: MIC, video: false }); muted = false; setSenders(local.getAudioTracks()[0]);
+          const ac = audioCtx(); if (ac) { try { myAn = ac.createAnalyser(); myAn.fftSize = 512; ac.createMediaStreamSource(local).connect(myAn); } catch (e) { myAn = null; } } }
+        catch (e) { toast('Mikrofon tidak bisa dinyalakan.'); }
+      }
+    } finally { micBusy = false; }
+    pushState(); play('tab'); ui();
+  };
   V.toggleDeaf = function () { if (!room) return; deaf = !deaf; peers.forEach((p) => { if (p.el) p.el.muted = deaf; }); if (deaf && !muted && !listenOnly) V.toggleMute(); play('tab'); ui(); };
   V.setVol = (uid, v) => { const p = peers.get(uid); if (p) { p.vol = v; if (p.el) p.el.volume = Math.max(0, Math.min(1, v)); } };
 
@@ -10552,11 +10572,13 @@ PA.Cloud = (function () {
     const pc = new RTCPeerConnection(ICE), p = { pc, id: '', init, el: null, an: null, lvl: 0, speaking: false, vol: 1, state: 'menyambung', since: Date.now(), name: name || 'Pemain', wasUp: false };
     peers.set(uid, p);
     if (local) local.getTracks().forEach((t) => pc.addTrack(t, local));
-    else if (init) pc.addTransceiver('audio', { direction: 'recvonly' });
+    else if (init || !listenOnly) pc.addTransceiver('audio', { direction: listenOnly ? 'recvonly' : 'sendrecv' });
     pc.ontrack = (ev) => {
       if (p.el) return;
       const st = ev.streams[0] || new MediaStream([ev.track]);
-      const el = document.createElement('audio'); el.autoplay = true; el.playsInline = true; el.muted = deaf; el.volume = p.vol; el.srcObject = st; el.style.display = 'none'; document.body.appendChild(el); p.el = el; el.play().catch(() => {});
+      const el = document.createElement('audio'); el.autoplay = true; el.playsInline = true; el.muted = deaf; el.volume = p.vol; el.srcObject = st; el.style.display = 'none'; document.body.appendChild(el); p.el = el; audioCtx();
+      const kick = () => { if (p.el === el && el.paused) el.play().catch(() => {}); };
+      el.play().catch(() => {}); setTimeout(kick, 400); setTimeout(kick, 1500);
       const ac = audioCtx(); if (ac) { try { p.an = ac.createAnalyser(); p.an.fftSize = 512; ac.createMediaStreamSource(st).connect(p.an); } catch (e) { p.an = null; } }
     };
     pc.onconnectionstatechange = () => {
@@ -10622,6 +10644,9 @@ PA.Cloud = (function () {
       if (dirty || n10 % 10 === 0) render();
     }, 200);
   }
+  const wake = () => { if (!room) return; audioCtx(); peers.forEach((p) => { if (p.el && p.el.paused) p.el.play().catch(() => {}); }); };
+  ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
   window.addEventListener('pagehide', () => { if (room) V.leave(true); });
 
   /* ======================================================================
@@ -10755,7 +10780,8 @@ PA.Cloud = (function () {
      TAB "Suara" (voice + musik)
      ====================================================================== */
   let mode = 'voice', timer = 0, bodyEl = null;
-  function render() { renderIsland(); if (bodyEl && bodyEl.isConnected) tabBody(bodyEl); }
+  const showing = () => !!(bodyEl && bodyEl.isConnected && bodyEl.dataset.tab === 'suara' && $('modal') && !$('modal').hidden);
+  function render() { renderIsland(); if (showing()) tabBody(bodyEl); }
   function ui() { render(); }
   function chip(name, sp, mu, me) { return h('span', { class: 'vchip' + (sp ? ' sp' : '') + (me ? ' me' : '') }, (mu ? '🔇 ' : sp ? '🔊 ' : '') + name); }
   function tabBody(b) {
@@ -10782,6 +10808,7 @@ PA.Cloud = (function () {
           pe ? h('input', { type: 'range', min: 0, max: 100, value: Math.round(pe.vol * 100), 'aria-label': 'Volume ' + m.n, oninput: (e) => V.setVol(m.uid, e.target.value / 100) }) : null));
       });
       b.appendChild(list);
+      if (V.members(room).length < 2) b.appendChild(h('p', { class: 'small', style: 'color:#e8a020;font-weight:800' }, 'Baru kamu sendiri di ruangan ini. Suara baru terdengar kalau ada pemain lain yang masuk ke ruangan yang sama.'));
       b.appendChild(h('p', { class: 'small dim' }, 'Suara langsung antar pemain (peer-to-peer). Jika ada yang tidak terdengar, coba keluar lalu masuk lagi.'));
     }
     const rl = h('div', { class: 'list' }); b.appendChild(rl);
@@ -10806,8 +10833,8 @@ PA.Cloud = (function () {
       h('div', { class: 'act' }, h('button', { class: 'btn sm ok', onclick: () => { showIsland(); M.play(i); tabBody(b); } }, i === qi && playing ? '♪' : 'Putar'), h('button', { class: 'btn sm bad', onclick: () => { M.remove(i); tabBody(b); } }, 'Hapus')))));
   }
   function tabSuara(b) {
-    bodyEl = b; tabBody(b); clearInterval(timer);
-    timer = setInterval(() => { if (!b.isConnected) { clearInterval(timer); bodyEl = null; return; } tabBody(b); }, 1500);
+    bodyEl = b; b.dataset.tab = 'suara'; tabBody(b); clearInterval(timer);
+    timer = setInterval(() => { if (!showing() || bodyEl !== b) { clearInterval(timer); if (bodyEl === b) bodyEl = null; return; } tabBody(b); }, 1500);
   }
   function init() {
     buildIsland(); renderIsland();

@@ -63,7 +63,22 @@
     const n = NET(); if (n) n.setMe({ vr: '', vm: 0, vx: '' });
     if (!silent) { play('tab'); toast('Keluar dari voice.'); } render(); ui();
   };
-  V.toggleMute = function () { if (!room || listenOnly) return; muted = !muted; if (local) local.getAudioTracks().forEach((t) => (t.enabled = !muted)); pushState(); play('tab'); ui(); };
+  const MIC = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  let micBusy = false;
+  function setSenders(track) { peers.forEach((p) => { p.pc.getSenders().forEach((sn) => { if (!sn.track || sn.track.kind === 'audio' || !track) { try { sn.replaceTrack(track); } catch (e) { /* abaikan */ } } }); }); }
+  V.toggleMute = async function () {
+    if (!room || listenOnly || micBusy) return;
+    micBusy = true;
+    try {
+      if (!muted) { muted = true; mySpeaking = false; setSenders(null); if (local) { local.getTracks().forEach((t) => t.stop()); local = null; myAn = null; } }
+      else {
+        try { local = await navigator.mediaDevices.getUserMedia({ audio: MIC, video: false }); muted = false; setSenders(local.getAudioTracks()[0]);
+          const ac = audioCtx(); if (ac) { try { myAn = ac.createAnalyser(); myAn.fftSize = 512; ac.createMediaStreamSource(local).connect(myAn); } catch (e) { myAn = null; } } }
+        catch (e) { toast('Mikrofon tidak bisa dinyalakan.'); }
+      }
+    } finally { micBusy = false; }
+    pushState(); play('tab'); ui();
+  };
   V.toggleDeaf = function () { if (!room) return; deaf = !deaf; peers.forEach((p) => { if (p.el) p.el.muted = deaf; }); if (deaf && !muted && !listenOnly) V.toggleMute(); play('tab'); ui(); };
   V.setVol = (uid, v) => { const p = peers.get(uid); if (p) { p.vol = v; if (p.el) p.el.volume = Math.max(0, Math.min(1, v)); } };
 
@@ -86,11 +101,13 @@
     const pc = new RTCPeerConnection(ICE), p = { pc, id: '', init, el: null, an: null, lvl: 0, speaking: false, vol: 1, state: 'menyambung', since: Date.now(), name: name || 'Pemain', wasUp: false };
     peers.set(uid, p);
     if (local) local.getTracks().forEach((t) => pc.addTrack(t, local));
-    else if (init) pc.addTransceiver('audio', { direction: 'recvonly' });
+    else if (init || !listenOnly) pc.addTransceiver('audio', { direction: listenOnly ? 'recvonly' : 'sendrecv' });
     pc.ontrack = (ev) => {
       if (p.el) return;
       const st = ev.streams[0] || new MediaStream([ev.track]);
-      const el = document.createElement('audio'); el.autoplay = true; el.playsInline = true; el.muted = deaf; el.volume = p.vol; el.srcObject = st; el.style.display = 'none'; document.body.appendChild(el); p.el = el; el.play().catch(() => {});
+      const el = document.createElement('audio'); el.autoplay = true; el.playsInline = true; el.muted = deaf; el.volume = p.vol; el.srcObject = st; el.style.display = 'none'; document.body.appendChild(el); p.el = el; audioCtx();
+      const kick = () => { if (p.el === el && el.paused) el.play().catch(() => {}); };
+      el.play().catch(() => {}); setTimeout(kick, 400); setTimeout(kick, 1500);
       const ac = audioCtx(); if (ac) { try { p.an = ac.createAnalyser(); p.an.fftSize = 512; ac.createMediaStreamSource(st).connect(p.an); } catch (e) { p.an = null; } }
     };
     pc.onconnectionstatechange = () => {
@@ -156,6 +173,9 @@
       if (dirty || n10 % 10 === 0) render();
     }, 200);
   }
+  const wake = () => { if (!room) return; audioCtx(); peers.forEach((p) => { if (p.el && p.el.paused) p.el.play().catch(() => {}); }); };
+  ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
   window.addEventListener('pagehide', () => { if (room) V.leave(true); });
 
   /* ======================================================================
@@ -289,7 +309,8 @@
      TAB "Suara" (voice + musik)
      ====================================================================== */
   let mode = 'voice', timer = 0, bodyEl = null;
-  function render() { renderIsland(); if (bodyEl && bodyEl.isConnected) tabBody(bodyEl); }
+  const showing = () => !!(bodyEl && bodyEl.isConnected && bodyEl.dataset.tab === 'suara' && $('modal') && !$('modal').hidden);
+  function render() { renderIsland(); if (showing()) tabBody(bodyEl); }
   function ui() { render(); }
   function chip(name, sp, mu, me) { return h('span', { class: 'vchip' + (sp ? ' sp' : '') + (me ? ' me' : '') }, (mu ? '🔇 ' : sp ? '🔊 ' : '') + name); }
   function tabBody(b) {
@@ -316,6 +337,7 @@
           pe ? h('input', { type: 'range', min: 0, max: 100, value: Math.round(pe.vol * 100), 'aria-label': 'Volume ' + m.n, oninput: (e) => V.setVol(m.uid, e.target.value / 100) }) : null));
       });
       b.appendChild(list);
+      if (V.members(room).length < 2) b.appendChild(h('p', { class: 'small', style: 'color:#e8a020;font-weight:800' }, 'Baru kamu sendiri di ruangan ini. Suara baru terdengar kalau ada pemain lain yang masuk ke ruangan yang sama.'));
       b.appendChild(h('p', { class: 'small dim' }, 'Suara langsung antar pemain (peer-to-peer). Jika ada yang tidak terdengar, coba keluar lalu masuk lagi.'));
     }
     const rl = h('div', { class: 'list' }); b.appendChild(rl);
@@ -340,8 +362,8 @@
       h('div', { class: 'act' }, h('button', { class: 'btn sm ok', onclick: () => { showIsland(); M.play(i); tabBody(b); } }, i === qi && playing ? '♪' : 'Putar'), h('button', { class: 'btn sm bad', onclick: () => { M.remove(i); tabBody(b); } }, 'Hapus')))));
   }
   function tabSuara(b) {
-    bodyEl = b; tabBody(b); clearInterval(timer);
-    timer = setInterval(() => { if (!b.isConnected) { clearInterval(timer); bodyEl = null; return; } tabBody(b); }, 1500);
+    bodyEl = b; b.dataset.tab = 'suara'; tabBody(b); clearInterval(timer);
+    timer = setInterval(() => { if (!showing() || bodyEl !== b) { clearInterval(timer); if (bodyEl === b) bodyEl = null; return; } tabBody(b); }, 1500);
   }
   function init() {
     buildIsland(); renderIsland();

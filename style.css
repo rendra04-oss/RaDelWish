@@ -562,3 +562,5 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
 .lookrow { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 .5rem; }
 .lookrow .lk { min-width: 2.4rem; height: 2.4rem; border-radius: .7rem; border: 3px solid rgba(30, 60, 120, .25); padding: 0 .5rem; font: inherit; font-size: .8rem; cursor: pointer; background: #fff; color: #234; }
 .lookrow .lk.on { border-color: #ffb020; box-shadow: 0 0 0 2px #fff inset, 0 0 8px rgba(255, 176, 32, .8); }
+
+.pfid { margin: .35rem 0 0; text-align: center; font-weight: 900; font-size: .8rem; letter-spacing: .08em; color: #3a5a9a; user-select: all; }

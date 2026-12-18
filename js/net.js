@@ -326,6 +326,7 @@ PA.Net = (function () {
     if (me.cs && !/^\|*$/.test(me.cs)) body.cs = str(me.cs, 160);
     if (me.ti && me.ti !== 'pemula') body.ti = str(me.ti, 16);
     if (me.pf) body.pf = str(me.pf, 40);
+    if (me.pi && /^RD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(me.pi)) body.pi = me.pi;
     if (me.vr) { body.vr = str(me.vr, 12); if (me.vm) body.vm = 1; if (typeof me.vx === 'string' && me.vx) body.vx = me.vx.slice(0, 16000); }
     if (me.md === 'a' && me.ao) body.ao = str(me.ao, 40);
     if (first) return api('PUT', 'presence/' + N.uid, body);
@@ -357,7 +358,7 @@ PA.Net = (function () {
       if (k === N.uid || age > STALE) continue;
       out.push({ uid: k, n: N.cleanName(p.n), lv: num(p.lv, 1, 9999) | 0, loc: str(p.loc, 20), rod: str(p.rod, 20), st: ['idle', 'wait', 'bite', 'reel'].includes(p.st) ? p.st : 'idle', t: +p.t || 0,
         x: num(p.x, 0, 4000), y: num(p.y, 0, 4000), d: num(p.d, 0, 3) | 0, md: p.md === 'a' ? 'a' : 'w', ch: str(p.ch, 12), pt: str(p.pt, 12), aim: num(p.aim, -700, 700) / 100,
-        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null, rs: str(p.rs, 20), hd: str(p.hd, 48), em: str(p.em, 16), cs: str(p.cs, 160), ti: str(p.ti, 16), pf: str(p.pf, 40), ao: str(p.ao, 40), vr: str(p.vr, 12), vm: p.vm ? 1 : 0 });
+        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null, rs: str(p.rs, 20), hd: str(p.hd, 48), em: str(p.em, 16), cs: str(p.cs, 160), ti: str(p.ti, 16), pf: str(p.pf, 40), pi: /^RD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(p.pi || '') ? p.pi : '', ao: str(p.ao, 40), vr: str(p.vr, 12), vm: p.vm ? 1 : 0 });
     }
     out.sort((a, b) => (a.uid < b.uid ? -1 : 1));
     const sig = out.map((p) => p.uid + p.n + p.lv + p.loc + p.rod + p.st + p.vr + p.vm).join('|');
