@@ -237,7 +237,7 @@ PA.Aqua = (function () {
       const ri = f.ri || 0, rc = D.RAR[ri] ? D.RAR[ri].color : '#fff';
       if (ri >= 5) { ctx.globalAlpha = 0.12 + 0.07 * Math.sin(T * 3 + ph) + (ri >= 9 ? 0.1 : 0); ctx.fillStyle = rc; ctx.beginPath(); ctx.ellipse(fx, fy, fw * 0.7 + 4, fh * 0.8 + 4, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
       ctx.globalAlpha = 0.16; ctx.fillStyle = '#001018'; ctx.beginPath(); ctx.ellipse(fx + 3, fy + fh * 0.45 + 3, fw * 0.42, fh * 0.2, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
-      const fr = fishFrame(spr, k, Math.floor(T * 6 + ph) % spr.frames.length);
+      const fr = fishFrame(spr, k, Math.floor(T * 15 + ph * 2) % spr.frames.length);
       ctx.save(); ctx.translate(Math.round(fx), Math.round(fy)); if (!right) ctx.scale(-1, 1); ctx.drawImage(fr, -(fr.width >> 1), -(fr.height >> 1)); ctx.restore();
       if (ri >= 5) for (let q = 0; q < 3; q++) { const v = (T * 0.7 + q * 0.33 + ph) % 1; ctx.globalAlpha = Math.sin(v * 3.1416); ctx.fillStyle = rc; ctx.fillRect(Math.round(fx + Math.sin(ph + q * 2.1) * fw * 0.5), Math.round(fy - fh * 0.3 - v * 9), 1, 1); } ctx.globalAlpha = 1;
     }

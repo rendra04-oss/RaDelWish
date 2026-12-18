@@ -217,7 +217,7 @@ PA.UI = (function () {
     const cv = h('canvas', { width: spr.w, height: spr.h, style: `width:${spr.w * sc}px;height:${spr.h * sc}px;${known ? '' : 'filter:brightness(0) opacity(.5)'}` });
     const cx = cv.getContext('2d'); let fi = 0;
     const draw = () => { cx.clearRect(0, 0, spr.w, spr.h); cx.drawImage(spr.frames[fi++ % spr.frames.length], 0, 0); };
-    draw(); dexTimer = setInterval(draw, 160);
+    draw(); dexTimer = setInterval(draw, 66);
     const r = D.RAR[f.ri];
     b.appendChild(h('div', { class: 'item', style: 'margin-top:.5rem;flex-direction:column;text-align:center' },
       h('div', { style: `width:100%;min-height:${Math.max(160, spr.h * sc + 24)}px;display:grid;place-items:center;background:radial-gradient(circle at 50% 55%, ${r.prism ? '#6a5a30' : r.color + '55'} 0, #0b222c 70%);border:2px solid #000` }, cv),

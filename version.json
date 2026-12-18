@@ -1,1 +1,1 @@
-{ "build": 39, "name": "3.8.1", "file": "dist/radelwish-mania.html", "notes": "v3.8.1: fix tab voice menimpa semua menu (jual cepat/tas), mik dilepas saat mute, audio lebih andal, ID akun di profil" }
+{ "build": 40, "name": "3.8.2", "file": "dist/radelwish-mania.html", "notes": "v3.8.2: animasi ikan jauh lebih halus (12 frame, gerak sub-piksel), air lebih halus" }

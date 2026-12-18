@@ -240,28 +240,35 @@
         let dx = 0, dy = 0;
         if (type === 'tail') {
           const tx = anim.tailX + MARGIN;
-          if (x < tx) dy = Math.round(Math.sin(ph) * amp * Math.pow(Math.min(1, (tx - x) / (anim.tailSpan || tx)), 1.1));
+          if (x < tx) dy = (Math.sin(ph) * amp * Math.pow(Math.min(1, (tx - x) / (anim.tailSpan || tx)), 1.1));
         } else if (type === 'flap') {
           const cx = W / 2;
-          dy = -Math.round(Math.sin(ph) * amp * Math.pow(Math.abs(x - cx) / cx, 1.4) * 1.6);
+          dy = -(Math.sin(ph) * amp * Math.pow(Math.abs(x - cx) / cx, 1.4) * 1.6);
         } else if (type === 'wave') {
           const wy = anim.waveY + MARGIN;
-          if (y > wy) dx = Math.round(Math.sin(ph + y * 0.55) * amp * Math.min(1, (y - wy) / 5));
+          if (y > wy) dx = (Math.sin(ph + y * 0.55) * amp * Math.min(1, (y - wy) / 5));
         } else if (type === 'pulse') {
           const wy = anim.waveY + MARGIN;
-          if (y > wy) dx = Math.round(Math.sin(ph + y * 0.5) * amp * Math.min(1, (y - wy) / 4));
-          dy = Math.round(Math.sin(ph) * 0.0);
+          if (y > wy) dx = (Math.sin(ph + y * 0.5) * amp * Math.min(1, (y - wy) / 4));
+          dy = (Math.sin(ph) * 0.0);
         } else if (type === 'bob') {
-          dy = Math.round(Math.sin(ph) * amp);
+          dy = (Math.sin(ph) * amp);
         } else if (type === 'curl') {
           // kuda laut: ekor menggulung sedikit
           const wy = anim.waveY + MARGIN;
-          if (y > wy) dx = Math.round(Math.sin(ph) * amp * ((y - wy) / (H - wy)));
+          if (y > wy) dx = (Math.sin(ph) * amp * ((y - wy) / (H - wy)));
         }
-        const sx = x - dx, sy = y - dy;
-        if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
-        const s = (sy * W + sx) * 4, d = (y * W + x) * 4;
-        dst[d] = src[s]; dst[d + 1] = src[s + 1]; dst[d + 2] = src[s + 2]; dst[d + 3] = src[s + 3];
+        const fx0 = x - dx, fy0 = y - dy; if (fx0 <= -1 || fy0 <= -1 || fx0 >= W || fy0 >= H) continue;
+        const d = (y * W + x) * 4;
+        if (dx === 0 && dy === 0) { const s = d; dst[d] = src[s]; dst[d + 1] = src[s + 1]; dst[d + 2] = src[s + 2]; dst[d + 3] = src[s + 3]; continue; }
+        // sampel bilinear (sub-piksel) supaya gerak ekor/sirip mulus, bukan loncat per piksel
+        const ix = Math.floor(fx0), iy = Math.floor(fy0), tx = fx0 - ix, ty = fy0 - iy; let A = 0, R = 0, Gc = 0, Bc = 0;
+        for (let q = 0; q < 4; q++) {
+          const qx = ix + (q & 1), qy = iy + (q >> 1); if (qx < 0 || qy < 0 || qx >= W || qy >= H) continue;
+          const w = ((q & 1) ? tx : 1 - tx) * ((q >> 1) ? ty : 1 - ty), s = (qy * W + qx) * 4, al = src[s + 3] * w;
+          A += al; R += src[s] * al; Gc += src[s + 1] * al; Bc += src[s + 2] * al;
+        }
+        if (A > 0.5) { dst[d] = R / A; dst[d + 1] = Gc / A; dst[d + 2] = Bc / A; dst[d + 3] = A; }
       }
     return dst;
   }
@@ -491,7 +498,7 @@
       },
       frame(buf, res, k) {
         const h = helpers(Object.assign({}, res, { rgba: buf }));
-        const rnd = PA.rng('tw' + k);
+        const rnd = PA.rng('tw' + Math.floor(k / 3));
         for (let n = 0; n < 4; n++) {
           const x = Math.floor(rnd() * h.W), y = Math.floor(rnd() * h.H);
           if (h.body(x, y)) h.set(x, y, rgb('#ffffff'));
@@ -650,7 +657,7 @@
     res = addMargin(res, MARGIN);
     const bgRes = e.bg ? addMargin(PA.renderGrid(e.bg, {}), MARGIN) : null;
     if (fx && fx.post) fx.post(res, PA.rng(key + mutId), e.g);
-    const n = 4, frames = [];
+    const n = 12, frames = [];
     const anim = e.g.meta.anim || { type: 'none' };
     for (let k = 0; k < n; k++) {
       let buf = res.rgba.slice();
