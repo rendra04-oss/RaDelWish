@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=46;window.PA_BUILD=BUILD;window.PA_VERSION='4.0.2';
+(function(){var BUILD=47;window.PA_BUILD=BUILD;window.PA_VERSION='4.1.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -6346,6 +6346,8 @@ PA.World = (function () {
       board('sign', qx - 5, qy + 6, 'Statistik & Tas', 'tas');
       [[qx - 3, qy - 5], [qx + 3, qy - 5], [qx - 3, qy + 1], [qx + 3, qy + 1]].forEach(([x, y]) => { place({ kind: 'lamp', x: x * TS, y: y * TS, fp: [x, y - 1, 1, 1] }); reserve(x, y - 1, 1, 1); });
       place({ kind: 'sign', x: (qx + 9) * TS, y: (qy - 1) * TS, label: M.name, fp: null }); reserve(qx + 8, qy - 2, 2, 2);
+      const LM = { teluk: ['lighthouse', 'Mercusuar Pelaut (Indeks Ikan)', 'indeks'], rawa: ['dukun', 'Gubuk Dukun Rawa (Skill)', 'skill'], salju: ['igloo', 'Igloo Penjahit (Gaya)', 'karakter'], api: ['forge', 'Pandai Besi Api (Toko)', 'toko'], awan: ['skytower', 'Menara Langit (Misi)', 'misi'], hampa: ['altar', 'Altar Hampa (Skill)', 'skill'], sakura: ['pavilion', 'Paviliun Teh (Gaya)', 'karakter'] }[id];
+      if (LM) bld(LM[0], qx + 11, qy - 8, 6, 5, LM[1], LM[2]);
     }
 
     const scatter = (terr, kinds, dens, opt) => {
@@ -6656,6 +6658,54 @@ PA.WorldArt = (function () {
     g.poly([[0, 5], [5, 2], [41, 2], [46, 5]], dk);
     g.rect(14, 38, 18, 5, stone); g.rect(18, 34, 10, 4, stone);
     g.poly([[23, 20], [27, 26], [23, 32], [19, 26]], gl); g.px(23, 25, V('s', '#ffffff')); g.px(23, 26, gold);
+  });
+
+
+  /* ---------- bangunan khas tiap pulau ---------- */
+  kinds.lighthouse = () => make(44, 66, 22, 63, (g, V, F, G) => {
+    const w = V('w', '#f4f0e8'), r = V('r', '#d8483a'), dk = V('dk', '#3a3a4a'), lt = G('lt', '#fff0a0'), st = V('st', '#8a8c98');
+    g.rect(8, 58, 28, 6, st); g.poly([[10, 58], [34, 58], [29, 16], [15, 16]], w);
+    g.poly([[11, 48], [33, 48], [32, 40], [12, 40]], r); g.poly([[14, 30], [30, 30], [29, 22], [15, 22]], r);
+    g.rect(18, 46, 8, 12, V('door', '#7a5230')); g.rect(20, 33, 4, 5, V('win', '#8ad0e8'));
+    g.rect(10, 12, 24, 4, dk); g.rect(14, 4, 16, 8, lt); g.rect(14, 3, 16, 1, dk); g.poly([[12, 4], [22, 0], [32, 4]], r);
+  });
+  kinds.dukun = () => make(54, 54, 27, 51, (g, V, F, G) => {
+    const wd = V('wd', '#6a4a30'), th = V('th', '#7a8a3a'), th2 = V('th2', '#9aaa4a'), gl = G('gl', '#9aff9a'), sk = V('sk', '#f0e8d0');
+    [[8, 36], [20, 36], [34, 36], [44, 36]].forEach(([x, y]) => g.rect(x, y, 3, 16, wd));
+    g.rect(4, 26, 46, 12, wd); g.rect(4, 36, 46, 3, V('fl', '#4a3220'));
+    g.poly([[0, 28], [27, 4], [54, 28]], th); g.poly([[6, 28], [27, 9], [48, 28]], th2); g.poly([[0, 28], [27, 4], [27, 8], [4, 28]], th);
+    g.rect(22, 28, 10, 10, V('dr', '#2a1a10')); g.px(27, 33, gl); g.ellipse(14, 31, 3, 3, gl); g.ellipse(41, 31, 3, 3, gl);
+    g.ellipse(27, 20, 3, 3, sk); g.px(26, 19, V('e', '#2a1a10')); g.px(28, 19, V('e2', '#2a1a10'));
+  });
+  kinds.igloo = () => make(56, 46, 28, 43, (g, V, F, G) => {
+    const s = V('s', '#f4fafe'), s2 = V('s2', '#c8e0f0'), dk = V('dk', '#2a3a5a'), lt = G('lt', '#ffe8a0');
+    g.ellipse(26, 30, 24, 16, s); g.rect(2, 30, 48, 12, s); g.ellipse(26, 18, 14, 8, s);
+    for (let i = 0; i < 4; i++) g.line(4 + i * 3, 36 - i * 7, 48 - i * 3, 36 - i * 7, s2, 1);
+    g.ellipse(26, 42, 9, 9, dk); g.rect(17, 36, 18, 7, dk); g.px(26, 38, lt);
+    g.rect(40, 20, 6, 8, V('ch', '#8a8c98')); g.px(43, 18, V('sm', '#d8e0f0'));
+  });
+  kinds.forge = () => make(60, 56, 30, 53, (g, V, F, G) => {
+    const st = V('st', '#7a7c88'), st2 = V('st2', '#9a9caa'), rf = V('rf', '#3a2a30'), gl = G('gl', '#ff8a2a'), dk = V('dk', '#2a2028');
+    g.rect(4, 22, 52, 30, st); g.rect(4, 22, 52, 3, st2); g.rect(4, 48, 52, 4, dk);
+    g.poly([[0, 24], [8, 8], [52, 8], [60, 24]], rf); g.rect(40, -0, 8, 12, st); g.rect(41, 0, 6, 2, gl);
+    g.rect(20, 34, 20, 18, dk); g.ellipse(30, 44, 8, 7, gl); g.rect(8, 32, 8, 8, V('an', '#4a4a58')); g.rect(44, 36, 8, 4, V('ab', '#5a5a68'));
+  });
+  kinds.skytower = () => make(40, 70, 20, 67, (g, V, F, G) => {
+    const w = V('w', '#f4f8ff'), b = V('b', '#58a0e8'), gl = G('gl', '#d8f4ff'), gd = V('gd', '#ffd24a');
+    g.poly([[8, 66], [32, 66], [28, 20], [12, 20]], w); g.rect(6, 62, 28, 5, V('st', '#c8d8f0'));
+    g.ellipse(20, 20, 13, 9, b); g.poly([[14, 12], [20, 0], [26, 12]], b); g.px(20, 0, gd);
+    g.rect(17, 50, 6, 12, V('dr', '#5a78b8')); [[16, 36], [20, 30], [16, 26]].forEach(([x, y]) => g.rect(x, y, 4, 3, gl));
+  });
+  kinds.altar = () => make(48, 52, 24, 49, (g, V, F, G) => {
+    const st = V('st', '#4a4458'), st2 = V('st2', '#6a6480'), gl = G('gl', '#c88aff');
+    g.rect(4, 44, 40, 5, st); g.rect(8, 40, 32, 5, st2); [[10, 18], [34, 18]].forEach(([x, y]) => { g.rect(x, y, 5, 24, st); g.rect(x - 1, y - 3, 7, 4, st2); });
+    g.rect(14, 34, 20, 6, st2); g.poly([[24, 6], [30, 18], [24, 30], [18, 18]], gl); g.px(24, 14, V('sp', '#ffffff'));
+  });
+  kinds.pavilion = () => make(60, 56, 30, 53, (g, V, F, G) => {
+    const rd = V('rd', '#f08ab0'), rd2 = V('rd2', '#ffd0e0'), wd = V('wd', '#8a4a38'), cl = V('cl', '#fff0e0'), lt = G('lt', '#ffe8a0');
+    g.rect(8, 30, 44, 22, cl); g.rect(8, 48, 44, 5, V('bs', '#a8a0a8')); [[8, 28], [26, 28], [50, 28]].forEach(([x]) => g.rect(x, 30, 3, 22, wd));
+    g.poly([[2, 32], [12, 20], [48, 20], [58, 32]], rd); g.poly([[10, 22], [18, 8], [42, 8], [50, 22]], rd2); g.poly([[18, 10], [30, 0], [42, 10]], rd);
+    g.rect(24, 36, 12, 16, V('dr', '#6a3a2a')); g.px(34, 44, lt); g.rect(12, 36, 8, 8, V('w1', '#ffd8e8')); g.rect(40, 36, 8, 8, V('w2', '#ffd8e8'));
   });
 
   /* ---------- API ---------- */

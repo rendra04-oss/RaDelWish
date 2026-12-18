@@ -363,6 +363,8 @@ PA.World = (function () {
       board('sign', qx - 5, qy + 6, 'Statistik & Tas', 'tas');
       [[qx - 3, qy - 5], [qx + 3, qy - 5], [qx - 3, qy + 1], [qx + 3, qy + 1]].forEach(([x, y]) => { place({ kind: 'lamp', x: x * TS, y: y * TS, fp: [x, y - 1, 1, 1] }); reserve(x, y - 1, 1, 1); });
       place({ kind: 'sign', x: (qx + 9) * TS, y: (qy - 1) * TS, label: M.name, fp: null }); reserve(qx + 8, qy - 2, 2, 2);
+      const LM = { teluk: ['lighthouse', 'Mercusuar Pelaut (Indeks Ikan)', 'indeks'], rawa: ['dukun', 'Gubuk Dukun Rawa (Skill)', 'skill'], salju: ['igloo', 'Igloo Penjahit (Gaya)', 'karakter'], api: ['forge', 'Pandai Besi Api (Toko)', 'toko'], awan: ['skytower', 'Menara Langit (Misi)', 'misi'], hampa: ['altar', 'Altar Hampa (Skill)', 'skill'], sakura: ['pavilion', 'Paviliun Teh (Gaya)', 'karakter'] }[id];
+      if (LM) bld(LM[0], qx + 11, qy - 8, 6, 5, LM[1], LM[2]);
     }
 
     const scatter = (terr, kinds, dens, opt) => {

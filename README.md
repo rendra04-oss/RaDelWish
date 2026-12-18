@@ -265,3 +265,6 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 
 ## 4.0.2
 - Ikan lebih HD: EPX 4× + penghalusan dither/noise, siluet tetap tajam, kilau & bayangan. Dipakai di dunia, kolam raksasa, animasi tangkapan, kartu ikan & dex.
+
+## 4.1.0
+- Bangunan khas tiap pulau (dekat plaza): Mercusuar (Teluk → Indeks), Gubuk Dukun (Rawa → Skill), Igloo (Salju → Gaya), Pandai Besi (Api → Toko), Menara Langit (Awan → Misi), Altar (Hampa → Skill), Paviliun Teh (Sakura → Gaya).
