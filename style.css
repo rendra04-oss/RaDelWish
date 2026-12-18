@@ -564,3 +564,6 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
 .lookrow .lk.on { border-color: #ffb020; box-shadow: 0 0 0 2px #fff inset, 0 0 8px rgba(255, 176, 32, .8); }
 
 .pfid { margin: .35rem 0 0; text-align: center; font-weight: 900; font-size: .8rem; letter-spacing: .08em; color: #3a5a9a; user-select: all; }
+
+.wtag.talk { box-shadow: 0 0 0 3px #3ddc84, 0 0 .8rem rgba(61, 220, 132, .9) !important; }
+.wtag.talk::after { content: '🔊'; margin-left: .25rem; font-size: .8em; }

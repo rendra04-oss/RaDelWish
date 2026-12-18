@@ -7,8 +7,8 @@ PA.World = (function () {
   const D = PA.D;
   const TS = 8, MW = 192, MH = 128, N = MW * MH;
   /* medan */
-  const T = { WATER: 0, GRASS: 1, FOREST: 2, SAND: 3, SNOW: 4, ASH: 5, MUD: 6, CLOUD: 7, VOID: 8, CAVE: 9, STAR: 10, ABYSS: 11, PATH: 12, WOOD: 13, CLIFF: 14, WET: 15 };
-  const ZN = ['danau', 'kolam', 'sungai', 'rawa', 'teluk', 'karang', 'laut', 'dalam', 'beku', 'magma', 'langit', 'hampa', 'gua', 'bintang', 'palung'];
+  const T = { WATER: 0, GRASS: 1, FOREST: 2, SAND: 3, SNOW: 4, ASH: 5, MUD: 6, CLOUD: 7, VOID: 8, CAVE: 9, STAR: 10, ABYSS: 11, PATH: 12, WOOD: 13, CLIFF: 14, WET: 15, PETAL: 16 };
+  const ZN = ['danau', 'kolam', 'sungai', 'rawa', 'teluk', 'karang', 'laut', 'dalam', 'beku', 'magma', 'langit', 'hampa', 'gua', 'bintang', 'palung', 'sakura'];
   const ZI = {}; ZN.forEach((z, i) => (ZI[z] = i));
   /* area daratan (nama di HUD) */
   const AREAS = [
@@ -24,6 +24,7 @@ PA.World = (function () {
     { id: 'bintang', name: 'Puncak Bintang', loc: 'bintang', hidden: true },
     { id: 'palung', name: 'Pulau Palung', loc: 'palung', hidden: true },
     { id: 'laut', name: 'Laut Lepas', loc: 'laut' },
+    { id: 'sakura', name: 'Taman Sakura', loc: 'sakura' },
   ];
   const AI = {}; AREAS.forEach((a, i) => (AI[a.id] = i));
 
@@ -82,6 +83,7 @@ PA.World = (function () {
     blob(172, 112, 8, 6, T.ABYSS, AI.palung, 0.4);
     blob(110, 9, 10, 6, T.CAVE, AI.gua, 0.3);
     blob(168, 12, 10, 7, T.STAR, AI.bintang, 0.3);
+    blob(62, 11, 12, 7, T.PETAL, AI.sakura, 0.45);
     /* transisi biome: desa lebih hijau dekat pusat */
     blob(96, 66, 22, 16, T.GRASS, AI.desa, 0.25);
     /* danau & kolam & air tawar */
@@ -96,6 +98,7 @@ PA.World = (function () {
     lake(110, 9, 4, 2.6, 'gua', 0.2);
     lake(168, 12, 4.2, 2.8, 'bintang', 0.2);
     lake(172, 112, 3.5, 2.6, 'palung', 0.2);
+    lake(62, 11, 5, 3, 'sakura', 0.25);
 
     /* zona laut */
     const seaZone = (x, y) => {
@@ -123,6 +126,8 @@ PA.World = (function () {
     road([[96, 60], [110, 76], [110, 90], [100, 98]], 3);
     road([[100, 98], [100, 106], [118, 108]], 3);
     road([[96, 62], [96, 70]], 3);
+    road([[62, 28], [62, 20]], 3);
+    brushLine([[62, 19], [62, 15]], 1.5, (x, y) => { const i = idx(x, y); if (ter[i] !== T.WATER && ter[i] !== T.PETAL) return; ter[i] = T.PATH; });
     // dermaga danau (kayu)
     brushLine([[96, 70], [96, 80]], 1.7, (x, y) => { ter[idx(x, y)] = T.WOOD; });
     brushLine([[88, 74], [88, 79]], 1, (x, y) => { ter[idx(x, y)] = T.WOOD; });
@@ -229,6 +234,7 @@ PA.World = (function () {
     place({ kind: 'sign', x: 112 * TS, y: 93 * TS, label: 'Rawa Berkabut ↓', fp: null });
     place({ kind: 'sign', x: 138 * TS, y: 33 * TS, label: 'Pegunungan Salju ➜', fp: null });
     place({ kind: 'sign', x: 34 * TS, y: 94 * TS, label: 'Retakan Hampa ↓', fp: null });
+    place({ kind: 'sign', x: 64 * TS, y: 27 * TS, label: 'Taman Sakura ↑', fp: null });
     // petunjuk samar spot rahasia (bukan nama)
     hidden.push({ id: 'gua', x: 110 * TS, y: 11 * TS, r: 7 * TS, msg: 'Kamu menemukan GUA KRISTAL! Ikan raksasa mengintai di sini.' });
     hidden.push({ id: 'bintang', x: 168 * TS, y: 13 * TS, r: 7 * TS, msg: 'Kamu menemukan DANAU BINTANG! Langit malamnya abadi.' });
@@ -250,7 +256,7 @@ PA.World = (function () {
         addDecor(kind, x, y);
       }
     };
-    const SOLIDK = { tree: 1, pine: 1, palm: 1, snowpine: 1, swamptree: 1, deadtree: 1, cloudtree: 1, voidcrystal: 1, rock: 1, bigrock: 1, startree: 1, crystal: 1, cactus: 1, lavarock: 1, snowrock: 1, stump: 1, abysscrystal: 1 };
+    const SOLIDK = { tree: 1, pine: 1, palm: 1, snowpine: 1, swamptree: 1, deadtree: 1, cloudtree: 1, voidcrystal: 1, rock: 1, bigrock: 1, startree: 1, sakuratree: 1, crystal: 1, cactus: 1, lavarock: 1, snowrock: 1, stump: 1, abysscrystal: 1 };
     function addDecor(kind, x, y) {
       const o = { kind, x: x * TS + 4 + (hash2(x, y, 9) - 0.5) * 3, y: (y + 1) * TS, v: Math.floor(hash2(x, y, 13) * 4) };
       if (SOLIDK[kind]) o.fp = [x, y, 1, 1];
@@ -269,10 +275,11 @@ PA.World = (function () {
     scatter(T.CAVE, ['crystal', 'crystal', 'cavegrass'], 0.18, { shore: 0.5 });
     scatter(T.STAR, ['startree', 'starflower', 'starflower'], 0.15);
     scatter(T.ABYSS, ['abysscrystal', 'bigrock'], 0.1);
+    scatter(T.PETAL, ['sakuratree', 'sakuratree', 'petalflower', 'petalflower', 'bush', 'tuft'], 0.2, { shore: 0.6 });
     // alang-alang di tepi air (semua biome tawar)
     for (let y = 2; y < MH - 2; y++) for (let x = 2; x < MW - 2; x++) {
       const i = idx(x, y); const t = ter[i];
-      if (!free(x, y) || t === T.SAND || t === T.SNOW || t === T.CAVE || t === T.CLOUD || t === T.VOID || t === T.ASH || t === T.ABYSS || t === T.STAR) continue;
+      if (!free(x, y) || t === T.SAND || t === T.SNOW || t === T.CAVE || t === T.CLOUD || t === T.VOID || t === T.ASH || t === T.ABYSS || t === T.STAR || t === T.PETAL) continue;
       if (zon[i] && false) continue;
       if (nearWater(x, y, 1) && hash2(x, y, 41) < 0.22 && !nearRoad(x, y, 2)) addDecor('reed', x, y);
     }

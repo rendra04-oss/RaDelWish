@@ -274,8 +274,8 @@ PA.UI = (function () {
      ============================================================ */
   /* ---------- peta mini dunia ---------- */
   const MM = { key: '', c: null };
-  const MMCOL = { 1: '#6ab04a', 2: '#3a7a3a', 3: '#e8d49a', 4: '#f0f6fa', 5: '#5a4a4a', 6: '#5a6a3a', 7: '#d8d0f0', 8: '#5a3a8a', 9: '#7a6ac0', 10: '#2a2a70', 11: '#1a4a5a', 12: '#b89a6a', 13: '#8a5a2a', 14: '#666', 15: '#c8b88a' };
-  const MMZ = { danau: '#3a9ad8', kolam: '#58c8e0', sungai: '#2a8ac0', rawa: '#2a5a3a', teluk: '#3ac0d0', karang: '#20a8b0', laut: '#2a6fa8', dalam: '#12407a', beku: '#7ac8e8', magma: '#e8501a', langit: '#c0b0f0', hampa: '#401a70', gua: '#58e0f0', bintang: '#6a6ae8', palung: '#0a3a4a' };
+  const MMCOL = { 1: '#6ab04a', 2: '#3a7a3a', 3: '#e8d49a', 4: '#f0f6fa', 5: '#5a4a4a', 6: '#5a6a3a', 7: '#d8d0f0', 8: '#5a3a8a', 9: '#7a6ac0', 10: '#2a2a70', 11: '#1a4a5a', 12: '#b89a6a', 13: '#8a5a2a', 14: '#666', 15: '#c8b88a', 16: '#e8a0c0' };
+  const MMZ = { danau: '#3a9ad8', kolam: '#58c8e0', sungai: '#2a8ac0', rawa: '#2a5a3a', teluk: '#3ac0d0', karang: '#20a8b0', laut: '#2a6fa8', dalam: '#12407a', beku: '#7ac8e8', magma: '#e8501a', langit: '#c0b0f0', hampa: '#401a70', gua: '#58e0f0', bintang: '#6a6ae8', palung: '#0a3a4a', sakura: '#58b8d0' };
   const MMI = { toko: '#ffd24a', akuarium_room: '#4ad8f0', karakter: '#ff7ac0', skill: '#a070ff', misi: '#ffb040', peta: '#ffffff', tas: '#c0a070' };
   function miniMap() {
     const Wd = PA.World, sc = 3, s = S(), key = Object.keys(s.found || {}).sort().join(',');

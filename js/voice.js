@@ -21,13 +21,14 @@
   ];
   const MAXP = 6;
   const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }] };
-  let room = '', local = null, muted = false, deaf = false, listenOnly = false, actx = null;
+  let joining = false, room = '', local = null, muted = false, deaf = false, listenOnly = false, actx = null;
   const peers = new Map(); // uid -> {pc, id, init, el, an, lvl, speaking, vol, state, since, name, wasUp}
   let out = {}; // sinyal keluar: {uid:{o|a, i}}
   let tick = 0, pend = 0, myAn = null, mySpeaking = false;
   const uidOf = () => NET() && NET().uid;
   V.supported = () => !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   V.room = () => room;
+  V.isSpeaking = (uid) => { if (!room) return false; if (uid === uidOf()) return mySpeaking && !muted; const p = peers.get(uid); return !!(p && p.speaking); };
   V.muted = () => muted;
   V.deaf = () => deaf;
   V.listenOnly = () => listenOnly;
@@ -45,9 +46,10 @@
     if (!V.ROOMS.find((r) => r.id === rid)) return false;
     if (room) V.leave(true);
     const cnt = V.members(rid).length; if (cnt >= MAXP) { toast('Ruangan penuh (maks ' + MAXP + ').'); return false; }
-    room = rid; muted = false; listenOnly = false; out = {};
+    room = rid; muted = false; listenOnly = false; out = {}; joining = true;
     try { local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
     catch (e) { local = null; listenOnly = true; toast('Mikrofon tidak diizinkan — masuk sebagai pendengar.'); }
+    joining = false;
     if (room !== rid) return false;
     const ac = audioCtx();
     if (local && ac) { try { myAn = ac.createAnalyser(); myAn.fftSize = 512; ac.createMediaStreamSource(local).connect(myAn); } catch (e) { myAn = null; } }
@@ -59,7 +61,7 @@
     peers.forEach((p, uid) => closePeer(uid)); peers.clear(); out = {};
     if (local) { local.getTracks().forEach((t) => t.stop()); local = null; }
     myAn = null; room = ''; muted = false; listenOnly = false; mySpeaking = false;
-    clearInterval(tick); tick = 0; clearTimeout(pend);
+    clearInterval(tick); tick = 0; clearTimeout(pend); joining = false;
     const n = NET(); if (n) n.setMe({ vr: '', vm: 0, vx: '' });
     if (!silent) { play('tab'); toast('Keluar dari voice.'); } render(); ui();
   };
@@ -138,7 +140,7 @@
   }
   function sig(tree, from, to) { const p = tree && tree[from]; if (!p || !p.vx) return null; try { const o = JSON.parse(p.vx); return o && o[to] || null; } catch (e) { return null; } }
   function sync() { // dipanggil tiap pohon presence berubah & tiap 2 dtk
-    const n = NET(); if (!room || !n || n.status !== 'online') return;
+    const n = NET(); if (!room || joining || !n || n.status !== 'online') return;
     const tree = n.ptree || {}, me = n.uid, now = n.now(); let changed = false;
     const here = new Set();
     for (const uid in tree) {

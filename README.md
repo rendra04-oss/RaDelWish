@@ -239,3 +239,8 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 - Grafis Otomatis/Rendah/Sedang/Tinggi: game menurunkan kualitas sendiri bila berat (Rendah ±5× lebih ringan).
 - Avatar cowok & cewek yang bisa dikustomisasi (kulit, rambut, mata) + baju, celana/rok, sepatu terpisah.
 - Sayap tebal HD (termasuk Sayap Kristal & Semesta), topi baru, 4 pet super kuat, air lebih halus, zoom-out lebih dekat.
+
+## Pembaruan 3.9.0
+- Peta baru: Taman Sakura (pulau di utara, Danau Sakura, 7 ikan khas termasuk ADMIN Dewi Musim Semi, kelopak berjatuhan).
+- Aksesoris lebih tebal & HD (kontur, cahaya, highlight).
+- Voice: perbaikan suara tidak keluar saat izin mikrofon lambat; indikator bicara (cincin hijau) di nama pemain.

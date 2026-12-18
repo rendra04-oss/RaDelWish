@@ -46,6 +46,7 @@ PA.Render = (function () {
   TP[T.CAVE] = hxs(['#18263a', '#223648', '#2e465a', '#3a586e', '#4a6c84']);
   TP[T.STAR] = hxs(['#10103a', '#181850', '#222264', '#2c2c7a', '#3a3a92']);
   TP[T.ABYSS] = hxs(['#0a262c', '#103840', '#184852', '#205a66', '#2a6e7e']);
+  TP[T.PETAL] = hxs(['#7a8a4a', '#8c9c58', '#a0ae68', '#b8c47c', '#d0daa0']);
   TP[T.PATH] = hxs(['#9c8054', '#b09464', '#c4a874', '#d4b884', '#e4c898']);
   TP[T.CLIFF] = hxs(['#363646', '#4a4a58', '#5e5e72', '#767a8e', '#9496ac']);
   TP[T.WET] = hxs(['#86764e', '#98885e', '#aa9a6c', '#bcac7c', '#cebe8e']);
@@ -58,6 +59,7 @@ PA.Render = (function () {
     rawa: ['#78a35c', '#2e4a2a', '#d6e8b0', '#c8e090'], teluk: ['#7ae8e0', '#2894c6', '#ffffff', '#ffffff'], karang: ['#70f0e0', '#1ea6d0', '#ffffff', '#fff8f0'],
     laut: ['#52b4ea', '#1a58a0', '#ffffff', '#e0f4ff'], dalam: ['#3078c0', '#08245e', '#bcd8ff', '#9cc8ff'], beku: ['#d2f0fb', '#78b6de', '#ffffff', '#ffffff'],
     magma: ['#ffba44', '#c0301a', '#ffd070', '#fff0a0'], langit: ['#d4eaff', '#8ca6f0', '#ffffff', '#fff4ff'], hampa: ['#6a3a9a', '#180a2e', '#b070f0', '#ff80a0'],
+    sakura: ['#9ee0e8', '#3a8aa8', '#ffffff', '#ffe8f2'],
     gua: ['#5cf2e2', '#1a7a98', '#d8fffa', '#ffffff'], bintang: ['#5c5ccc', '#12123a', '#a8a8ff', '#ffffff'], palung: ['#1c7c8a', '#02121a', '#58c8d0', '#a0ffff'],
   };
   const ZP = Wd.ZN.map((z) => { const a = WZ[z] || WZ.danau; return { sh: hx(a[0]), dp: hx(a[1]), fo: hx(a[2]), hi: hx(a[3]), z }; });
@@ -139,6 +141,7 @@ PA.Render = (function () {
         if (h2 > 0.992) col = [90, 235, 228]; else if (Math.abs(vn(wx, wy, 7, 25) - 0.5) < 0.014) tone = 4; break;
       case T.STAR:
         if (h2 > 0.992) col = [255, 255, 235]; else if (h2 > 0.975) tone = 4; break;
+      case T.PETAL: if (h2 > 0.93) col = h2 > 0.97 ? [255, 214, 228] : [255, 164, 196]; else if (h2 < 0.04) tone = 0; break;
       case T.ABYSS: if (Math.abs(vn(wx, wy, 8, 27) - 0.5) < 0.015) tone = 4; else if (h2 > 0.994) col = [120, 240, 240]; break;
       case T.PATH:
         if (h2 < 0.045) tone = 0; else if (h2 > 0.965) tone = 4; break;
@@ -440,6 +443,7 @@ PA.Render = (function () {
     else if (ar === 'hampa') { if (Math.random() < 0.4) emit('p', rx(), ry(), { vx: (Math.random() - 0.5) * 6, vy: -4, life: 1.8, max: 1.8, col: Math.random() < 0.5 ? '#ff3b4e' : '#a070ff', sz: 1 }); }
     else if (ar === 'bintang') { if (Math.random() < 0.5) emit('p', rx(), ry(), { vy: -2, life: 1.4, max: 1.4, col: Math.random() < 0.5 ? '#fff6c0' : '#c8b8ff', sz: 1 }); }
     else if (ar === 'gua') { if (Math.random() < 0.45) emit('p', rx(), ry(), { vx: 1, vy: -3, life: 2, max: 2, col: '#8af4ff', sz: 1 }); }
+    else if (ar === 'sakura') { if (Math.random() < 0.55) emit('p', rx(), cam.y - 2, { vx: 5 + Math.random() * 5, vy: 7 + Math.random() * 5, life: H / 7, max: 4, col: Math.random() < 0.5 ? '#ffb0cc' : '#ffdbe8', sz: Math.random() < 0.4 ? 2 : 1 }); }
     else if (ar === 'palung') { if (Math.random() < 0.4) emit('p', rx(), ry(), { vy: -5, life: 1.8, max: 1.8, col: 'rgba(160,255,255,.8)', sz: 1 }); }
     else if (night && (ar === 'hutan' || ar === 'rawa' || ar === 'desa')) { if (Math.random() < 0.3) emit('p', rx(), ry(), { vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 8, life: 2.2, max: 2.2, col: '#f4ff90', sz: 1 }); }
     else if (!night && (ar === 'desa' || ar === 'hutan') && G.env.wAmt < 0.2 && Math.random() < 0.08) { const o = { x: rx(), y: ry(), vx: 6 + Math.random() * 5, vy: -2 + Math.random() * 4, life: 3, max: 3, col: ['#ffd24a', '#ffffff', '#ff9ec0'][(Math.random() * 3) | 0], sz: 2 }; emit('p', o.x, o.y, o); }
@@ -536,6 +540,19 @@ PA.Render = (function () {
     ctx.drawImage(h, Math.round(x * Q) / Q, Math.round(y * Q) / Q, c.width, c.height); ctx.imageSmoothingEnabled = false;
   }
   PA.hdSprite = (c) => hdOf(c, 2);
+  /* aksesoris tebal & HD: kontur gelap tebal (efek stiker) + cahaya lembut di sekeliling, dibuat sekali lalu di-cache */
+  function cosBold(c, glowOnly) {
+    const P = 6, W = c.width + P * 2, H = c.height + P * 2, o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
+    try {
+      const t = document.createElement('canvas'); t.width = W; t.height = H; const tg = t.getContext('2d');
+      tg.drawImage(c, P, P); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = glowOnly ? '#ffffff' : '#101428'; tg.fillRect(0, 0, W, H);
+      g.filter = 'blur(' + (glowOnly ? 5 : 3) + 'px)'; g.globalAlpha = glowOnly ? 0.9 : 0.28; g.drawImage(t, 0, 0); g.drawImage(t, 0, 0); g.filter = 'none'; g.globalAlpha = 1;
+      if (!glowOnly) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.drawImage(t, Math.round(Math.cos(a) * 2), Math.round(Math.sin(a) * 2)); }
+      g.drawImage(c, P, P);
+      if (!glowOnly) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.16; g.drawImage(c, P, P - 1); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+    } catch (e) { g.drawImage(c, P, P); }
+    o._pad = P; return o;
+  }
   const cosCache = new Map();
   function cosHD(cs, dx, dy, sh, dir, ph) {
     if (!cs || (ph === 0 ? !(cs.aura || (cs.back && dir !== 1)) : !(cs.hat || cs.face || (cs.back && dir === 1)))) return;
@@ -544,10 +561,10 @@ PA.Render = (function () {
     if (!c) {
       const o = document.createElement('canvas'); o.width = sh.w + MX * 2; o.height = sh.h + MT + MB; const g = o.getContext('2d'); g.imageSmoothingEnabled = false;
       PA.Cosm.draw(g, cs, MX, MT, sh, dir, TT, ph); c = epxN() === 0 ? o : epx(o);
-      cosCache.set(key, c); if (cosCache.size > 220) cosCache.delete(cosCache.keys().next().value);
+      if (PA.Perf && PA.Perf.level() > 0) c = cosBold(c, ph === 0 && !!cs.aura && !cs.back);      cosCache.set(key, c); if (cosCache.size > 220) cosCache.delete(cosCache.keys().next().value);
     }
-    const e0 = epxN() === 0; ctx.imageSmoothingEnabled = !e0; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(c, Math.round((dx - MX) * Q) / Q, Math.round((dy - MT) * Q) / Q, e0 ? c.width : c.width / 2, e0 ? c.height : c.height / 2); ctx.imageSmoothingEnabled = false;
+    const e0 = epxN() === 0, pd = c._pad || 0, k0 = e0 ? 1 : 0.5; ctx.imageSmoothingEnabled = !e0; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(c, Math.round((dx - MX - pd * k0) * Q) / Q, Math.round((dy - MT - pd * k0) * Q) / Q, c.width * k0, c.height * k0); ctx.imageSmoothingEnabled = false;
   }
   function drawChar(id, e, x, y, opt) {
     const cs = opt.cs && PA.Cosm ? opt.cs : null, sh = PA.charSheet(id, cs), fx = opt.emo ? emoFx(opt.emo.k, opt.emo.age) : null;
@@ -1039,6 +1056,7 @@ PA.Render = (function () {
     if (hd) { top -= hd.h + 2; const t = tag('h' + key, hd.label, x, top, 'hold', 0); if (t) t.el.style.setProperty('--rc', hd.col); top -= 14; }
     const nt = tag(key === 'me' ? 'me' : 'u' + key.slice(1), name, x, top, cls, 0);
     if (nt && uid && !nt.el._pf) { nt.el._pf = 1; nt.el.style.pointerEvents = 'auto'; nt.el.style.cursor = 'pointer'; nt.el.addEventListener('click', () => PA.Cosm && PA.Cosm.openProfile(uid)); }
+    if (nt) { const spk = !!(PA.Voice && PA.Voice.room() && PA.Voice.isSpeaking(key === 'me' ? PA.Net && PA.Net.uid : key.slice(1))); if (nt.talk !== spk) { nt.talk = spk; nt.el.classList.toggle('talk', spk); } }
     const sid = key === 'me' ? PA.Net && PA.Net.uid : key.slice(1), say = M && M.saidOf && sid ? M.saidOf(sid) : '';
     let ey = top - 16;
     const tt = ti && PA.D.STI[ti] && ti !== 'pemula' ? PA.D.STI[ti] : null;

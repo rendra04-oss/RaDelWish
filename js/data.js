@@ -74,6 +74,8 @@
       sky: ['#7cc6ee', '#b4e2f6', '#fbefd0'], water: ['#3fb2d0', '#2380b0', '#12476e'], far: '#8ab8a0', near: '#d8c898', deco: 'beach', floor: '#e0cfa0', mus: 2 },
     { id: 'karang', name: 'Terumbu Karang', lvl: 18, cost: 25000, water: 'salt', luck: 0.08, desc: 'Warna-warni dan ramai penghuni.',
       sky: ['#6fc0f0', '#a8e0f8', '#f8ecd0'], water: ['#2fc2cc', '#1d8fb4', '#0f4f84'], far: '#78b0b8', near: '#e8c8a0', deco: 'reef', floor: '#d8c8a0', mus: 2 },
+    { id: 'sakura', name: 'Danau Sakura', lvl: 18, cost: 300000, water: 'fresh', luck: 0.09, desc: 'Kelopak sakura jatuh ke air yang tenang. Ikan-ikan cantik berkumpul di sini.',
+      sky: ['#f8c8dc', '#ffe4ee', '#fff6ee'], water: ['#8ad0e0', '#4a98b8', '#235a80'], far: '#e8a8c4', near: '#f4c0d4', deco: 'lake', floor: '#e8b8c8', mus: 1 },
     { id: 'laut', name: 'Laut Lepas', lvl: 23, cost: 60000, water: 'salt', luck: 0.1, desc: 'Biru tanpa batas. Ikan besar berenang di bawah ombak.',
       sky: ['#5cb0ec', '#98d4f4', '#e8f0e0'], water: ['#2a9ad0', '#1668a8', '#0a3a72'], far: '#7aa8c0', near: '#d0c8a0', deco: 'ocean', floor: '#c0b890', mus: 2 },
     { id: 'dalam', name: 'Laut Dalam', lvl: 28, cost: 90000, water: 'salt', luck: 0.12, desc: 'Gelap, dingin, dan penuh yang aneh.',
@@ -164,9 +166,9 @@
 
   /* ---------- IKAN ---------- */
   D.FISH = [];
-  const ALL = 'danau kolam sungai rawa teluk karang laut dalam beku magma langit hampa gua bintang palung';
+  const ALL = 'danau kolam sungai rawa teluk karang laut dalam beku magma langit hampa gua bintang palung sakura';
   // spot baru mewarisi ikan dari perairan induknya
-  D.INHERIT = { kolam: ['danau'], rawa: ['sungai', 'danau'], laut: ['teluk', 'dalam'], gua: ['beku', 'dalam'], bintang: ['langit', 'hampa'], palung: ['dalam', 'hampa'] };
+  D.INHERIT = { kolam: ['danau'], rawa: ['sungai', 'danau'], laut: ['teluk', 'dalam'], gua: ['beku', 'dalam'], bintang: ['langit', 'hampa'], palung: ['dalam', 'hampa'], sakura: ['sungai', 'danau'] };
   function F(id, name, rar, locs, kg, price, diff, desc, sp, x) {
     const ls = (locs === '*' ? ALL : locs).split(' ');
     if (locs !== '*') for (const t in D.INHERIT) if (!ls.includes(t) && D.INHERIT[t].some((src) => ls.includes(src)) && !(x && x.excl)) ls.push(t);
