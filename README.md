@@ -244,3 +244,8 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 - Peta baru: Taman Sakura (pulau di utara, Danau Sakura, 7 ikan khas termasuk ADMIN Dewi Musim Semi, kelopak berjatuhan).
 - Aksesoris lebih tebal & HD (kontur, cahaya, highlight).
 - Voice: perbaikan suara tidak keluar saat izin mikrofon lambat; indikator bicara (cincin hijau) di nama pemain.
+
+## 3.9.2
+- Air: kedalaman lebih gelap, variasi warna lembut, tepi dangkal kehijauan, kilau bergerak melayang.
+- Tangan: dua tangan menggenggam joran (bergetar saat menarik); lengan terangkat saat memegang ikan.
+- Ikan: sprite dipoles (tepi halus, kilau & bayangan), gerak berbeda per spesies (santai ↔ gesit, meluncur ↔ mengibas).
