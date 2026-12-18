@@ -256,3 +256,9 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 - Pindah pulau lewat Peta (tombol "Ke sana"); multiplayer hanya menampilkan pemain di pulau yang sama.
 - Ukuran Giant/Ultra/Kolosal/Gigantic jauh lebih langka.
 - Ikan: sprite dipoles lagi + gerak lebih bervariasi.
+
+## 4.0.1
+- Tiap pulau punya bentuk & tata letak sendiri (teluk bulan sabit, gugusan rawa berjembatan, punggung gunung salju, gunung api berkaldera, pulau awan simetris, dua dataran hampa dipisah jurang, cincin taman sakura).
+- Perbaikan lag: animasi kilau air digeser dihapus (memberatkan GPU/CPU).
+- Tangan memegang joran lebih rapi (satu lengan), lengan terangkat saat memegang ikan.
+- Bobot ikan acak di seluruh rentang; ADMIN & GREATEST tak lagi ringan. Ukuran visual ikan Giant+ dikecilkan.

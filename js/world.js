@@ -166,7 +166,7 @@ PA.World = (function () {
     placeAll(rnd, id);
     for (let i = 0; i < N; i++) if (ter[i] === T.WATER || ter[i] === T.CLIFF) sol[i] = 1;
     objs.forEach((o) => { if (o.fp) for (let dy = 0; dy < o.fp[3]; dy++) for (let dx = 0; dx < o.fp[2]; dx++) { const x = o.fp[0] + dx, y = o.fp[1] + dy; if (inb(x, y)) sol[idx(x, y)] = 1; } });
-    spawn = { x: 96 * TS + 4, y: 63 * TS };
+    const SPW = PLAZA[id] || [96, 64]; spawn = { x: SPW[0] * TS + 4, y: (SPW[1] - 1) * TS };
     for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = Math.round(spawn.x / TS) + dx, y = Math.round(spawn.y / TS) + dy; if (inb(x, y)) sol[idx(x, y)] = 0; }
     computeReach();
     store[id] = { ter, zon, are, sol, dist, objs, inter, spawn, hidden, reach, wnm, wn };
@@ -242,31 +242,81 @@ PA.World = (function () {
     cove({ cx: 30, cy: 52, rx: 10, ry: 7, terr: T.GRASS, area: 'keramat', zone: 'danau', lrx: 4, lry: 2.6, lname: 'Kolam Keramat', gate: 's', to: [34, 66], hid: 'sec_pemula', sec: true, name: 'Kolam Keramat', msg: 'Kamu menemukan KOLAM KERAMAT! Ikan di sini jauh lebih besar.' });
   }
 
-  /* ---------- PULAU LAIN (templat besar, tiap pulau punya tema sendiri) ---------- */
+  /* ---------- PULAU LAIN: tiap pulau punya bentuk & tata letak sendiri ---------- */
+  const PLAZA = { teluk: [96, 36], rawa: [96, 64], salju: [96, 65], api: [96, 90], awan: [96, 64], hampa: [62, 64], sakura: [96, 34] };
+  const LPFX = { teluk: ['Laguna', 'Terumbu'], rawa: ['Rawa'], salju: ['Danau Beku', 'Danau Es'], api: ['Laguna Magma', 'Kolam Lava'], awan: ['Telaga Awan', 'Danau Langit'], hampa: ['Rongga', 'Retakan'], sakura: ['Danau Sakura', 'Telaga Kelopak'] };
   function buildTemplate(C, M, seaZones) {
-    const { blob, lake, road, pier, pathTo, cove } = C;
-    const terr = T[M.terr], cterr = T[M.cterr || M.terr], A = (k) => AI[M.id + '_' + k];
-    blob(96, 64, 46, 33, cterr, A('c'), 0.6);
-    blob(66, 50, 27, 20, terr, A('w'), 0.6);
-    blob(132, 52, 29, 20, terr, A('e'), 0.6);
-    blob(96, 34, 34, 13, terr, A('n'), 0.55);
-    blob(96, 94, 32, 12, terr, A('s'), 0.55);
-    blob(135, 84, 23, 14, terr, A('e'), 0.55);
-    blob(58, 84, 21, 14, terr, A('w'), 0.55);
-    blob(96, 64, 30, 22, cterr, A('c'), 0.35);
-    const LP = [[66, 48, 9, 5.5], [126, 48, 10, 6], [62, 80, 8, 5], [128, 84, 9, 5.5], [96, 34, 7, 3.6]];
-    LP.forEach((p, i) => lake(p[0], p[1], p[2], p[3], M.zones[i], 0.3, M.lakes[i]));
-    seaZones(M.sea2 ? (x, y) => (((x - 96) / 66) ** 2 + ((y - 64) / 48) ** 2 < 1 ? M.sea : M.sea2) : () => M.sea);
-    /* jalan dari plaza ke tiap danau + dermaga ke laut */
-    brushLinePlaza(C);
-    LP.forEach((p) => pathTo(96, 64, p[0], p[1], 3, 4));
-    pathTo(96, 64, 0, 64, 3, 11); pathTo(96, 64, 192, 64, 3, 11); pathTo(96, 64, 96, 128, 3, 11);
-    /* spot rahasia */
-    const cv = M.cove, pos = { NE: [152, 28, 's', [146, 46]], SE: [154, 104, 'n', [146, 86]], NW: [40, 30, 's', [52, 48]], SW: [38, 100, 'n', [50, 84]] }[cv.pos];
-    cove({ cx: pos[0], cy: pos[1], rx: 10, ry: 7, terr: cv.terr ? T[cv.terr] : terr, area: M.id + '_cove', zone: cv.zone, lrx: 4, lry: 2.6, lname: cv.name, gate: pos[2], to: pos[3], hid: cv.id, sec: !cv.real, name: cv.name,
-      msg: cv.msg || ('Kamu menemukan ' + cv.name.toUpperCase() + '! Ikan di sini jauh lebih besar.') });
+    const { blob, lake, brushLine, pathTo, cove } = C;
+    const terr = T[M.terr], cterr = T[M.cterr || M.terr], A = (k) => AI[M.id + '_' + k], pl = PLAZA[M.id], px = pl[0], py = pl[1];
+    const ar = (x, y) => { const dx = x - px, dy = y - py; if (Math.hypot(dx, dy) < 18) return A('c'); return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? A('e') : A('w')) : (dy > 0 ? A('s') : A('n')); };
+    const B = (x, y, rx, ry, t, k) => blob(x, y, rx, ry, t == null ? terr : t, ar(x, y), k == null ? 0.55 : k);
+    let li = 0; const LK = (x, y, rx, ry, zone, name) => { const pf = LPFX[M.id]; lake(x, y, rx, ry, zone, 0.3, name || (pf[li % pf.length] + ' ' + (Math.hypot(x - 96, y - 64) < 12 ? 'Tengah' : compass(x, y)))); li++; };
+    const bridge = (a, b2, w) => brushLine([a, b2], (w || 2.4) / 2, (x, y) => { const i = idx(x, y), t = ter[i]; if (t === T.WATER) ter[i] = T.WOOD; else if (t !== T.WOOD && t !== T.CLIFF) ter[i] = T.PATH; });
+    const spots = []; // titik jalan dari plaza
+    let cv, sea = () => M.sea;
+    if (M.id === 'teluk') { /* teluk berbentuk bulan sabit membuka ke selatan, dengan karang di mulut teluk */
+      for (let k = 0; k <= 16; k++) { const a = (-0.12 + k / 16 * 1.24) * Math.PI, x = 96 + 50 * Math.cos(a + Math.PI), y = 70 - 38 * Math.sin(a); B(x, y, 13, 10, k % 3 === 1 ? cterr : terr, 0.5); }
+      B(96, 34, 24, 12, cterr, 0.5); B(58, 102, 11, 7); B(134, 102, 12, 7); B(96, 112, 9, 5);
+      LK(58, 52, 7, 4, 'teluk'); LK(134, 52, 7, 4, 'karang'); LK(96, 22, 8, 3.4, 'teluk'); LK(58, 102, 5, 3, 'karang'); LK(134, 102, 5, 3, 'teluk');
+      sea = (x, y) => (((x - 96) / 66) ** 2 + ((y - 64) / 48) ** 2 < 1 ? M.sea : M.sea2);
+      bridge([px, py + 4], [78, 74]); bridge([78, 74], [58, 100], 2); bridge([px, py + 4], [114, 74]); bridge([114, 74], [134, 100], 2); bridge([60, 96], [96, 110], 2);
+      spots.push([58, 52], [134, 52], [96, 22]);
+      cv = { cx: 168, cy: 52, rx: 10, ry: 7, gate: 'w', to: [150, 56] };
+    } else if (M.id === 'rawa') { /* gugusan pulau lumpur kecil dengan jembatan kayu */
+      const IS = [[96, 64, 17, 13], [58, 46, 15, 11], [134, 48, 16, 11], [52, 88, 14, 10], [138, 90, 15, 10], [96, 26, 14, 9], [96, 104, 15, 9], [22, 66, 10, 8], [172, 70, 9, 7], [20, 100, 8, 6]];
+      IS.forEach((q) => B(q[0], q[1], q[2], q[3], q[0] === 96 && q[1] === 64 ? cterr : terr, 0.8));
+      LK(58, 46, 6, 3.4, 'rawa'); LK(134, 48, 7, 3.6, 'rawa'); LK(52, 88, 5, 3, 'rawa'); LK(138, 90, 6, 3.4, 'rawa'); LK(96, 104, 6, 3, 'rawa'); LK(96, 26, 5, 2.6, 'rawa');
+      [[58, 46], [134, 48], [52, 88], [138, 90], [96, 26], [96, 104]].forEach((q) => bridge([px, py], q));
+      bridge([52, 88], [20, 100], 2); bridge([58, 46], [22, 66], 2); bridge([134, 48], [172, 70], 2);
+      cv = { cx: 170, cy: 108, rx: 10, ry: 7, gate: 'n', to: [146, 94] };
+      spots.push([58, 46]);
+    } else if (M.id === 'salju') { /* punggung pegunungan memanjang diagonal */
+      for (let k = 0; k <= 12; k++) { const t = k / 12; B(36 + 120 * t, 104 - 76 * t, 17 + 3 * Math.sin(k * 1.7), 13 + 2 * Math.cos(k * 1.3), terr, 0.7); }
+      B(112, 80, 14, 10); B(70, 52, 14, 9, terr, 0.7); B(96, 65, 20, 15, cterr, 0.45);
+      LK(54, 92, 7, 4.5, 'beku'); LK(78, 78, 7, 4, 'beku'); LK(118, 50, 8, 5, 'beku'); LK(140, 36, 6, 3.6, 'beku', 'Danau Aurora'); LK(112, 82, 7, 4, 'beku');
+      pathTo(px, py, 54, 92, 3, 4); pathTo(px, py, 118, 50, 3, 4); pathTo(px, py, 112, 82, 3, 4);
+      cv = { cx: 66, cy: 40, rx: 10, ry: 7, gate: 's', to: [76, 58] };
+      spots.push([54, 92]);
+    } else if (M.id === 'api') { /* gunung berapi bulat dengan kaldera di tengah */
+      B(96, 62, 46, 40, terr, 0.6); B(96, 64, 30, 26, terr, 0.4);
+      LK(96, 54, 13, 8, 'magma', 'Kawah Utama'); LK(54, 66, 7, 4, 'magma'); LK(140, 68, 8, 4.4, 'magma'); LK(64, 30, 6, 3.4, 'magma'); LK(134, 30, 6, 3.4, 'magma');
+      [[64, 76], [66, 50], [96, 38], [128, 50], [128, 78]].forEach((q, k, arr) => { const n = arr[(k + 1) % arr.length]; });
+      road2(C, [[96, 90], [70, 86], [54, 72]], 3); road2(C, [[96, 90], [124, 86], [140, 74]], 3); road2(C, [[54, 72], [48, 52], [64, 34]], 3); road2(C, [[140, 74], [146, 52], [134, 34]], 3); road2(C, [[96, 90], [96, 100]], 3);
+      pathTo(px, py, 96, 54, 3, 5); pathTo(px, py, 0, 90, 3, 10); pathTo(px, py, 192, 90, 3, 10);
+      cv = { cx: 40, cy: 104, rx: 10, ry: 7, gate: 'n', to: [64, 86] };
+    } else if (M.id === 'awan') { /* pulau-pulau awan simetris, dihubungkan jembatan awan */
+      const IS = [[96, 64, 20, 14], [48, 40, 16, 11], [144, 40, 16, 11], [48, 90, 16, 11], [144, 90, 16, 11], [96, 20, 12, 8], [96, 108, 12, 8]];
+      IS.forEach((q) => B(q[0], q[1], q[2], q[3], terr, 0.35));
+      LK(48, 40, 7, 4, 'langit'); LK(144, 40, 7, 4, 'langit'); LK(48, 90, 7, 4, 'langit'); LK(144, 90, 7, 4, 'langit'); LK(96, 20, 5, 2.6, 'langit', 'Danau Pelangi');
+      [[48, 40], [144, 40], [48, 90], [144, 90], [96, 20], [96, 108]].forEach((q) => bridge([px, py], q, 2.6));
+      cv = { cx: 168, cy: 16, rx: 10, ry: 7, gate: 's', to: [150, 34] };
+    } else if (M.id === 'hampa') { /* dua dataran dipisah jurang besar */
+      B(56, 64, 38, 40, terr, 0.7); B(142, 64, 38, 40, terr, 0.7); B(62, 64, 20, 18, cterr, 0.4);
+      lake(98, 64, 6, 52, 'hampa', 0.5, 'Retakan Besar'); li++;
+      LK(40, 36, 7, 4, 'hampa'); LK(40, 94, 7, 4, 'hampa'); LK(154, 40, 7, 4, 'hampa'); LK(156, 90, 8, 4, 'hampa'); LK(78, 100, 5, 3, 'hampa');
+      bridge([84, 40], [112, 40], 2.4); bridge([84, 64], [112, 64], 2.6); bridge([84, 88], [112, 88], 2.4); bridge([112, 64], [150, 64], 3); bridge([112, 40], [150, 44], 2); bridge([112, 88], [154, 90], 2);
+      pathTo(px, py, 40, 36, 3, 4); pathTo(px, py, 40, 94, 3, 4); pathTo(px, py, 78, 100, 3, 4); pathTo(px, py, 0, 64, 3, 11); pathTo(px, py, 192, 20, 3, 6);
+      cv = { cx: 168, cy: 108, rx: 10, ry: 7, gate: 'n', to: [154, 92] };
+    } else { /* sakura: cincin taman mengelilingi danau hanami */
+      B(96, 64, 50, 38, terr, 0.5); B(96, 36, 26, 12, cterr, 0.4); B(52, 100, 12, 8); B(140, 100, 12, 8);
+      lake(96, 66, 20, 12, 'sakura', 0.3, 'Danau Hanami'); li++;
+      LK(48, 58, 6, 4, 'sakura'); LK(146, 58, 6, 4, 'sakura'); LK(66, 94, 6, 3.6, 'sakura'); LK(126, 94, 6, 3.6, 'sakura');
+      road2(C, [[96, 40], [70, 44], [60, 64], [66, 86], [96, 92], [126, 86], [134, 64], [122, 44], [96, 40]], 3);
+      pathTo(px, py, 96, 66, 3, 6); pathTo(px, py, 48, 58, 3, 4); pathTo(px, py, 146, 58, 3, 4); pathTo(66, 86, 66, 94, 3, 4); pathTo(126, 86, 126, 94, 3, 4);
+      bridge([66, 90], [52, 100], 2); bridge([126, 90], [140, 100], 2);
+      cv = { cx: 36, cy: 30, rx: 10, ry: 7, gate: 's', to: [56, 52] };
+    }
+    seaZones(sea);
+    brushLine([[px, py]], 7, (x, y) => { const i = idx(x, y); if (ter[i] !== T.WATER) ter[i] = T.PATH; });
+    spots.forEach((q) => pathTo(px, py, q[0], q[1], 3, 4));
+    if (M.id === 'teluk') { pathTo(px, py, 96, 0, 3, 8); }
+    if (M.id === 'salju') { pathTo(px, py, 0, 120, 3, 10); pathTo(px, py, 192, 20, 3, 10); }
+    if (M.id === 'sakura') { pathTo(px, py, 96, 0, 3, 10); }
+    const cvs = M.cove;
+    cove(Object.assign({ terr: cvs.terr ? T[cvs.terr] : terr, area: M.id + '_cove', zone: cvs.zone, lrx: 4, lry: 2.6, lname: cvs.name, hid: cvs.id, sec: !cvs.real, name: cvs.name,
+      msg: cvs.msg || ('Kamu menemukan ' + cvs.name.toUpperCase() + '! Ikan di sini jauh lebih besar.') }, cv));
   }
-  function brushLinePlaza(C) { C.brushLine([[96, 64]], 7, (x, y) => { const i = idx(x, y); if (ter[i] !== T.WATER) ter[i] = T.PATH; }); }
+  function road2(C, pts, w) { C.road(pts, w); }
 
   /* ---------- objek & bangunan ---------- */
   function place(o) { objs.push(o); return o; }
@@ -306,12 +356,13 @@ PA.World = (function () {
       place({ kind: 'sign', x: 56 * TS, y: 63 * TS, label: 'Padang Barat ⬅', fp: null });
       reserve(107, 10, 6, 10);
     } else {
-      bld('shop', 80, 56, 8, 6, 'Toko', 'toko');
-      board('board', 94, 56, 'Papan Misi', 'misi');
-      board('sign', 99, 56, 'Dermaga Antar Pulau', 'peta');
-      board('sign', 91, 70, 'Statistik & Tas', 'tas');
-      lamp4();
-      place({ kind: 'sign', x: 104 * TS, y: 63 * TS, label: M.name, fp: null }); reserve(103, 62, 2, 2);
+      const pl = PLAZA[id], qx = pl[0], qy = pl[1];
+      bld('shop', qx - 16, qy - 8, 8, 6, 'Toko', 'toko');
+      board('board', qx - 2, qy - 8, 'Papan Misi', 'misi');
+      board('sign', qx + 3, qy - 8, 'Dermaga Antar Pulau', 'peta');
+      board('sign', qx - 5, qy + 6, 'Statistik & Tas', 'tas');
+      [[qx - 3, qy - 5], [qx + 3, qy - 5], [qx - 3, qy + 1], [qx + 3, qy + 1]].forEach(([x, y]) => { place({ kind: 'lamp', x: x * TS, y: y * TS, fp: [x, y - 1, 1, 1] }); reserve(x, y - 1, 1, 1); });
+      place({ kind: 'sign', x: (qx + 9) * TS, y: (qy - 1) * TS, label: M.name, fp: null }); reserve(qx + 8, qy - 2, 2, 2);
     }
 
     const scatter = (terr, kinds, dens, opt) => {

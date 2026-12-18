@@ -533,7 +533,7 @@ PA.Render = (function () {
     const mut = it.mut && D.MI[it.mut] ? D.MI[it.mut] : null, col = mut ? mut.col : D.RAR[f.ri].color;
     if (mut || f.ri >= 4) { const gr = Math.round(Math.max(hw, hh) * 0.9 + 6); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = hold.held ? 0.7 : 0.4; ctx.drawImage(glow(col, gr), cx - gr, cy - gr); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     if (hold.held !== false) {
-      const bx = Math.round(x - cam.x), shy = Math.round(y - cam.y - sh.feetY) + 20, reach = Math.min(Math.max(hw * 0.38, 6), 14), hy2 = cy + Math.min(hh * 0.3, 8) + Math.sin(TT * 3 + 1) * 0.6;
+      const bx = Math.round(x - cam.x), shy = Math.round(y - cam.y - sh.feetY) + 22, reach = Math.min(Math.max(hw * 0.38, 6), 14), hy2 = cy + Math.min(hh * 0.3, 8) + Math.sin(TT * 3 + 1) * 0.6;
       drawArm(bx - 7, shy, bx - reach, hy2, -5, '#e9eef5'); drawArm(bx + 7, shy, bx + reach, hy2, 5, '#e9eef5');
     }
     const fr = spr.frames[Math.floor(TT * 14) % spr.frames.length];
@@ -628,8 +628,8 @@ PA.Render = (function () {
     if (rodCb && dir !== 1) rodCb(dx, dy, sh);
     if (rodCb && ROD_HAND && !opt.hold) { // dua tangan menggenggam joran: tangan utama di gagang, tangan bantu sedikit di belakangnya
       const hx = ROD_HAND[0] + Math.sin(TT * 9) * (opt.reeling ? 1 : 0.2), hy = ROD_HAND[1], sgn = ROD_HAND[0] >= dx + sh.w / 2 ? 1 : -1;
-      drawArm(dx + sh.w / 2 + 6 * sgn, dy + 19, hx, hy, 3 * sgn, '#e9eef5');
-      drawArm(dx + sh.w / 2 - 6 * sgn, dy + 19, hx - 3 * sgn, hy + 2, -3 * sgn, '#e9eef5');
+      drawArm(dx + sh.w / 2 + 5 * sgn, dy + 22, hx, hy, 1.5 * sgn, '#e9eef5'); // satu lengan lurus ke gagang
+      ctx.save(); ctx.beginPath(); ctx.arc(hx - 3 * sgn, hy + 1.5, 2.4, 0, 7); ctx.fillStyle = '#3b2216'; ctx.fill(); ctx.beginPath(); ctx.arc(hx - 3 * sgn, hy + 1.5, 1.7, 0, 7); ctx.fillStyle = '#f7d0aa'; ctx.fill(); ctx.restore(); // tangan kedua menempel di joran
     }
     if (opt.hold) drawHold(opt.hold, x + ox, y + oy, sh, opt.holdKey || 'me', opt.holdLabel || '');
     return { dx, dy, sh };
@@ -975,8 +975,8 @@ PA.Render = (function () {
       const ch = chunkAt(cx, cy), x = cx * CH - Math.round(cam.x), y = cy * CH - Math.round(cam.y);
       ctx.drawImage(ch.c, x, y);
       if (ch.water) {
-        if (ch.h1) { ctx.globalAlpha = a1; ctx.drawImage(ch.h1, x + Math.round(Math.sin(TT * 0.55) * 2), y + Math.round(Math.cos(TT * 0.42) * 1.2)); }
-        if (ch.h2) { ctx.globalAlpha = a2; ctx.drawImage(ch.h2, x - Math.round(Math.sin(TT * 0.47) * 2), y - Math.round(Math.cos(TT * 0.6) * 1.2)); }
+        if (ch.h1) { ctx.globalAlpha = a1; ctx.drawImage(ch.h1, x, y); }
+        if (ch.h2) { ctx.globalAlpha = a2; ctx.drawImage(ch.h2, x, y); }
         if (ch.foam) { ctx.globalAlpha = fa; ctx.drawImage(ch.foam, x, y + (fa > 0.9 ? 0 : 0)); }
         ctx.globalAlpha = 1;
         const sp = ch.sp;

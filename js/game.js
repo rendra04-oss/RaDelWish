@@ -189,8 +189,10 @@
     return null;
   };
   G.makeItem = function (fish, mut, size) {
-    const kgR = fish.kg;
-    let kg = kgR[0] + (kgR[1] - kgR[0]) * Math.pow(Math.random(), 1.8);
+    let lo = fish.kg[0], hi = fish.kg[1];
+    if (fish.ri >= 9) { lo = Math.max(lo, 25); hi = Math.max(hi, lo * 30); } // ADMIN & GREATEST: bobot besar & acak, tidak ringan
+    const kgR = [lo, hi]; lo *= 0.6; hi *= 1.6;
+    let kg = lo * Math.pow(hi / lo, Math.pow(Math.random(), 1.25)); // bobot acak (skala log) di seluruh rentang
     if (size) kg *= D.MI[size].size;
     const avg = (kgR[0] + kgR[1]) / 2 || 1;
     const sizeF = clamp(Math.pow(kg / avg, 0.5), 0.4, 3);
