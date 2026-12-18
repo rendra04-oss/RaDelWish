@@ -8,7 +8,7 @@
   const PA = window.PA, G = PA.G;
   const P = (PA.Perf = {});
   const LV = [
-    { n: 'Rendah', cap: 380000, qMax: 1, hd: false, hdDpr: 1, epx: 0, parts: 0.3, cosFps: 3, fps: 30, fx: false },
+    { n: 'Rendah', cap: 380000, qMax: 1, hd: true, hdDpr: 0.85, epx: 0, parts: 0.55, cosFps: 3, fps: 30, fx: false },
     { n: 'Sedang', cap: 900000, qMax: 2, hd: true, hdDpr: 1, epx: 1, parts: 0.6, cosFps: 5, fps: 60, fx: true },
     { n: 'Tinggi', cap: 1900000, qMax: 3, hd: true, hdDpr: 1.5, epx: 2, parts: 1, cosFps: 9, fps: 120, fx: true },
   ];
@@ -22,6 +22,8 @@
     const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || !!window.Capacitor;
     auto = mobile ? (cores >= 8 && mem >= 6 && dpr <= 3 ? 1 : mem <= 3 || cores <= 4 ? 0 : 1) : 2;
   }
+  P.floor = (() => { const mem = navigator.deviceMemory || 4; return mem <= 2 ? 0 : 1; })(); // otomatis tidak turun ke Rendah di perangkat biasa
+  if (auto < P.floor) auto = P.floor;
   P.level = () => { const m = mode(); return m === 'low' ? 0 : m === 'med' ? 1 : m === 'high' ? 2 : auto; };
   P.lv = () => LV[P.level()];
   P.LV = LV;
@@ -30,7 +32,7 @@
   P.fpsCap = () => { const s = (G.state && G.state.set && G.state.set.fps) || 60; return Math.min(s, P.lv().fps); };
 
   /* pemantau frame: rata-rata dt jendela 50 frame */
-  let win = [], cool = 4, lastLv = P.level();
+  let win = [], cool = 8, lastLv = P.level(), bad = 0;
   P.feed = function (ms) {
     if (ms > 120 || ms <= 0) { win.length = 0; return; } // tab disembunyikan / jeda panjang: abaikan
     win.push(ms); if (win.length < 50) return;
@@ -38,7 +40,8 @@
     const target = 1000 / Math.max(20, Math.min(60, P.fpsCap()));
     P.avg = avg;
     if (mode() !== 'auto' || cool > 0) return;
-    if (avg > target * 1.4 && auto > 0) { auto--; lset('pa_gfxlvl', auto); cool = 6; P.changed(); }
+    bad = avg > target * 1.45 ? bad + 1 : Math.max(0, bad - 1); // harus lambat terus-menerus (±3 detik), bukan sekali tersendat
+    if (bad >= 3 && auto > P.floor) { auto--; bad = 0; lset('pa_gfxlvl', auto); cool = 20; P.changed(); }
   };
   P.tick = (dt) => { if (cool > 0) cool -= dt; };
   P.changed = function () {

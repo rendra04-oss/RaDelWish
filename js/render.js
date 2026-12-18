@@ -608,12 +608,13 @@ PA.Render = (function () {
   }
   function drawFishAt(spr, x, y, ang, sc, alpha, silh, ri) {
     const sx = x - cam.x, sy = y - cam.y; if (sx < -60 || sy < -60 || sx > W + 60 || sy > H + 60) return;
-    const fr = spr.frames[Math.floor(TT * 8) % spr.frames.length];
+    const fk = Math.floor(TT * 16 + x * 0.11 + y * 0.07), fr = spr.frames[fk % spr.frames.length], wob = Math.sin(TT * 6.5 + x * 0.09 + y * 0.05) * 0.075;
+    ang += wob; // badan meliuk mengikuti kibasan ekor
     ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.rotate(ang); if (Math.cos(ang) < 0) ctx.scale(1, -1); ctx.scale(sc, sc);
     if (silh) {
       if (ri >= 3) { ctx.globalAlpha = 0.13 + 0.05 * Math.sin(TT * 5); ctx.fillStyle = D.RAR[ri].color; ctx.beginPath(); ctx.ellipse(0, 0, spr.w * 0.75, spr.h * 0.95, 0, 0, 6.2832); ctx.fill(); }
-      ctx.globalAlpha = alpha; ctx.drawImage(silhouette(spr, Math.floor(TT * 8)), -spr.w / 2, -spr.h / 2);
-    } else { ctx.globalAlpha = alpha; ctx.drawImage(fr, -spr.w / 2, -spr.h / 2); }
+      ctx.globalAlpha = alpha; ctx.drawImage(silhouette(spr, fk % spr.frames.length), -spr.w / 2, -spr.h / 2);
+    } else { ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(hdOf(fr, 2), -spr.w / 2, -spr.h / 2, spr.w, spr.h); ctx.imageSmoothingEnabled = false; }
     ctx.restore(); ctx.globalAlpha = 1;
   }
   function lineTo(x0, y0, x1, y1, sag, col, a) {
@@ -792,7 +793,7 @@ PA.Render = (function () {
     const a = catchAnim; a.t += dt; const P = PA.Play.P;
     const p = clamp(a.t / a.dur, 0, 1);
     const x = lerp(a.x0, P.x, p), y = lerp(a.y0, P.y - 26, p) - Math.sin(Math.PI * p) * 34;
-    const fr = a.spr.frames[Math.floor(TT * 12) % 4], sc = a.sc;
+    const fr = a.spr.frames[Math.floor(TT * 16) % a.spr.frames.length], sc = a.sc;
     ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y)); ctx.rotate(p * 5.0); ctx.scale(sc, sc); ctx.drawImage(fr, -fr.width / 2, -fr.height / 2); ctx.restore();
     if (Math.random() < dt * 40) emit('p', x, y, { vy: 6, g: 20, life: 0.4, max: 0.4, col: '#e8f8ff', sz: 1 });
     if (p >= 1) catchAnim = null;

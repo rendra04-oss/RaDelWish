@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=41;window.PA_BUILD=BUILD;window.PA_VERSION='3.9.0';
+(function(){var BUILD=42;window.PA_BUILD=BUILD;window.PA_VERSION='3.9.1';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -8147,12 +8147,13 @@ PA.Render = (function () {
   }
   function drawFishAt(spr, x, y, ang, sc, alpha, silh, ri) {
     const sx = x - cam.x, sy = y - cam.y; if (sx < -60 || sy < -60 || sx > W + 60 || sy > H + 60) return;
-    const fr = spr.frames[Math.floor(TT * 8) % spr.frames.length];
+    const fk = Math.floor(TT * 16 + x * 0.11 + y * 0.07), fr = spr.frames[fk % spr.frames.length], wob = Math.sin(TT * 6.5 + x * 0.09 + y * 0.05) * 0.075;
+    ang += wob; // badan meliuk mengikuti kibasan ekor
     ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.rotate(ang); if (Math.cos(ang) < 0) ctx.scale(1, -1); ctx.scale(sc, sc);
     if (silh) {
       if (ri >= 3) { ctx.globalAlpha = 0.13 + 0.05 * Math.sin(TT * 5); ctx.fillStyle = D.RAR[ri].color; ctx.beginPath(); ctx.ellipse(0, 0, spr.w * 0.75, spr.h * 0.95, 0, 0, 6.2832); ctx.fill(); }
-      ctx.globalAlpha = alpha; ctx.drawImage(silhouette(spr, Math.floor(TT * 8)), -spr.w / 2, -spr.h / 2);
-    } else { ctx.globalAlpha = alpha; ctx.drawImage(fr, -spr.w / 2, -spr.h / 2); }
+      ctx.globalAlpha = alpha; ctx.drawImage(silhouette(spr, fk % spr.frames.length), -spr.w / 2, -spr.h / 2);
+    } else { ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(hdOf(fr, 2), -spr.w / 2, -spr.h / 2, spr.w, spr.h); ctx.imageSmoothingEnabled = false; }
     ctx.restore(); ctx.globalAlpha = 1;
   }
   function lineTo(x0, y0, x1, y1, sag, col, a) {
@@ -8331,7 +8332,7 @@ PA.Render = (function () {
     const a = catchAnim; a.t += dt; const P = PA.Play.P;
     const p = clamp(a.t / a.dur, 0, 1);
     const x = lerp(a.x0, P.x, p), y = lerp(a.y0, P.y - 26, p) - Math.sin(Math.PI * p) * 34;
-    const fr = a.spr.frames[Math.floor(TT * 12) % 4], sc = a.sc;
+    const fr = a.spr.frames[Math.floor(TT * 16) % a.spr.frames.length], sc = a.sc;
     ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y)); ctx.rotate(p * 5.0); ctx.scale(sc, sc); ctx.drawImage(fr, -fr.width / 2, -fr.height / 2); ctx.restore();
     if (Math.random() < dt * 40) emit('p', x, y, { vy: 6, g: 20, life: 0.4, max: 0.4, col: '#e8f8ff', sz: 1 });
     if (p >= 1) catchAnim = null;
@@ -9985,6 +9986,8 @@ PA.Cloud = (function () {
     const quick = (it) => !it.fav && !isMut(it) && D.FI[it.id].ri <= 1 && G.hotOf(it.uid) < 0;
     const qn = s.bag.filter(quick), qv = qn.reduce((a, it) => a + G.valueOf(it), 0);
     chips.appendChild(h('button', { class: 'btn sm bad', disabled: !qn.length, onclick: () => U.ask(`Jual ${qn.length} ikan biasa seharga ${fmt(qv)} koin? (Favorit, bermutasi & hotbar aman)`, () => { const r = G.sellBag(quick); if (r.n) { play('sell'); toast(`Terjual ${r.n} ikan: +${fmt(r.tot)}`, 'good'); } G.save(); U.refresh(); }) }, 'Jual cepat'));
+    const allq = (it) => !it.fav && G.hotOf(it.uid) < 0, an = s.bag.filter(allq), av = an.reduce((x, it) => x + G.valueOf(it), 0);
+    chips.appendChild(h('button', { class: 'btn sm bad', disabled: !an.length, onclick: () => U.ask(`Jual SEMUA ${an.length} ikan seharga ${fmt(av)} koin? (Hanya favorit ★ dan ikan di hotbar yang aman)`, () => { const r = G.sellBag(allq); G.hotClean(); if (r.n) { play('sell'); toast(`Terjual ${r.n} ikan: +${fmt(r.tot)}`, 'good'); } else play('error'); st.sel = null; G.save(); U.refresh(); }) }, 'Jual semua'));
     b.appendChild(chips);
     if (!n) { b.appendChild(h('div', { class: 'empty' }, 'Tasmu kosong. Ayo mancing!')); return; }
     const items = s.bag.filter(pass).sort(sorter());
@@ -11119,7 +11122,7 @@ PA.Cloud = (function () {
   const PA = window.PA, G = PA.G;
   const P = (PA.Perf = {});
   const LV = [
-    { n: 'Rendah', cap: 380000, qMax: 1, hd: false, hdDpr: 1, epx: 0, parts: 0.3, cosFps: 3, fps: 30, fx: false },
+    { n: 'Rendah', cap: 380000, qMax: 1, hd: true, hdDpr: 0.85, epx: 0, parts: 0.55, cosFps: 3, fps: 30, fx: false },
     { n: 'Sedang', cap: 900000, qMax: 2, hd: true, hdDpr: 1, epx: 1, parts: 0.6, cosFps: 5, fps: 60, fx: true },
     { n: 'Tinggi', cap: 1900000, qMax: 3, hd: true, hdDpr: 1.5, epx: 2, parts: 1, cosFps: 9, fps: 120, fx: true },
   ];
@@ -11133,6 +11136,8 @@ PA.Cloud = (function () {
     const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || !!window.Capacitor;
     auto = mobile ? (cores >= 8 && mem >= 6 && dpr <= 3 ? 1 : mem <= 3 || cores <= 4 ? 0 : 1) : 2;
   }
+  P.floor = (() => { const mem = navigator.deviceMemory || 4; return mem <= 2 ? 0 : 1; })(); // otomatis tidak turun ke Rendah di perangkat biasa
+  if (auto < P.floor) auto = P.floor;
   P.level = () => { const m = mode(); return m === 'low' ? 0 : m === 'med' ? 1 : m === 'high' ? 2 : auto; };
   P.lv = () => LV[P.level()];
   P.LV = LV;
@@ -11141,7 +11146,7 @@ PA.Cloud = (function () {
   P.fpsCap = () => { const s = (G.state && G.state.set && G.state.set.fps) || 60; return Math.min(s, P.lv().fps); };
 
   /* pemantau frame: rata-rata dt jendela 50 frame */
-  let win = [], cool = 4, lastLv = P.level();
+  let win = [], cool = 8, lastLv = P.level(), bad = 0;
   P.feed = function (ms) {
     if (ms > 120 || ms <= 0) { win.length = 0; return; } // tab disembunyikan / jeda panjang: abaikan
     win.push(ms); if (win.length < 50) return;
@@ -11149,7 +11154,8 @@ PA.Cloud = (function () {
     const target = 1000 / Math.max(20, Math.min(60, P.fpsCap()));
     P.avg = avg;
     if (mode() !== 'auto' || cool > 0) return;
-    if (avg > target * 1.4 && auto > 0) { auto--; lset('pa_gfxlvl', auto); cool = 6; P.changed(); }
+    bad = avg > target * 1.45 ? bad + 1 : Math.max(0, bad - 1); // harus lambat terus-menerus (±3 detik), bukan sekali tersendat
+    if (bad >= 3 && auto > P.floor) { auto--; bad = 0; lset('pa_gfxlvl', auto); cool = 20; P.changed(); }
   };
   P.tick = (dt) => { if (cool > 0) cool -= dt; };
   P.changed = function () {

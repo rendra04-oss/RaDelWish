@@ -35,6 +35,8 @@
     const quick = (it) => !it.fav && !isMut(it) && D.FI[it.id].ri <= 1 && G.hotOf(it.uid) < 0;
     const qn = s.bag.filter(quick), qv = qn.reduce((a, it) => a + G.valueOf(it), 0);
     chips.appendChild(h('button', { class: 'btn sm bad', disabled: !qn.length, onclick: () => U.ask(`Jual ${qn.length} ikan biasa seharga ${fmt(qv)} koin? (Favorit, bermutasi & hotbar aman)`, () => { const r = G.sellBag(quick); if (r.n) { play('sell'); toast(`Terjual ${r.n} ikan: +${fmt(r.tot)}`, 'good'); } G.save(); U.refresh(); }) }, 'Jual cepat'));
+    const allq = (it) => !it.fav && G.hotOf(it.uid) < 0, an = s.bag.filter(allq), av = an.reduce((x, it) => x + G.valueOf(it), 0);
+    chips.appendChild(h('button', { class: 'btn sm bad', disabled: !an.length, onclick: () => U.ask(`Jual SEMUA ${an.length} ikan seharga ${fmt(av)} koin? (Hanya favorit ★ dan ikan di hotbar yang aman)`, () => { const r = G.sellBag(allq); G.hotClean(); if (r.n) { play('sell'); toast(`Terjual ${r.n} ikan: +${fmt(r.tot)}`, 'good'); } else play('error'); st.sel = null; G.save(); U.refresh(); }) }, 'Jual semua'));
     b.appendChild(chips);
     if (!n) { b.appendChild(h('div', { class: 'empty' }, 'Tasmu kosong. Ayo mancing!')); return; }
     const items = s.bag.filter(pass).sort(sorter());
