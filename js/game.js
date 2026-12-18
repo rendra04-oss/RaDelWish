@@ -103,7 +103,8 @@
   G.calc = function (perfect) {
     const s = G.state, rod = G.rodOf(), loc = G.locOf(), bait = G.baitOf();
     const st = s.stars || 0, rc = G.rcm || ((k) => 1);
-    let luck = 1 + rod.luck + sk('luck') * 0.04 + s.lvl * 0.004 + loc.luck + st * 0.03 + (perfect ? 0.1 : 0) + (G.wx().luck || 0);
+    const secB = !!(PA.World && PA.World.secretAt && PA.Play && PA.Play.P && PA.Play.mode === 'world' && PA.World.secretAt((G.fs && G.fs.cast ? G.fs.cast.x : PA.Play.P.x), (G.fs && G.fs.cast ? G.fs.cast.y : PA.Play.P.y)));
+    let luck = (secB ? 0.12 : 0) + 1 + rod.luck + sk('luck') * 0.04 + s.lvl * 0.004 + loc.luck + st * 0.03 + (perfect ? 0.1 : 0) + (G.wx().luck || 0);
     let speed = 1 + rod.speed + sk('speed') * 0.05 + (G.wx().speed || 0);
     let mut = 0.03 + rod.mut + sk('mut') * 0.006 + (G.wx().mut || 0);
     let val = 1 + rod.val + sk('merch') * 0.05 + st * 0.05 + (G.wx().val || 0);
@@ -127,7 +128,7 @@
     return {
       luck, speed, mut: Math.min(mut, 0.6), val, trash: Math.max(0.05, trash), admin, adminOdds: odds, greatOdds: godds,
       strength, ctrl, xp: (1 + sk('xp') * 0.06) * (1 + (pk.xp || 0)) * (1 + (cb.xp || 0)) * (1 + (G.wx().xp || 0)) * rc('xp'), hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
-      hunter: sk('hunter'), power: rod.p, save: sk('bait') * 0.06, szb: loc.szb || 1, pet: G.petPerk ? G.petPerk() : {},
+      hunter: sk('hunter'), power: rod.p, save: sk('bait') * 0.06, szb: secB ? Math.max((loc.szb || 1) * 2.5, 3) : (loc.szb || 1), pet: G.petPerk ? G.petPerk() : {},
     };
   };
 

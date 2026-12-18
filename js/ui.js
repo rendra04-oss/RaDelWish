@@ -244,7 +244,7 @@
     PA.Audio.play('unlock'); vib([80, 60, 80, 60, 200]);
     U.toast(hd.msg, 'good');
     PA.Render.burst(8, Play.P.x, Play.P.y - 10); PA.Render.ring(Play.P.x, Play.P.y, 40, 1.2, '#ffe28a');
-    const a = h('div', { class: 'annbox', style: '--rc:#7affc8' }, '✦ SPOT RAHASIA DITEMUKAN ✦ ', D.LI[hd.id].name);
+    const a = h('div', { class: 'annbox', style: '--rc:#7affc8' }, '✦ SPOT RAHASIA DITEMUKAN ✦ ', hd.name || D.LI[hd.id].name);
     const an = $('announce'); an.appendChild(a); setTimeout(() => a.remove(), 5200);
   });
 

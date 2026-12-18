@@ -19,8 +19,8 @@ PA.Play = (function () {
   Play.dirOf = dirOf;
 
   Play.init = function () {
-    Wd.build();
     const s = S();
+    Wd.load(s.map || 'pemula'); if (PA.Render && PA.Render.reloadWorld) PA.Render.reloadWorld();
     let px = Wd.spawn.x, py = Wd.spawn.y;
     if (s.pos && typeof s.pos.x === 'number' && typeof s.pos.y === 'number' && !Wd.boxBlocked(s.pos.x, s.pos.y)) { px = s.pos.x; py = s.pos.y; }
     P.x = px; P.y = py; P.dir = 0; P.aim = Math.PI / 2;
@@ -108,7 +108,7 @@ PA.Play = (function () {
     const h = Wd.checkHidden(P.x, P.y), s = S();
     if (!h || s.found[h.id]) return;
     s.found[h.id] = Date.now();
-    if (!s.locs.includes(h.id)) s.locs.push(h.id);
+    if (D.LI[h.id] && !s.locs.includes(h.id)) s.locs.push(h.id);
     G.emit('found', h);
     G.save();
   }
@@ -210,10 +210,18 @@ PA.Play = (function () {
     PA.Audio.play('back');
   };
   /* teleport dari Peta: berdiri di tepi perairan */
+  /* pindah ke peta (pulau) lain; dipanggil di dalam fade layar */
+  Play.setMap = function (mid) {
+    if (Wd.cur === mid) return;
+    Wd.load(mid); S().map = mid; if (PA.Render && PA.Render.reloadWorld) PA.Render.reloadWorld();
+    P.area = null; trail = []; G.emit('mapchange', mid);
+  };
   Play.teleportTo = function (loc) {
     if (G.fs.st !== 'idle') return false;
-    const sp = Wd.shoreSpot(loc);
+    const mid = Wd.mapOfLoc(loc);
     const go = () => {
+      if (Wd.cur !== mid) Play.setMap(mid);
+      const sp = Wd.shoreSpot(loc);
       Play.mode = 'world'; P.x = sp.x; P.y = sp.y; P.dir = 0; pet.x = P.x; pet.y = P.y + 8; Play.near = null;
       // hadapkan ke air terdekat
       let best = 0, bd = 1e9;
@@ -225,6 +233,7 @@ PA.Play = (function () {
     Play.startFade(go);
     return true;
   };
+  Play.teleportMapXY = function (mid, x, y) { const go = () => { if (Wd.cur !== mid) Play.setMap(mid); Play.teleportXY(x, y); S().pos = { x: Math.round(x), y: Math.round(y) }; }; if (Play.mode === 'aq') { Play.mode = 'world'; go(); return; } Play.startFade(go); };
   Play.teleportXY = function (x, y) { P.x = x; P.y = y; pet.x = x; pet.y = y + 8; Play.near = null; };
 
   return Play;

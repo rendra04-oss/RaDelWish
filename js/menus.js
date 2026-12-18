@@ -278,12 +278,11 @@ PA.UI = (function () {
   const MMZ = { danau: '#3a9ad8', kolam: '#58c8e0', sungai: '#2a8ac0', rawa: '#2a5a3a', teluk: '#3ac0d0', karang: '#20a8b0', laut: '#2a6fa8', dalam: '#12407a', beku: '#7ac8e8', magma: '#e8501a', langit: '#c0b0f0', hampa: '#401a70', gua: '#58e0f0', bintang: '#6a6ae8', palung: '#0a3a4a', sakura: '#58b8d0' };
   const MMI = { toko: '#ffd24a', akuarium_room: '#4ad8f0', karakter: '#ff7ac0', skill: '#a070ff', misi: '#ffb040', peta: '#ffffff', tas: '#c0a070' };
   function miniMap() {
-    const Wd = PA.World, sc = 3, s = S(), key = Object.keys(s.found || {}).sort().join(',');
+    const Wd = PA.World, sc = 3, s = S(), key = Wd.cur + '|' + Object.keys(s.found || {}).sort().join(',');
     if (MM.key !== key || !MM.c) {
       const c = document.createElement('canvas'); c.width = Wd.MW * sc; c.height = Wd.MH * sc; const x = c.getContext('2d');
-      const hid = { gua: 1, bintang: 1, palung: 1 };
       for (let j = 0; j < Wd.MH; j++) for (let i = 0; i < Wd.MW; i++) {
-        const k = j * Wd.MW + i, t = Wd.ter[k], ar = Wd.AREAS[Wd.are[k]], secret = ar && hid[ar.id] && !(s.found || {})[ar.id];
+        const k = j * Wd.MW + i, t = Wd.ter[k], ar = Wd.AREAS[Wd.are[k]], secret = ar && ar.hidden && !(s.found || {})[ar.fid];
         x.fillStyle = secret ? '#10161e' : t === 0 ? (MMZ[Wd.ZN[Wd.zon[k] - 1]] || '#2a6fa8') : (MMCOL[t] || '#6ab04a');
         x.fillRect(i * sc, j * sc, sc, sc);
         if (!secret && Wd.sol[k] && t !== 0 && t !== 14) { x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(i * sc + 1, j * sc + 1, sc - 1, sc - 1); }
@@ -293,7 +292,7 @@ PA.UI = (function () {
     }
     return MM.c;
   }
-  const HINT = { gua: 'Di balik tebing di bagian utara peta. Jelajahi pegunungan.', bintang: 'Di pojok timur laut, di puncak yang sunyi.', palung: 'Di ujung dunia, sudut tenggara peta. Seberangi lautan.' };
+  const HINT = { gua: 'Pulau Pemula: di balik tebing di utara hutan.', bintang: 'Pulau Salju: pojok barat laut, di balik tebing.', palung: 'Pulau Rawa: pojok tenggara, di balik tebing.' };
   function tabMap(b) {
     const s = S(), Wd = PA.World, Pl = PA.Play;
     b.appendChild(h('div', { class: 'sect', style: 'margin-top:0' }, 'Peta Dunia RaDelWish'));
@@ -306,7 +305,7 @@ PA.UI = (function () {
     cx.fillStyle = '#000'; cx.fillRect(mx - 5, my - 1, 11, 3); cx.fillRect(mx - 1, my - 5, 3, 11);
     cx.fillStyle = '#ff3b4e'; cx.fillRect(mx - 4, my, 9, 1); cx.fillRect(mx, my - 4, 1, 9);
     b.appendChild(cvs);
-    b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0 .6rem' }, 'Tanda merah = posisimu, titik hijau = pemain lain. Kotak berwarna = bangunan (kuning Toko, biru Akuarium, merah muda Salon, ungu Skill, oranye Misi). Ketuk "Ke sana" untuk langsung berpindah ke tepi perairan.'));
+    b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0 .6rem' }, 'Kamu di ' + Wd.mapInfo(Wd.cur).name + '. Tanda merah = posisimu, titik hijau = pemain lain. Kotak berwarna = bangunan (kuning Toko, biru Akuarium, merah muda Salon, ungu Skill, oranye Misi). Ketuk "Ke sana" untuk langsung berpindah ke tepi perairan.'));
     const list = h('div', { class: 'list' }); b.appendChild(list);
     D.LOCS.forEach((l) => {
       const hid = !!l.hidden, found = !hid || (s.found && s.found[l.id]), own = s.locs.includes(l.id), lock = !own && s.lvl < l.lvl;
@@ -323,7 +322,7 @@ PA.UI = (function () {
       else btn = h('button', { class: 'btn sm cta', disabled: s.coins < l.cost, onclick: () => { const r = G.unlockLoc(l.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); if (r === 'ok') { toast(l.name + ' terbuka!', 'good'); refresh(); } } }, 'Buka ', coin(l.cost));
       list.appendChild(h('div', { class: 'item' + (lock ? ' lock' : '') },
         h('div', { class: 'ic', style: `background:linear-gradient(${l.sky[0]} 0 45%, ${l.water[0]} 45% 70%, ${l.water[2]} 70%);width:4rem` }),
-        h('div', { class: 'grow' }, h('h4', null, l.name, hid && h('span', { class: 'tag', style: 'color:#ffd36a' }, 'Rahasia')), h('p', null, l.desc), h('p', { class: 'gold' }, `Luck +${Math.round(l.luck * 100)}% · ${n} spesies` + (l.szb > 1 ? ` · ikan raksasa ×${l.szb}` : '') + (l.id === 'hampa' ? ' · ADMIN & GREATEST ×1,5' : ''))),
+        h('div', { class: 'grow' }, h('h4', null, l.name, hid && h('span', { class: 'tag', style: 'color:#ffd36a' }, 'Rahasia'), h('span', { class: 'tag' }, Wd.mapInfo(Wd.mapOfLoc(l.id)).name)), h('p', null, l.desc), h('p', { class: 'gold' }, `Luck +${Math.round(l.luck * 100)}% · ${n} spesies` + (l.szb > 1 ? ` · ikan raksasa ×${l.szb}` : '') + (l.id === 'hampa' ? ' · ADMIN & GREATEST ×1,5' : ''))),
         h('div', { class: 'act' }, btn)));
     });
   }

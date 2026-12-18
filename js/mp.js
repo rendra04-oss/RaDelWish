@@ -31,7 +31,7 @@ PA.MP = (function () {
   const stOf = () => { const s = G.fs.st; return s === 'cast' || s === 'wait' ? 'wait' : s === 'bite' ? 'bite' : s === 'reel' ? 'reel' : 'idle'; };
   function syncMe() {
     const s = S(), Pl = PA.Play, P = Pl && Pl.P, st = stOf();
-    const cur = { n: N.cleanName(s.name), lv: s.lvl, loc: s.loc, rod: s.rod, rs: G.skinOf().id === s.rod ? '' : G.skinOf().id, st, ch: s.char || 'mimi', pt: s.pet || '', md: Pl && Pl.mode === 'aq' ? 'a' : 'w' };
+    const cur = { n: N.cleanName(s.name), lv: s.lvl, loc: s.loc, rod: s.rod, rs: G.skinOf().id === s.rod ? '' : G.skinOf().id, st, ch: s.char || 'mimi', pt: s.pet || '', md: Pl && Pl.mode === 'aq' ? 'a' : 'w', mp: PA.World ? PA.World.cur : 'pemula' };
     if (cur.md === 'a') cur.ao = PA.Aqua && PA.Aqua.visiting() ? PA.Aqua.visiting().uid : N.uid;
     if (P) {
       cur.x = Math.round(P.x); cur.y = Math.round(P.y); cur.d = P.dir | 0; cur.aim = Math.round((P.aim || 0) * 100) / 100;
@@ -63,12 +63,14 @@ PA.MP = (function () {
   const posFor = (p) => { if (!isLegacy(p)) return { x: p.x, y: p.y }; const k = 'L' + p.uid + p.loc; return (legacyCache[k] = legacyCache[k] || legacyPos(p)); };
   const legacyCache = {};
   /* posisi semua pemain di dunia (untuk peta & tombol "Temui") */
-  M.positions = () => N.players.filter((p) => p.md !== 'a').map((p) => Object.assign({ n: p.n, uid: p.uid, legacy: isLegacy(p) }, posFor(p) || { x: 0, y: 0 }));
+  const sameMap = (p) => (p.mp || 'pemula') === (PA.World ? PA.World.cur : 'pemula');
+  M.positions = () => N.players.filter((p) => p.md !== 'a' && sameMap(p)).map((p) => Object.assign({ n: p.n, uid: p.uid, legacy: isLegacy(p) }, posFor(p) || { x: 0, y: 0 }));
   M.goTo = function (uid) {
     const p = N.players.find((q) => q.uid === uid), Pl = PA.Play; if (!p || !Pl) return 'none';
     if (Pl.mode === 'aq') return 'aq';
     if (G.fs.st !== 'idle') return 'busy';
     const v = vis[uid], pos = v ? { x: v.x, y: v.y } : posFor(p); if (!pos) return 'none';
+    if (!sameMap(p)) { Pl.teleportMapXY(p.mp || 'pemula', pos.x, pos.y + 14); return 'ok'; }
     Pl.teleportXY(pos.x, pos.y + 14); return 'ok';
   };
   const roomKey = () => (PA.Aqua && PA.Aqua.visiting() ? PA.Aqua.visiting().uid : N.uid);
@@ -80,6 +82,7 @@ PA.MP = (function () {
     N.players.slice(0, 40).forEach((p) => {
       const leg = isLegacy(p);
       if (leg ? want !== 'w' : p.md !== want) return;
+      if (want === 'w' && !sameMap(p)) return;
       if (want === 'a' && (p.ao || '') !== roomKey()) return;
       const tp = posFor(p); if (!tp) return;
       seen[p.uid] = 1;
@@ -148,7 +151,7 @@ PA.MP = (function () {
   };
   M.sameRoom = () => {
     const Pl = PA.Play, P = Pl && Pl.P, md = Pl && Pl.mode === 'aq' ? 'a' : 'w';
-    return N.players.filter((p) => p.md === md && (md === 'a' ? (p.ao || '') === roomKey() : (!P || Math.hypot(p.x - P.x, p.y - P.y) < 500))).length;
+    return N.players.filter((p) => p.md === md && (md === 'a' || sameMap(p)) && (md === 'a' ? (p.ao || '') === roomKey() : (!P || Math.hypot(p.x - P.x, p.y - P.y) < 500))).length;
   };
 
   /* ---------- peringkat ---------- */

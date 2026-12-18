@@ -249,3 +249,10 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 - Air: kedalaman lebih gelap, variasi warna lembut, tepi dangkal kehijauan, kilau bergerak melayang.
 - Tangan: dua tangan menggenggam joran (bergetar saat menarik); lengan terangkat saat memegang ikan.
 - Ikan: sprite dipoles (tepi halus, kilau & bayangan), gerak berbeda per spesies (santai ↔ gesit, meluncur ↔ mengibas).
+
+## 4.0.0
+- Dunia dipecah jadi 8 pulau, masing-masing peta sendiri berukuran sama (192×128): Pemula, Teluk, Rawa, Salju, Api, Awan, Hampa, Sakura.
+- Tiap pulau punya banyak area pancing bernama (danau/kolam/laut tiap arah mata angin), dermaga, dan spot rahasia di balik tebing (Gua Kristal, Danau Bintang, Palung Naga + spot bonus di pulau lain: ikan jauh lebih besar).
+- Pindah pulau lewat Peta (tombol "Ke sana"); multiplayer hanya menampilkan pemain di pulau yang sama.
+- Ukuran Giant/Ultra/Kolosal/Gigantic jauh lebih langka.
+- Ikan: sprite dipoles lagi + gerak lebih bervariasi.
