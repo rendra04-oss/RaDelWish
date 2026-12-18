@@ -144,11 +144,11 @@ PA.UI = (function () {
       h('div', { class: 'act' }, btn));
   }
   function baitItem(x) {
-    const s = S(), n = s.baits[x.id] || 0, lock = s.lvl < x.lvl, eq = s.bait === x.id;
-    const buy = (q) => h('button', { class: 'btn sm cta', disabled: lock || s.coins < x.price * q, onclick: () => { const res = G.buyBait(x.id, q); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); refresh(); } }, `×${q} `, coin(x.price * q));
+    const s = S(), n = s.baits[x.id] || 0, lock = s.lvl < x.lvl, eq = s.bait === x.id, away = x.isle && PA.World.cur !== x.isle;
+    const buy = (q) => h('button', { class: 'btn sm cta', disabled: lock || away || s.coins < x.price * q, onclick: () => { const res = G.buyBait(x.id, q); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); refresh(); } }, `×${q} `, coin(x.price * q));
     return h('div', { class: 'item' + (eq ? ' eq' : '') + (lock ? ' lock' : '') },
       h('div', { class: 'ic' }, h('img', { src: PA.baitURL(x.id), style: 'width:2.4rem', alt: '' })),
-      h('div', { class: 'grow' }, h('h4', null, x.name, h('span', { class: 'pw' }, 'Dimiliki ' + n)), h('p', null, x.d), lock && h('p', { class: 'bad' }, 'Butuh Lv ' + x.lvl)),
+      h('div', { class: 'grow' }, h('h4', null, x.name, h('span', { class: 'pw' }, 'Dimiliki ' + n)), h('p', null, x.d), lock && h('p', { class: 'bad' }, 'Butuh Lv ' + x.lvl), away && !lock && h('p', { class: 'bad' }, 'Hanya dijual di ' + PA.World.mapInfo(x.isle).name)),
       h('div', { class: 'act' }, buy(10), buy(50), n > 0 && !eq && h('button', { class: 'btn sm ok', onclick: () => { G.equipBait(x.id); PA.Audio.play('click'); refresh(); } }, 'Pakai'), eq && h('button', { class: 'btn sm', disabled: true }, 'Dipakai')));
   }
 

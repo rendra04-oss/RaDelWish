@@ -135,6 +135,13 @@
     { id: 'mutagen', name: 'Mutagen Cair', price: 1100, lvl: 30, luck: 0.5, speed: 0.2, mut: 0.12, trash: 0.2, admin: 1, col: '#a8f040', d: 'Mutasi +12%. Cari ikan aneh.' },
     { id: 'naga', name: 'Sisik Naga', price: 3500, lvl: 40, luck: 2.0, speed: 0.5, mut: 0.04, trash: 0.4, admin: 1.2, col: '#ff5a3a', d: 'Luck +200%, gigitan +50%.' },
     { id: 'hampa', name: 'Esens Hampa', price: 18000, lvl: 55, luck: 3.5, speed: 0.5, mut: 0.05, trash: 0.5, admin: 3, col: '#a070ff', d: 'Luck +350%. Peluang ADMIN & GREATEST x3.' },
+    { id: 'mutiara', name: 'Umpan Mutiara', price: 2500, lvl: 20, luck: 0.8, speed: 0.3, mut: 0.02, trash: 0.2, admin: 1, col: '#e8f4ff', isle: 'teluk', zones: ['teluk', 'karang'], zl: 0.7, d: 'Dijual di Pulau Teluk. Luck +80%, +70% lagi di perairan Teluk & Karang.' },
+    { id: 'lumut', name: 'Lumut Rawa', price: 3000, lvl: 25, luck: 0.8, speed: 0.35, mut: 0.05, trash: 0.2, admin: 1, col: '#7aa040', isle: 'rawa', zones: ['rawa', 'palung'], zl: 0.7, d: 'Dijual di Pulau Rawa. Luck +80%, +70% lagi di Rawa & Palung. Mutasi +5%.' },
+    { id: 'kristales', name: 'Kristal Es', price: 3500, lvl: 30, luck: 0.9, speed: 0.4, mut: 0.03, trash: 0.2, admin: 1, col: '#a8e0ff', isle: 'salju', zones: ['beku', 'bintang'], zl: 0.7, d: 'Dijual di Pulau Salju. Luck +90%, +70% lagi di perairan Beku & Bintang.' },
+    { id: 'bara', name: 'Bara Gunung', price: 5000, lvl: 35, luck: 1.0, speed: 0.4, mut: 0.06, trash: 0.2, admin: 1, col: '#ff7a2a', isle: 'api', zones: ['magma'], zl: 0.8, d: 'Dijual di Pulau Api. Luck +100%, +80% lagi di Magma. Mutasi +6%.' },
+    { id: 'buluawan', name: 'Bulu Awan', price: 7000, lvl: 40, luck: 1.1, speed: 0.6, mut: 0.03, trash: 0.2, admin: 1, col: '#f4f8ff', isle: 'awan', zones: ['langit'], zl: 0.8, d: 'Dijual di Pulau Awan. Luck +110%, gigitan +60%, +80% lagi di Langit.' },
+    { id: 'serpih', name: 'Serpih Hampa', price: 12000, lvl: 50, luck: 1.4, speed: 0.4, mut: 0.05, trash: 0.3, admin: 2, col: '#8a50e8', isle: 'hampa', zones: ['hampa'], zl: 1, d: 'Dijual di Pulau Hampa. Luck +140%, +100% lagi di Hampa. Peluang ADMIN x2.' },
+    { id: 'kelopak', name: 'Kelopak Hanami', price: 4000, lvl: 28, luck: 0.9, speed: 0.3, mut: 0.03, trash: 0.2, admin: 1, col: '#ff9ac0', isle: 'sakura', zones: ['sakura'], zl: 0.8, val: 0.15, d: 'Dijual di Pulau Sakura. Luck +90%, +80% lagi di Sakura, harga jual +15%.' },
   ];
   D.BI = {}; D.BAITS.forEach((b) => (D.BI[b.id] = b));
 

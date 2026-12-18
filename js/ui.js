@@ -57,7 +57,7 @@
     // tombol interaksi
     const n = Play.near, ib = $('inter'), show = !!n && st === 'idle' && !Play.fade && !fs.auto;
     if (!Hd.editing) ib.hidden = !show;
-    if (show) { const t = NEAR_VERB[n.act] || n.label; if (cache.inter !== t) { cache.inter = t; ib.querySelector('span').textContent = t; } }
+    if (show) { const t = (n.isl && n.label) || NEAR_VERB[n.act] || n.label; if (cache.inter !== t) { cache.inter = t; ib.querySelector('span').textContent = t; } }
     $('actcap').textContent = inRoom ? '' : sel ? (Hd.isHeld() ? 'LEPAS IKAN' : 'PEGANG IKAN') : st === 'idle' ? 'LEMPAR PANCING' : st === 'reel' ? 'TARIK IKAN' : st === 'bite' ? 'ANGKAT!' : 'TOMBOL PANCING';
   }
   U.hud = hud;

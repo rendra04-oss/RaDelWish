@@ -114,6 +114,7 @@
       luck += bait.luck; speed += bait.speed; mut += bait.mut || 0; val += bait.val || 0;
       trash *= 1 - bait.trash; admin *= bait.admin || 1;
       if (bait.water && bait.water === loc.water) luck += bait.wluck || 0;
+      if (bait.zones && bait.zones.includes(loc.id)) luck += bait.zl || 0;
     }
     const pk = G.petPerk ? G.petPerk() : {};
     luck += pk.luck || 0; speed += pk.speed || 0; mut += pk.mut || 0; val += pk.val || 0; trash *= 1 - (pk.trash || 0); admin *= 1 + (pk.admin || 0);
@@ -343,6 +344,7 @@
   G.buyBait = function (id, n) {
     const s = G.state, b = D.BI[id];
     if (s.lvl < b.lvl) return 'lvl';
+    if (b.isle && PA.World && PA.World.cur !== b.isle) return 'isle';
     const cost = b.price * n;
     if (s.coins < cost) return 'coin';
     s.coins -= cost; s.baits[id] = (s.baits[id] || 0) + n;

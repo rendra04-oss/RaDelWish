@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=47;window.PA_BUILD=BUILD;window.PA_VERSION='4.1.0';
+(function(){var BUILD=48;window.PA_BUILD=BUILD;window.PA_VERSION='4.2.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -3172,6 +3172,13 @@ PA.fmtTime = function (sec) {
     { id: 'mutagen', name: 'Mutagen Cair', price: 1100, lvl: 30, luck: 0.5, speed: 0.2, mut: 0.12, trash: 0.2, admin: 1, col: '#a8f040', d: 'Mutasi +12%. Cari ikan aneh.' },
     { id: 'naga', name: 'Sisik Naga', price: 3500, lvl: 40, luck: 2.0, speed: 0.5, mut: 0.04, trash: 0.4, admin: 1.2, col: '#ff5a3a', d: 'Luck +200%, gigitan +50%.' },
     { id: 'hampa', name: 'Esens Hampa', price: 18000, lvl: 55, luck: 3.5, speed: 0.5, mut: 0.05, trash: 0.5, admin: 3, col: '#a070ff', d: 'Luck +350%. Peluang ADMIN & GREATEST x3.' },
+    { id: 'mutiara', name: 'Umpan Mutiara', price: 2500, lvl: 20, luck: 0.8, speed: 0.3, mut: 0.02, trash: 0.2, admin: 1, col: '#e8f4ff', isle: 'teluk', zones: ['teluk', 'karang'], zl: 0.7, d: 'Dijual di Pulau Teluk. Luck +80%, +70% lagi di perairan Teluk & Karang.' },
+    { id: 'lumut', name: 'Lumut Rawa', price: 3000, lvl: 25, luck: 0.8, speed: 0.35, mut: 0.05, trash: 0.2, admin: 1, col: '#7aa040', isle: 'rawa', zones: ['rawa', 'palung'], zl: 0.7, d: 'Dijual di Pulau Rawa. Luck +80%, +70% lagi di Rawa & Palung. Mutasi +5%.' },
+    { id: 'kristales', name: 'Kristal Es', price: 3500, lvl: 30, luck: 0.9, speed: 0.4, mut: 0.03, trash: 0.2, admin: 1, col: '#a8e0ff', isle: 'salju', zones: ['beku', 'bintang'], zl: 0.7, d: 'Dijual di Pulau Salju. Luck +90%, +70% lagi di perairan Beku & Bintang.' },
+    { id: 'bara', name: 'Bara Gunung', price: 5000, lvl: 35, luck: 1.0, speed: 0.4, mut: 0.06, trash: 0.2, admin: 1, col: '#ff7a2a', isle: 'api', zones: ['magma'], zl: 0.8, d: 'Dijual di Pulau Api. Luck +100%, +80% lagi di Magma. Mutasi +6%.' },
+    { id: 'buluawan', name: 'Bulu Awan', price: 7000, lvl: 40, luck: 1.1, speed: 0.6, mut: 0.03, trash: 0.2, admin: 1, col: '#f4f8ff', isle: 'awan', zones: ['langit'], zl: 0.8, d: 'Dijual di Pulau Awan. Luck +110%, gigitan +60%, +80% lagi di Langit.' },
+    { id: 'serpih', name: 'Serpih Hampa', price: 12000, lvl: 50, luck: 1.4, speed: 0.4, mut: 0.05, trash: 0.3, admin: 2, col: '#8a50e8', isle: 'hampa', zones: ['hampa'], zl: 1, d: 'Dijual di Pulau Hampa. Luck +140%, +100% lagi di Hampa. Peluang ADMIN x2.' },
+    { id: 'kelopak', name: 'Kelopak Hanami', price: 4000, lvl: 28, luck: 0.9, speed: 0.3, mut: 0.03, trash: 0.2, admin: 1, col: '#ff9ac0', isle: 'sakura', zones: ['sakura'], zl: 0.8, val: 0.15, d: 'Dijual di Pulau Sakura. Luck +90%, +80% lagi di Sakura, harga jual +15%.' },
   ];
   D.BI = {}; D.BAITS.forEach((b) => (D.BI[b.id] = b));
 
@@ -4037,6 +4044,8 @@ PA.fmtTime = function (sec) {
     naga: I({ r: '#e85a3a', h: '#ffb090', s: '#a03a20', y: '#f2c24a' }, ['...r...', '..rhr..', '.rhrrr.', 'rhrrrrs', '.rrrrs.', '..rys..', '...s...']),
     hampa: I({ p: '#a070ff', h: '#e0c8ff', s: '#6a40c8', k: '#1a1030' }, ['..ppp..', '.phhpp.', 'phpkkps', 'ppkkkps', 'ppkkkps', '.ppsss.', '..sss..']),
   };
+  const GEM = (c, h, s) => I({ c, h, s, k: '#1a1a22' }, ['..kkk..', '.khcck.', 'khcccsk', 'kcccssk', '.kcssk.', '..kkk..']);
+  Object.assign(BAIT_ICON, { mutiara: GEM('#e8f4ff', '#ffffff', '#a8c0e0'), lumut: GEM('#7aa040', '#b8d868', '#4a6a20'), kristales: GEM('#a8e0ff', '#ffffff', '#5aa0d8'), bara: GEM('#ff7a2a', '#ffd070', '#b03a10'), buluawan: GEM('#f4f8ff', '#ffffff', '#b8c8e8'), serpih: GEM('#8a50e8', '#d0b0ff', '#4a2a98'), kelopak: GEM('#ff9ac0', '#ffd8e8', '#d05a88') });
   PA.BAIT_ICON = BAIT_ICON;
 
   const iconCache = {};
@@ -5001,6 +5010,7 @@ PA.Net = (function () {
       luck += bait.luck; speed += bait.speed; mut += bait.mut || 0; val += bait.val || 0;
       trash *= 1 - bait.trash; admin *= bait.admin || 1;
       if (bait.water && bait.water === loc.water) luck += bait.wluck || 0;
+      if (bait.zones && bait.zones.includes(loc.id)) luck += bait.zl || 0;
     }
     const pk = G.petPerk ? G.petPerk() : {};
     luck += pk.luck || 0; speed += pk.speed || 0; mut += pk.mut || 0; val += pk.val || 0; trash *= 1 - (pk.trash || 0); admin *= 1 + (pk.admin || 0);
@@ -5230,6 +5240,7 @@ PA.Net = (function () {
   G.buyBait = function (id, n) {
     const s = G.state, b = D.BI[id];
     if (s.lvl < b.lvl) return 'lvl';
+    if (b.isle && PA.World && PA.World.cur !== b.isle) return 'isle';
     const cost = b.price * n;
     if (s.coins < cost) return 'coin';
     s.coins -= cost; s.baits[id] = (s.baits[id] || 0) + n;
@@ -6315,7 +6326,7 @@ PA.World = (function () {
       const o = place(Object.assign({ kind, x: (tx + w / 2) * TS, y: (ty + h) * TS, fp: [tx, ty + h - 2, w, 2], label, act }, extra || {}));
       reserve(tx - 1, ty - 1, w + 2, h + 2);
       for (let yy = ty; yy < ty + h; yy++) for (let xx = tx; xx < tx + w; xx++) if (ter[idx(xx, yy)] === T.WATER) ter[idx(xx, yy)] = T.GRASS;
-      inter.push({ id: act, label, x: o.x, y: o.y + 5, r: 16, act, kind });
+      inter.push({ id: act, label, x: o.x, y: o.y + 5, r: 16, act, kind, isl: !!(extra && extra.isl) });
       return o;
     };
     const board = (kind, x, y, label, act) => { const o = place({ kind, x: x * TS, y: y * TS, fp: [x - 1, y - 1, 2, 1], label, act }); reserve(x - 2, y - 2, 4, 3); inter.push({ id: act, label, x: o.x, y: o.y + 6, r: 15, act, kind }); };
@@ -6347,7 +6358,9 @@ PA.World = (function () {
       [[qx - 3, qy - 5], [qx + 3, qy - 5], [qx - 3, qy + 1], [qx + 3, qy + 1]].forEach(([x, y]) => { place({ kind: 'lamp', x: x * TS, y: y * TS, fp: [x, y - 1, 1, 1] }); reserve(x, y - 1, 1, 1); });
       place({ kind: 'sign', x: (qx + 9) * TS, y: (qy - 1) * TS, label: M.name, fp: null }); reserve(qx + 8, qy - 2, 2, 2);
       const LM = { teluk: ['lighthouse', 'Mercusuar Pelaut (Indeks Ikan)', 'indeks'], rawa: ['dukun', 'Gubuk Dukun Rawa (Skill)', 'skill'], salju: ['igloo', 'Igloo Penjahit (Gaya)', 'karakter'], api: ['forge', 'Pandai Besi Api (Toko)', 'toko'], awan: ['skytower', 'Menara Langit (Misi)', 'misi'], hampa: ['altar', 'Altar Hampa (Skill)', 'skill'], sakura: ['pavilion', 'Paviliun Teh (Gaya)', 'karakter'] }[id];
-      if (LM) bld(LM[0], qx + 11, qy - 8, 6, 5, LM[1], LM[2]);
+      if (LM) bld(LM[0], qx + 11, qy - 8, 6, 5, LM[1], LM[2], { isl: true });
+      const NP = { teluk: ['Kapten Laut', 0], rawa: ['Mbah Rawa', 1], salju: ['Nenek Salju', 2], api: ['Pak Bara', 0], awan: ['Peri Awan', 2], hampa: ['Penjaga Hampa', 3], sakura: ['Nona Hanami', 3] }[id];
+      if (NP) { const nx = qx + 5, ny = qy + 3; const o = place({ kind: 'npc', v: NP[1], x: nx * TS + 4, y: (ny + 1) * TS, fp: [nx, ny, 1, 1], label: NP[0] + ' (Umpan Pulau)', act: 'npcbait' }); reserve(nx - 1, ny - 1, 3, 3); inter.push({ id: 'npcbait', label: 'Bicara: ' + NP[0], x: o.x, y: o.y + 4, r: 16, act: 'npcbait', kind: 'npc', npc: NP[0], isl: true }); }
     }
 
     const scatter = (terr, kinds, dens, opt) => {
@@ -6661,6 +6674,15 @@ PA.WorldArt = (function () {
   });
 
 
+  const NPCOUT = [['#d8483a', '#f4e0b0'], ['#3a9a68', '#e8f0d0'], ['#4a70d8', '#f4f4ff'], ['#9a50c8', '#f0e0ff']];
+  kinds.npc = (v) => make(20, 34, 10, 32, (g, V) => {
+    const [c1, c2] = NPCOUT[v % 4], sk = V('sk', '#e8b48a'), cl = V('cl', c1), cl2 = V('cl2', c2), hr = V('hr', ['#3a2a20', '#8a5a30', '#d8d8e0', '#2a2a40'][v % 4]), dk = V('dk', '#2a2a3a');
+    g.ellipse(10, 11, 7, 7, sk); g.ellipse(10, 6, 7.5, 4, hr); g.px(7, 11, dk); g.px(13, 11, dk); g.px(10, 14, V('m', '#c0705a'));
+    g.poly([[4, 32], [6, 18], [14, 18], [16, 32]], cl); g.rect(7, 19, 6, 3, cl2); g.rect(3, 20, 3, 8, cl); g.rect(14, 20, 3, 8, cl); g.px(4, 28, sk); g.px(15, 28, sk);
+    g.rect(6, 30, 3, 3, dk); g.rect(11, 30, 3, 3, dk);
+    g.rect(15, 24, 5, 7, V('bag', '#b88a54'));
+  });
+
   /* ---------- bangunan khas tiap pulau ---------- */
   kinds.lighthouse = () => make(44, 66, 22, 63, (g, V, F, G) => {
     const w = V('w', '#f4f0e8'), r = V('r', '#d8483a'), dk = V('dk', '#3a3a4a'), lt = G('lt', '#fff0a0'), st = V('st', '#8a8c98');
@@ -6903,6 +6925,11 @@ PA.Play = (function () {
     const vz = PA.Aqua && PA.Aqua.visiting();
     if (act === 'aq_tank') { if (vz) U().toast(PA.Aqua.labelFor(n.slot), ''); else U().open('akuarium', { sub: 'tank' }); return true; }
     if (act === 'aq_deco') { if (vz) U().toast('Konsol milik ' + vz.n, ''); else U().open('akuarium', { sub: 'tema' }); return true; }
+    if (act === 'npcbait') {
+      const M = Wd.mapInfo(Wd.cur), bt = D.BAITS.find((b) => b.isle === Wd.cur);
+      U().toast((n.npc || 'Pedagang') + ': "Selamat datang di ' + M.name + '! ' + (bt ? 'Coba ' + bt.name + ' dariku, hanya ada di sini.' : 'Semoga ikanmu besar-besar!') + '"', 'good');
+      U().open('toko', { sub: 'umpan' }); return true;
+    }
     U().open(act);
     return true;
   };
@@ -9056,11 +9083,11 @@ PA.UI = (function () {
       h('div', { class: 'act' }, btn));
   }
   function baitItem(x) {
-    const s = S(), n = s.baits[x.id] || 0, lock = s.lvl < x.lvl, eq = s.bait === x.id;
-    const buy = (q) => h('button', { class: 'btn sm cta', disabled: lock || s.coins < x.price * q, onclick: () => { const res = G.buyBait(x.id, q); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); refresh(); } }, `×${q} `, coin(x.price * q));
+    const s = S(), n = s.baits[x.id] || 0, lock = s.lvl < x.lvl, eq = s.bait === x.id, away = x.isle && PA.World.cur !== x.isle;
+    const buy = (q) => h('button', { class: 'btn sm cta', disabled: lock || away || s.coins < x.price * q, onclick: () => { const res = G.buyBait(x.id, q); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); refresh(); } }, `×${q} `, coin(x.price * q));
     return h('div', { class: 'item' + (eq ? ' eq' : '') + (lock ? ' lock' : '') },
       h('div', { class: 'ic' }, h('img', { src: PA.baitURL(x.id), style: 'width:2.4rem', alt: '' })),
-      h('div', { class: 'grow' }, h('h4', null, x.name, h('span', { class: 'pw' }, 'Dimiliki ' + n)), h('p', null, x.d), lock && h('p', { class: 'bad' }, 'Butuh Lv ' + x.lvl)),
+      h('div', { class: 'grow' }, h('h4', null, x.name, h('span', { class: 'pw' }, 'Dimiliki ' + n)), h('p', null, x.d), lock && h('p', { class: 'bad' }, 'Butuh Lv ' + x.lvl), away && !lock && h('p', { class: 'bad' }, 'Hanya dijual di ' + PA.World.mapInfo(x.isle).name)),
       h('div', { class: 'act' }, buy(10), buy(50), n > 0 && !eq && h('button', { class: 'btn sm ok', onclick: () => { G.equipBait(x.id); PA.Audio.play('click'); refresh(); } }, 'Pakai'), eq && h('button', { class: 'btn sm', disabled: true }, 'Dipakai')));
   }
 
@@ -11952,7 +11979,7 @@ PA.Cloud = (function () {
     // tombol interaksi
     const n = Play.near, ib = $('inter'), show = !!n && st === 'idle' && !Play.fade && !fs.auto;
     if (!Hd.editing) ib.hidden = !show;
-    if (show) { const t = NEAR_VERB[n.act] || n.label; if (cache.inter !== t) { cache.inter = t; ib.querySelector('span').textContent = t; } }
+    if (show) { const t = (n.isl && n.label) || NEAR_VERB[n.act] || n.label; if (cache.inter !== t) { cache.inter = t; ib.querySelector('span').textContent = t; } }
     $('actcap').textContent = inRoom ? '' : sel ? (Hd.isHeld() ? 'LEPAS IKAN' : 'PEGANG IKAN') : st === 'idle' ? 'LEMPAR PANCING' : st === 'reel' ? 'TARIK IKAN' : st === 'bite' ? 'ANGKAT!' : 'TOMBOL PANCING';
   }
   U.hud = hud;

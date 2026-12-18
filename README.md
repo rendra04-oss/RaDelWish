@@ -268,3 +268,7 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 
 ## 4.1.0
 - Bangunan khas tiap pulau (dekat plaza): Mercusuar (Teluk → Indeks), Gubuk Dukun (Rawa → Skill), Igloo (Salju → Gaya), Pandai Besi (Api → Toko), Menara Langit (Awan → Misi), Altar (Hampa → Skill), Paviliun Teh (Sakura → Gaya).
+
+## 4.2.0
+- NPC di tiap pulau (Kapten Laut, Mbah Rawa, Nenek Salju, Pak Bara, Peri Awan, Penjaga Hampa, Nona Hanami) menjual umpan khas pulau — hanya bisa dibeli di pulau itu. Umpan memberi bonus luck tambahan di perairan pulaunya (Mutiara, Lumut Rawa, Kristal Es, Bara Gunung, Bulu Awan, Serpih Hampa, Kelopak Hanami).
+- Tombol interaksi di bangunan pulau memakai nama bangunannya.

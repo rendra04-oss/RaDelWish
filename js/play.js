@@ -182,6 +182,11 @@ PA.Play = (function () {
     const vz = PA.Aqua && PA.Aqua.visiting();
     if (act === 'aq_tank') { if (vz) U().toast(PA.Aqua.labelFor(n.slot), ''); else U().open('akuarium', { sub: 'tank' }); return true; }
     if (act === 'aq_deco') { if (vz) U().toast('Konsol milik ' + vz.n, ''); else U().open('akuarium', { sub: 'tema' }); return true; }
+    if (act === 'npcbait') {
+      const M = Wd.mapInfo(Wd.cur), bt = D.BAITS.find((b) => b.isle === Wd.cur);
+      U().toast((n.npc || 'Pedagang') + ': "Selamat datang di ' + M.name + '! ' + (bt ? 'Coba ' + bt.name + ' dariku, hanya ada di sini.' : 'Semoga ikanmu besar-besar!') + '"', 'good');
+      U().open('toko', { sub: 'umpan' }); return true;
+    }
     U().open(act);
     return true;
   };

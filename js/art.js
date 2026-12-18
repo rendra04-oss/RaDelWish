@@ -66,6 +66,8 @@
     naga: I({ r: '#e85a3a', h: '#ffb090', s: '#a03a20', y: '#f2c24a' }, ['...r...', '..rhr..', '.rhrrr.', 'rhrrrrs', '.rrrrs.', '..rys..', '...s...']),
     hampa: I({ p: '#a070ff', h: '#e0c8ff', s: '#6a40c8', k: '#1a1030' }, ['..ppp..', '.phhpp.', 'phpkkps', 'ppkkkps', 'ppkkkps', '.ppsss.', '..sss..']),
   };
+  const GEM = (c, h, s) => I({ c, h, s, k: '#1a1a22' }, ['..kkk..', '.khcck.', 'khcccsk', 'kcccssk', '.kcssk.', '..kkk..']);
+  Object.assign(BAIT_ICON, { mutiara: GEM('#e8f4ff', '#ffffff', '#a8c0e0'), lumut: GEM('#7aa040', '#b8d868', '#4a6a20'), kristales: GEM('#a8e0ff', '#ffffff', '#5aa0d8'), bara: GEM('#ff7a2a', '#ffd070', '#b03a10'), buluawan: GEM('#f4f8ff', '#ffffff', '#b8c8e8'), serpih: GEM('#8a50e8', '#d0b0ff', '#4a2a98'), kelopak: GEM('#ff9ac0', '#ffd8e8', '#d05a88') });
   PA.BAIT_ICON = BAIT_ICON;
 
   const iconCache = {};

@@ -166,6 +166,15 @@ PA.WorldArt = (function () {
   });
 
 
+  const NPCOUT = [['#d8483a', '#f4e0b0'], ['#3a9a68', '#e8f0d0'], ['#4a70d8', '#f4f4ff'], ['#9a50c8', '#f0e0ff']];
+  kinds.npc = (v) => make(20, 34, 10, 32, (g, V) => {
+    const [c1, c2] = NPCOUT[v % 4], sk = V('sk', '#e8b48a'), cl = V('cl', c1), cl2 = V('cl2', c2), hr = V('hr', ['#3a2a20', '#8a5a30', '#d8d8e0', '#2a2a40'][v % 4]), dk = V('dk', '#2a2a3a');
+    g.ellipse(10, 11, 7, 7, sk); g.ellipse(10, 6, 7.5, 4, hr); g.px(7, 11, dk); g.px(13, 11, dk); g.px(10, 14, V('m', '#c0705a'));
+    g.poly([[4, 32], [6, 18], [14, 18], [16, 32]], cl); g.rect(7, 19, 6, 3, cl2); g.rect(3, 20, 3, 8, cl); g.rect(14, 20, 3, 8, cl); g.px(4, 28, sk); g.px(15, 28, sk);
+    g.rect(6, 30, 3, 3, dk); g.rect(11, 30, 3, 3, dk);
+    g.rect(15, 24, 5, 7, V('bag', '#b88a54'));
+  });
+
   /* ---------- bangunan khas tiap pulau ---------- */
   kinds.lighthouse = () => make(44, 66, 22, 63, (g, V, F, G) => {
     const w = V('w', '#f4f0e8'), r = V('r', '#d8483a'), dk = V('dk', '#3a3a4a'), lt = G('lt', '#fff0a0'), st = V('st', '#8a8c98');
