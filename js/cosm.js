@@ -231,11 +231,25 @@
   }
   function drawBack(g, id, cx, cy, dir, t, hh) {
     const side = dir === 2 || dir === 3, fl = (Math.sin(t * 3.4) + 1) * 1.6, off = side ? (dir === 2 ? 2 : -2) : 0;
-    if (id === 'ransel') { px(g, cx - 5 + off, cy + 1, 10, 9, '#3a2418'); px(g, cx - 4 + off, cy + 1, 8, 8, '#8a5a30'); px(g, cx - 4 + off, cy + 1, 8, 1, '#b8844a'); px(g, cx - 2 + off, cy + 5, 4, 3, '#6a3e20'); px(g, cx - 1 + off, cy + 6, 2, 1, '#e8c870'); return; }
-    if (id === 'jubah') {
-      const sw = Math.round(Math.sin(t * 2) * 1.2);
-      for (let r = 0; r < 15; r++) { const w = 12 + Math.round(r * 0.55) + (side ? -4 : 0); px(g, cx - Math.floor(w / 2) + Math.round(sw * r / 14) + off, cy + r, w, 1, r % 4 === 3 ? '#16204a' : '#1e2c66'); px(g, cx - Math.floor(w / 2) + Math.round(sw * r / 14) + off, cy + r, 1, 1, '#0a1030'); }
-      [[-3, 3], [3, 7], [-1, 11], [4, 12], [-4, 8]].forEach(([x, y], i) => { if (Math.sin(t * 4 + i * 1.7) > -0.2) px(g, cx + x + off, cy + y, 1, 1, i % 2 ? '#fff6b0' : '#c8b8ff'); });
+    if (id === 'ransel') { // ransel besar: kantong utama, tutup, kantong samping, gulungan tikar, tali (mencuat melewati badan supaya terlihat)
+      const wd = side ? 14 : 25, x0 = cx - Math.floor(wd / 2) + off;
+      px(g, x0 - 1, cy - 4, wd + 2, 5, '#2a1a10'); px(g, x0, cy - 3, wd, 4, '#6a8a4a'); px(g, x0, cy - 3, wd, 1, '#9ac070'); px(g, x0 + 2, cy - 2, wd - 4, 1, '#3a5a2a'); // gulungan tikar di atas
+      px(g, x0 - 1, cy + 1, wd + 2, 15, '#3a2418'); px(g, x0, cy + 1, wd, 14, '#8a5a30'); px(g, x0, cy + 1, wd, 2, '#b8844a'); px(g, x0, cy + 13, wd, 2, '#6a3e20');
+      px(g, x0 + 2, cy + 6, wd - 4, 6, '#6a3e20'); px(g, x0 + 2, cy + 6, wd - 4, 1, '#a8703c'); px(g, cx - 1 + off, cy + 8, 3, 2, '#e8c870'); px(g, cx + off, cy + 8, 1, 1, '#fff2b0');
+      if (!side) { px(g, x0 - 4, cy + 5, 4, 8, '#3a2418'); px(g, x0 - 3, cy + 6, 3, 6, '#7a4c28'); px(g, x0 + wd, cy + 5, 4, 8, '#3a2418'); px(g, x0 + wd, cy + 6, 3, 6, '#7a4c28'); px(g, x0 - 3, cy + 6, 3, 1, '#b8844a'); px(g, x0 + wd, cy + 6, 3, 1, '#b8844a'); } // kantong samping
+      px(g, x0 + 3, cy + 1, 2, 5, '#2a1a10'); px(g, x0 + wd - 5, cy + 1, 2, 5, '#2a1a10'); // tali bahu
+      return; }
+    if (id === 'jubah') { // jubah lebar berkibar: kerah, lipatan, tepi bergelombang, bintang kecil
+      const sw = Math.round(Math.sin(t * 2) * 1.6), R = 24;
+      for (let r = 0; r < R; r++) {
+        const w = 24 + Math.round(r * 0.95) + (side ? -8 : 0), wob = Math.round(Math.sin(t * 3 + r * 0.5) * (r / R) * 1.5), xs = cx - Math.floor(w / 2) + Math.round(sw * r / R) + wob + off;
+        const base = r % 5 === 4 ? '#16204a' : r < 3 ? '#2c3c8a' : '#1e2c66';
+        px(g, xs - 1, cy + r - 1, w + 2, 1, '#0a1030'); px(g, xs, cy + r, w, 1, base);
+        px(g, xs, cy + r, 2, 1, '#0a1030'); px(g, xs + w - 2, cy + r, 2, 1, '#0a1030'); // tepi gelap
+        for (let f = 5; f < w - 3; f += 6) px(g, xs + f + (r > 8 ? Math.round((r - 8) * 0.1) : 0), cy + r, 1, 1, '#2e3e92'); // lipatan
+      }
+      px(g, cx - 8 + off, cy - 1, 16, 3, '#c8283a'); px(g, cx - 8 + off, cy - 1, 16, 1, '#ff6a7a'); px(g, cx - 1 + off, cy - 1, 3, 3, '#ffd24a'); // kerah merah + pengait emas
+      [[-6, 5], [6, 9], [-2, 13], [7, 16], [-8, 11], [2, 19], [-5, 18]].forEach(([x, y], i) => { if (Math.sin(t * 4 + i * 1.7) > -0.3) { px(g, cx + x + off, cy + y, 2, 2, i % 2 ? '#fff6b0' : '#c8b8ff'); } });
       return;
     }
     const W = WINGS[id]; if (!W) return;
@@ -299,23 +313,31 @@
     else { draw1(-1, -4); draw1(1, 4); }
     if (W.halo) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,240,170,.12)'; g.beginPath(); g.ellipse(cx, cy + 6, 20, 16, 0, 0, 6.2832); g.fill(); g.restore(); }
   }
-  function drawAura(g, id, gx, gy, t) {
-    const n = 22, spin = t * (id === 'petir' ? 5 : 2);
+  function drawAura(g, id, gx, gy, t) { // aura tebal: cincin berpendar (pita), partikel besar, efek khas per jenis
+    const n = 30, spin = t * (id === 'petir' ? 5 : 2);
     const col = { sakura: ['#ffb0cc', '#ff7aa8'], air: ['#a8e8ff', '#4ab8f0'], petir: ['#fff27a', '#ffffff'], galaksi: ['#c8b8ff', '#7a58e8'], pelangi: null, hampa: ['#ff3b4e', '#5a2a9a'] }[id];
-    g.globalCompositeOperation = 'lighter';
-    const base = col ? col[1] : '#ffffff';
-    const gr = g.createRadialGradient(gx, gy, 1, gx, gy, 15); gr.addColorStop(0, base + '55'); gr.addColorStop(1, base + '00'); g.fillStyle = gr; g.beginPath(); g.ellipse(gx, gy, 15, 7, 0, 0, 6.2832); g.fill();
+    const base = col ? col[1] : '#ffffff', rim = col ? col[0] : '#ffffff';
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const gr = g.createRadialGradient(gx, gy, 1, gx, gy, 20); gr.addColorStop(0, base + '88'); gr.addColorStop(0.6, base + '44'); gr.addColorStop(1, base + '00'); g.fillStyle = gr; g.beginPath(); g.ellipse(gx, gy, 20, 9, 0, 0, 6.2832); g.fill();
+    // pita cincin (tebal) + garis terang tipis di tepi luar
+    const band = (rx, ry, w, c, al) => { g.globalAlpha = al; g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(gx, gy, rx, ry, 0, 0, 6.2832); g.stroke(); };
+    if (id === 'pelangi') { const hue = (t * 90) % 360; band(12, 5, 3.4, 'hsl(' + hue + ',95%,60%)', 0.55); band(12.5, 5.3, 1.4, 'hsl(' + ((hue + 80) % 360) + ',100%,75%)', 0.8); band(9, 3.7, 1.6, 'hsl(' + ((hue + 200) % 360) + ',95%,65%)', 0.55); }
+    else { band(12, 5, 3.4, base, 0.5); band(12.6, 5.3, 1.3, rim, 0.8); band(8.6, 3.5, 1.4, base, 0.4); }
+    g.restore();
     g.globalCompositeOperation = 'source-over';
+    if (id === 'air') { for (let k = 0; k < 2; k++) { const q = (t * 0.6 + k * 0.5) % 1; g.save(); g.globalAlpha = (1 - q) * 0.8; g.strokeStyle = '#e8fbff'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(gx, gy, 5 + q * 16, 2 + q * 6.5, 0, 0, 6.2832); g.stroke(); g.restore(); } }
     for (let i = 0; i < n; i++) {
-      const a = spin + i * (6.2832 / n), rx = 11 + (id === 'air' ? Math.sin(t * 3 + i) * 1.2 : 0), x = gx + Math.cos(a) * rx, y = gy + Math.sin(a) * rx * 0.42;
-      const c = id === 'pelangi' ? 'hsl(' + ((i * 16 + t * 90) % 360 | 0) + ',95%,62%)' : (i % 3 === 0 ? col[1] : col[0]);
-      if (id === 'petir') { if ((i + Math.floor(t * 12)) % 3 === 0) { px(g, x, y - 1, 1, 3, c); px(g, x + 1, y, 1, 1, '#fff'); } continue; }
-      px(g, x, y, i % 2 ? 2 : 1, 1, c);
-      if (id === 'galaksi' && Math.sin(t * 4 + i) > 0.6) star(g, x, y - 2, '#fff');
-      if (id === 'hampa' && i % 4 === 0) px(g, gx + Math.cos(a * -1.5) * 5, gy + Math.sin(a * -1.5) * 2, 1, 1, '#ff3b4e');
+      const a = spin + i * (6.2832 / n), rx = 12 + (id === 'air' ? Math.sin(t * 3 + i) * 1.4 : 0), x = gx + Math.cos(a) * rx, y = gy + Math.sin(a) * rx * 0.42;
+      const c = id === 'pelangi' ? 'hsl(' + ((i * 12 + t * 90) % 360 | 0) + ',95%,62%)' : (i % 3 === 0 ? col[1] : col[0]);
+      if (id === 'petir') { if ((i + Math.floor(t * 12)) % 3 === 0) { px(g, x - 1, y - 3, 2, 5, c); px(g, x + 1, y - 1, 2, 2, '#fff'); px(g, x - 2, y + 1, 2, 2, c); } continue; }
+      px(g, x - 1, y - 1, i % 2 ? 3 : 2, 2, c);
+      if (i % 5 === 0) px(g, x, y - 3 - Math.round(Math.sin(t * 3 + i) * 1.5), 2, 2, rim); // percik naik
+      if (id === 'galaksi' && Math.sin(t * 4 + i) > 0.5) star(g, x, y - 3, '#fff');
+      if (id === 'hampa' && i % 3 === 0) { px(g, gx + Math.cos(a * -1.5) * 6 - 1, gy + Math.sin(a * -1.5) * 2.4 - 1, 2, 2, '#ff3b4e'); px(g, x - 1, y - 4 - (i % 4), 1, 3, '#5a2a9a'); }
     }
-    if (id === 'sakura') { for (let i = 0; i < 3; i++) { const q = (t * 0.7 + i / 3) % 1; px(g, gx + Math.sin(t + i * 2.1) * 8, gy - 12 + q * 12, 2, 1, '#ffc0d8'); } }
-    if (id === 'hampa') { g.fillStyle = 'rgba(30,8,40,.35)'; g.beginPath(); g.ellipse(gx, gy, 8, 3.2, 0, 0, 6.2832); g.fill(); }
+    if (id === 'petir') { const f = Math.floor(t * 9) % 4; for (let k = 0; k < 3; k++) { const a0 = (f + k * 2.1) * 1.3, x0 = gx + Math.cos(a0) * 10, y0 = gy + Math.sin(a0) * 4; g.strokeStyle = '#fffbd0'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, y0 - 9); g.lineTo(x0 + 2, y0 - 5); g.lineTo(x0 - 1, y0 - 4); g.lineTo(x0 + 1, y0 + 1); g.stroke(); } }
+    if (id === 'sakura') { for (let i = 0; i < 5; i++) { const q = (t * 0.7 + i / 5) % 1; const x = gx + Math.sin(t + i * 2.1) * 10, y = gy - 16 + q * 16; px(g, x - 1, y, 3, 2, '#ffc0d8'); px(g, x, y + 1, 2, 1, '#ff8ab0'); } }
+    if (id === 'hampa') { g.fillStyle = 'rgba(30,8,40,.5)'; g.beginPath(); g.ellipse(gx, gy, 10, 4, 0, 0, 6.2832); g.fill(); }
   }
   /* fase 0 = di belakang karakter (aura, punggung bila tak menghadap atas); fase 1 = di depan (topi, punggung saat menghadap atas) */
   C.draw = function (g, cs, dx, dy, sh, dir, t, phase, only) {

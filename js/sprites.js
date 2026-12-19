@@ -10,11 +10,15 @@
      GRID: kanvas data (part id per sel) + primitif gambar
      --------------------------------------------------------- */
   class Grid {
-    constructor(w, h) {
-      this.w = w; this.h = h;
-      this.p = new Uint8Array(w * h);   // part id
-      this.a = new Uint8Array(w * h);   // aksen 0/1/2
-      this.tov = new Uint8Array(w * h); // override tone (tone+1), 0 = otomatis
+    /* k = faktor super-sampling: builder tetap menggambar dalam koordinat "logis" (w×h),
+       tetapi data disimpan k× lebih rapat sehingga bentuk/kontur k× lebih halus. */
+    constructor(w, h, k) {
+      k = k || Grid.K || 1;
+      this.k = k; this.w = w; this.h = h; this.sw = w * k; this.sh = h * k;
+      const n = this.sw * this.sh;
+      this.p = new Uint8Array(n);   // part id
+      this.a = new Uint8Array(n);   // aksen 0/1/2
+      this.tov = new Uint8Array(n); // override tone (tone+1), 0 = otomatis
       this.parts = [null];
       this.acc = [null, null, null];    // part semu untuk aksen (ramp)
       this.meta = { anim: { type: 'none' } };
@@ -28,44 +32,62 @@
     glow(name, hex, opt) { return this.part(name, null, 'glow', Object.assign({ color: hex2rgb(hex) }, opt || {})); }
     setAcc(i, hex) { this.acc[i] = { name: 'acc' + i, kind: 'vol', ramp: makeRamp(hex) }; }
     in(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
-    get(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? 0 : this.p[y * this.w + x]; }
+    get(x, y) {
+      if (x < 0 || y < 0 || x >= this.w || y >= this.h) return 0;
+      const k = this.k; return k === 1 ? this.p[y * this.w + x] : this.p[(y * k + (k >> 1)) * this.sw + x * k + (k >> 1)];
+    }
+    at(x, y) { return x < 0 || y < 0 || x >= this.sw || y >= this.sh ? 0 : this.p[y * this.sw + x]; } // akses mentah (sub-piksel)
     px(x, y, id, tone) {
       x = Math.round(x); y = Math.round(y);
       if (!this.in(x, y)) return;
-      const i = y * this.w + x;
-      this.p[i] = id; this.a[i] = 0;
-      this.tov[i] = tone == null ? 0 : tone + 1;
+      const k = this.k, tv = tone == null ? 0 : tone + 1;
+      if (k === 1) { const i = y * this.w + x; this.p[i] = id; this.a[i] = 0; this.tov[i] = tv; return; }
+      for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) { const i = (y * k + dy) * this.sw + x * k + dx; this.p[i] = id; this.a[i] = 0; this.tov[i] = tv; }
     }
-    fill(id, test, toneFn) {
-      for (let y = 0; y < this.h; y++)
-        for (let x = 0; x < this.w; x++)
-          if (test(x + 0.5, y + 0.5)) {
-            const i = y * this.w + x;
+    fillBox(id, test, toneFn, bx0, by0, bx1, by1) {
+      const k = this.k, sw = this.sw, ik = 1 / k;
+      const x0 = Math.max(0, Math.floor(bx0 * k)), y0 = Math.max(0, Math.floor(by0 * k)), x1 = Math.min(this.sw, Math.ceil(bx1 * k)), y1 = Math.min(this.sh, Math.ceil(by1 * k));
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          const fx = (x + 0.5) * ik, fy = (y + 0.5) * ik;
+          if (test(fx, fy)) {
+            const i = y * sw + x;
             this.p[i] = id; this.a[i] = 0;
-            const t = toneFn ? toneFn(x + 0.5, y + 0.5) : null;
+            const t = toneFn ? toneFn(fx, fy) : null;
             this.tov[i] = t == null ? 0 : t + 1;
           }
+        }
     }
+    fill(id, test, toneFn) { this.fillBox(id, test, toneFn, 0, 0, this.w, this.h); }
     ellipse(cx, cy, rx, ry, id, toneFn) {
-      this.fill(id, (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1, toneFn);
+      this.fillBox(id, (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1, toneFn, cx - rx - 1, cy - ry - 1, cx + rx + 1, cy + ry + 1);
     }
     rect(x0, y0, w, h, id, tone) {
       for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) this.px(x, y, id, tone);
     }
     poly(pts, id, toneFn) {
-      const n = pts.length;
-      this.fill(id, (x, y) => {
+      const n = pts.length; let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+      for (const q of pts) { if (q[0] < bx0) bx0 = q[0]; if (q[0] > bx1) bx1 = q[0]; if (q[1] < by0) by0 = q[1]; if (q[1] > by1) by1 = q[1]; }
+      this.fillBox(id, (x, y) => {
         let inside = false;
         for (let i = 0, j = n - 1; i < n; j = i++) {
           const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
           if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
         }
         return inside;
-      }, toneFn);
+      }, toneFn, bx0 - 1, by0 - 1, bx1 + 1, by1 + 1);
     }
     line(x0, y0, x1, y1, id, th, tone) {
       th = th || 1;
       const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2;
+      if (this.k > 1) { // garis mulus: cap bulat sub-piksel
+        const r = th / 2, tv = tone == null ? 0 : tone + 1, m = Math.max(1, Math.ceil(n * this.k / 2));
+        for (let i = 0; i <= m; i++) {
+          const t = i / m, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+          this.fillBox(id, (fx, fy) => (fx - x - 0.5) ** 2 + (fy - y - 0.5) ** 2 <= r * r, tv ? () => tone : null, x - r, y - r, x + r + 1, y + r + 1);
+        }
+        return;
+      }
       for (let i = 0; i <= n; i++) {
         const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
         if (th <= 1) this.px(x, y, id, tone);
@@ -77,7 +99,7 @@
       for (let k = 0; k < path.length - 1; k++) {
         const a = path[k], b = path[k + 1];
         const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        const steps = Math.max(2, Math.ceil(d * 2));
+        const steps = Math.max(2, Math.ceil(d * 2 * (this.k > 1 ? 1.5 : 1)));
         for (let s = 0; s <= steps; s++) {
           const t = s / steps;
           const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, r = a[2] + (b[2] - a[2]) * t;
@@ -87,16 +109,18 @@
       }
     }
     mapAcc(fn) {
-      for (let y = 0; y < this.h; y++)
-        for (let x = 0; x < this.w; x++) {
-          const i = y * this.w + x;
+      const k = this.k, sw = this.sw;
+      for (let y = 0; y < this.sh; y++)
+        for (let x = 0; x < sw; x++) {
+          const i = y * sw + x;
           if (this.p[i]) {
-            const r = fn(x, y, this.parts[this.p[i]], i);
+            const r = fn(k === 1 ? x : (x / k) | 0, k === 1 ? y : (y / k) | 0, this.parts[this.p[i]], i);
             if (r != null) this.a[i] = r;
           }
         }
     }
   }
+  Grid.K = 1;
   PA.Grid = Grid;
 
   /* ---------------------------------------------------------
@@ -105,29 +129,29 @@
   const ACC_TONE = [0, 1, 2, 3, 4, 3, 2];
 
   function toneOf(g, x, y, part) {
-    const w = g.w, i = y * w + x, id = g.p[i];
+    const w = g.sw, kk = g.k, i = y * w + x, id = g.p[i];
     const ov = g.tov[i];
     if (ov) return ov - 1;
     let up = 0, dn = 0;
-    while (g.get(x, y - up - 1) === id) up++;
-    while (g.get(x, y + dn + 1) === id) dn++;
-    const span = up + dn + 1;
-    const l = g.get(x - 1, y) === id, r = g.get(x + 1, y) === id;
+    while (g.at(x, y - up - 1) === id) up++;
+    while (g.at(x, y + dn + 1) === id) dn++;
+    const span = up + dn + 1, spl = span / kk;
+    const l = g.at(x - 1, y) === id, r = g.at(x + 1, y) === id;
     if (part.kind === 'fin') {
       let t = 2;
       if (part.rayFrom) {
-        const a = Math.atan2(y + 0.5 - part.rayFrom[1], x + 0.5 - part.rayFrom[0]);
+        const a = Math.atan2((y + 0.5) / kk - part.rayFrom[1], (x + 0.5) / kk - part.rayFrom[0]);
         t = Math.floor((a + 6.2832) * (part.rayN || 5)) & 1 ? 3 : 2;
       } else if (part.ray === 'x') t = x % 2 === 0 ? 3 : 2;
       else if (part.ray === 'y') t = y % 2 === 0 ? 3 : 2;
       if (part.sep) {
-        const n4 = [g.get(x - 1, y), g.get(x + 1, y), g.get(x, y - 1), g.get(x, y + 1)];
+        const n4 = [g.at(x - 1, y), g.at(x + 1, y), g.at(x, y - 1), g.at(x, y + 1)];
         for (const n of n4) if (n && n !== id && g.parts[n].kind === 'vol') return 1;
       }
       if (part.top === 'light' && up === 0) t = 3;
       return t;
     }
-    if (span <= 2) return up === 0 && span === 2 ? (part.top === 'light' ? 3 : 1) : 2;
+    if (spl <= 2) return up === 0 && span >= 2 ? (part.top === 'light' ? 3 : 1) : 2;
     const v = up / (span - 1);
     if (part.top === 'light') {
       // objek bulat: cahaya dari kiri-atas
@@ -135,11 +159,11 @@
       if (up === 0) t = 3;
       if (!r && t > 1) t -= 1;
       if (!l && t < 3 && v < 0.5) t += 1;
-      if (v < 0.3 && x % 2 === 0 && up === 1 && !l === false && span > 6) t = Math.min(4, t + 1);
+      if (v < 0.3 && x % 2 === 0 && up === 1 && !l === false && spl > 6) t = Math.min(4, t + 1);
       return clamp(t, 0, 4);
     }
     const belly = !!part.belly;
-    if (span <= 4) return up === 0 ? 1 : dn === 0 ? (belly ? 6 : 1) : 2;
+    if (spl <= 4) return up === 0 ? 1 : dn === 0 ? (belly ? 6 : 1) : 2;
     let t;
     if (up === 0 || v < 0.15) t = 1;
     else if (v < 0.27) t = (x + y) & 1 ? 1 : 2;
@@ -149,7 +173,7 @@
     else t = belly ? 6 : 1;
     if (dn === 0) t = belly ? 6 : 1;
     // kilap punggung
-    if (part.sheen && span >= 7 && v >= 0.2 && v < 0.34 && x >= part.sheen[0] && x <= part.sheen[1]) {
+    if (part.sheen && spl >= 7 && v >= 0.2 && v < 0.34 && x / kk >= part.sheen[0] && x / kk <= part.sheen[1]) {
       t = 3;
       if (v < 0.27 && x % 3 === 0) t = 4;
     }
@@ -173,7 +197,7 @@
 
   PA.renderGrid = function (g, opt) {
     opt = opt || {};
-    const w = g.w, h = g.h, W = w + 2, H = h + 2;
+    const w = g.sw, h = g.sh, ow = opt.ow || (g.k > 1 ? 2 : 1), W = w + ow * 2, H = h + ow * 2;
     const rgba = new Uint8ClampedArray(W * H * 4);
     const pp = new Uint8Array(W * H), tt = new Uint8Array(W * H);
     const rc = opt.recolor;
@@ -195,33 +219,38 @@
         const tone = part.kind === 'flat' || part.kind === 'glow' ? 2 : toneOf(g, x, y, part);
         const ac = g.a[i] && part.kind !== 'flat' && part.kind !== 'glow' ? accs[g.a[i]] : null;
         const c = colorOf(part, tone, ac);
-        const o = ((y + 1) * W + x + 1);
+        const o = ((y + ow) * W + x + ow);
         rgba[o * 4] = c[0]; rgba[o * 4 + 1] = c[1]; rgba[o * 4 + 2] = c[2];
         rgba[o * 4 + 3] = Math.round(255 * (part.alpha == null ? 1 : part.alpha));
         pp[o] = id; tt[o] = tone;
       }
-    // outline
+    // outline (tebal = ow sub-piksel; cincin demi cincin)
     if (opt.outline !== false) {
-      const base = pp.slice();
-      for (let y = 0; y < H; y++)
-        for (let x = 0; x < W; x++) {
-          const o = y * W + x;
-          if (base[o]) continue;
-          let nid = 0;
-          if (y > 0 && base[o - W]) nid = base[o - W];
-          else if (x > 0 && base[o - 1]) nid = base[o - 1];
-          else if (y < H - 1 && base[o + W]) nid = base[o + W];
-          else if (x < W - 1 && base[o + 1]) nid = base[o + 1];
-          if (!nid) continue;
-          const part = parts[nid];
-          if (part.noOl) continue;
-          const c = opt.olColor || olColor(part);
-          rgba[o * 4] = c[0]; rgba[o * 4 + 1] = c[1]; rgba[o * 4 + 2] = c[2];
-          rgba[o * 4 + 3] = Math.round(255 * (part.alpha == null ? 1 : part.alpha) * (opt.olAlpha == null ? 1 : opt.olAlpha));
-          tt[o] = 9; // tanda outline
-        }
+      let cur = pp.slice();
+      for (let ring = 0; ring < ow; ring++) {
+        const nxt = cur.slice();
+        for (let y = 0; y < H; y++)
+          for (let x = 0; x < W; x++) {
+            const o = y * W + x;
+            if (cur[o]) continue;
+            let nid = 0;
+            if (y > 0 && cur[o - W]) nid = cur[o - W];
+            else if (x > 0 && cur[o - 1]) nid = cur[o - 1];
+            else if (y < H - 1 && cur[o + W]) nid = cur[o + W];
+            else if (x < W - 1 && cur[o + 1]) nid = cur[o + 1];
+            if (!nid) continue;
+            const part = parts[nid];
+            if (part.noOl) continue;
+            nxt[o] = nid;
+            const c = opt.olColor || olColor(part);
+            rgba[o * 4] = c[0]; rgba[o * 4 + 1] = c[1]; rgba[o * 4 + 2] = c[2];
+            rgba[o * 4 + 3] = Math.round(255 * (part.alpha == null ? 1 : part.alpha) * (opt.olAlpha == null ? 1 : opt.olAlpha));
+            tt[o] = 9; // tanda outline
+          }
+        cur = nxt;
+      }
     }
-    return { w: W, h: H, rgba, pp, tt, parts, g };
+    return { w: W, h: H, ow, rgba, pp, tt, parts, g };
   };
 
   /* ---------------------------------------------------------
@@ -230,7 +259,8 @@
   const MARGIN = 3;
   PA.MARGIN = MARGIN;
 
-  function shearFrame(src, W, H, anim, k, n) {
+  function shearFrame(src, W, H, anim, k, n, MARGIN, kk) {
+    kk = kk || 1;
     const dst = new Uint8ClampedArray(src.length);
     const ph = (Math.PI * 2 * k) / n;
     const type = anim.type || 'none';
@@ -246,10 +276,10 @@
           dy = -(Math.sin(ph) * amp * Math.pow(Math.abs(x - cx) / cx, 1.4) * 1.6);
         } else if (type === 'wave') {
           const wy = anim.waveY + MARGIN;
-          if (y > wy) dx = (Math.sin(ph + y * 0.55) * amp * Math.min(1, (y - wy) / 5));
+          if (y > wy) dx = (Math.sin(ph + y * 0.55 / kk) * amp * Math.min(1, (y - wy) / (5 * kk)));
         } else if (type === 'pulse') {
           const wy = anim.waveY + MARGIN;
-          if (y > wy) dx = (Math.sin(ph + y * 0.5) * amp * Math.min(1, (y - wy) / 4));
+          if (y > wy) dx = (Math.sin(ph + y * 0.5 / kk) * amp * Math.min(1, (y - wy) / (4 * kk)));
           dy = (Math.sin(ph) * 0.0);
         } else if (type === 'bob') {
           dy = (Math.sin(ph) * amp);
@@ -638,12 +668,18 @@
     const e0 = sp.eye || (sp.L >= 34 ? 3 : sp.L >= 18 ? 2 : 1); o.eye = Math.max(2, Math.round(e0 * HK * 0.75));
     return o;
   }
+  const SUPER = { jelly: 1, octo: 1, ray: 1, serpent: 1, horse: 1, turtle: 1, crab: 1, star: 1, shrimp: 1, item: 1 }; // builder yang hanya memakai primitif Grid → aman di-super-sample
   function gridFor(id, spec) {
     let e = gridCache.get(id);
     if (!e) {
-      const hd = !spec.b || spec.b === 'fish';
-      e = PA.builders[spec.b || 'fish'](hd ? hd2(spec) : spec, id);
-      e.k2 = hd;
+      const hd = !spec.b || spec.b === 'fish', sup = !hd && SUPER[spec.b] && !PA.superOff;
+      if (sup) Grid.K = HK;
+      try { e = PA.builders[spec.b || 'fish'](hd ? hd2(spec) : spec, id); } finally { Grid.K = 1; }
+      e.kk = e.g.k > 1 ? e.g.k : hd ? HK : 1; e.k2 = e.kk > 1;
+      if (e.g.k > 1) { // animasi dalam koordinat logis → skala ke sub-piksel
+        const an = Object.assign({}, e.g.meta.anim); ['tailX', 'tailSpan', 'waveY', 'amp'].forEach((q) => { if (typeof an[q] === 'number') an[q] *= e.g.k; });
+        e.g.meta.anim = an;
+      }
       gridCache.set(id, e);
     }
     return e;
@@ -664,8 +700,9 @@
     if (s) return s;
     const e = gridFor(key, spec);
     const fx = mutId && MUTFX[mutId] ? MUTFX[mutId] : null;
-    let res = PA.renderGrid(e.g, { recolor: fx && fx.recolor ? fx.recolor : null, olColor: fx && fx.recolor && mutId === 'ghost' ? rgb('#6f84aa') : null });
-    res = addMargin(res, MARGIN);
+    let res = PA.renderGrid(e.g, { ow: e.k2 ? 2 : 1, recolor: fx && fx.recolor ? fx.recolor : null, olColor: fx && fx.recolor && mutId === 'ghost' ? rgb('#6f84aa') : null });
+    const kk = e.kk || 1, mg = e.k2 ? 4 * kk - res.ow : MARGIN; // margin+outline = 4 px logis (sama seperti sprite 1×)
+    res = addMargin(res, mg);
     const bgRes = e.bg ? addMargin(PA.renderGrid(e.bg, {}), MARGIN) : null;
     if (fx && fx.post) fx.post(res, PA.rng(key + mutId), e.g);
     const n = 12, frames = [];
@@ -673,7 +710,7 @@
     for (let k = 0; k < n; k++) {
       let buf = res.rgba.slice();
       if (fx && fx.frame) fx.frame(buf, res, k, n);
-      if (anim.type !== 'none') buf = shearFrame(buf, res.w, res.h, anim, k, n);
+      if (anim.type !== 'none') buf = shearFrame(buf, res.w, res.h, anim, k, n, mg, kk);
       if (bgRes) {
         const base = bgRes.rgba.slice();
         if (e.bgFrame) e.bgFrame(base, bgRes, k, n);
@@ -689,7 +726,6 @@
       }
       frames.push(toCanvas(buf, res.w, res.h));
     }
-    const kk = e.k2 ? HK : 1;
     if (kk > 1) frames.forEach((f) => { f.k2 = kk; });
     s = { frames, w: res.w / kk, h: res.h / kk, pw: res.w, ph: res.h, k: kk, key, mut: mutId || null, anchor: e.g.meta.anchor || null };
     spriteCache.set(ck, s);

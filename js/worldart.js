@@ -10,14 +10,19 @@ PA.WorldArt = (function () {
 
   /* helper: grid + parts */
   function make(w, h, anchorX, anchorY, fn, opt) {
-    const g = new PA.Grid(w, h);
-    const V = (n, hex, o) => g.part(n, makeRamp(hex), 'vol', Object.assign({ top: 'light' }, o || {}));
-    const F = (n, hex) => g.flat(n, hex);
-    const G = (n, hex) => g.glow(n, hex, { noOl: true });
-    fn(g, V, F, G);
-    const res = PA.renderGrid(g, opt || {});
+    const K = PA.Perf && PA.Perf.level() === 0 ? 1 : 2; // super-sampling: bentuk pohon/bangunan lebih halus; ukuran logis tetap
+    let g;
+    PA.Grid.K = K;
+    try {
+      g = new PA.Grid(w, h);
+      const V = (n, hex, o) => g.part(n, makeRamp(hex), 'vol', Object.assign({ top: 'light' }, o || {}));
+      const F = (n, hex) => g.flat(n, hex);
+      const G = (n, hex) => g.glow(n, hex, { noOl: true });
+      fn(g, V, F, G);
+    } finally { PA.Grid.K = 1; }
+    const res = PA.renderGrid(g, Object.assign({ ow: K }, opt || {}));
     const c = PA.toCanvas(res.rgba, res.w, res.h);
-    return { c, ox: anchorX + 1, oy: anchorY + 1, w: res.w, h: res.h };
+    return { c, ox: anchorX + 1, oy: anchorY + 1, w: res.w / K, h: res.h / K, k: K };
   }
   const blobs = (g, p, list) => list.forEach(([x, y, rx, ry]) => g.ellipse(x, y, rx, ry, p));
   const tri = (g, p, cx, top, w, h) => g.poly([[cx, top], [cx + w / 2, top + h], [cx - w / 2, top + h]], p);

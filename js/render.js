@@ -6,7 +6,10 @@
 PA.Render = (function () {
   const { clamp, lerp } = PA;
   const D = PA.D, Wd = PA.World, TS = Wd.TS, MW = Wd.MW, MH = Wd.MH, T = Wd.T;
-  const GU = 2, DX8 = [1, 1, 0, -1, -1, -1, 0, 1], DY8 = [0, 1, 1, 1, 0, -1, -1, -1], NW = 8, WPX = MW * TS, HPX = MH * TS, CH = 64, CX = WPX / CH, CY = HPX / CH;
+  const GUV = () => { // resolusi dasar tanah/air: sesuai tingkat grafis, tapi tidak melebihi kerapatan piksel layar (menggambar lebih rapat dari layar hanya membuang CPU)
+    let sc = 3; try { sc = Math.floor(baseScale() * dprNow()); } catch (e) { /* belum siap: pakai tebakan */ }
+    return Math.max(1, Math.min(PA.Perf ? PA.Perf.lv().gu : 2, sc));
+  }, DX8 = [1, 1, 0, -1, -1, -1, 0, 1], DY8 = [0, 1, 1, 1, 0, -1, -1, -1], NW = 8, WPX = MW * TS, HPX = MH * TS, CH = 64, CX = WPX / CH, CY = HPX / CH;
   const hx = PA.hex2rgb;
   let hd = null, hg = null, hdOn = false, hsx = 0, hsy = 0;
   let cv, ctx, W = 320, H = 180, Q = 1, SC = 3, TT = 0, shake = 0;
@@ -109,11 +112,35 @@ PA.Render = (function () {
     return t === T.WOOD ? t0 : t;
   }
   const isWoodAt = (tx, ty) => tx >= 0 && ty >= 0 && tx < MW && ty < MH && ter[ty * MW + tx] === T.WOOD;
+  const CONT = { [T.GRASS]: 1, [T.FOREST]: 1, [T.SAND]: 1, [T.WET]: 1, [T.PATH]: 1, [T.SNOW]: 1 };
   function landRGB(t, wx, wy, edge, below) {
     const pal = TP[t] || TP[T.GRASS];
     const n1 = vn(wx, wy, 5, 3), n2 = vn(wx, wy, 1.8, 5), h = ihash(wx, wy, 1), h2 = ihash(wx, wy, 2);
     let v = n1 * 0.6 + n2 * 0.28 + h * 0.12;
     if (t === T.FOREST) v -= 0.07;
+    if (CONT[t]) { // tanah/rumput: warna kontinu (tanpa kuantisasi 3 tingkat) + bercak padang + helai rumput searah → tidak ada 'death pixel'
+      let vv = v;
+      if (t === T.GRASS || t === T.FOREST) vv += (vn(wx, wy, 30, 13) - 0.5) * 0.24 + (vn(wx, wy, 11, 14) - 0.5) * 0.1;
+      const q = Math.max(0, Math.min(1, (vv - 0.2) / 0.6)) * 2, qi = q >= 2 ? 1 : q | 0, qf = q - qi, ca = pal[1 + qi], cb = pal[2 + qi];
+      let col = [ca[0] + (cb[0] - ca[0]) * qf, ca[1] + (cb[1] - ca[1]) * qf, ca[2] + (cb[2] - ca[2]) * qf];
+      if (t === T.GRASS || t === T.FOREST) {
+        const bl = vn(wx * 0.5, wy * 1.7, 3.5, 11);
+        if (bl > 0.68) col = mixc(col, pal[4], Math.min(0.5, (bl - 0.68) * 1.7)); else if (bl < 0.3) col = mixc(col, pal[0], Math.min(0.45, (0.3 - bl) * 1.5));
+        if (h2 < 0.012) col = mixc(col, pal[0], 0.55); else if (h2 > 0.994) col = mixc(col, pal[4], 0.5);
+        else if (h2 > 0.9968 && t === T.GRASS) col = GRASSDET[(wx + wy) & 3];
+      } else if (t === T.SAND || t === T.WET) {
+        if (Math.sin(wy * 0.9 + n1 * 9) > 0.93) col = mixc(col, pal[4], 0.35);
+        if (h2 < 0.01) col = mixc(col, pal[0], 0.4); else if (h2 > 0.992) col = mixc(col, pal[4], 0.4);
+      } else if (t === T.PATH) {
+        if (vn(wx * 0.8, wy * 0.8, 2.2, 19) > 0.8) col = mixc(col, pal[0], 0.3); // kerikil
+        if (h2 < 0.015) col = mixc(col, pal[0], 0.5); else if (h2 > 0.985) col = mixc(col, pal[4], 0.4);
+      } else if (t === T.SNOW) {
+        if (n1 < 0.3) col = mixc(col, pal[2], 0.5); if (h2 > 0.992) col = pal[4]; else if (h2 < 0.01) col = mixc(col, pal[1], 0.5);
+      }
+      if (edge === 1) { if (t === T.SAND || t === T.PATH) return TP[T.WET][2]; col = mixc(col, pal[0], 0.55); }
+      else if (edge === 2 && ((wx + wy) & 1)) col = mixc(col, pal[0], 0.22);
+      return col;
+    }
     let tone = v < 0.4 ? 1 : v < 0.57 ? 2 : 3;
     let col = null;
     switch (t) {
@@ -289,7 +316,8 @@ PA.Render = (function () {
       }
     }
     bctx.putImageData(img, 0, 0);
-    { // resolusi dasar 2×: haluskan piksel tunggal (death-pixel) & tangga diagonal, lalu pertajam sedikit
+    const GU = GUV();
+    if (GU > 1) { // resolusi dasar 2–3×: haluskan piksel tunggal (death-pixel) & tangga diagonal, lalu pertajam sedikit
       const big = document.createElement('canvas'); big.width = big.height = CH * GU; const bg = big.getContext('2d');
       bg.imageSmoothingEnabled = true; bg.imageSmoothingQuality = 'high'; bg.filter = 'contrast(1.07) saturate(1.06)'; bg.drawImage(base, 0, 0, CH * GU, CH * GU); bg.filter = 'none';
       base = big;
@@ -491,21 +519,26 @@ PA.Render = (function () {
      ============================================================ */
   const SHAD = { tree: 9, pine: 7, palm: 6, snowpine: 7, swamptree: 9, cloudtree: 9, deadtree: 5, rock: 5, bigrock: 9, voidcrystal: 5, crystal: 5, stump: 4, bush: 5, well: 8, board: 8, startree: 5, lavarock: 6, snowrock: 5, abysscrystal: 5, lamp: 2, sign: 3, shop: 28, aq: 32, salon: 21, shrine: 18 };
   const SWAY = { tree: 1, pine: 1, palm: 1, snowpine: 1, swamptree: 1, cloudtree: 1, startree: 1, reed: 1, flower: 1, tuft: 1, bush: 1 };
-  function shadow(x, y, rx) {
-    const ry = Math.max(1, Math.round(rx * 0.42)); ctx.fillStyle = 'rgba(8,16,22,.24)';
-    for (let k = -ry; k <= ry; k++) { const w = Math.round(rx * Math.sqrt(1 - (k * k) / (ry * ry + 0.01))); ctx.fillRect(Math.round(x) - w, Math.round(y) + k, w * 2, 1); }
+  let shTex = null;
+  function shadow(x, y, rx) { // bayangan lembut, arah & panjang mengikuti matahari (siang pendek di bawah, pagi/sore memanjang), malam samar
+    if (!shTex) { shTex = document.createElement('canvas'); shTex.width = 64; shTex.height = 24; const g = shTex.getContext('2d'), gr = g.createRadialGradient(32, 12, 1, 32, 12, 30); gr.addColorStop(0, 'rgba(6,14,20,.46)'); gr.addColorStop(0.55, 'rgba(6,14,20,.30)'); gr.addColorStop(1, 'rgba(6,14,20,0)'); g.save(); g.scale(1, 0.4); g.translate(0, 18); g.fillStyle = gr; g.fillRect(0, -20, 64, 60); g.restore(); }
+    const hr = PA.G.hour(), day = hr >= 6 && hr < 18, st = day ? (hr - 6) / 12 : 0.5, off = day ? -(st - 0.5) * 2 : 0.3, len = day ? 1 + Math.abs(st - 0.5) * 1.3 : 1.15;
+    const w = rx * 2 * len, h = Math.max(3, rx * 0.95), cx = Math.round(x + off * rx * 0.7);
+    ctx.globalAlpha = day ? 1 : 0.4; ctx.imageSmoothingEnabled = true; ctx.drawImage(shTex, cx - w / 2, Math.round(y) - h / 2, w, h); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
   }
   const objVis = [];
   function drawObj(o) {
     const art = PA.WorldArt.get(o.kind, o.v || 0); if (!art) return;
     const sx = Math.round(o.x - cam.x), sy = Math.round(o.y - cam.y), dx = sx - art.ox, dy = sy - art.oy;
     if (SHAD[o.kind] && !o.water) shadow(sx, sy - 1, SHAD[o.kind]);
-    if (o.water) { const bob = Math.round(Math.sin(TT * 1.4 + o.x) * 0.6); ctx.drawImage(art.c, dx, dy + bob); return; }
+    const K = art.k || 1; if (K > 1) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; }
+    if (o.water) { const bob = Math.round(Math.sin(TT * 1.4 + o.x) * 0.6); ctx.drawImage(art.c, dx, dy + bob, art.w, art.h); ctx.imageSmoothingEnabled = false; return; }
     if (SWAY[o.kind] && art.h > 16) {
       const wb = PA.G.env.weather === 'storm' ? 1 + PA.G.env.wAmt * 2.4 : 1, sw = Math.round(Math.sin(TT * (1.3 * wb) + o.x * 0.07 + o.y * 0.05) * 0.75 * wb), cut = Math.floor(art.h * 0.55);
-      ctx.drawImage(art.c, 0, 0, art.w, cut, dx + sw, dy, art.w, cut); ctx.drawImage(art.c, 0, cut, art.w, art.h - cut, dx, dy + cut, art.w, art.h - cut);
-    } else if (SWAY[o.kind]) { const sw = Math.round(Math.sin(TT * 1.6 + o.x * 0.09) * 0.6); ctx.drawImage(art.c, dx + sw, dy); }
-    else ctx.drawImage(art.c, dx, dy);
+      ctx.drawImage(art.c, 0, 0, art.w * K, cut * K, dx + sw, dy, art.w, cut); ctx.drawImage(art.c, 0, cut * K, art.w * K, (art.h - cut) * K, dx, dy + cut, art.w, art.h - cut);
+    } else if (SWAY[o.kind]) { const sw = Math.round(Math.sin(TT * 1.6 + o.x * 0.09) * 0.6); ctx.drawImage(art.c, dx + sw, dy, art.w, art.h); }
+    else ctx.drawImage(art.c, dx, dy, art.w, art.h);
+    ctx.imageSmoothingEnabled = false;
     const lk = LIGHTK[o.kind]; if (lk) lights.push({ x: o.x, y: o.y + lk[2], r: lk[1], col: lk[0], k: o.kind });
   }
 
@@ -955,6 +988,7 @@ PA.Render = (function () {
   const clampZ = (z) => { const r = zoomRange(); return z < r[0] ? r[0] : z > r[1] ? r[1] : z; };
   function snapZoom(z) { const b = baseScale(), d = dprNow(), c = clampZ(z); if (b * c < 1) return c; return clampZ(Math.max(1, Math.round(b * c * d) / d) / b); } // pas ke piksel perangkat → piksel tetap tajam
   function applyScale(force) {
+    const gu = GUV(); if (gu !== curGU) { curGU = gu; chunks.fill(undefined); } // layar/tingkat berubah: tanah dipanggang ulang pada resolusi yang cocok
     const vw = window.innerWidth, vh = window.innerHeight, S = baseScale() * (zoomC = clampZ(zoomC));
     const nW = Math.ceil(vw / S), nH = Math.ceil(vh / S);
     const LVp = PA.Perf ? PA.Perf.lv() : { cap: 1900000, qMax: 3, hdDpr: 1.5, hd: true };
@@ -1001,20 +1035,27 @@ PA.Render = (function () {
       if (W > WPX) camTx = -(W - WPX) / 2; if (H > HPX) camTy = -(H - HPX) / 2;
     }
   }
-  let bakeBudget = 0;
+  let bakeBudget = 0, curGU = GUV(), wvT = 0, wvPh = 0, wsPh = 0, windS = 1;
   function drawGround() {
     const c0 = Math.max(0, Math.floor(cam.x / CH)), c1 = Math.min(CX - 1, Math.floor((cam.x + W - 1) / CH));
     const r0 = Math.max(0, Math.floor(cam.y / CH)), r1 = Math.min(CY - 1, Math.floor((cam.y + H - 1) / CH));
-    const wsp = TT * 1.1, wsi = Math.floor(wsp) % NW, wsf = wsp - Math.floor(wsp), wp = TT * 1.6, wi = Math.floor(wp) % NW, wf = wp - Math.floor(wp), fa = 0.62 + 0.38 * Math.sin(TT * 1.7);
+    const wan = SET().wanim !== false, EV = PA.G.env, wA = EV.wAmt || 0, stormy = EV.weather === 'storm' ? wA : 0, rainy = EV.weather === 'rain' ? wA : 0;
+    const dtw = Math.min(0.1, Math.max(0, TT - wvT)); wvT = TT; // ombak ikut cuaca: hujan & badai membuat ombak lebih cepat, lebih tinggi, dan sapuan pantai lebih jauh
+    windS += ((1 + rainy * 0.7 + stormy * 2.1) - windS) * Math.min(1, dtw * 0.8);
+    if (wan) { wvPh += dtw * 1.6 * windS; wsPh += dtw * 1.1 * (1 + stormy * 1.1 + rainy * 0.3); }
+    const wsp = wan ? wsPh : 2.3, wsi = Math.floor(wsp) % NW, wsf = wsp - Math.floor(wsp), wp = wan ? wvPh : 3.4, wi = Math.floor(wp) % NW, wf = wp - Math.floor(wp), fa = (0.62 + 0.38 * Math.sin(TT * (1.7 + stormy))) * (1 + stormy * 0.25);
+    const cm = 1 + stormy * 0.9 + rainy * 0.3; // penguat kilau puncak ombak
     ctx.fillStyle = '#0a2860'; ctx.fillRect(0, 0, W, H);
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
+    const smq = PA.Perf ? PA.Perf.lv().sm : 'low'; ctx.imageSmoothingEnabled = !!smq; if (smq) ctx.imageSmoothingQuality = smq;
     for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) {
       const ch = chunkAt(cx, cy), x = cx * CH - Math.round(cam.x), y = cy * CH - Math.round(cam.y);
       ctx.drawImage(ch.c, x, y, CH, CH);
       if (ch.water) {
-        if (ch.hw) { const l0 = ch.hw[wi], l1 = ch.hw[(wi + 1) % NW]; if (l0) { ctx.globalAlpha = 1 - wf; ctx.drawImage(l0, x, y); } if (l1) { ctx.globalAlpha = wf; ctx.drawImage(l1, x, y); } }
-        if (ch.ws) { const l0 = ch.ws[wsi], l1 = ch.ws[(wsi + 1) % NW]; if (l0) { ctx.globalAlpha = 1 - wsf; ctx.drawImage(l0, x, y); } if (l1) { ctx.globalAlpha = wsf; ctx.drawImage(l1, x, y); } }
-        if (ch.foam) { ctx.globalAlpha = fa; ctx.drawImage(ch.foam, x, y + (fa > 0.9 ? 0 : 0)); }
+        if (ch.hw) { const l0 = ch.hw[wi], l1 = ch.hw[(wi + 1) % NW]; if (l0) { ctx.globalAlpha = 1 - wf; ctx.drawImage(l0, x, y); } if (l1) { ctx.globalAlpha = wf; ctx.drawImage(l1, x, y); }
+          if (cm > 1.02) { const e2 = Math.min(1, cm - 1); if (l0) { ctx.globalAlpha = (1 - wf) * e2; ctx.drawImage(l0, x, y); } if (l1) { ctx.globalAlpha = wf * e2; ctx.drawImage(l1, x, y); } } }
+        if (ch.ws) { const l0 = ch.ws[wsi], l1 = ch.ws[(wsi + 1) % NW]; if (l0) { ctx.globalAlpha = 1 - wsf; ctx.drawImage(l0, x, y); } if (l1) { ctx.globalAlpha = wsf; ctx.drawImage(l1, x, y); }
+          if (stormy > 0.1) { if (l0) { ctx.globalAlpha = (1 - wsf) * stormy * 0.8; ctx.drawImage(l0, x, y); } if (l1) { ctx.globalAlpha = wsf * stormy * 0.8; ctx.drawImage(l1, x, y); } } }
+        if (ch.foam) { ctx.globalAlpha = Math.min(1, fa); ctx.drawImage(ch.foam, x, y + (fa > 0.9 ? 0 : 0)); }
         ctx.globalAlpha = 1;
         const sp = ch.sp;
         for (let i = 0; i < sp.length; i += 4) {
@@ -1201,7 +1242,8 @@ PA.Render = (function () {
     warm() { const c0 = Math.floor(cam.x / CH), c1 = Math.floor((cam.x + W) / CH), r0 = Math.floor(cam.y / CH), r1 = Math.floor((cam.y + H) / CH); for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) if (x >= 0 && y >= 0 && x < CX && y < CY) chunkAt(x, y); },
     snap: snapCam,
     bakeChunk: chunkAt,
-    applyQuality() { hdMap = new WeakMap(); hdMap2 = hdMap; cosCache.clear(); applyScale(true); },
+    chunkW() { const k = chunks.find((c) => c); return k ? k.c.width : 0; },
+    applyQuality() { hdMap = new WeakMap(); hdMap2 = hdMap; cosCache.clear(); if (curGU !== GUV()) { curGU = GUV(); chunks.fill(undefined); } applyScale(true); },
     get Q() { return Q; },
   };
   return API;

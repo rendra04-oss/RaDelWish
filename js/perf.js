@@ -1,6 +1,6 @@
 /* ============================================================
    RaDelWish MANIA — Perf: kualitas grafis otomatis agar ringan di HP
-   Tingkat 0 Rendah · 1 Sedang · 2 Tinggi. Mode "Otomatis" menurunkan tingkat
+   Tingkat 0 Hemat · 1 Sedang · 2 HD (gu = faktor resolusi dasar tanah/air). Mode "Otomatis" menurunkan tingkat
    sendiri bila frame rate terus tersendat, dan mengingatnya untuk peluncuran berikutnya.
    ============================================================ */
 (function () {
@@ -8,9 +8,9 @@
   const PA = window.PA, G = PA.G;
   const P = (PA.Perf = {});
   const LV = [
-    { n: 'Rendah', cap: 380000, qMax: 1, hd: true, hdDpr: 0.85, epx: 0, parts: 0.55, cosFps: 3, fps: 30, fx: false },
-    { n: 'Sedang', cap: 900000, qMax: 2, hd: true, hdDpr: 1, epx: 1, parts: 0.6, cosFps: 5, fps: 60, fx: true },
-    { n: 'Tinggi', cap: 1900000, qMax: 3, hd: true, hdDpr: 1.5, epx: 2, parts: 1, cosFps: 9, fps: 120, fx: true },
+    { n: 'Hemat', cap: 380000, qMax: 1, hd: true, hdDpr: 0.85, epx: 0, parts: 0.55, cosFps: 3, fps: 30, fx: false, gu: 1, sm: '' },
+    { n: 'Sedang', cap: 900000, qMax: 2, hd: true, hdDpr: 1, epx: 1, parts: 0.6, cosFps: 5, fps: 60, fx: true, gu: 2, sm: 'low' },
+    { n: 'HD', cap: 1900000, qMax: 3, hd: true, hdDpr: 1.5, epx: 2, parts: 1, cosFps: 9, fps: 120, fx: true, gu: 3, sm: 'low' },
   ];
   const LS = (() => { try { return window.localStorage; } catch (e) { return null; } })();
   const lget = (k) => { try { return LS && LS.getItem(k); } catch (e) { return null; } };

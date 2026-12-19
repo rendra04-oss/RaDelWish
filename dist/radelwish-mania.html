@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=53;window.PA_BUILD=BUILD;window.PA_VERSION='4.5.0';
+(function(){var BUILD=54;window.PA_BUILD=BUILD;window.PA_VERSION='4.6.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -818,11 +818,15 @@ PA.fmtTime = function (sec) {
      GRID: kanvas data (part id per sel) + primitif gambar
      --------------------------------------------------------- */
   class Grid {
-    constructor(w, h) {
-      this.w = w; this.h = h;
-      this.p = new Uint8Array(w * h);   // part id
-      this.a = new Uint8Array(w * h);   // aksen 0/1/2
-      this.tov = new Uint8Array(w * h); // override tone (tone+1), 0 = otomatis
+    /* k = faktor super-sampling: builder tetap menggambar dalam koordinat "logis" (w×h),
+       tetapi data disimpan k× lebih rapat sehingga bentuk/kontur k× lebih halus. */
+    constructor(w, h, k) {
+      k = k || Grid.K || 1;
+      this.k = k; this.w = w; this.h = h; this.sw = w * k; this.sh = h * k;
+      const n = this.sw * this.sh;
+      this.p = new Uint8Array(n);   // part id
+      this.a = new Uint8Array(n);   // aksen 0/1/2
+      this.tov = new Uint8Array(n); // override tone (tone+1), 0 = otomatis
       this.parts = [null];
       this.acc = [null, null, null];    // part semu untuk aksen (ramp)
       this.meta = { anim: { type: 'none' } };
@@ -836,44 +840,62 @@ PA.fmtTime = function (sec) {
     glow(name, hex, opt) { return this.part(name, null, 'glow', Object.assign({ color: hex2rgb(hex) }, opt || {})); }
     setAcc(i, hex) { this.acc[i] = { name: 'acc' + i, kind: 'vol', ramp: makeRamp(hex) }; }
     in(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
-    get(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? 0 : this.p[y * this.w + x]; }
+    get(x, y) {
+      if (x < 0 || y < 0 || x >= this.w || y >= this.h) return 0;
+      const k = this.k; return k === 1 ? this.p[y * this.w + x] : this.p[(y * k + (k >> 1)) * this.sw + x * k + (k >> 1)];
+    }
+    at(x, y) { return x < 0 || y < 0 || x >= this.sw || y >= this.sh ? 0 : this.p[y * this.sw + x]; } // akses mentah (sub-piksel)
     px(x, y, id, tone) {
       x = Math.round(x); y = Math.round(y);
       if (!this.in(x, y)) return;
-      const i = y * this.w + x;
-      this.p[i] = id; this.a[i] = 0;
-      this.tov[i] = tone == null ? 0 : tone + 1;
+      const k = this.k, tv = tone == null ? 0 : tone + 1;
+      if (k === 1) { const i = y * this.w + x; this.p[i] = id; this.a[i] = 0; this.tov[i] = tv; return; }
+      for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) { const i = (y * k + dy) * this.sw + x * k + dx; this.p[i] = id; this.a[i] = 0; this.tov[i] = tv; }
     }
-    fill(id, test, toneFn) {
-      for (let y = 0; y < this.h; y++)
-        for (let x = 0; x < this.w; x++)
-          if (test(x + 0.5, y + 0.5)) {
-            const i = y * this.w + x;
+    fillBox(id, test, toneFn, bx0, by0, bx1, by1) {
+      const k = this.k, sw = this.sw, ik = 1 / k;
+      const x0 = Math.max(0, Math.floor(bx0 * k)), y0 = Math.max(0, Math.floor(by0 * k)), x1 = Math.min(this.sw, Math.ceil(bx1 * k)), y1 = Math.min(this.sh, Math.ceil(by1 * k));
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          const fx = (x + 0.5) * ik, fy = (y + 0.5) * ik;
+          if (test(fx, fy)) {
+            const i = y * sw + x;
             this.p[i] = id; this.a[i] = 0;
-            const t = toneFn ? toneFn(x + 0.5, y + 0.5) : null;
+            const t = toneFn ? toneFn(fx, fy) : null;
             this.tov[i] = t == null ? 0 : t + 1;
           }
+        }
     }
+    fill(id, test, toneFn) { this.fillBox(id, test, toneFn, 0, 0, this.w, this.h); }
     ellipse(cx, cy, rx, ry, id, toneFn) {
-      this.fill(id, (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1, toneFn);
+      this.fillBox(id, (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1, toneFn, cx - rx - 1, cy - ry - 1, cx + rx + 1, cy + ry + 1);
     }
     rect(x0, y0, w, h, id, tone) {
       for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) this.px(x, y, id, tone);
     }
     poly(pts, id, toneFn) {
-      const n = pts.length;
-      this.fill(id, (x, y) => {
+      const n = pts.length; let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+      for (const q of pts) { if (q[0] < bx0) bx0 = q[0]; if (q[0] > bx1) bx1 = q[0]; if (q[1] < by0) by0 = q[1]; if (q[1] > by1) by1 = q[1]; }
+      this.fillBox(id, (x, y) => {
         let inside = false;
         for (let i = 0, j = n - 1; i < n; j = i++) {
           const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
           if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
         }
         return inside;
-      }, toneFn);
+      }, toneFn, bx0 - 1, by0 - 1, bx1 + 1, by1 + 1);
     }
     line(x0, y0, x1, y1, id, th, tone) {
       th = th || 1;
       const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2;
+      if (this.k > 1) { // garis mulus: cap bulat sub-piksel
+        const r = th / 2, tv = tone == null ? 0 : tone + 1, m = Math.max(1, Math.ceil(n * this.k / 2));
+        for (let i = 0; i <= m; i++) {
+          const t = i / m, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+          this.fillBox(id, (fx, fy) => (fx - x - 0.5) ** 2 + (fy - y - 0.5) ** 2 <= r * r, tv ? () => tone : null, x - r, y - r, x + r + 1, y + r + 1);
+        }
+        return;
+      }
       for (let i = 0; i <= n; i++) {
         const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
         if (th <= 1) this.px(x, y, id, tone);
@@ -885,7 +907,7 @@ PA.fmtTime = function (sec) {
       for (let k = 0; k < path.length - 1; k++) {
         const a = path[k], b = path[k + 1];
         const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        const steps = Math.max(2, Math.ceil(d * 2));
+        const steps = Math.max(2, Math.ceil(d * 2 * (this.k > 1 ? 1.5 : 1)));
         for (let s = 0; s <= steps; s++) {
           const t = s / steps;
           const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, r = a[2] + (b[2] - a[2]) * t;
@@ -895,16 +917,18 @@ PA.fmtTime = function (sec) {
       }
     }
     mapAcc(fn) {
-      for (let y = 0; y < this.h; y++)
-        for (let x = 0; x < this.w; x++) {
-          const i = y * this.w + x;
+      const k = this.k, sw = this.sw;
+      for (let y = 0; y < this.sh; y++)
+        for (let x = 0; x < sw; x++) {
+          const i = y * sw + x;
           if (this.p[i]) {
-            const r = fn(x, y, this.parts[this.p[i]], i);
+            const r = fn(k === 1 ? x : (x / k) | 0, k === 1 ? y : (y / k) | 0, this.parts[this.p[i]], i);
             if (r != null) this.a[i] = r;
           }
         }
     }
   }
+  Grid.K = 1;
   PA.Grid = Grid;
 
   /* ---------------------------------------------------------
@@ -913,29 +937,29 @@ PA.fmtTime = function (sec) {
   const ACC_TONE = [0, 1, 2, 3, 4, 3, 2];
 
   function toneOf(g, x, y, part) {
-    const w = g.w, i = y * w + x, id = g.p[i];
+    const w = g.sw, kk = g.k, i = y * w + x, id = g.p[i];
     const ov = g.tov[i];
     if (ov) return ov - 1;
     let up = 0, dn = 0;
-    while (g.get(x, y - up - 1) === id) up++;
-    while (g.get(x, y + dn + 1) === id) dn++;
-    const span = up + dn + 1;
-    const l = g.get(x - 1, y) === id, r = g.get(x + 1, y) === id;
+    while (g.at(x, y - up - 1) === id) up++;
+    while (g.at(x, y + dn + 1) === id) dn++;
+    const span = up + dn + 1, spl = span / kk;
+    const l = g.at(x - 1, y) === id, r = g.at(x + 1, y) === id;
     if (part.kind === 'fin') {
       let t = 2;
       if (part.rayFrom) {
-        const a = Math.atan2(y + 0.5 - part.rayFrom[1], x + 0.5 - part.rayFrom[0]);
+        const a = Math.atan2((y + 0.5) / kk - part.rayFrom[1], (x + 0.5) / kk - part.rayFrom[0]);
         t = Math.floor((a + 6.2832) * (part.rayN || 5)) & 1 ? 3 : 2;
       } else if (part.ray === 'x') t = x % 2 === 0 ? 3 : 2;
       else if (part.ray === 'y') t = y % 2 === 0 ? 3 : 2;
       if (part.sep) {
-        const n4 = [g.get(x - 1, y), g.get(x + 1, y), g.get(x, y - 1), g.get(x, y + 1)];
+        const n4 = [g.at(x - 1, y), g.at(x + 1, y), g.at(x, y - 1), g.at(x, y + 1)];
         for (const n of n4) if (n && n !== id && g.parts[n].kind === 'vol') return 1;
       }
       if (part.top === 'light' && up === 0) t = 3;
       return t;
     }
-    if (span <= 2) return up === 0 && span === 2 ? (part.top === 'light' ? 3 : 1) : 2;
+    if (spl <= 2) return up === 0 && span >= 2 ? (part.top === 'light' ? 3 : 1) : 2;
     const v = up / (span - 1);
     if (part.top === 'light') {
       // objek bulat: cahaya dari kiri-atas
@@ -943,11 +967,11 @@ PA.fmtTime = function (sec) {
       if (up === 0) t = 3;
       if (!r && t > 1) t -= 1;
       if (!l && t < 3 && v < 0.5) t += 1;
-      if (v < 0.3 && x % 2 === 0 && up === 1 && !l === false && span > 6) t = Math.min(4, t + 1);
+      if (v < 0.3 && x % 2 === 0 && up === 1 && !l === false && spl > 6) t = Math.min(4, t + 1);
       return clamp(t, 0, 4);
     }
     const belly = !!part.belly;
-    if (span <= 4) return up === 0 ? 1 : dn === 0 ? (belly ? 6 : 1) : 2;
+    if (spl <= 4) return up === 0 ? 1 : dn === 0 ? (belly ? 6 : 1) : 2;
     let t;
     if (up === 0 || v < 0.15) t = 1;
     else if (v < 0.27) t = (x + y) & 1 ? 1 : 2;
@@ -957,7 +981,7 @@ PA.fmtTime = function (sec) {
     else t = belly ? 6 : 1;
     if (dn === 0) t = belly ? 6 : 1;
     // kilap punggung
-    if (part.sheen && span >= 7 && v >= 0.2 && v < 0.34 && x >= part.sheen[0] && x <= part.sheen[1]) {
+    if (part.sheen && spl >= 7 && v >= 0.2 && v < 0.34 && x / kk >= part.sheen[0] && x / kk <= part.sheen[1]) {
       t = 3;
       if (v < 0.27 && x % 3 === 0) t = 4;
     }
@@ -981,7 +1005,7 @@ PA.fmtTime = function (sec) {
 
   PA.renderGrid = function (g, opt) {
     opt = opt || {};
-    const w = g.w, h = g.h, W = w + 2, H = h + 2;
+    const w = g.sw, h = g.sh, ow = opt.ow || (g.k > 1 ? 2 : 1), W = w + ow * 2, H = h + ow * 2;
     const rgba = new Uint8ClampedArray(W * H * 4);
     const pp = new Uint8Array(W * H), tt = new Uint8Array(W * H);
     const rc = opt.recolor;
@@ -1003,33 +1027,38 @@ PA.fmtTime = function (sec) {
         const tone = part.kind === 'flat' || part.kind === 'glow' ? 2 : toneOf(g, x, y, part);
         const ac = g.a[i] && part.kind !== 'flat' && part.kind !== 'glow' ? accs[g.a[i]] : null;
         const c = colorOf(part, tone, ac);
-        const o = ((y + 1) * W + x + 1);
+        const o = ((y + ow) * W + x + ow);
         rgba[o * 4] = c[0]; rgba[o * 4 + 1] = c[1]; rgba[o * 4 + 2] = c[2];
         rgba[o * 4 + 3] = Math.round(255 * (part.alpha == null ? 1 : part.alpha));
         pp[o] = id; tt[o] = tone;
       }
-    // outline
+    // outline (tebal = ow sub-piksel; cincin demi cincin)
     if (opt.outline !== false) {
-      const base = pp.slice();
-      for (let y = 0; y < H; y++)
-        for (let x = 0; x < W; x++) {
-          const o = y * W + x;
-          if (base[o]) continue;
-          let nid = 0;
-          if (y > 0 && base[o - W]) nid = base[o - W];
-          else if (x > 0 && base[o - 1]) nid = base[o - 1];
-          else if (y < H - 1 && base[o + W]) nid = base[o + W];
-          else if (x < W - 1 && base[o + 1]) nid = base[o + 1];
-          if (!nid) continue;
-          const part = parts[nid];
-          if (part.noOl) continue;
-          const c = opt.olColor || olColor(part);
-          rgba[o * 4] = c[0]; rgba[o * 4 + 1] = c[1]; rgba[o * 4 + 2] = c[2];
-          rgba[o * 4 + 3] = Math.round(255 * (part.alpha == null ? 1 : part.alpha) * (opt.olAlpha == null ? 1 : opt.olAlpha));
-          tt[o] = 9; // tanda outline
-        }
+      let cur = pp.slice();
+      for (let ring = 0; ring < ow; ring++) {
+        const nxt = cur.slice();
+        for (let y = 0; y < H; y++)
+          for (let x = 0; x < W; x++) {
+            const o = y * W + x;
+            if (cur[o]) continue;
+            let nid = 0;
+            if (y > 0 && cur[o - W]) nid = cur[o - W];
+            else if (x > 0 && cur[o - 1]) nid = cur[o - 1];
+            else if (y < H - 1 && cur[o + W]) nid = cur[o + W];
+            else if (x < W - 1 && cur[o + 1]) nid = cur[o + 1];
+            if (!nid) continue;
+            const part = parts[nid];
+            if (part.noOl) continue;
+            nxt[o] = nid;
+            const c = opt.olColor || olColor(part);
+            rgba[o * 4] = c[0]; rgba[o * 4 + 1] = c[1]; rgba[o * 4 + 2] = c[2];
+            rgba[o * 4 + 3] = Math.round(255 * (part.alpha == null ? 1 : part.alpha) * (opt.olAlpha == null ? 1 : opt.olAlpha));
+            tt[o] = 9; // tanda outline
+          }
+        cur = nxt;
+      }
     }
-    return { w: W, h: H, rgba, pp, tt, parts, g };
+    return { w: W, h: H, ow, rgba, pp, tt, parts, g };
   };
 
   /* ---------------------------------------------------------
@@ -1038,7 +1067,8 @@ PA.fmtTime = function (sec) {
   const MARGIN = 3;
   PA.MARGIN = MARGIN;
 
-  function shearFrame(src, W, H, anim, k, n) {
+  function shearFrame(src, W, H, anim, k, n, MARGIN, kk) {
+    kk = kk || 1;
     const dst = new Uint8ClampedArray(src.length);
     const ph = (Math.PI * 2 * k) / n;
     const type = anim.type || 'none';
@@ -1054,10 +1084,10 @@ PA.fmtTime = function (sec) {
           dy = -(Math.sin(ph) * amp * Math.pow(Math.abs(x - cx) / cx, 1.4) * 1.6);
         } else if (type === 'wave') {
           const wy = anim.waveY + MARGIN;
-          if (y > wy) dx = (Math.sin(ph + y * 0.55) * amp * Math.min(1, (y - wy) / 5));
+          if (y > wy) dx = (Math.sin(ph + y * 0.55 / kk) * amp * Math.min(1, (y - wy) / (5 * kk)));
         } else if (type === 'pulse') {
           const wy = anim.waveY + MARGIN;
-          if (y > wy) dx = (Math.sin(ph + y * 0.5) * amp * Math.min(1, (y - wy) / 4));
+          if (y > wy) dx = (Math.sin(ph + y * 0.5 / kk) * amp * Math.min(1, (y - wy) / (4 * kk)));
           dy = (Math.sin(ph) * 0.0);
         } else if (type === 'bob') {
           dy = (Math.sin(ph) * amp);
@@ -1446,12 +1476,18 @@ PA.fmtTime = function (sec) {
     const e0 = sp.eye || (sp.L >= 34 ? 3 : sp.L >= 18 ? 2 : 1); o.eye = Math.max(2, Math.round(e0 * HK * 0.75));
     return o;
   }
+  const SUPER = { jelly: 1, octo: 1, ray: 1, serpent: 1, horse: 1, turtle: 1, crab: 1, star: 1, shrimp: 1, item: 1 }; // builder yang hanya memakai primitif Grid → aman di-super-sample
   function gridFor(id, spec) {
     let e = gridCache.get(id);
     if (!e) {
-      const hd = !spec.b || spec.b === 'fish';
-      e = PA.builders[spec.b || 'fish'](hd ? hd2(spec) : spec, id);
-      e.k2 = hd;
+      const hd = !spec.b || spec.b === 'fish', sup = !hd && SUPER[spec.b] && !PA.superOff;
+      if (sup) Grid.K = HK;
+      try { e = PA.builders[spec.b || 'fish'](hd ? hd2(spec) : spec, id); } finally { Grid.K = 1; }
+      e.kk = e.g.k > 1 ? e.g.k : hd ? HK : 1; e.k2 = e.kk > 1;
+      if (e.g.k > 1) { // animasi dalam koordinat logis → skala ke sub-piksel
+        const an = Object.assign({}, e.g.meta.anim); ['tailX', 'tailSpan', 'waveY', 'amp'].forEach((q) => { if (typeof an[q] === 'number') an[q] *= e.g.k; });
+        e.g.meta.anim = an;
+      }
       gridCache.set(id, e);
     }
     return e;
@@ -1472,8 +1508,9 @@ PA.fmtTime = function (sec) {
     if (s) return s;
     const e = gridFor(key, spec);
     const fx = mutId && MUTFX[mutId] ? MUTFX[mutId] : null;
-    let res = PA.renderGrid(e.g, { recolor: fx && fx.recolor ? fx.recolor : null, olColor: fx && fx.recolor && mutId === 'ghost' ? rgb('#6f84aa') : null });
-    res = addMargin(res, MARGIN);
+    let res = PA.renderGrid(e.g, { ow: e.k2 ? 2 : 1, recolor: fx && fx.recolor ? fx.recolor : null, olColor: fx && fx.recolor && mutId === 'ghost' ? rgb('#6f84aa') : null });
+    const kk = e.kk || 1, mg = e.k2 ? 4 * kk - res.ow : MARGIN; // margin+outline = 4 px logis (sama seperti sprite 1×)
+    res = addMargin(res, mg);
     const bgRes = e.bg ? addMargin(PA.renderGrid(e.bg, {}), MARGIN) : null;
     if (fx && fx.post) fx.post(res, PA.rng(key + mutId), e.g);
     const n = 12, frames = [];
@@ -1481,7 +1518,7 @@ PA.fmtTime = function (sec) {
     for (let k = 0; k < n; k++) {
       let buf = res.rgba.slice();
       if (fx && fx.frame) fx.frame(buf, res, k, n);
-      if (anim.type !== 'none') buf = shearFrame(buf, res.w, res.h, anim, k, n);
+      if (anim.type !== 'none') buf = shearFrame(buf, res.w, res.h, anim, k, n, mg, kk);
       if (bgRes) {
         const base = bgRes.rgba.slice();
         if (e.bgFrame) e.bgFrame(base, bgRes, k, n);
@@ -1497,7 +1534,6 @@ PA.fmtTime = function (sec) {
       }
       frames.push(toCanvas(buf, res.w, res.h));
     }
-    const kk = e.k2 ? HK : 1;
     if (kk > 1) frames.forEach((f) => { f.k2 = kk; });
     s = { frames, w: res.w / kk, h: res.h / kk, pw: res.w, ph: res.h, k: kk, key, mut: mutId || null, anchor: e.g.meta.anchor || null };
     spriteCache.set(ck, s);
@@ -6036,25 +6072,25 @@ PA.World = (function () {
     { id: 'pemula', name: 'Pulau Pemula', desc: 'Desa RaDelWish, kolam, danau, sungai, laut lepas dan laut dalam.', locs: ['kolam', 'danau', 'sungai', 'laut', 'dalam', 'gua'], sea: 'laut' },
     { id: 'teluk', name: 'Pulau Teluk', desc: 'Pantai pasir putih, laguna dan terumbu karang.', locs: ['teluk', 'karang'], terr: 'SAND', cterr: 'GRASS', zones: ['teluk', 'karang', 'teluk', 'karang', 'teluk'], sea: 'teluk', sea2: 'karang',
       areas: ['Kota Pelabuhan', 'Tebing Utara', 'Pantai Barat', 'Pantai Timur', 'Tanjung Selatan'], lakes: ['Laguna Barat Laut', 'Terumbu Timur Laut', 'Laguna Barat Daya', 'Terumbu Tenggara', 'Teluk Utara'],
-      cove: { name: 'Laguna Mutiara', pos: 'NE', zone: 'teluk' } },
+      cove: { name: 'Laguna Mutiara', pos: 'NE', zone: 'teluk', shape: 'crescent' } },
     { id: 'rawa', name: 'Pulau Rawa', desc: 'Rawa berkabut dan hutan bakau. Palung Naga tersembunyi di tenggara.', locs: ['rawa', 'palung'], terr: 'MUD', zones: ['rawa', 'rawa', 'rawa', 'rawa', 'rawa'], sea: 'rawa',
       areas: ['Kampung Rawa', 'Hutan Bakau', 'Paya Barat', 'Paya Timur', 'Muara Kabut'], lakes: ['Rawa Barat Laut', 'Rawa Timur Laut', 'Rawa Barat Daya', 'Rawa Tenggara', 'Rawa Utara'],
-      cove: { id: 'palung', terr: 'ABYSS', zone: 'palung', pos: 'SE', msg: 'Kamu menemukan PALUNG NAGA! Penjaganya sangat besar.' } },
+      cove: { id: 'palung', terr: 'ABYSS', zone: 'palung', pos: 'SE', shape: 'dumbbell', lobes: 3, amp: 0.14, msg: 'Kamu menemukan PALUNG NAGA! Penjaganya sangat besar.' } },
     { id: 'salju', name: 'Pulau Salju', desc: 'Pegunungan es, danau beku. Danau Bintang tersembunyi di barat laut.', locs: ['beku', 'bintang'], terr: 'SNOW', zones: ['beku', 'beku', 'beku', 'beku', 'beku'], sea: 'beku',
       areas: ['Kampung Es', 'Puncak Beku', 'Lembah Salju', 'Hutan Es Timur', 'Padang Salju'], lakes: ['Danau Beku Barat Laut', 'Danau Beku Timur Laut', 'Danau Es Barat Daya', 'Danau Es Tenggara', 'Danau Aurora'],
-      cove: { id: 'bintang', terr: 'STAR', zone: 'bintang', pos: 'NW', msg: 'Kamu menemukan DANAU BINTANG! Langit malamnya abadi.' } },
+      cove: { id: 'bintang', terr: 'STAR', zone: 'bintang', pos: 'NW', shape: 'cross', lobes: 4, amp: 0.13, msg: 'Kamu menemukan DANAU BINTANG! Langit malamnya abadi.' } },
     { id: 'api', name: 'Pulau Api', desc: 'Gunung berapi, lahar, dan laguna magma.', locs: ['magma'], terr: 'ASH', zones: ['magma', 'magma', 'magma', 'magma', 'magma'], sea: 'magma',
       areas: ['Desa Vulkan', 'Kawah Utama', 'Lereng Barat', 'Ladang Abu', 'Tanjung Bara'], lakes: ['Laguna Magma Barat', 'Laguna Api Timur', 'Kolam Lava Barat Daya', 'Kawah Cair Tenggara', 'Kawah Utama'],
-      cove: { name: 'Kawah Rahasia', pos: 'SW', zone: 'magma' } },
+      cove: { name: 'Kawah Rahasia', pos: 'SW', zone: 'magma', shape: 'ring', lobes: 7, amp: 0.1 } },
     { id: 'awan', name: 'Pulau Awan', desc: 'Kota di atas awan, danau langit.', locs: ['langit'], terr: 'CLOUD', zones: ['langit', 'langit', 'langit', 'langit', 'langit'], sea: 'langit',
       areas: ['Kota Awan', 'Menara Angin', 'Taman Kabut', 'Teras Langit', 'Tepi Awan'], lakes: ['Danau Langit Barat', 'Danau Langit Timur', 'Telaga Awan Barat', 'Telaga Awan Timur', 'Danau Pelangi'],
-      cove: { name: 'Mata Air Pelangi', pos: 'NE', zone: 'langit' } },
+      cove: { name: 'Mata Air Pelangi', pos: 'NE', zone: 'langit', shape: 'tri', lobes: 5, amp: 0.12 } },
     { id: 'hampa', name: 'Pulau Hampa', desc: 'Retakan dunia yang gelap. Ikan ADMIN & Greatest lebih sering.', locs: ['hampa'], terr: 'VOID', zones: ['hampa', 'hampa', 'hampa', 'hampa', 'hampa'], sea: 'hampa',
       areas: ['Pusat Retakan', 'Gerbang Hampa', 'Reruntuhan Barat', 'Lembah Kristal Gelap', 'Jurang Selatan'], lakes: ['Retakan Barat', 'Retakan Timur', 'Rongga Barat Daya', 'Rongga Tenggara', 'Pusaran Utara'],
-      cove: { name: 'Inti Kehampaan', pos: 'SE', zone: 'hampa' } },
+      cove: { name: 'Inti Kehampaan', pos: 'SE', zone: 'hampa', shape: 'crescent', lobes: 2, amp: 0.12 } },
     { id: 'sakura', name: 'Pulau Sakura', desc: 'Taman hanami, kelopak jatuh di danau yang tenang.', locs: ['sakura'], terr: 'PETAL', zones: ['sakura', 'sakura', 'sakura', 'sakura', 'sakura'], sea: 'sakura',
       areas: ['Taman Hanami', 'Bukit Sakura', 'Jalan Kelopak', 'Kuil Sakura', 'Tepi Danau'], lakes: ['Danau Sakura Barat', 'Danau Hanami Timur', 'Telaga Kelopak', 'Telaga Bunga', 'Danau Sakura Utara'],
-      cove: { name: 'Kolam Hanami', pos: 'NW', zone: 'sakura' } },
+      cove: { name: 'Kolam Hanami', pos: 'NW', zone: 'sakura', shape: 'flower', lobes: 6, amp: 0.1 } },
   ];
   const MI = {}, LOCMAP = {};
   MAPS.forEach((m) => { MI[m.id] = m; m.locs.forEach((l) => (LOCMAP[l] = m.id)); });
@@ -6137,13 +6173,27 @@ PA.World = (function () {
     };
     /* spot tersembunyi: tebing menutup petak kecuali satu celah sempit */
     const cove = (c) => {
+      if (c.shape) c = Object.assign({}, c, { rx: c.rx * 1.35, ry: c.ry * 1.35 }); // cove berbentuk khusus lebih lapang supaya ada pantai di sekeliling danau
       const mask = new Uint8Array(N), area = AI[c.area];
       for (let y = Math.max(0, Math.floor(c.cy - c.ry - 3)); y <= Math.min(MH - 1, Math.ceil(c.cy + c.ry + 3)); y++)
         for (let x = Math.max(0, Math.floor(c.cx - c.rx - 3)); x <= Math.min(MW - 1, Math.ceil(c.cx + c.rx + 3)); x++) {
-          const d = ((x - c.cx) / c.rx) ** 2 + ((y - c.cy) / c.ry) ** 2 + wob(x, y, 0.3);
+          const ux = (x - c.cx) / c.rx, uy = (y - c.cy) / c.ry; let d = ux * ux + uy * uy;
+          if (c.lobes) { const R = 1 + (c.amp || 0.15) * Math.sin(c.lobes * Math.atan2(uy, ux) + (c.ph || 0)); d /= R * R; } // tepi bergerigi/berkelopak
+          d += wob(x, y, 0.3);
           if (d < 1) { const i = idx(x, y); mask[i] = 1; ter[i] = c.terr; are[i] = area; zon[i] = 0; wnm[i] = 0; }
         }
-      lake(c.cx, c.cy, c.lrx, c.lry, c.zone, 0.2, c.lname, c.sec);
+      { /* bentuk danau di dalam cove — beda tiap pulau */
+        const lk = (dx, dy, rx, ry) => lake(c.cx + dx, c.cy + dy, rx, ry, c.zone, 0.2, c.lname, c.sec), a = c.lrx, b = c.lry;
+        const land = (dx, dy, rx, ry) => { const X = c.cx + dx, Y = c.cy + dy; for (let y = Math.floor(Y - ry - 2); y <= Math.ceil(Y + ry + 2); y++) for (let x = Math.floor(X - rx - 2); x <= Math.ceil(X + rx + 2); x++) { if (!inb(x, y)) continue; const d = ((x - X) / rx) ** 2 + ((y - Y) / ry) ** 2 + wob(x, y, 0.25), i = idx(x, y); if (d < 1 && ter[i] === T.WATER) { ter[i] = c.terr; zon[i] = 0; wnm[i] = 0; } } };
+        const sh = c.shape || 'oval';
+        if (sh === 'crescent') { lk(0, 0, a * 1.2, b * 1.25); land(a * 0.55, -b * 0.5, a * 0.78, b * 0.85); }
+        else if (sh === 'dumbbell') { lk(-a * 0.95, 0, a * 0.68, b * 0.95); lk(a * 0.95, 0, a * 0.68, b * 0.95); lk(0, 0, a * 0.55, b * 0.5); }
+        else if (sh === 'cross') { lk(0, 0, a * 1.25, b * 0.6); lk(0, 0, a * 0.55, b * 1.25); }
+        else if (sh === 'ring') { lk(0, 0, a * 1.3, b * 1.3); land(0, 0, a * 0.45, b * 0.5); }
+        else if (sh === 'tri') { for (let k = 0; k < 3; k++) { const an = Math.PI / 2 + k * 2.0944; lk(Math.cos(an) * a * 0.65, Math.sin(an) * b * 0.65, a * 0.55, b * 0.55); } lk(0, 0, a * 0.4, b * 0.4); }
+        else if (sh === 'flower') { for (let k = 0; k < 5; k++) { const an = -Math.PI / 2 + k * 1.2566; lk(Math.cos(an) * a * 0.72, Math.sin(an) * b * 0.7, a * 0.5, b * 0.5); } lk(0, 0, a * 0.5, b * 0.5); }
+        else lk(0, 0, a, b);
+      }
       const side = c.gate, gate = (x, y) => side === 's' ? (Math.abs(x - c.cx) <= 1.6 && y >= c.cy + c.ry - 4) : side === 'n' ? (Math.abs(x - c.cx) <= 1.6 && y <= c.cy - c.ry + 4) : side === 'e' ? (Math.abs(y - c.cy) <= 1.6 && x >= c.cx + c.rx - 4) : (Math.abs(y - c.cy) <= 1.6 && x <= c.cx - c.rx + 4);
       const ring = [];
       for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
@@ -6323,7 +6373,7 @@ PA.World = (function () {
     if (M.id === 'salju') { pathTo(px, py, 0, 120, 3, 10); pathTo(px, py, 192, 20, 3, 10); }
     if (M.id === 'sakura') { pathTo(px, py, 96, 0, 3, 10); }
     const cvs = M.cove;
-    cove(Object.assign({ terr: cvs.terr ? T[cvs.terr] : terr, area: M.id + '_cove', zone: cvs.zone, lrx: 4, lry: 2.6, lname: cvs.name, hid: cvs.id, sec: !cvs.real, name: cvs.name,
+    cove(Object.assign({ terr: cvs.terr ? T[cvs.terr] : terr, area: M.id + '_cove', zone: cvs.zone, lrx: cvs.shape ? 5.6 : 4, lry: cvs.shape ? 3.9 : 2.6, shape: cvs.shape, lobes: cvs.lobes, amp: cvs.amp, lname: cvs.name, hid: cvs.id, sec: !cvs.real, name: cvs.name,
       msg: cvs.msg || ('Kamu menemukan ' + cvs.name.toUpperCase() + '! Ikan di sini jauh lebih besar.') }, cv));
   }
   function road2(C, pts, w) { C.road(pts, w); }
@@ -6534,14 +6584,19 @@ PA.WorldArt = (function () {
 
   /* helper: grid + parts */
   function make(w, h, anchorX, anchorY, fn, opt) {
-    const g = new PA.Grid(w, h);
-    const V = (n, hex, o) => g.part(n, makeRamp(hex), 'vol', Object.assign({ top: 'light' }, o || {}));
-    const F = (n, hex) => g.flat(n, hex);
-    const G = (n, hex) => g.glow(n, hex, { noOl: true });
-    fn(g, V, F, G);
-    const res = PA.renderGrid(g, opt || {});
+    const K = PA.Perf && PA.Perf.level() === 0 ? 1 : 2; // super-sampling: bentuk pohon/bangunan lebih halus; ukuran logis tetap
+    let g;
+    PA.Grid.K = K;
+    try {
+      g = new PA.Grid(w, h);
+      const V = (n, hex, o) => g.part(n, makeRamp(hex), 'vol', Object.assign({ top: 'light' }, o || {}));
+      const F = (n, hex) => g.flat(n, hex);
+      const G = (n, hex) => g.glow(n, hex, { noOl: true });
+      fn(g, V, F, G);
+    } finally { PA.Grid.K = 1; }
+    const res = PA.renderGrid(g, Object.assign({ ow: K }, opt || {}));
     const c = PA.toCanvas(res.rgba, res.w, res.h);
-    return { c, ox: anchorX + 1, oy: anchorY + 1, w: res.w, h: res.h };
+    return { c, ox: anchorX + 1, oy: anchorY + 1, w: res.w / K, h: res.h / K, k: K };
   }
   const blobs = (g, p, list) => list.forEach(([x, y, rx, ry]) => g.ellipse(x, y, rx, ry, p));
   const tri = (g, p, cx, top, w, h) => g.poly([[cx, top], [cx + w / 2, top + h], [cx - w / 2, top + h]], p);
@@ -7784,7 +7839,10 @@ PA.Aqua = (function () {
 PA.Render = (function () {
   const { clamp, lerp } = PA;
   const D = PA.D, Wd = PA.World, TS = Wd.TS, MW = Wd.MW, MH = Wd.MH, T = Wd.T;
-  const GU = 2, DX8 = [1, 1, 0, -1, -1, -1, 0, 1], DY8 = [0, 1, 1, 1, 0, -1, -1, -1], NW = 8, WPX = MW * TS, HPX = MH * TS, CH = 64, CX = WPX / CH, CY = HPX / CH;
+  const GUV = () => { // resolusi dasar tanah/air: sesuai tingkat grafis, tapi tidak melebihi kerapatan piksel layar (menggambar lebih rapat dari layar hanya membuang CPU)
+    let sc = 3; try { sc = Math.floor(baseScale() * dprNow()); } catch (e) { /* belum siap: pakai tebakan */ }
+    return Math.max(1, Math.min(PA.Perf ? PA.Perf.lv().gu : 2, sc));
+  }, DX8 = [1, 1, 0, -1, -1, -1, 0, 1], DY8 = [0, 1, 1, 1, 0, -1, -1, -1], NW = 8, WPX = MW * TS, HPX = MH * TS, CH = 64, CX = WPX / CH, CY = HPX / CH;
   const hx = PA.hex2rgb;
   let hd = null, hg = null, hdOn = false, hsx = 0, hsy = 0;
   let cv, ctx, W = 320, H = 180, Q = 1, SC = 3, TT = 0, shake = 0;
@@ -7887,11 +7945,35 @@ PA.Render = (function () {
     return t === T.WOOD ? t0 : t;
   }
   const isWoodAt = (tx, ty) => tx >= 0 && ty >= 0 && tx < MW && ty < MH && ter[ty * MW + tx] === T.WOOD;
+  const CONT = { [T.GRASS]: 1, [T.FOREST]: 1, [T.SAND]: 1, [T.WET]: 1, [T.PATH]: 1, [T.SNOW]: 1 };
   function landRGB(t, wx, wy, edge, below) {
     const pal = TP[t] || TP[T.GRASS];
     const n1 = vn(wx, wy, 5, 3), n2 = vn(wx, wy, 1.8, 5), h = ihash(wx, wy, 1), h2 = ihash(wx, wy, 2);
     let v = n1 * 0.6 + n2 * 0.28 + h * 0.12;
     if (t === T.FOREST) v -= 0.07;
+    if (CONT[t]) { // tanah/rumput: warna kontinu (tanpa kuantisasi 3 tingkat) + bercak padang + helai rumput searah → tidak ada 'death pixel'
+      let vv = v;
+      if (t === T.GRASS || t === T.FOREST) vv += (vn(wx, wy, 30, 13) - 0.5) * 0.24 + (vn(wx, wy, 11, 14) - 0.5) * 0.1;
+      const q = Math.max(0, Math.min(1, (vv - 0.2) / 0.6)) * 2, qi = q >= 2 ? 1 : q | 0, qf = q - qi, ca = pal[1 + qi], cb = pal[2 + qi];
+      let col = [ca[0] + (cb[0] - ca[0]) * qf, ca[1] + (cb[1] - ca[1]) * qf, ca[2] + (cb[2] - ca[2]) * qf];
+      if (t === T.GRASS || t === T.FOREST) {
+        const bl = vn(wx * 0.5, wy * 1.7, 3.5, 11);
+        if (bl > 0.68) col = mixc(col, pal[4], Math.min(0.5, (bl - 0.68) * 1.7)); else if (bl < 0.3) col = mixc(col, pal[0], Math.min(0.45, (0.3 - bl) * 1.5));
+        if (h2 < 0.012) col = mixc(col, pal[0], 0.55); else if (h2 > 0.994) col = mixc(col, pal[4], 0.5);
+        else if (h2 > 0.9968 && t === T.GRASS) col = GRASSDET[(wx + wy) & 3];
+      } else if (t === T.SAND || t === T.WET) {
+        if (Math.sin(wy * 0.9 + n1 * 9) > 0.93) col = mixc(col, pal[4], 0.35);
+        if (h2 < 0.01) col = mixc(col, pal[0], 0.4); else if (h2 > 0.992) col = mixc(col, pal[4], 0.4);
+      } else if (t === T.PATH) {
+        if (vn(wx * 0.8, wy * 0.8, 2.2, 19) > 0.8) col = mixc(col, pal[0], 0.3); // kerikil
+        if (h2 < 0.015) col = mixc(col, pal[0], 0.5); else if (h2 > 0.985) col = mixc(col, pal[4], 0.4);
+      } else if (t === T.SNOW) {
+        if (n1 < 0.3) col = mixc(col, pal[2], 0.5); if (h2 > 0.992) col = pal[4]; else if (h2 < 0.01) col = mixc(col, pal[1], 0.5);
+      }
+      if (edge === 1) { if (t === T.SAND || t === T.PATH) return TP[T.WET][2]; col = mixc(col, pal[0], 0.55); }
+      else if (edge === 2 && ((wx + wy) & 1)) col = mixc(col, pal[0], 0.22);
+      return col;
+    }
     let tone = v < 0.4 ? 1 : v < 0.57 ? 2 : 3;
     let col = null;
     switch (t) {
@@ -8067,7 +8149,8 @@ PA.Render = (function () {
       }
     }
     bctx.putImageData(img, 0, 0);
-    { // resolusi dasar 2×: haluskan piksel tunggal (death-pixel) & tangga diagonal, lalu pertajam sedikit
+    const GU = GUV();
+    if (GU > 1) { // resolusi dasar 2–3×: haluskan piksel tunggal (death-pixel) & tangga diagonal, lalu pertajam sedikit
       const big = document.createElement('canvas'); big.width = big.height = CH * GU; const bg = big.getContext('2d');
       bg.imageSmoothingEnabled = true; bg.imageSmoothingQuality = 'high'; bg.filter = 'contrast(1.07) saturate(1.06)'; bg.drawImage(base, 0, 0, CH * GU, CH * GU); bg.filter = 'none';
       base = big;
@@ -8269,21 +8352,26 @@ PA.Render = (function () {
      ============================================================ */
   const SHAD = { tree: 9, pine: 7, palm: 6, snowpine: 7, swamptree: 9, cloudtree: 9, deadtree: 5, rock: 5, bigrock: 9, voidcrystal: 5, crystal: 5, stump: 4, bush: 5, well: 8, board: 8, startree: 5, lavarock: 6, snowrock: 5, abysscrystal: 5, lamp: 2, sign: 3, shop: 28, aq: 32, salon: 21, shrine: 18 };
   const SWAY = { tree: 1, pine: 1, palm: 1, snowpine: 1, swamptree: 1, cloudtree: 1, startree: 1, reed: 1, flower: 1, tuft: 1, bush: 1 };
-  function shadow(x, y, rx) {
-    const ry = Math.max(1, Math.round(rx * 0.42)); ctx.fillStyle = 'rgba(8,16,22,.24)';
-    for (let k = -ry; k <= ry; k++) { const w = Math.round(rx * Math.sqrt(1 - (k * k) / (ry * ry + 0.01))); ctx.fillRect(Math.round(x) - w, Math.round(y) + k, w * 2, 1); }
+  let shTex = null;
+  function shadow(x, y, rx) { // bayangan lembut, arah & panjang mengikuti matahari (siang pendek di bawah, pagi/sore memanjang), malam samar
+    if (!shTex) { shTex = document.createElement('canvas'); shTex.width = 64; shTex.height = 24; const g = shTex.getContext('2d'), gr = g.createRadialGradient(32, 12, 1, 32, 12, 30); gr.addColorStop(0, 'rgba(6,14,20,.46)'); gr.addColorStop(0.55, 'rgba(6,14,20,.30)'); gr.addColorStop(1, 'rgba(6,14,20,0)'); g.save(); g.scale(1, 0.4); g.translate(0, 18); g.fillStyle = gr; g.fillRect(0, -20, 64, 60); g.restore(); }
+    const hr = PA.G.hour(), day = hr >= 6 && hr < 18, st = day ? (hr - 6) / 12 : 0.5, off = day ? -(st - 0.5) * 2 : 0.3, len = day ? 1 + Math.abs(st - 0.5) * 1.3 : 1.15;
+    const w = rx * 2 * len, h = Math.max(3, rx * 0.95), cx = Math.round(x + off * rx * 0.7);
+    ctx.globalAlpha = day ? 1 : 0.4; ctx.imageSmoothingEnabled = true; ctx.drawImage(shTex, cx - w / 2, Math.round(y) - h / 2, w, h); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
   }
   const objVis = [];
   function drawObj(o) {
     const art = PA.WorldArt.get(o.kind, o.v || 0); if (!art) return;
     const sx = Math.round(o.x - cam.x), sy = Math.round(o.y - cam.y), dx = sx - art.ox, dy = sy - art.oy;
     if (SHAD[o.kind] && !o.water) shadow(sx, sy - 1, SHAD[o.kind]);
-    if (o.water) { const bob = Math.round(Math.sin(TT * 1.4 + o.x) * 0.6); ctx.drawImage(art.c, dx, dy + bob); return; }
+    const K = art.k || 1; if (K > 1) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; }
+    if (o.water) { const bob = Math.round(Math.sin(TT * 1.4 + o.x) * 0.6); ctx.drawImage(art.c, dx, dy + bob, art.w, art.h); ctx.imageSmoothingEnabled = false; return; }
     if (SWAY[o.kind] && art.h > 16) {
       const wb = PA.G.env.weather === 'storm' ? 1 + PA.G.env.wAmt * 2.4 : 1, sw = Math.round(Math.sin(TT * (1.3 * wb) + o.x * 0.07 + o.y * 0.05) * 0.75 * wb), cut = Math.floor(art.h * 0.55);
-      ctx.drawImage(art.c, 0, 0, art.w, cut, dx + sw, dy, art.w, cut); ctx.drawImage(art.c, 0, cut, art.w, art.h - cut, dx, dy + cut, art.w, art.h - cut);
-    } else if (SWAY[o.kind]) { const sw = Math.round(Math.sin(TT * 1.6 + o.x * 0.09) * 0.6); ctx.drawImage(art.c, dx + sw, dy); }
-    else ctx.drawImage(art.c, dx, dy);
+      ctx.drawImage(art.c, 0, 0, art.w * K, cut * K, dx + sw, dy, art.w, cut); ctx.drawImage(art.c, 0, cut * K, art.w * K, (art.h - cut) * K, dx, dy + cut, art.w, art.h - cut);
+    } else if (SWAY[o.kind]) { const sw = Math.round(Math.sin(TT * 1.6 + o.x * 0.09) * 0.6); ctx.drawImage(art.c, dx + sw, dy, art.w, art.h); }
+    else ctx.drawImage(art.c, dx, dy, art.w, art.h);
+    ctx.imageSmoothingEnabled = false;
     const lk = LIGHTK[o.kind]; if (lk) lights.push({ x: o.x, y: o.y + lk[2], r: lk[1], col: lk[0], k: o.kind });
   }
 
@@ -8733,6 +8821,7 @@ PA.Render = (function () {
   const clampZ = (z) => { const r = zoomRange(); return z < r[0] ? r[0] : z > r[1] ? r[1] : z; };
   function snapZoom(z) { const b = baseScale(), d = dprNow(), c = clampZ(z); if (b * c < 1) return c; return clampZ(Math.max(1, Math.round(b * c * d) / d) / b); } // pas ke piksel perangkat → piksel tetap tajam
   function applyScale(force) {
+    const gu = GUV(); if (gu !== curGU) { curGU = gu; chunks.fill(undefined); } // layar/tingkat berubah: tanah dipanggang ulang pada resolusi yang cocok
     const vw = window.innerWidth, vh = window.innerHeight, S = baseScale() * (zoomC = clampZ(zoomC));
     const nW = Math.ceil(vw / S), nH = Math.ceil(vh / S);
     const LVp = PA.Perf ? PA.Perf.lv() : { cap: 1900000, qMax: 3, hdDpr: 1.5, hd: true };
@@ -8779,20 +8868,27 @@ PA.Render = (function () {
       if (W > WPX) camTx = -(W - WPX) / 2; if (H > HPX) camTy = -(H - HPX) / 2;
     }
   }
-  let bakeBudget = 0;
+  let bakeBudget = 0, curGU = GUV(), wvT = 0, wvPh = 0, wsPh = 0, windS = 1;
   function drawGround() {
     const c0 = Math.max(0, Math.floor(cam.x / CH)), c1 = Math.min(CX - 1, Math.floor((cam.x + W - 1) / CH));
     const r0 = Math.max(0, Math.floor(cam.y / CH)), r1 = Math.min(CY - 1, Math.floor((cam.y + H - 1) / CH));
-    const wsp = TT * 1.1, wsi = Math.floor(wsp) % NW, wsf = wsp - Math.floor(wsp), wp = TT * 1.6, wi = Math.floor(wp) % NW, wf = wp - Math.floor(wp), fa = 0.62 + 0.38 * Math.sin(TT * 1.7);
+    const wan = SET().wanim !== false, EV = PA.G.env, wA = EV.wAmt || 0, stormy = EV.weather === 'storm' ? wA : 0, rainy = EV.weather === 'rain' ? wA : 0;
+    const dtw = Math.min(0.1, Math.max(0, TT - wvT)); wvT = TT; // ombak ikut cuaca: hujan & badai membuat ombak lebih cepat, lebih tinggi, dan sapuan pantai lebih jauh
+    windS += ((1 + rainy * 0.7 + stormy * 2.1) - windS) * Math.min(1, dtw * 0.8);
+    if (wan) { wvPh += dtw * 1.6 * windS; wsPh += dtw * 1.1 * (1 + stormy * 1.1 + rainy * 0.3); }
+    const wsp = wan ? wsPh : 2.3, wsi = Math.floor(wsp) % NW, wsf = wsp - Math.floor(wsp), wp = wan ? wvPh : 3.4, wi = Math.floor(wp) % NW, wf = wp - Math.floor(wp), fa = (0.62 + 0.38 * Math.sin(TT * (1.7 + stormy))) * (1 + stormy * 0.25);
+    const cm = 1 + stormy * 0.9 + rainy * 0.3; // penguat kilau puncak ombak
     ctx.fillStyle = '#0a2860'; ctx.fillRect(0, 0, W, H);
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
+    const smq = PA.Perf ? PA.Perf.lv().sm : 'low'; ctx.imageSmoothingEnabled = !!smq; if (smq) ctx.imageSmoothingQuality = smq;
     for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) {
       const ch = chunkAt(cx, cy), x = cx * CH - Math.round(cam.x), y = cy * CH - Math.round(cam.y);
       ctx.drawImage(ch.c, x, y, CH, CH);
       if (ch.water) {
-        if (ch.hw) { const l0 = ch.hw[wi], l1 = ch.hw[(wi + 1) % NW]; if (l0) { ctx.globalAlpha = 1 - wf; ctx.drawImage(l0, x, y); } if (l1) { ctx.globalAlpha = wf; ctx.drawImage(l1, x, y); } }
-        if (ch.ws) { const l0 = ch.ws[wsi], l1 = ch.ws[(wsi + 1) % NW]; if (l0) { ctx.globalAlpha = 1 - wsf; ctx.drawImage(l0, x, y); } if (l1) { ctx.globalAlpha = wsf; ctx.drawImage(l1, x, y); } }
-        if (ch.foam) { ctx.globalAlpha = fa; ctx.drawImage(ch.foam, x, y + (fa > 0.9 ? 0 : 0)); }
+        if (ch.hw) { const l0 = ch.hw[wi], l1 = ch.hw[(wi + 1) % NW]; if (l0) { ctx.globalAlpha = 1 - wf; ctx.drawImage(l0, x, y); } if (l1) { ctx.globalAlpha = wf; ctx.drawImage(l1, x, y); }
+          if (cm > 1.02) { const e2 = Math.min(1, cm - 1); if (l0) { ctx.globalAlpha = (1 - wf) * e2; ctx.drawImage(l0, x, y); } if (l1) { ctx.globalAlpha = wf * e2; ctx.drawImage(l1, x, y); } } }
+        if (ch.ws) { const l0 = ch.ws[wsi], l1 = ch.ws[(wsi + 1) % NW]; if (l0) { ctx.globalAlpha = 1 - wsf; ctx.drawImage(l0, x, y); } if (l1) { ctx.globalAlpha = wsf; ctx.drawImage(l1, x, y); }
+          if (stormy > 0.1) { if (l0) { ctx.globalAlpha = (1 - wsf) * stormy * 0.8; ctx.drawImage(l0, x, y); } if (l1) { ctx.globalAlpha = wsf * stormy * 0.8; ctx.drawImage(l1, x, y); } } }
+        if (ch.foam) { ctx.globalAlpha = Math.min(1, fa); ctx.drawImage(ch.foam, x, y + (fa > 0.9 ? 0 : 0)); }
         ctx.globalAlpha = 1;
         const sp = ch.sp;
         for (let i = 0; i < sp.length; i += 4) {
@@ -8979,7 +9075,8 @@ PA.Render = (function () {
     warm() { const c0 = Math.floor(cam.x / CH), c1 = Math.floor((cam.x + W) / CH), r0 = Math.floor(cam.y / CH), r1 = Math.floor((cam.y + H) / CH); for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) if (x >= 0 && y >= 0 && x < CX && y < CY) chunkAt(x, y); },
     snap: snapCam,
     bakeChunk: chunkAt,
-    applyQuality() { hdMap = new WeakMap(); hdMap2 = hdMap; cosCache.clear(); applyScale(true); },
+    chunkW() { const k = chunks.find((c) => c); return k ? k.c.width : 0; },
+    applyQuality() { hdMap = new WeakMap(); hdMap2 = hdMap; cosCache.clear(); if (curGU !== GUV()) { curGU = GUV(); chunks.fill(undefined); } applyScale(true); },
     get Q() { return Q; },
   };
   return API;
@@ -10373,7 +10470,7 @@ PA.Cloud = (function () {
       h('button', { class: 'switch' + (set[key] !== false && set[key] ? ' on' : ''), 'aria-label': label, onclick: () => { set[key] = !(set[key] !== false && set[key]); G.save(); play('click'); on && on(); U.refresh(); } }));
     const apply = () => { document.body.dataset.gfx = set.gfx || 'med'; PA.Hud.applySettings(); document.body.classList.toggle('comfort', !!set.comfort); };
     if (cat === 'tampil') {
-      b.appendChild(seg('gfx', 'Grafis', [['auto', 'Otomatis'], ['low', 'Rendah'], ['med', 'Sedang'], ['high', 'Tinggi']], 'Otomatis menurunkan kualitas sendiri bila game terasa berat. Rendah paling ringan dan hemat baterai.', () => { apply(); PA.Perf && PA.Perf.setMode(set.gfx); }));
+      b.appendChild(seg('gfx', 'Grafis', [['auto', 'Otomatis'], ['low', 'Hemat'], ['med', 'Sedang'], ['high', 'HD']], 'Otomatis menurunkan kualitas sendiri bila game terasa berat. Hemat = resolusi dunia lama, paling ringan dan irit baterai. Sedang = tanah & air 2× lebih halus. HD = hingga 3× lebih halus (menyesuaikan layar).', () => { apply(); PA.Perf && PA.Perf.setMode(set.gfx); }));
       b.appendChild(seg('fps', 'Frame rate', [[30, '30'], [60, '60'], [90, '90'], [120, '120']], 'Dibatasi oleh refresh rate layar.'));
       b.appendChild(tg('parts', 'Partikel', 'Kilau joran, umpan, dan percikan.', () => { set.reduceFx = !set.parts; }));
       b.appendChild(tg('wanim', 'Animasi air', 'Kilau & gelombang air bergerak.'));
@@ -10642,11 +10739,25 @@ PA.Cloud = (function () {
   }
   function drawBack(g, id, cx, cy, dir, t, hh) {
     const side = dir === 2 || dir === 3, fl = (Math.sin(t * 3.4) + 1) * 1.6, off = side ? (dir === 2 ? 2 : -2) : 0;
-    if (id === 'ransel') { px(g, cx - 5 + off, cy + 1, 10, 9, '#3a2418'); px(g, cx - 4 + off, cy + 1, 8, 8, '#8a5a30'); px(g, cx - 4 + off, cy + 1, 8, 1, '#b8844a'); px(g, cx - 2 + off, cy + 5, 4, 3, '#6a3e20'); px(g, cx - 1 + off, cy + 6, 2, 1, '#e8c870'); return; }
-    if (id === 'jubah') {
-      const sw = Math.round(Math.sin(t * 2) * 1.2);
-      for (let r = 0; r < 15; r++) { const w = 12 + Math.round(r * 0.55) + (side ? -4 : 0); px(g, cx - Math.floor(w / 2) + Math.round(sw * r / 14) + off, cy + r, w, 1, r % 4 === 3 ? '#16204a' : '#1e2c66'); px(g, cx - Math.floor(w / 2) + Math.round(sw * r / 14) + off, cy + r, 1, 1, '#0a1030'); }
-      [[-3, 3], [3, 7], [-1, 11], [4, 12], [-4, 8]].forEach(([x, y], i) => { if (Math.sin(t * 4 + i * 1.7) > -0.2) px(g, cx + x + off, cy + y, 1, 1, i % 2 ? '#fff6b0' : '#c8b8ff'); });
+    if (id === 'ransel') { // ransel besar: kantong utama, tutup, kantong samping, gulungan tikar, tali (mencuat melewati badan supaya terlihat)
+      const wd = side ? 14 : 25, x0 = cx - Math.floor(wd / 2) + off;
+      px(g, x0 - 1, cy - 4, wd + 2, 5, '#2a1a10'); px(g, x0, cy - 3, wd, 4, '#6a8a4a'); px(g, x0, cy - 3, wd, 1, '#9ac070'); px(g, x0 + 2, cy - 2, wd - 4, 1, '#3a5a2a'); // gulungan tikar di atas
+      px(g, x0 - 1, cy + 1, wd + 2, 15, '#3a2418'); px(g, x0, cy + 1, wd, 14, '#8a5a30'); px(g, x0, cy + 1, wd, 2, '#b8844a'); px(g, x0, cy + 13, wd, 2, '#6a3e20');
+      px(g, x0 + 2, cy + 6, wd - 4, 6, '#6a3e20'); px(g, x0 + 2, cy + 6, wd - 4, 1, '#a8703c'); px(g, cx - 1 + off, cy + 8, 3, 2, '#e8c870'); px(g, cx + off, cy + 8, 1, 1, '#fff2b0');
+      if (!side) { px(g, x0 - 4, cy + 5, 4, 8, '#3a2418'); px(g, x0 - 3, cy + 6, 3, 6, '#7a4c28'); px(g, x0 + wd, cy + 5, 4, 8, '#3a2418'); px(g, x0 + wd, cy + 6, 3, 6, '#7a4c28'); px(g, x0 - 3, cy + 6, 3, 1, '#b8844a'); px(g, x0 + wd, cy + 6, 3, 1, '#b8844a'); } // kantong samping
+      px(g, x0 + 3, cy + 1, 2, 5, '#2a1a10'); px(g, x0 + wd - 5, cy + 1, 2, 5, '#2a1a10'); // tali bahu
+      return; }
+    if (id === 'jubah') { // jubah lebar berkibar: kerah, lipatan, tepi bergelombang, bintang kecil
+      const sw = Math.round(Math.sin(t * 2) * 1.6), R = 24;
+      for (let r = 0; r < R; r++) {
+        const w = 24 + Math.round(r * 0.95) + (side ? -8 : 0), wob = Math.round(Math.sin(t * 3 + r * 0.5) * (r / R) * 1.5), xs = cx - Math.floor(w / 2) + Math.round(sw * r / R) + wob + off;
+        const base = r % 5 === 4 ? '#16204a' : r < 3 ? '#2c3c8a' : '#1e2c66';
+        px(g, xs - 1, cy + r - 1, w + 2, 1, '#0a1030'); px(g, xs, cy + r, w, 1, base);
+        px(g, xs, cy + r, 2, 1, '#0a1030'); px(g, xs + w - 2, cy + r, 2, 1, '#0a1030'); // tepi gelap
+        for (let f = 5; f < w - 3; f += 6) px(g, xs + f + (r > 8 ? Math.round((r - 8) * 0.1) : 0), cy + r, 1, 1, '#2e3e92'); // lipatan
+      }
+      px(g, cx - 8 + off, cy - 1, 16, 3, '#c8283a'); px(g, cx - 8 + off, cy - 1, 16, 1, '#ff6a7a'); px(g, cx - 1 + off, cy - 1, 3, 3, '#ffd24a'); // kerah merah + pengait emas
+      [[-6, 5], [6, 9], [-2, 13], [7, 16], [-8, 11], [2, 19], [-5, 18]].forEach(([x, y], i) => { if (Math.sin(t * 4 + i * 1.7) > -0.3) { px(g, cx + x + off, cy + y, 2, 2, i % 2 ? '#fff6b0' : '#c8b8ff'); } });
       return;
     }
     const W = WINGS[id]; if (!W) return;
@@ -10710,23 +10821,31 @@ PA.Cloud = (function () {
     else { draw1(-1, -4); draw1(1, 4); }
     if (W.halo) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,240,170,.12)'; g.beginPath(); g.ellipse(cx, cy + 6, 20, 16, 0, 0, 6.2832); g.fill(); g.restore(); }
   }
-  function drawAura(g, id, gx, gy, t) {
-    const n = 22, spin = t * (id === 'petir' ? 5 : 2);
+  function drawAura(g, id, gx, gy, t) { // aura tebal: cincin berpendar (pita), partikel besar, efek khas per jenis
+    const n = 30, spin = t * (id === 'petir' ? 5 : 2);
     const col = { sakura: ['#ffb0cc', '#ff7aa8'], air: ['#a8e8ff', '#4ab8f0'], petir: ['#fff27a', '#ffffff'], galaksi: ['#c8b8ff', '#7a58e8'], pelangi: null, hampa: ['#ff3b4e', '#5a2a9a'] }[id];
-    g.globalCompositeOperation = 'lighter';
-    const base = col ? col[1] : '#ffffff';
-    const gr = g.createRadialGradient(gx, gy, 1, gx, gy, 15); gr.addColorStop(0, base + '55'); gr.addColorStop(1, base + '00'); g.fillStyle = gr; g.beginPath(); g.ellipse(gx, gy, 15, 7, 0, 0, 6.2832); g.fill();
+    const base = col ? col[1] : '#ffffff', rim = col ? col[0] : '#ffffff';
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const gr = g.createRadialGradient(gx, gy, 1, gx, gy, 20); gr.addColorStop(0, base + '88'); gr.addColorStop(0.6, base + '44'); gr.addColorStop(1, base + '00'); g.fillStyle = gr; g.beginPath(); g.ellipse(gx, gy, 20, 9, 0, 0, 6.2832); g.fill();
+    // pita cincin (tebal) + garis terang tipis di tepi luar
+    const band = (rx, ry, w, c, al) => { g.globalAlpha = al; g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(gx, gy, rx, ry, 0, 0, 6.2832); g.stroke(); };
+    if (id === 'pelangi') { const hue = (t * 90) % 360; band(12, 5, 3.4, 'hsl(' + hue + ',95%,60%)', 0.55); band(12.5, 5.3, 1.4, 'hsl(' + ((hue + 80) % 360) + ',100%,75%)', 0.8); band(9, 3.7, 1.6, 'hsl(' + ((hue + 200) % 360) + ',95%,65%)', 0.55); }
+    else { band(12, 5, 3.4, base, 0.5); band(12.6, 5.3, 1.3, rim, 0.8); band(8.6, 3.5, 1.4, base, 0.4); }
+    g.restore();
     g.globalCompositeOperation = 'source-over';
+    if (id === 'air') { for (let k = 0; k < 2; k++) { const q = (t * 0.6 + k * 0.5) % 1; g.save(); g.globalAlpha = (1 - q) * 0.8; g.strokeStyle = '#e8fbff'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(gx, gy, 5 + q * 16, 2 + q * 6.5, 0, 0, 6.2832); g.stroke(); g.restore(); } }
     for (let i = 0; i < n; i++) {
-      const a = spin + i * (6.2832 / n), rx = 11 + (id === 'air' ? Math.sin(t * 3 + i) * 1.2 : 0), x = gx + Math.cos(a) * rx, y = gy + Math.sin(a) * rx * 0.42;
-      const c = id === 'pelangi' ? 'hsl(' + ((i * 16 + t * 90) % 360 | 0) + ',95%,62%)' : (i % 3 === 0 ? col[1] : col[0]);
-      if (id === 'petir') { if ((i + Math.floor(t * 12)) % 3 === 0) { px(g, x, y - 1, 1, 3, c); px(g, x + 1, y, 1, 1, '#fff'); } continue; }
-      px(g, x, y, i % 2 ? 2 : 1, 1, c);
-      if (id === 'galaksi' && Math.sin(t * 4 + i) > 0.6) star(g, x, y - 2, '#fff');
-      if (id === 'hampa' && i % 4 === 0) px(g, gx + Math.cos(a * -1.5) * 5, gy + Math.sin(a * -1.5) * 2, 1, 1, '#ff3b4e');
+      const a = spin + i * (6.2832 / n), rx = 12 + (id === 'air' ? Math.sin(t * 3 + i) * 1.4 : 0), x = gx + Math.cos(a) * rx, y = gy + Math.sin(a) * rx * 0.42;
+      const c = id === 'pelangi' ? 'hsl(' + ((i * 12 + t * 90) % 360 | 0) + ',95%,62%)' : (i % 3 === 0 ? col[1] : col[0]);
+      if (id === 'petir') { if ((i + Math.floor(t * 12)) % 3 === 0) { px(g, x - 1, y - 3, 2, 5, c); px(g, x + 1, y - 1, 2, 2, '#fff'); px(g, x - 2, y + 1, 2, 2, c); } continue; }
+      px(g, x - 1, y - 1, i % 2 ? 3 : 2, 2, c);
+      if (i % 5 === 0) px(g, x, y - 3 - Math.round(Math.sin(t * 3 + i) * 1.5), 2, 2, rim); // percik naik
+      if (id === 'galaksi' && Math.sin(t * 4 + i) > 0.5) star(g, x, y - 3, '#fff');
+      if (id === 'hampa' && i % 3 === 0) { px(g, gx + Math.cos(a * -1.5) * 6 - 1, gy + Math.sin(a * -1.5) * 2.4 - 1, 2, 2, '#ff3b4e'); px(g, x - 1, y - 4 - (i % 4), 1, 3, '#5a2a9a'); }
     }
-    if (id === 'sakura') { for (let i = 0; i < 3; i++) { const q = (t * 0.7 + i / 3) % 1; px(g, gx + Math.sin(t + i * 2.1) * 8, gy - 12 + q * 12, 2, 1, '#ffc0d8'); } }
-    if (id === 'hampa') { g.fillStyle = 'rgba(30,8,40,.35)'; g.beginPath(); g.ellipse(gx, gy, 8, 3.2, 0, 0, 6.2832); g.fill(); }
+    if (id === 'petir') { const f = Math.floor(t * 9) % 4; for (let k = 0; k < 3; k++) { const a0 = (f + k * 2.1) * 1.3, x0 = gx + Math.cos(a0) * 10, y0 = gy + Math.sin(a0) * 4; g.strokeStyle = '#fffbd0'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, y0 - 9); g.lineTo(x0 + 2, y0 - 5); g.lineTo(x0 - 1, y0 - 4); g.lineTo(x0 + 1, y0 + 1); g.stroke(); } }
+    if (id === 'sakura') { for (let i = 0; i < 5; i++) { const q = (t * 0.7 + i / 5) % 1; const x = gx + Math.sin(t + i * 2.1) * 10, y = gy - 16 + q * 16; px(g, x - 1, y, 3, 2, '#ffc0d8'); px(g, x, y + 1, 2, 1, '#ff8ab0'); } }
+    if (id === 'hampa') { g.fillStyle = 'rgba(30,8,40,.5)'; g.beginPath(); g.ellipse(gx, gy, 10, 4, 0, 0, 6.2832); g.fill(); }
   }
   /* fase 0 = di belakang karakter (aura, punggung bila tak menghadap atas); fase 1 = di depan (topi, punggung saat menghadap atas) */
   C.draw = function (g, cs, dx, dy, sh, dir, t, phase, only) {
@@ -11445,7 +11564,7 @@ PA.Cloud = (function () {
 /* js/perf.js */
 /* ============================================================
    RaDelWish MANIA — Perf: kualitas grafis otomatis agar ringan di HP
-   Tingkat 0 Rendah · 1 Sedang · 2 Tinggi. Mode "Otomatis" menurunkan tingkat
+   Tingkat 0 Hemat · 1 Sedang · 2 HD (gu = faktor resolusi dasar tanah/air). Mode "Otomatis" menurunkan tingkat
    sendiri bila frame rate terus tersendat, dan mengingatnya untuk peluncuran berikutnya.
    ============================================================ */
 (function () {
@@ -11453,9 +11572,9 @@ PA.Cloud = (function () {
   const PA = window.PA, G = PA.G;
   const P = (PA.Perf = {});
   const LV = [
-    { n: 'Rendah', cap: 380000, qMax: 1, hd: true, hdDpr: 0.85, epx: 0, parts: 0.55, cosFps: 3, fps: 30, fx: false },
-    { n: 'Sedang', cap: 900000, qMax: 2, hd: true, hdDpr: 1, epx: 1, parts: 0.6, cosFps: 5, fps: 60, fx: true },
-    { n: 'Tinggi', cap: 1900000, qMax: 3, hd: true, hdDpr: 1.5, epx: 2, parts: 1, cosFps: 9, fps: 120, fx: true },
+    { n: 'Hemat', cap: 380000, qMax: 1, hd: true, hdDpr: 0.85, epx: 0, parts: 0.55, cosFps: 3, fps: 30, fx: false, gu: 1, sm: '' },
+    { n: 'Sedang', cap: 900000, qMax: 2, hd: true, hdDpr: 1, epx: 1, parts: 0.6, cosFps: 5, fps: 60, fx: true, gu: 2, sm: 'low' },
+    { n: 'HD', cap: 1900000, qMax: 3, hd: true, hdDpr: 1.5, epx: 2, parts: 1, cosFps: 9, fps: 120, fx: true, gu: 3, sm: 'low' },
   ];
   const LS = (() => { try { return window.localStorage; } catch (e) { return null; } })();
   const lget = (k) => { try { return LS && LS.getItem(k); } catch (e) { return null; } };

@@ -292,3 +292,13 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 ## 4.5.0 — Pantai tergerus ombak & tanah 2× lebih halus
 - Ombak menyapu pantai bergantian maju-mundur: garis buih, pasir basah menggelap, tepi sapuan berbuih (8 fase periodik, di-bake).
 - Resolusi dasar tanah/air 2× (4× piksel): piksel tunggal 'death pixel' dan tangga diagonal dihaluskan, kontras sedikit dipertajam.
+
+## 4.6.0 — Grafis Hemat/Sedang/HD, makhluk laut HD, ombak ikut cuaca, daratan halus, aura tebal, gua beragam
+- Pengaturan > Grafis: Otomatis / Hemat (resolusi lama, paling ringan) / Sedang (tanah & air 2× lebih halus) / HD (hingga 3×, menyesuaikan kerapatan piksel layar agar tidak membuang CPU). Mode Otomatis di HP mulai dari Sedang/Hemat dan turun sendiri bila tersendat.
+- Makhluk laut non-ikan (ubur-ubur, gurita, pari, ular laut, kuda laut, penyu, kepiting, bintang laut, udang, item) digambar super-sampling 3×: ukuran logis sama, tepi jauh lebih halus.
+- Ombak ikut cuaca: hujan/badai mempercepat dan meninggikan ombak, sapuan pantai lebih jauh; opsi "animasi air" kini benar-benar berfungsi.
+- Daratan: warna kontinu (bukan 3 tingkat) + bercak padang + helai rumput searah; bayangan lembut mengikuti arah matahari (pagi/sore memanjang, malam samar).
+- Pohon & bangunan di-super-sampling 2× (di Hemat tetap 1×).
+- Aura lebih tebal (pita cahaya, partikel besar); ransel & jubah diperbesar.
+- Gua tersembunyi tiap pulau punya bentuk berbeda (sabit, dumbbell, silang, cincin, segitiga, bunga).
+- Performa diukur dengan throttle CPU 6×: setara 4.5.0 di setiap tingkat grafis.

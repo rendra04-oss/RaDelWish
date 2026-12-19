@@ -26,25 +26,25 @@ PA.World = (function () {
     { id: 'pemula', name: 'Pulau Pemula', desc: 'Desa RaDelWish, kolam, danau, sungai, laut lepas dan laut dalam.', locs: ['kolam', 'danau', 'sungai', 'laut', 'dalam', 'gua'], sea: 'laut' },
     { id: 'teluk', name: 'Pulau Teluk', desc: 'Pantai pasir putih, laguna dan terumbu karang.', locs: ['teluk', 'karang'], terr: 'SAND', cterr: 'GRASS', zones: ['teluk', 'karang', 'teluk', 'karang', 'teluk'], sea: 'teluk', sea2: 'karang',
       areas: ['Kota Pelabuhan', 'Tebing Utara', 'Pantai Barat', 'Pantai Timur', 'Tanjung Selatan'], lakes: ['Laguna Barat Laut', 'Terumbu Timur Laut', 'Laguna Barat Daya', 'Terumbu Tenggara', 'Teluk Utara'],
-      cove: { name: 'Laguna Mutiara', pos: 'NE', zone: 'teluk' } },
+      cove: { name: 'Laguna Mutiara', pos: 'NE', zone: 'teluk', shape: 'crescent' } },
     { id: 'rawa', name: 'Pulau Rawa', desc: 'Rawa berkabut dan hutan bakau. Palung Naga tersembunyi di tenggara.', locs: ['rawa', 'palung'], terr: 'MUD', zones: ['rawa', 'rawa', 'rawa', 'rawa', 'rawa'], sea: 'rawa',
       areas: ['Kampung Rawa', 'Hutan Bakau', 'Paya Barat', 'Paya Timur', 'Muara Kabut'], lakes: ['Rawa Barat Laut', 'Rawa Timur Laut', 'Rawa Barat Daya', 'Rawa Tenggara', 'Rawa Utara'],
-      cove: { id: 'palung', terr: 'ABYSS', zone: 'palung', pos: 'SE', msg: 'Kamu menemukan PALUNG NAGA! Penjaganya sangat besar.' } },
+      cove: { id: 'palung', terr: 'ABYSS', zone: 'palung', pos: 'SE', shape: 'dumbbell', lobes: 3, amp: 0.14, msg: 'Kamu menemukan PALUNG NAGA! Penjaganya sangat besar.' } },
     { id: 'salju', name: 'Pulau Salju', desc: 'Pegunungan es, danau beku. Danau Bintang tersembunyi di barat laut.', locs: ['beku', 'bintang'], terr: 'SNOW', zones: ['beku', 'beku', 'beku', 'beku', 'beku'], sea: 'beku',
       areas: ['Kampung Es', 'Puncak Beku', 'Lembah Salju', 'Hutan Es Timur', 'Padang Salju'], lakes: ['Danau Beku Barat Laut', 'Danau Beku Timur Laut', 'Danau Es Barat Daya', 'Danau Es Tenggara', 'Danau Aurora'],
-      cove: { id: 'bintang', terr: 'STAR', zone: 'bintang', pos: 'NW', msg: 'Kamu menemukan DANAU BINTANG! Langit malamnya abadi.' } },
+      cove: { id: 'bintang', terr: 'STAR', zone: 'bintang', pos: 'NW', shape: 'cross', lobes: 4, amp: 0.13, msg: 'Kamu menemukan DANAU BINTANG! Langit malamnya abadi.' } },
     { id: 'api', name: 'Pulau Api', desc: 'Gunung berapi, lahar, dan laguna magma.', locs: ['magma'], terr: 'ASH', zones: ['magma', 'magma', 'magma', 'magma', 'magma'], sea: 'magma',
       areas: ['Desa Vulkan', 'Kawah Utama', 'Lereng Barat', 'Ladang Abu', 'Tanjung Bara'], lakes: ['Laguna Magma Barat', 'Laguna Api Timur', 'Kolam Lava Barat Daya', 'Kawah Cair Tenggara', 'Kawah Utama'],
-      cove: { name: 'Kawah Rahasia', pos: 'SW', zone: 'magma' } },
+      cove: { name: 'Kawah Rahasia', pos: 'SW', zone: 'magma', shape: 'ring', lobes: 7, amp: 0.1 } },
     { id: 'awan', name: 'Pulau Awan', desc: 'Kota di atas awan, danau langit.', locs: ['langit'], terr: 'CLOUD', zones: ['langit', 'langit', 'langit', 'langit', 'langit'], sea: 'langit',
       areas: ['Kota Awan', 'Menara Angin', 'Taman Kabut', 'Teras Langit', 'Tepi Awan'], lakes: ['Danau Langit Barat', 'Danau Langit Timur', 'Telaga Awan Barat', 'Telaga Awan Timur', 'Danau Pelangi'],
-      cove: { name: 'Mata Air Pelangi', pos: 'NE', zone: 'langit' } },
+      cove: { name: 'Mata Air Pelangi', pos: 'NE', zone: 'langit', shape: 'tri', lobes: 5, amp: 0.12 } },
     { id: 'hampa', name: 'Pulau Hampa', desc: 'Retakan dunia yang gelap. Ikan ADMIN & Greatest lebih sering.', locs: ['hampa'], terr: 'VOID', zones: ['hampa', 'hampa', 'hampa', 'hampa', 'hampa'], sea: 'hampa',
       areas: ['Pusat Retakan', 'Gerbang Hampa', 'Reruntuhan Barat', 'Lembah Kristal Gelap', 'Jurang Selatan'], lakes: ['Retakan Barat', 'Retakan Timur', 'Rongga Barat Daya', 'Rongga Tenggara', 'Pusaran Utara'],
-      cove: { name: 'Inti Kehampaan', pos: 'SE', zone: 'hampa' } },
+      cove: { name: 'Inti Kehampaan', pos: 'SE', zone: 'hampa', shape: 'crescent', lobes: 2, amp: 0.12 } },
     { id: 'sakura', name: 'Pulau Sakura', desc: 'Taman hanami, kelopak jatuh di danau yang tenang.', locs: ['sakura'], terr: 'PETAL', zones: ['sakura', 'sakura', 'sakura', 'sakura', 'sakura'], sea: 'sakura',
       areas: ['Taman Hanami', 'Bukit Sakura', 'Jalan Kelopak', 'Kuil Sakura', 'Tepi Danau'], lakes: ['Danau Sakura Barat', 'Danau Hanami Timur', 'Telaga Kelopak', 'Telaga Bunga', 'Danau Sakura Utara'],
-      cove: { name: 'Kolam Hanami', pos: 'NW', zone: 'sakura' } },
+      cove: { name: 'Kolam Hanami', pos: 'NW', zone: 'sakura', shape: 'flower', lobes: 6, amp: 0.1 } },
   ];
   const MI = {}, LOCMAP = {};
   MAPS.forEach((m) => { MI[m.id] = m; m.locs.forEach((l) => (LOCMAP[l] = m.id)); });
@@ -127,13 +127,27 @@ PA.World = (function () {
     };
     /* spot tersembunyi: tebing menutup petak kecuali satu celah sempit */
     const cove = (c) => {
+      if (c.shape) c = Object.assign({}, c, { rx: c.rx * 1.35, ry: c.ry * 1.35 }); // cove berbentuk khusus lebih lapang supaya ada pantai di sekeliling danau
       const mask = new Uint8Array(N), area = AI[c.area];
       for (let y = Math.max(0, Math.floor(c.cy - c.ry - 3)); y <= Math.min(MH - 1, Math.ceil(c.cy + c.ry + 3)); y++)
         for (let x = Math.max(0, Math.floor(c.cx - c.rx - 3)); x <= Math.min(MW - 1, Math.ceil(c.cx + c.rx + 3)); x++) {
-          const d = ((x - c.cx) / c.rx) ** 2 + ((y - c.cy) / c.ry) ** 2 + wob(x, y, 0.3);
+          const ux = (x - c.cx) / c.rx, uy = (y - c.cy) / c.ry; let d = ux * ux + uy * uy;
+          if (c.lobes) { const R = 1 + (c.amp || 0.15) * Math.sin(c.lobes * Math.atan2(uy, ux) + (c.ph || 0)); d /= R * R; } // tepi bergerigi/berkelopak
+          d += wob(x, y, 0.3);
           if (d < 1) { const i = idx(x, y); mask[i] = 1; ter[i] = c.terr; are[i] = area; zon[i] = 0; wnm[i] = 0; }
         }
-      lake(c.cx, c.cy, c.lrx, c.lry, c.zone, 0.2, c.lname, c.sec);
+      { /* bentuk danau di dalam cove — beda tiap pulau */
+        const lk = (dx, dy, rx, ry) => lake(c.cx + dx, c.cy + dy, rx, ry, c.zone, 0.2, c.lname, c.sec), a = c.lrx, b = c.lry;
+        const land = (dx, dy, rx, ry) => { const X = c.cx + dx, Y = c.cy + dy; for (let y = Math.floor(Y - ry - 2); y <= Math.ceil(Y + ry + 2); y++) for (let x = Math.floor(X - rx - 2); x <= Math.ceil(X + rx + 2); x++) { if (!inb(x, y)) continue; const d = ((x - X) / rx) ** 2 + ((y - Y) / ry) ** 2 + wob(x, y, 0.25), i = idx(x, y); if (d < 1 && ter[i] === T.WATER) { ter[i] = c.terr; zon[i] = 0; wnm[i] = 0; } } };
+        const sh = c.shape || 'oval';
+        if (sh === 'crescent') { lk(0, 0, a * 1.2, b * 1.25); land(a * 0.55, -b * 0.5, a * 0.78, b * 0.85); }
+        else if (sh === 'dumbbell') { lk(-a * 0.95, 0, a * 0.68, b * 0.95); lk(a * 0.95, 0, a * 0.68, b * 0.95); lk(0, 0, a * 0.55, b * 0.5); }
+        else if (sh === 'cross') { lk(0, 0, a * 1.25, b * 0.6); lk(0, 0, a * 0.55, b * 1.25); }
+        else if (sh === 'ring') { lk(0, 0, a * 1.3, b * 1.3); land(0, 0, a * 0.45, b * 0.5); }
+        else if (sh === 'tri') { for (let k = 0; k < 3; k++) { const an = Math.PI / 2 + k * 2.0944; lk(Math.cos(an) * a * 0.65, Math.sin(an) * b * 0.65, a * 0.55, b * 0.55); } lk(0, 0, a * 0.4, b * 0.4); }
+        else if (sh === 'flower') { for (let k = 0; k < 5; k++) { const an = -Math.PI / 2 + k * 1.2566; lk(Math.cos(an) * a * 0.72, Math.sin(an) * b * 0.7, a * 0.5, b * 0.5); } lk(0, 0, a * 0.5, b * 0.5); }
+        else lk(0, 0, a, b);
+      }
       const side = c.gate, gate = (x, y) => side === 's' ? (Math.abs(x - c.cx) <= 1.6 && y >= c.cy + c.ry - 4) : side === 'n' ? (Math.abs(x - c.cx) <= 1.6 && y <= c.cy - c.ry + 4) : side === 'e' ? (Math.abs(y - c.cy) <= 1.6 && x >= c.cx + c.rx - 4) : (Math.abs(y - c.cy) <= 1.6 && x <= c.cx - c.rx + 4);
       const ring = [];
       for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
@@ -313,7 +327,7 @@ PA.World = (function () {
     if (M.id === 'salju') { pathTo(px, py, 0, 120, 3, 10); pathTo(px, py, 192, 20, 3, 10); }
     if (M.id === 'sakura') { pathTo(px, py, 96, 0, 3, 10); }
     const cvs = M.cove;
-    cove(Object.assign({ terr: cvs.terr ? T[cvs.terr] : terr, area: M.id + '_cove', zone: cvs.zone, lrx: 4, lry: 2.6, lname: cvs.name, hid: cvs.id, sec: !cvs.real, name: cvs.name,
+    cove(Object.assign({ terr: cvs.terr ? T[cvs.terr] : terr, area: M.id + '_cove', zone: cvs.zone, lrx: cvs.shape ? 5.6 : 4, lry: cvs.shape ? 3.9 : 2.6, shape: cvs.shape, lobes: cvs.lobes, amp: cvs.amp, lname: cvs.name, hid: cvs.id, sec: !cvs.real, name: cvs.name,
       msg: cvs.msg || ('Kamu menemukan ' + cvs.name.toUpperCase() + '! Ikan di sini jauh lebih besar.') }, cv));
   }
   function road2(C, pts, w) { C.road(pts, w); }
