@@ -280,3 +280,7 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 
 ## 4.3.1 — Detail ikan ~9×
 - Grid dasar ikan umum naik ke 3× per sumbu (9× jumlah piksel), mata bulat dengan pupil, pola kulit tetap proporsional, tepi lebih halus.
+
+## 4.3.2 — Air & ikan dipegang
+- Ikan yang dipegang kini solid 100% (tidak transparan) dan cahaya sekelilingnya tidak lagi memucatkan warna.
+- Air: kaustik (jaring cahaya) di perairan dangkal dan pusaran gelap di perairan dalam, di-bake per chunk (tanpa biaya FPS).

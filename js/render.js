@@ -232,6 +232,11 @@ PA.Render = (function () {
           else if (zid === 'hampa') { if (ihash(wx, wy, 47) > 0.996) { r = 255; g = 90; b = 130; } }
           else if (zid === 'bintang') { if (ihash(wx, wy, 49) > 0.994) { r = 255; g = 255; b = 240; } }
           if (dl === 1) { r += (255 - r) * 0.18; g += (255 - g) * 0.18; b += (255 - b) * 0.18; }
+          if (zid !== 'magma' && zid !== 'beku') { // kaustik (jaring cahaya) di perairan dangkal + pusaran gelap di perairan dalam
+            const c1 = Math.abs(vn(wx, wy, 7, 71) - 0.5), c2 = Math.abs(vn(wx + 9, wy + 5, 5, 73) - 0.5), kc = Math.max(0, 1 - Math.min(c1, c2) / 0.03);
+            if (kc > 0) { const w = kc * 26 * (1 - ff * 0.7); r += w * 0.8; g += w; b += w * 1.05; }
+            if (ff > 0.55) { const sw = vn(wx, wy * 1.7, 15, 75); if (sw > 0.6) { const q = (sw - 0.6) * 0.5; r *= 1 - q; g *= 1 - q * 0.8; b *= 1 - q * 0.5; } }
+          }
           col = [r, g, b];
           // buih / kilau
           if (dl <= 3 && zid !== 'rawa') {
@@ -531,13 +536,13 @@ PA.Render = (function () {
     const sc = fishLen(it) / Math.max(spr.w, spr.h), hw = spr.w * sc, hh = spr.h * sc;
     const bob = Math.sin(TT * 3 + (x % 7)) * 1.4, cx = Math.round(x - cam.x), cy = Math.round(y - cam.y - sh.feetY - Math.min(hh / 2 + 4, 64) + bob);
     const mut = it.mut && D.MI[it.mut] ? D.MI[it.mut] : null, col = mut ? mut.col : D.RAR[f.ri].color;
-    if (mut || f.ri >= 4) { const gr = Math.round(Math.max(hw, hh) * 0.9 + 6); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = hold.held ? 0.7 : 0.4; ctx.drawImage(glow(col, gr), cx - gr, cy - gr); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    if (mut || f.ri >= 4) { const gr = Math.round(Math.max(hw, hh) * 0.9 + 6); ctx.globalAlpha = hold.held ? 0.38 : 0.3; ctx.drawImage(glow(col, gr), cx - gr, cy - gr); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     if (hold.held !== false) {
       const bx = Math.round(x - cam.x), shy = Math.round(y - cam.y - sh.feetY) + 22, reach = Math.min(Math.max(hw * 0.38, 6), 14), hy2 = cy + Math.min(hh * 0.3, 8) + Math.sin(TT * 3 + 1) * 0.6;
       drawArm(bx - 7, shy, bx - reach, hy2, -5, '#e9eef5'); drawArm(bx + 7, shy, bx + reach, hy2, 5, '#e9eef5');
     }
     const fr = spr.frames[Math.floor(TT * 14) % spr.frames.length];
-    ctx.save(); ctx.globalAlpha = hold.held ? 1 : 0.75; ctx.translate(cx, cy); ctx.rotate(Math.sin(TT * 2.2) * 0.07); ctx.scale(sc, sc); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(fishHD(fr), -spr.w / 2, -spr.h / 2, spr.w, spr.h); ctx.imageSmoothingEnabled = false; ctx.restore(); ctx.globalAlpha = 1;
+    ctx.save(); ctx.globalAlpha = 1; ctx.translate(cx, cy); ctx.rotate(Math.sin(TT * 2.2) * 0.07); ctx.scale(sc, sc); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(fishHD(fr), -spr.w / 2, -spr.h / 2, spr.w, spr.h); ctx.imageSmoothingEnabled = false; ctx.restore(); ctx.globalAlpha = 1;
     if (PARTS() && Math.random() < 0.12) FX.spark(x + (Math.random() - 0.5) * Math.min(hw, 60), y - sh.feetY - Math.min(hh / 2 + 4, 64));
     HOLDS.set(key, { h: Math.min(Math.round(hh) + 5, 70), label, col: D.RAR[f.ri].color });
     return Math.min(Math.round(hh) + 5, 70);
