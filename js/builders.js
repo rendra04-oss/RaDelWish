@@ -263,14 +263,14 @@
     // tubuh
     for (let x = 0; x < W; x++) if (topY[x] != null) for (let y = topY[x]; y <= botY[x]; y++) g.px(x, y, pBody);
     // pola
-    const ctx = { x0, L, H };
+    const ctx = { x0, L, H }, hs = sp._hd ? 0.5 : 1;
     if (sp.pat) {
       const fn = makePattern(sp.pat, name, ctx);
       g.mapAcc((x, y, part) => {
         if (part.id !== pBody) return null;
         const u = (x - x0 + 0.5) / L, ta = topY[x], bt = botY[x];
         const v = bt > ta ? (y - ta) / (bt - ta) : 0.5;
-        return fn(u, v, x, y) || 0;
+        return fn(u, v, x * hs, y * hs) || 0;
       });
     }
     if (sp.pat2) {
@@ -279,7 +279,7 @@
         if (part.id !== pBody || g.a[i]) return null;
         const u = (x - x0 + 0.5) / L, ta = topY[x], bt = botY[x];
         const v = bt > ta ? (y - ta) / (bt - ta) : 0.5;
-        return fn2(u, v, x, y) || 0;
+        return fn2(u, v, x * hs, y * hs) || 0;
       });
     }
     // aksen sirip (ujung ekor / sirip bergaris)
@@ -340,7 +340,7 @@
     }
     ex.forEach((e) => DECOR[e] && DECOR[e](decoCtx));
 
-    g.meta.anim = { type: sp.anim || 'tail', tailX: tl + Math.round(L * 0.3), amp: sp.amp || (L > 44 ? 2 : 1) };
+    g.meta.anim = { type: sp.anim || 'tail', tailX: tl + Math.round(L * (sp._hd ? 0.5 : 0.3)), amp: sp.amp || (L > 44 ? 2 : 1) };
     return { g, ctx: decoCtx };
   };
 

@@ -564,7 +564,7 @@ PA.Render = (function () {
   const fishMap = new WeakMap();
   function fishHD(fr) {
     let o = fishMap.get(fr); if (o) return o;
-    const r = epx(epx(fr)); o = document.createElement('canvas'); o.width = r.width; o.height = r.height; const g = o.getContext('2d');
+    const r = fr.k2 ? epx(fr) : epx(epx(fr)); o = document.createElement('canvas'); o.width = r.width; o.height = r.height; const g = o.getContext('2d');
     try {
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       g.filter = 'blur(1.5px)'; g.drawImage(r, 0, 0); g.filter = 'none'; // haluskan dither/noise piksel jadi gradasi warna
@@ -649,8 +649,8 @@ PA.Render = (function () {
   /* ---------- memancing (top-down) ---------- */
   function silhouette(spr, k) {
     const key = spr.key + '|' + (spr.mut || '') + '|' + k; let s = sil.get(key); if (s) return s;
-    s = document.createElement('canvas'); s.width = spr.w; s.height = spr.h; const x = s.getContext('2d');
-    x.drawImage(spr.frames[k % spr.frames.length], 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#06182a'; x.fillRect(0, 0, spr.w, spr.h);
+    const sw = spr.pw || spr.w, sh = spr.ph || spr.h; s = document.createElement('canvas'); s.width = sw; s.height = sh; const x = s.getContext('2d');
+    x.drawImage(spr.frames[k % spr.frames.length], 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#06182a'; x.fillRect(0, 0, sw, sh);
     sil.set(key, s); return s;
   }
   function fishScale(item, spr) {
@@ -667,7 +667,7 @@ PA.Render = (function () {
     ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.rotate(ang); if (Math.cos(ang) < 0) ctx.scale(1, -1); ctx.scale(sc * (1 + 0.035 * Math.sin(TT * (5 + 4 * sp) + ph)), sc * (1 - 0.045 * Math.sin(TT * (5 + 4 * sp) + ph + 1)));
     if (silh) {
       if (ri >= 3) { ctx.globalAlpha = 0.13 + 0.05 * Math.sin(TT * 5); ctx.fillStyle = D.RAR[ri].color; ctx.beginPath(); ctx.ellipse(0, 0, spr.w * 0.75, spr.h * 0.95, 0, 0, 6.2832); ctx.fill(); }
-      ctx.globalAlpha = alpha; ctx.drawImage(silhouette(spr, fk % spr.frames.length), -spr.w / 2, -spr.h / 2);
+      ctx.globalAlpha = alpha; ctx.drawImage(silhouette(spr, fk % spr.frames.length), -spr.w / 2, -spr.h / 2, spr.w, spr.h);
     } else { ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(fishHD(fr), -spr.w / 2, -spr.h / 2, spr.w, spr.h); ctx.imageSmoothingEnabled = false; }
     ctx.restore(); ctx.globalAlpha = 1;
   }
@@ -848,7 +848,7 @@ PA.Render = (function () {
     const p = clamp(a.t / a.dur, 0, 1);
     const x = lerp(a.x0, P.x, p), y = lerp(a.y0, P.y - 26, p) - Math.sin(Math.PI * p) * 34;
     const fr = a.spr.frames[Math.floor(TT * 16) % a.spr.frames.length], sc = a.sc;
-    ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y)); ctx.rotate(p * 5.0); ctx.scale(sc, sc); ctx.drawImage(fishHD(fr), -fr.width / 2, -fr.height / 2, fr.width, fr.height); ctx.restore();
+    ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y)); ctx.rotate(p * 5.0); ctx.scale(sc, sc); { const kq = fr.k2 ? 2 : 1, fw = fr.width / kq, fh = fr.height / kq; ctx.drawImage(fishHD(fr), -fw / 2, -fh / 2, fw, fh); } ctx.restore();
     if (Math.random() < dt * 40) emit('p', x, y, { vy: 6, g: 20, life: 0.4, max: 0.4, col: '#e8f8ff', sz: 1 });
     if (p >= 1) catchAnim = null;
   }

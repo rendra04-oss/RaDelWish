@@ -629,10 +629,20 @@
   const spriteCache = new Map();
   const urlCache = new Map();
 
+  /* ikan umum dibangun di grid 2× (resolusi dasar dobel) — ukuran logis tetap, detail 2× lebih halus */
+  function hd2(sp) {
+    const o = Object.assign({}, sp), m = (k) => { if (typeof o[k] === 'number') o[k] = Math.round(o[k] * 2); };
+    ['L', 'H', 'tl', 'up', 'dn', 'rp', 'yo'].forEach(m);
+    o._hd = 1; o.amp = (sp.amp || (sp.L > 44 ? 2 : 1)) * 2;
+    if (sp.eye) o.eye = Math.min(3, sp.eye + 1);
+    return o;
+  }
   function gridFor(id, spec) {
     let e = gridCache.get(id);
     if (!e) {
-      e = PA.builders[spec.b || 'fish'](spec, id);
+      const hd = !spec.b || spec.b === 'fish';
+      e = PA.builders[spec.b || 'fish'](hd ? hd2(spec) : spec, id);
+      e.k2 = hd;
       gridCache.set(id, e);
     }
     return e;
@@ -678,7 +688,9 @@
       }
       frames.push(toCanvas(buf, res.w, res.h));
     }
-    s = { frames, w: res.w, h: res.h, key, mut: mutId || null, anchor: e.g.meta.anchor || null };
+    const kk = e.k2 ? 2 : 1;
+    if (kk > 1) frames.forEach((f) => { f.k2 = 1; });
+    s = { frames, w: res.w / kk, h: res.h / kk, pw: res.w, ph: res.h, k: kk, key, mut: mutId || null, anchor: e.g.meta.anchor || null };
     spriteCache.set(ck, s);
     return s;
   };

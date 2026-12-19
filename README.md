@@ -272,3 +272,8 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 ## 4.2.0
 - NPC di tiap pulau (Kapten Laut, Mbah Rawa, Nenek Salju, Pak Bara, Peri Awan, Penjaga Hampa, Nona Hanami) menjual umpan khas pulau — hanya bisa dibeli di pulau itu. Umpan memberi bonus luck tambahan di perairan pulaunya (Mutiara, Lumut Rawa, Kristal Es, Bara Gunung, Bulu Awan, Serpih Hampa, Kelopak Hanami).
 - Tombol interaksi di bangunan pulau memakai nama bangunannya.
+
+## 4.3.0 — Ikan HD sungguhan
+- Resolusi dasar gambar ikan umum dinaikkan 2× (grid sprite dibangun 2× lebih detail: sirip, sisik, pola, mata), ukuran logis di dunia tetap sama.
+- Pola kulit (garis/bintik) tetap proporsional; tepi dihaluskan dengan EPX 1× + blur ringan pada sprite 2×.
+- Badan ikan kini meliuk lebih panjang (bukan hanya ekor); gerak tiap spesies tetap berbeda (meluncur ↔ mengibas).

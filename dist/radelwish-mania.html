@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=48;window.PA_BUILD=BUILD;window.PA_VERSION='4.2.0';
+(function(){var BUILD=49;window.PA_BUILD=BUILD;window.PA_VERSION='4.3.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -1437,10 +1437,20 @@ PA.fmtTime = function (sec) {
   const spriteCache = new Map();
   const urlCache = new Map();
 
+  /* ikan umum dibangun di grid 2× (resolusi dasar dobel) — ukuran logis tetap, detail 2× lebih halus */
+  function hd2(sp) {
+    const o = Object.assign({}, sp), m = (k) => { if (typeof o[k] === 'number') o[k] = Math.round(o[k] * 2); };
+    ['L', 'H', 'tl', 'up', 'dn', 'rp', 'yo'].forEach(m);
+    o._hd = 1; o.amp = (sp.amp || (sp.L > 44 ? 2 : 1)) * 2;
+    if (sp.eye) o.eye = Math.min(3, sp.eye + 1);
+    return o;
+  }
   function gridFor(id, spec) {
     let e = gridCache.get(id);
     if (!e) {
-      e = PA.builders[spec.b || 'fish'](spec, id);
+      const hd = !spec.b || spec.b === 'fish';
+      e = PA.builders[spec.b || 'fish'](hd ? hd2(spec) : spec, id);
+      e.k2 = hd;
       gridCache.set(id, e);
     }
     return e;
@@ -1486,7 +1496,9 @@ PA.fmtTime = function (sec) {
       }
       frames.push(toCanvas(buf, res.w, res.h));
     }
-    s = { frames, w: res.w, h: res.h, key, mut: mutId || null, anchor: e.g.meta.anchor || null };
+    const kk = e.k2 ? 2 : 1;
+    if (kk > 1) frames.forEach((f) => { f.k2 = 1; });
+    s = { frames, w: res.w / kk, h: res.h / kk, pw: res.w, ph: res.h, k: kk, key, mut: mutId || null, anchor: e.g.meta.anchor || null };
     spriteCache.set(ck, s);
     return s;
   };
@@ -1780,14 +1792,14 @@ PA.fmtTime = function (sec) {
     // tubuh
     for (let x = 0; x < W; x++) if (topY[x] != null) for (let y = topY[x]; y <= botY[x]; y++) g.px(x, y, pBody);
     // pola
-    const ctx = { x0, L, H };
+    const ctx = { x0, L, H }, hs = sp._hd ? 0.5 : 1;
     if (sp.pat) {
       const fn = makePattern(sp.pat, name, ctx);
       g.mapAcc((x, y, part) => {
         if (part.id !== pBody) return null;
         const u = (x - x0 + 0.5) / L, ta = topY[x], bt = botY[x];
         const v = bt > ta ? (y - ta) / (bt - ta) : 0.5;
-        return fn(u, v, x, y) || 0;
+        return fn(u, v, x * hs, y * hs) || 0;
       });
     }
     if (sp.pat2) {
@@ -1796,7 +1808,7 @@ PA.fmtTime = function (sec) {
         if (part.id !== pBody || g.a[i]) return null;
         const u = (x - x0 + 0.5) / L, ta = topY[x], bt = botY[x];
         const v = bt > ta ? (y - ta) / (bt - ta) : 0.5;
-        return fn2(u, v, x, y) || 0;
+        return fn2(u, v, x * hs, y * hs) || 0;
       });
     }
     // aksen sirip (ujung ekor / sirip bergaris)
@@ -1857,7 +1869,7 @@ PA.fmtTime = function (sec) {
     }
     ex.forEach((e) => DECOR[e] && DECOR[e](decoCtx));
 
-    g.meta.anim = { type: sp.anim || 'tail', tailX: tl + Math.round(L * 0.3), amp: sp.amp || (L > 44 ? 2 : 1) };
+    g.meta.anim = { type: sp.anim || 'tail', tailX: tl + Math.round(L * (sp._hd ? 0.5 : 0.3)), amp: sp.amp || (L > 44 ? 2 : 1) };
     return { g, ctx: decoCtx };
   };
 
@@ -8326,7 +8338,7 @@ PA.Render = (function () {
   const fishMap = new WeakMap();
   function fishHD(fr) {
     let o = fishMap.get(fr); if (o) return o;
-    const r = epx(epx(fr)); o = document.createElement('canvas'); o.width = r.width; o.height = r.height; const g = o.getContext('2d');
+    const r = fr.k2 ? epx(fr) : epx(epx(fr)); o = document.createElement('canvas'); o.width = r.width; o.height = r.height; const g = o.getContext('2d');
     try {
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       g.filter = 'blur(1.5px)'; g.drawImage(r, 0, 0); g.filter = 'none'; // haluskan dither/noise piksel jadi gradasi warna
@@ -8411,8 +8423,8 @@ PA.Render = (function () {
   /* ---------- memancing (top-down) ---------- */
   function silhouette(spr, k) {
     const key = spr.key + '|' + (spr.mut || '') + '|' + k; let s = sil.get(key); if (s) return s;
-    s = document.createElement('canvas'); s.width = spr.w; s.height = spr.h; const x = s.getContext('2d');
-    x.drawImage(spr.frames[k % spr.frames.length], 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#06182a'; x.fillRect(0, 0, spr.w, spr.h);
+    const sw = spr.pw || spr.w, sh = spr.ph || spr.h; s = document.createElement('canvas'); s.width = sw; s.height = sh; const x = s.getContext('2d');
+    x.drawImage(spr.frames[k % spr.frames.length], 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#06182a'; x.fillRect(0, 0, sw, sh);
     sil.set(key, s); return s;
   }
   function fishScale(item, spr) {
@@ -8429,7 +8441,7 @@ PA.Render = (function () {
     ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.rotate(ang); if (Math.cos(ang) < 0) ctx.scale(1, -1); ctx.scale(sc * (1 + 0.035 * Math.sin(TT * (5 + 4 * sp) + ph)), sc * (1 - 0.045 * Math.sin(TT * (5 + 4 * sp) + ph + 1)));
     if (silh) {
       if (ri >= 3) { ctx.globalAlpha = 0.13 + 0.05 * Math.sin(TT * 5); ctx.fillStyle = D.RAR[ri].color; ctx.beginPath(); ctx.ellipse(0, 0, spr.w * 0.75, spr.h * 0.95, 0, 0, 6.2832); ctx.fill(); }
-      ctx.globalAlpha = alpha; ctx.drawImage(silhouette(spr, fk % spr.frames.length), -spr.w / 2, -spr.h / 2);
+      ctx.globalAlpha = alpha; ctx.drawImage(silhouette(spr, fk % spr.frames.length), -spr.w / 2, -spr.h / 2, spr.w, spr.h);
     } else { ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(fishHD(fr), -spr.w / 2, -spr.h / 2, spr.w, spr.h); ctx.imageSmoothingEnabled = false; }
     ctx.restore(); ctx.globalAlpha = 1;
   }
@@ -8610,7 +8622,7 @@ PA.Render = (function () {
     const p = clamp(a.t / a.dur, 0, 1);
     const x = lerp(a.x0, P.x, p), y = lerp(a.y0, P.y - 26, p) - Math.sin(Math.PI * p) * 34;
     const fr = a.spr.frames[Math.floor(TT * 16) % a.spr.frames.length], sc = a.sc;
-    ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y)); ctx.rotate(p * 5.0); ctx.scale(sc, sc); ctx.drawImage(fishHD(fr), -fr.width / 2, -fr.height / 2, fr.width, fr.height); ctx.restore();
+    ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y)); ctx.rotate(p * 5.0); ctx.scale(sc, sc); { const kq = fr.k2 ? 2 : 1, fw = fr.width / kq, fh = fr.height / kq; ctx.drawImage(fishHD(fr), -fw / 2, -fh / 2, fw, fh); } ctx.restore();
     if (Math.random() < dt * 40) emit('p', x, y, { vy: 6, g: 20, life: 0.4, max: 0.4, col: '#e8f8ff', sz: 1 });
     if (p >= 1) catchAnim = null;
   }
