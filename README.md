@@ -284,3 +284,7 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 ## 4.3.2 — Air & ikan dipegang
 - Ikan yang dipegang kini solid 100% (tidak transparan) dan cahaya sekelilingnya tidak lagi memucatkan warna.
 - Air: kaustik (jaring cahaya) di perairan dangkal dan pusaran gelap di perairan dalam, di-bake per chunk (tanpa biaya FPS).
+
+## 4.4.0 — Air bergelombang
+- Air kini punya gelombang swell panjang + riak halus yang berjalan terus (periodik, 8 fase di-bake per chunk, crossfade), di seluruh dunia — bukan hanya di sekitar pemain.
+- FPS tidak turun (diukur dengan throttle CPU).
