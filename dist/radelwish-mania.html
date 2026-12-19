@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=52;window.PA_BUILD=BUILD;window.PA_VERSION='4.4.0';
+(function(){var BUILD=53;window.PA_BUILD=BUILD;window.PA_VERSION='4.5.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -7784,7 +7784,7 @@ PA.Aqua = (function () {
 PA.Render = (function () {
   const { clamp, lerp } = PA;
   const D = PA.D, Wd = PA.World, TS = Wd.TS, MW = Wd.MW, MH = Wd.MH, T = Wd.T;
-  const NW = 8, WPX = MW * TS, HPX = MH * TS, CH = 64, CX = WPX / CH, CY = HPX / CH;
+  const GU = 2, DX8 = [1, 1, 0, -1, -1, -1, 0, 1], DY8 = [0, 1, 1, 1, 0, -1, -1, -1], NW = 8, WPX = MW * TS, HPX = MH * TS, CH = 64, CX = WPX / CH, CY = HPX / CH;
   const hx = PA.hex2rgb;
   let hd = null, hg = null, hdOn = false, hsx = 0, hsy = 0;
   let cv, ctx, W = 320, H = 180, Q = 1, SC = 3, TT = 0, shake = 0;
@@ -7955,9 +7955,9 @@ PA.Render = (function () {
   function bake(cx, cy) {
     const X0 = cx * CH, Y0 = cy * CH;
     for (let j = 0; j < SZ; j++) { const wy = Y0 + j - PADN; for (let i = 0; i < SZ; i++) tt[j * SZ + i] = terrAt(X0 + i - PADN, wy); }
-    const base = document.createElement('canvas'); base.width = base.height = CH;
+    let base = document.createElement('canvas'); base.width = base.height = CH;
     const bctx = base.getContext('2d'), img = bctx.createImageData(CH, CH), d = img.data;
-    let hasWater = false, foamD = null; const hL = new Array(NW).fill(null); const sparks = [];
+    let hasWater = false, foamD = null; const hL = new Array(NW).fill(null), wL = new Array(NW).fill(null); const sparks = [];
     for (let j = 0; j < CH; j++) {
       const wy = Y0 + j;
       for (let i = 0; i < CH; i++) {
@@ -8016,6 +8016,13 @@ PA.Render = (function () {
             if (ff > 0.55) { const sw = vn(wx, wy * 1.7, 15, 75); if (sw > 0.6) { const q = (sw - 0.6) * 0.5; r *= 1 - q; g *= 1 - q * 0.8; b *= 1 - q * 0.5; } }
           }
           col = [r, g, b];
+          if (dl <= 7 && zid !== 'rawa') { // ombak menyapu pantai: garis buih maju-mundur (periodik, per fase)
+            const ofs = (vn(wx, wy, 20, 91) - 0.5) * 5;
+            for (let k = 0; k < NW; k++) {
+              const sw = 0.5 + 0.5 * Math.sin(k * 6.2832 / NW + ofs), fr = 1.5 + 5 * sw;
+              if (dl <= fr + 0.4) { const a = dl >= fr - 1.1 ? 205 : Math.round(70 * (1 - dl / fr)); if (a > 6) { let h = wL[k]; if (!h) h = wL[k] = new Uint8ClampedArray(CH * CH * 4); h[o] = zp.fo[0]; h[o + 1] = zp.fo[1]; h[o + 2] = zp.fo[2]; h[o + 3] = a; } }
+            }
+          }
           // buih / kilau
           if (dl <= 3 && zid !== 'rawa') {
             if (!foamD) foamD = new Uint8ClampedArray(CH * CH * 4);
@@ -8041,13 +8048,32 @@ PA.Render = (function () {
           }
           const below = t === T.CLIFF && tt[(j + PADN + 2) * SZ + (i + PADN)] !== T.CLIFF;
           col = landRGB(t, wx, wy, edge, below);
+          if (t === T.SAND || t === T.PATH || t === T.WET) { // pasir basah tergerus ombak: gelap + riak buih di ujung sapuan
+            let ld = 99; const li = j + PADN, lj = i + PADN;
+            for (let st = 1; st <= 4 && ld === 99; st++) for (let q = 0; q < 8; q++) {
+              const ddx = DX8[q] * st, ddy = DY8[q] * st;
+              if (tt[(li + ddy) * SZ + (lj + ddx)] === T.WATER) { ld = st * (q & 1 ? 1.41 : 1); break; }
+            }
+            if (ld < 99) {
+              const ofs = (vn(wx, wy, 20, 91) - 0.5) * 5;
+              for (let k = 0; k < NW; k++) {
+                const sw = 0.5 + 0.5 * Math.sin(k * 6.2832 / NW + ofs), reach = 4.6 * sw - 0.2;
+                if (ld <= reach) { let h = wL[k]; if (!h) h = wL[k] = new Uint8ClampedArray(CH * CH * 4); if (reach - ld < 0.95) { h[o] = 255; h[o + 1] = 255; h[o + 2] = 255; h[o + 3] = 200; } else { h[o] = 62; h[o + 1] = 46; h[o + 2] = 30; h[o + 3] = Math.round(96 * (1 - ld / 6)); } }
+              }
+            }
+          }
         }
         d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
       }
     }
     bctx.putImageData(img, 0, 0);
+    { // resolusi dasar 2×: haluskan piksel tunggal (death-pixel) & tangga diagonal, lalu pertajam sedikit
+      const big = document.createElement('canvas'); big.width = big.height = CH * GU; const bg = big.getContext('2d');
+      bg.imageSmoothingEnabled = true; bg.imageSmoothingQuality = 'high'; bg.filter = 'contrast(1.07) saturate(1.06)'; bg.drawImage(base, 0, 0, CH * GU, CH * GU); bg.filter = 'none';
+      base = big;
+    }
     const mk = (arr) => { if (!arr) return null; const c = document.createElement('canvas'); c.width = c.height = CH; c.getContext('2d').putImageData(new ImageData(arr, CH, CH), 0, 0); return c; };
-    return { c: base, foam: mk(foamD), hw: hL.map(mk), sp: sparks, water: hasWater };
+    return { c: base, foam: mk(foamD), hw: hL.map(mk), ws: wL.map(mk), sp: sparks, water: hasWater || wL.some(Boolean) };
   }
   let fbChunk = null;
   function fallbackChunk() {
@@ -8757,13 +8783,15 @@ PA.Render = (function () {
   function drawGround() {
     const c0 = Math.max(0, Math.floor(cam.x / CH)), c1 = Math.min(CX - 1, Math.floor((cam.x + W - 1) / CH));
     const r0 = Math.max(0, Math.floor(cam.y / CH)), r1 = Math.min(CY - 1, Math.floor((cam.y + H - 1) / CH));
-    const wp = TT * 1.6, wi = Math.floor(wp) % NW, wf = wp - Math.floor(wp), fa = 0.62 + 0.38 * Math.sin(TT * 1.7);
+    const wsp = TT * 1.1, wsi = Math.floor(wsp) % NW, wsf = wsp - Math.floor(wsp), wp = TT * 1.6, wi = Math.floor(wp) % NW, wf = wp - Math.floor(wp), fa = 0.62 + 0.38 * Math.sin(TT * 1.7);
     ctx.fillStyle = '#0a2860'; ctx.fillRect(0, 0, W, H);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
     for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) {
       const ch = chunkAt(cx, cy), x = cx * CH - Math.round(cam.x), y = cy * CH - Math.round(cam.y);
-      ctx.drawImage(ch.c, x, y);
+      ctx.drawImage(ch.c, x, y, CH, CH);
       if (ch.water) {
         if (ch.hw) { const l0 = ch.hw[wi], l1 = ch.hw[(wi + 1) % NW]; if (l0) { ctx.globalAlpha = 1 - wf; ctx.drawImage(l0, x, y); } if (l1) { ctx.globalAlpha = wf; ctx.drawImage(l1, x, y); } }
+        if (ch.ws) { const l0 = ch.ws[wsi], l1 = ch.ws[(wsi + 1) % NW]; if (l0) { ctx.globalAlpha = 1 - wsf; ctx.drawImage(l0, x, y); } if (l1) { ctx.globalAlpha = wsf; ctx.drawImage(l1, x, y); } }
         if (ch.foam) { ctx.globalAlpha = fa; ctx.drawImage(ch.foam, x, y + (fa > 0.9 ? 0 : 0)); }
         ctx.globalAlpha = 1;
         const sp = ch.sp;
@@ -8775,6 +8803,7 @@ PA.Render = (function () {
         ctx.globalAlpha = 1;
       }
     }
+    ctx.imageSmoothingEnabled = false;
   }
 
   function frame(dt) {

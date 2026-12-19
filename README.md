@@ -288,3 +288,7 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 ## 4.4.0 — Air bergelombang
 - Air kini punya gelombang swell panjang + riak halus yang berjalan terus (periodik, 8 fase di-bake per chunk, crossfade), di seluruh dunia — bukan hanya di sekitar pemain.
 - FPS tidak turun (diukur dengan throttle CPU).
+
+## 4.5.0 — Pantai tergerus ombak & tanah 2× lebih halus
+- Ombak menyapu pantai bergantian maju-mundur: garis buih, pasir basah menggelap, tepi sapuan berbuih (8 fase periodik, di-bake).
+- Resolusi dasar tanah/air 2× (4× piksel): piksel tunggal 'death pixel' dan tangga diagonal dihaluskan, kontras sedikit dipertajam.
