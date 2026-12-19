@@ -165,6 +165,9 @@
     ec = ec || '#f7f3e4';
     const { eyeW, eyeP } = ids;
     if (size <= 1) { g.px(ex, ey, eyeP); return; }
+    if (size >= 4) { const r = size / 2, cx = ex + r - 0.5, cy = ey + r - 0.5;
+      for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size; dx++) { const d = Math.hypot(ex + dx - cx, ey + dy - cy); if (d <= r) g.px(ex + dx, ey + dy, d <= r * 0.62 && ex + dx >= cx - r * 0.25 ? eyeP : eyeW); }
+      return; }
     if (size === 2) {
       g.px(ex, ey, eyeW); g.px(ex + 1, ey, eyeP); g.px(ex, ey + 1, eyeP); g.px(ex + 1, ey + 1, eyeP);
       return;
@@ -263,7 +266,7 @@
     // tubuh
     for (let x = 0; x < W; x++) if (topY[x] != null) for (let y = topY[x]; y <= botY[x]; y++) g.px(x, y, pBody);
     // pola
-    const ctx = { x0, L, H }, hs = sp._hd ? 0.5 : 1;
+    const ctx = { x0, L, H }, hs = sp._hd ? 1 / sp._hd : 1;
     if (sp.pat) {
       const fn = makePattern(sp.pat, name, ctx);
       g.mapAcc((x, y, part) => {

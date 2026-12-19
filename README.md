@@ -277,3 +277,6 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 - Resolusi dasar gambar ikan umum dinaikkan 2× (grid sprite dibangun 2× lebih detail: sirip, sisik, pola, mata), ukuran logis di dunia tetap sama.
 - Pola kulit (garis/bintik) tetap proporsional; tepi dihaluskan dengan EPX 1× + blur ringan pada sprite 2×.
 - Badan ikan kini meliuk lebih panjang (bukan hanya ekor); gerak tiap spesies tetap berbeda (meluncur ↔ mengibas).
+
+## 4.3.1 — Detail ikan ~9×
+- Grid dasar ikan umum naik ke 3× per sumbu (9× jumlah piksel), mata bulat dengan pupil, pola kulit tetap proporsional, tepi lebih halus.

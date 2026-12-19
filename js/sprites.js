@@ -630,11 +630,12 @@
   const urlCache = new Map();
 
   /* ikan umum dibangun di grid 2× (resolusi dasar dobel) — ukuran logis tetap, detail 2× lebih halus */
+  const HK = 3; // faktor resolusi dasar ikan (3× per sumbu = 9× jumlah piksel)
   function hd2(sp) {
-    const o = Object.assign({}, sp), m = (k) => { if (typeof o[k] === 'number') o[k] = Math.round(o[k] * 2); };
+    const o = Object.assign({}, sp), m = (k) => { if (typeof o[k] === 'number') o[k] = Math.round(o[k] * HK); };
     ['L', 'H', 'tl', 'up', 'dn', 'rp', 'yo'].forEach(m);
-    o._hd = 1; o.amp = (sp.amp || (sp.L > 44 ? 2 : 1)) * 2;
-    if (sp.eye) o.eye = Math.min(3, sp.eye + 1);
+    o._hd = HK; o.amp = (sp.amp || (sp.L > 44 ? 2 : 1)) * HK;
+    const e0 = sp.eye || (sp.L >= 34 ? 3 : sp.L >= 18 ? 2 : 1); o.eye = Math.max(2, Math.round(e0 * HK * 0.75));
     return o;
   }
   function gridFor(id, spec) {
@@ -688,8 +689,8 @@
       }
       frames.push(toCanvas(buf, res.w, res.h));
     }
-    const kk = e.k2 ? 2 : 1;
-    if (kk > 1) frames.forEach((f) => { f.k2 = 1; });
+    const kk = e.k2 ? HK : 1;
+    if (kk > 1) frames.forEach((f) => { f.k2 = kk; });
     s = { frames, w: res.w / kk, h: res.h / kk, pw: res.w, ph: res.h, k: kk, key, mut: mutId || null, anchor: e.g.meta.anchor || null };
     spriteCache.set(ck, s);
     return s;
