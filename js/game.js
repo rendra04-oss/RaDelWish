@@ -338,7 +338,7 @@
     if (s.rods.includes(id)) return 'own';
     if (s.lvl < r.lvl) return 'lvl';
     if (s.coins < r.price) return 'coin';
-    s.coins -= r.price; s.rods.push(id); s.rod = id; G.checkAch(); return 'ok';
+    s.coins -= r.price; s.rods.push(id); if (r.p >= G.rodOf().p) s.rod = id; G.checkAch(); return 'ok'; // joran gaya yang lebih lemah tidak menggantikan joran utama
   };
   G.equipRod = (id) => { if (G.state.rods.includes(id)) { G.state.rod = id; return true; } return false; };
   G.buyBait = function (id, n) {
@@ -496,6 +496,26 @@
     fs.biteIn = Math.max(3.2, (6 + Math.random() * 10) * (1 + D.FI[fs.item.id].ri * 0.1) / c.speed) * (fs.perfect ? 0.85 : 1);
     G.setState('cast');
   };
+  /* ---------- syarat joran, tarikan, dan tantangan minigame ---------- */
+  G.needP = (f) => (f && f.np) || 1; // kekuatan joran (⚡) minimum agar senar tidak putus
+  G.TWISTS = { arus: 'Arus Kuat', goyang: 'Bar Goyang', anak: 'Beranak', sentak: 'Sentakan', hilang: 'Menghilang', sempit: 'Zona Menyempit', balik: 'Arus Balik' };
+  const TW_IDS = Object.keys(G.TWISTS);
+  /* makin tinggi tier ikan, makin banyak tantangan yang menyertai tarikannya (tersembunyi sampai terjadi) */
+  G.pickTwists = function (ri, szT) {
+    let n = ri <= 1 ? 0 : ri === 2 ? (Math.random() < 0.3 ? 1 : 0) : ri === 3 ? 1 : ri === 4 ? 1 + (Math.random() < 0.5 ? 1 : 0) : ri <= 6 ? 2 : 3;
+    if (szT >= 3) n++;
+    n = Math.min(3, n);
+    const pool = TW_IDS.slice(), out = [];
+    while (n-- > 0 && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    return out;
+  };
+  /* kekuatan tarikan yang terasa (0..5): satu-satunya petunjuk tier ikan, dengan sedikit noise */
+  G.pullOf = function (ri) {
+    const base = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5][Math.max(0, Math.min(10, ri | 0))];
+    return clamp(base + (Math.random() < 0.28 ? (Math.random() < 0.5 ? -1 : 1) : 0), 0, 5);
+  };
+  G.ZM = [1, 1, 1.15, 1.28, 1.1, 1.3, 1.04, 1.03, 1.02, 0.86, 0.92]; // pengali tinggi zona hijau per tier (hasil kalibrasi tingkat kesulitan)
+  G.PULLN = ['Ringan', 'Sedang', 'Kuat', 'Sangat kuat', 'Dahsyat', 'MONSTER'];
   G.hook = function () {
     if (fs.st !== 'bite') return;
     const f = D.FI[fs.item.id];
@@ -503,17 +523,23 @@
     const diff = f.diff;
     const mv = f.mv || 'smooth';
     // jumlah ronde: makin langka (dan makin besar) ikannya, makin banyak ronde & makin sulit
-    const it = fs.item, szT = it.size && D.MI[it.size] ? D.MI[it.size].tier || 0 : 0;
-    const rounds = Math.min(8, [1, 1, 1, 2, 2, 3, 3, 3, 4, 5, 6][f.ri] + (szT >= 1 ? 1 : 0) + (szT >= 3 ? 1 : 0));
-    const hard = 1 + f.ri * 0.012;
+    const it = fs.item, szT = it.size && D.MI[it.size] ? D.MI[it.size].tier || 0 : 0, ri = f.ri;
+    const rounds = Math.min(8, [1, 1, 1, 2, 2, 3, 3, 3, 4, 5, 6][ri] + (szT >= 1 ? 1 : 0) + (szT >= 3 ? 1 : 0));
+    const hard = (1 + ri * 0.012) * (1 + ri * 0.022);
+    const np = G.needP(f), def = it.dev ? 0 : Math.max(0, np - G.rodOf().p); // joran terlalu lemah → senar putus
+    const tw = G.pickTwists(ri, szT);
     fs.reel = {
       z: 0.2, vz: 0, f: 0.5, ft: 0.5, tt: 0, prog: 0.3, time: 0, diff, mv, round: 1, rounds, hard,
-      zoneH: clamp(0.24 + c.ctrl - 0.012 * diff, 0.12, 0.62),
+      zoneH: clamp(0.24 + c.ctrl - 0.012 * diff, 0.12, 0.62) * (1 - ri * 0.008) * (G.ZM[ri] || 1),
       fill: (0.2 + 0.025 * c.power) * c.strength, drain: Math.max(0.06, 0.1 + 0.022 * diff - 0.004 * c.power),
       speed: (0.2 + 0.05 * diff) * hard, hold: false, inside: false, shake: 0, flash: 0,
+      np, def, pull: G.pullOf(ri), tw, line: 1, snapRate: def > 0 ? 0.42 + 0.22 * Math.min(3, def) : 0,
+      cur: 0, curT: 0.5, kickT: 1.6 + Math.random(), swayK: 0, kids: null, kidIn: false, jPh: 0, jT: 2 + Math.random() * 1.5, fadeT: Math.random() * 2, revPh: 0, revT: 3 + Math.random() * 2, rev: false, msg: '', msgT: 0, zh: 0,
     };
-    fs.reel.z = fs.reel.zoneH / 2;
-    fs.autoWait = 2.2 + Math.random() * 1.2 + (fs.reel.rounds - 1) * 0.9;
+    const r = fs.reel;
+    r.zh = r.zoneH; r.z = r.zoneH / 2;
+    if (tw.includes('anak')) { r.kids = []; for (let i = 0; i < (ri >= 8 ? 3 : 2); i++) r.kids.push({ f: 0.1 + Math.random() * 0.8, ft: 0.5, tt: Math.random() * 0.8 }); }
+    fs.autoWait = 2.2 + Math.random() * 1.2 + (r.rounds - 1) * 0.9;
     G.setState('reel');
     PA.Audio.play('hook');
   };
@@ -561,22 +587,58 @@
 
   function updateReel(dt) {
     const r = fs.reel; if (!r) return;
-    r.time += dt;
+    r.time += dt; if (r.msgT > 0) r.msgT -= dt;
     if (fs.auto) {
       fs.autoWait -= dt;
       r.prog = clamp(0.3 + (2.2 - Math.max(0, fs.autoWait)) * 0.1, 0.05, 0.9); r.round = Math.min(r.rounds, 1 + Math.floor((r.time / (2.2 + (r.rounds - 1) * 0.9 + 1.2)) * r.rounds));
       if (fs.autoWait <= 0) {
+        if (r.def > 0) return failCatch('snap');
         const c = fs.calc;
-        const p = clamp(0.62 + 0.045 * c.power - 0.055 * r.diff + (G.state.set.assist || 0) * 0.08 - (r.rounds - 1) * 0.05, 0.1, 0.97);
+        const p = clamp(0.62 + 0.045 * c.power - 0.055 * r.diff + (G.state.set.assist || 0) * 0.08 - (r.rounds - 1) * 0.05 - r.tw.length * 0.05, 0.1, 0.97);
         if (Math.random() < p) finishCatch(); else failCatch();
       }
       return;
     }
+    const has = (k) => r.tw.indexOf(k) >= 0;
+    // zona menyempit-melebar
+    r.zh = has('sempit') ? r.zoneH * (1 - 0.36 * (0.5 + 0.5 * Math.sin(r.time * 1.9))) : r.zoneH;
+    // arus: menyeret zona naik/turun
+    let cur = 0;
+    if (has('arus')) { r.curT -= dt; if (r.curT <= 0) { let v = Math.random() * 2 - 1; if (Math.abs(v) < 0.4) v = v < 0 ? -0.4 : 0.4; r.cur = v; r.curT = 1.1 + Math.random() * 1.4; } cur = r.cur * 1.5; }
+    // goyang: zona terlonjak tiba-tiba, bar bergoyang
+    if (has('goyang')) {
+      r.kickT -= dt;
+      if (r.kickT <= 0) { r.vz += (Math.random() < 0.5 ? -1 : 1) * (0.9 + Math.random() * 0.7); r.kickT = 1.3 + Math.random() * 1.7; r.swayK = 1; r.msg = 'GOYANG!'; r.msgT = 0.5; }
+      if (r.swayK > 0) r.swayK = Math.max(0, r.swayK - dt * 1.3);
+    }
+    // balik: kontrol terbalik sesaat (ada peringatan dulu)
+    let rev = false;
+    if (has('balik')) {
+      r.revT -= dt;
+      if (r.revPh === 0 && r.revT <= 0) { r.revPh = 1; r.revT = 0.75; r.msg = 'KONTROL TERBALIK!'; r.msgT = 0.75; }
+      else if (r.revPh === 1 && r.revT <= 0) { r.revPh = 2; r.revT = 1.3; r.msg = 'TERBALIK!'; r.msgT = 1.3; }
+      else if (r.revPh === 2 && r.revT <= 0) { r.revPh = 0; r.revT = 3.2 + Math.random() * 2.6; }
+      rev = r.revPh === 2;
+    }
+    r.rev = rev;
+    // sentakan: ikan menyentak keras, jangan menarik saat itu atau senar putus
+    let jerk = false;
+    if (has('sentak')) {
+      r.jT -= dt;
+      if (r.jPh === 0 && r.jT <= 0) { r.jPh = 1; r.jT = 0.6; r.msg = 'AWAS! LEPAS TARIKAN'; r.msgT = 0.6; }
+      else if (r.jPh === 1 && r.jT <= 0) { r.jPh = 2; r.jT = 0.95; r.msg = 'SENTAKAN!'; r.msgT = 0.95; r.ft = clamp(r.f + (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.25), 0.06, 0.94); r.tt = 0.9; }
+      else if (r.jPh === 2 && r.jT <= 0) { r.jPh = 0; r.jT = 2.1 + Math.random() * 2.2; }
+      jerk = r.jPh === 2;
+      if (jerk && r.hold) r.line -= dt * 0.62; else if (!(r.def > 0)) r.line = Math.min(1, r.line + dt * 0.1);
+    }
+    // joran terlalu lemah: senar menegang terus sampai putus (tidak bisa menang)
+    if (r.def > 0) { r.line -= dt * r.snapRate; r.prog = Math.min(r.prog, 0.9); }
+    if (r.line <= 0) return failCatch('snap');
     // zona pemain
-    const acc = r.hold ? 3.1 : -2.6;
+    const acc = ((r.hold !== rev) ? 3.1 : -2.6) + cur;
     r.vz = clamp(r.vz + acc * dt, -1.3, 1.5);
     r.z += r.vz * dt;
-    const lo = r.zoneH / 2, hi = 1 - r.zoneH / 2;
+    const lo = r.zh / 2, hi = 1 - r.zh / 2;
     if (r.z < lo) { r.z = lo; r.vz = Math.abs(r.vz) * 0.25; }
     if (r.z > hi) { r.z = hi; r.vz = -Math.abs(r.vz) * 0.2; }
     // gerak ikan
@@ -586,13 +648,22 @@
       r.tt = r.mv === 'dart' ? 0.35 + Math.random() * 0.55 : r.mv === 'float' ? 1.2 + Math.random() * 1.2 : 0.7 + Math.random() * 1.0;
       if (r.mv === 'dart' && Math.random() < 0.4) r.ft = clamp(r.f + (Math.random() - 0.5) * 0.7, 0.06, 0.94);
     }
-    const sp = r.speed * (r.mv === 'dart' ? 2.4 : r.mv === 'float' ? 0.7 : 1);
+    const sp = r.speed * (r.mv === 'dart' ? 2.4 : r.mv === 'float' ? 0.7 : 1) * (jerk ? 1.8 : 1);
     const d = r.ft - r.f;
     r.f += clamp(d, -sp * dt, sp * dt);
     r.f = clamp(r.f, 0.04, 0.96);
-    const inside = Math.abs(r.f - r.z) <= r.zoneH / 2 + 0.01;
+    // anak ikan (pengecoh)
+    let kidIn = false;
+    if (r.kids) r.kids.forEach((k) => {
+      k.tt -= dt; if (k.tt <= 0) { k.ft = 0.08 + Math.random() * 0.84; k.tt = 0.5 + Math.random() * 0.9; }
+      const ks = r.speed * 1.3; k.f += clamp(k.ft - k.f, -ks * dt, ks * dt);
+      if (Math.abs(k.f - r.z) <= r.zh / 2 + 0.01) kidIn = true;
+    });
+    r.kidIn = kidIn;
+    if (has('hilang')) r.fadeT += dt;
+    const inside = Math.abs(r.f - r.z) <= r.zh / 2 + 0.01;
     r.inside = inside;
-    r.prog += (inside ? r.fill : -r.drain) * dt;
+    r.prog += (inside ? r.fill : -r.drain * (kidIn ? 1.35 : 1)) * dt;
     r.shake = inside ? 0.4 : 1;
     if (r.flash > 0) r.flash -= dt;
     if (r.prog >= 1) {
@@ -605,9 +676,9 @@
     else if (Math.random() < dt * 14) G.emit('tick');
   }
 
-  function failCatch() {
-    G.state.stats.escapes++;
-    G.emit('escape', 'lost');
+  function failCatch(why) {
+    const st = G.state.stats; st.escapes++; if (why === 'snap') st.snaps = (st.snaps || 0) + 1;
+    G.emit('escape', why || 'lost');
     fs.item = null; fs.reel = null; G.setState('idle');
   }
   function finishCatch() {

@@ -47,7 +47,7 @@
     else if (fs.auto && st !== 'bite') msg = st === 'reel' ? 'Auto menarik…' : st === 'wait' ? 'Auto menunggu gigitan…' : 'Auto memancing aktif';
     else if (inRoom) msg = Play.near ? '' : 'Jelajahi kolam raksasa lewat jembatan kaca. Atur ikan di Panel Ikan, tema di Konsol.';
     else if (sel) msg = Hd.isHeld() ? 'Memegang ' + D.FI[sel.id].name + ' · tekan LEPAS' : 'Pratinjau ikan · tekan PEGANG';
-    else msg = { idle: castCount < 3 ? 'Bidik ke air (analog kanan), tahan MANCING' : '', charge: 'Lepas di zona emas!', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: fs.reel && fs.reel.rounds > 1 ? 'Ronde ' + fs.reel.round + '/' + fs.reel.rounds + ' · tahan untuk menaikkan zona hijau' : 'Tahan untuk menaikkan zona hijau', result: '' }[st] || '';
+    else msg = { idle: castCount < 3 ? 'Bidik ke air (analog kanan), tahan MANCING' : '', charge: 'Lepas di zona emas!', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: 'Tahan: zona naik · Lepas: turun. Jaga ikan di zona hijau!', result: '' }[st] || '';
     if (st === 'idle' && !bait && !fs.auto && !inRoom && !sel && castCount >= 3) msg = 'Tanpa umpan: ketuk ikon umpan';
     setText('status', msg);
     const stat = $('status'); if (!Hd.editing) stat.style.display = msg ? '' : 'none'; stat.classList.toggle('alert', st === 'bite');
@@ -202,7 +202,10 @@
           row('LEMPAR', 'Tahan lalu lepas di zona emas. Jarak lempar mengikuti kekuatan. (PC: Spasi atau klik tahan)'),
           row('AKSI', 'Tombol kuning muncul saat dekat bangunan atau papan. (PC: E)'),
           row('AUTO', 'Memancing otomatis ke arah bidik terakhir (butuh skill Auto).'),
-          row('TARIK', 'Saat ikan menggigit tekan ANGKAT!, lalu tahan untuk menaikkan zona hijau.')),
+          row('TARIK', 'Saat ikan menggigit tekan ANGKAT!, lalu tahan untuk menaikkan zona hijau. Bar tarikan selalu ada di samping karaktermu, ukurannya tetap walau di-zoom.'),
+          row('MISTERI', 'Ikan yang menggigit tidak kelihatan. Satu-satunya petunjuk adalah kekuatan tarikan: makin kuat, makin langka. Awas tantangan acak: Arus, Goyang, Beranak, Sentakan, Menghilang, Zona Menyempit, Arus Balik.'),
+          row('JORAN ⚡', 'Ikan langka butuh joran lebih kuat. Joran terlalu lemah: senar tegang lalu PUTUS. Lihat syarat tiap ikan di Indeks. Angka ⚡ di tombol joran (kanan bawah) = kekuatan jorannmu; ketuk strip statistik untuk melihat batasnya.'),
+          row('STATISTIK', 'Strip di kiri atas: Luck, EXP, peluang Mutasi, Harga jual, plus peluang ADMIN dan GREATEST per lemparan. Ketuk untuk rincian.')),
         h('div', { class: 'sect' }, 'Tombol di layar'),
         h('div', { class: 'hgrid' },
           row('', 'Tas: ikan hasil tangkapan, jual atau simpan.', 'bag'),
@@ -251,7 +254,10 @@
   /* ---------- peristiwa game ---------- */
   function vib(ms) { if (S().set.vibrate && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* abaikan */ } }
   G.on('bite', () => { PA.Audio.play('bite'); vib([60, 40, 60]); });
-  G.on('escape', (why) => { PA.Audio.play('escape'); U.toast(why === 'late' ? 'Terlambat! Ikan kabur.' : 'Ikan lepas…', 'bad'); });
+  G.on('escape', (why) => {
+    PA.Audio.play(why === 'snap' ? 'snap' : 'escape'); if (why === 'snap') vib([120, 60, 160]);
+    U.toast(why === 'late' ? 'Terlambat! Ikan kabur.' : why === 'snap' ? 'Senar putus! Tarikannya terlalu kuat untuk jorannya.' : 'Ikan lepas…', 'bad');
+  });
   G.on('tick', () => { const t = performance.now(); if (t - tickT > 130) { tickT = t; PA.Audio.play('tick'); } });
   G.on('level', (lv) => { PA.Audio.play('level'); U.toast(`LEVEL NAIK! Lv ${lv} · +poin skill`, 'good'); });
   G.on('ach', (a) => { PA.Audio.play('unlock'); U.toast('Pencapaian: ' + a.n, 'warn'); });

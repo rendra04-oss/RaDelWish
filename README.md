@@ -302,3 +302,15 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 - Aura lebih tebal (pita cahaya, partikel besar); ransel & jubah diperbesar.
 - Gua tersembunyi tiap pulau punya bentuk berbeda (sabit, dumbbell, silang, cincin, segitiga, bunga).
 - Performa diukur dengan throttle CPU 6×: setara 4.5.0 di setiap tingkat grafis.
+
+## 4.7.0 — Pancing ala "kotak misteri": syarat joran, tantangan tarik, strip statistik
+- **Syarat joran per ikan**: tiap rarity butuh kekuatan joran (⚡) minimum — Common/Uncommon ⚡1, Rare ⚡2, Epic ⚡3, Legendary ⚡5, Divine ⚡6, Secret ⚡8, Eternal ⚡9, ADMIN/Greatest ⚡10. Joran yang terlalu lemah membuat **senar tegang lalu putus** (ikan & umpan hilang).
+- **Ikan misteri**: siluet ikan, getaran, dan bar waktu di dunia dihapus. Satu-satunya petunjuk adalah **kekuatan tarikan** (Ringan → MONSTER) yang naik mengikuti tier ikan.
+- **Tantangan minigame acak** (makin langka makin banyak, tersembunyi sampai terjadi): Arus Kuat, Bar Goyang, Beranak (ikan kecil pengecoh), Sentakan (lepas tahan atau senar putus), Menghilang, Zona Menyempit, Arus Balik (kontrol terbalik). Selalu ada peringatan sebelum kejutan.
+- **Bar tarikan tetap**: dipindah ke layar (overlay), selalu di samping karakter dengan ukuran tetap — zoom in/out tidak lagi membuat menarik lebih mudah.
+- **Indeks**: lencana ⚡ di tiap ikan dan baris "Membutuhkan joran ⚡×N" (juga untuk ikan yang belum ditemukan), plus peringatan bila jorannmu terlalu lemah.
+- **12 joran baru (total 22)** dan **11 umpan baru (total 28)** dengan ikon sendiri; membeli joran gaya yang lebih lemah tidak lagi menggantikan joran utama.
+- **Toko lebih simpel**: bagian Milikmu / Bisa dibeli / Terkunci (terkunci jadi satu baris), kartu ringkas dengan "Tahan ikan s/d …", ketuk untuk rincian. Pilihan cepat joran diurutkan menurut kekuatan.
+- **Strip statistik di HUD** (saran player): Luck %, EXP %, peluang Mutasi %, Harga jual %, plus peluang **ADMIN** dan **GREATEST** (1:N). Ketuk untuk rincian dengan persentase, kekuatan & batas joran, dan tombol ke tabel peluang lengkap. Bisa digeser lewat Atur HUD.
+- Kesulitan tiap tier dikalibrasi dengan bot berlatensi 0,2 dtk: menang ±99% (Common) turun bertahap ke ±25% (Greatest) dengan joran yang pas.
+- Tes: `dev/v41_reel.py`, `dev/v41_shots.py` (ukuran overlay tetap di zoom 0.5/1/2), `dev/v41_water.py`, `dev/v41_soak.py` (500 siklus tanpa macet).

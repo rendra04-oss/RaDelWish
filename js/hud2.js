@@ -34,7 +34,7 @@
   const rarCol = (ri) => D.RAR[ri].color;
   const mutName = (it) => (it.mut && D.MI[it.mut] ? D.MI[it.mut].name + ' ' : '');
   Hd.rarCol = rarCol;
-  const pops = () => { $('mpop').hidden = true; $('qpop').hidden = true; $('epan').hidden = true; };
+  const pops = () => { $('mpop').hidden = true; $('qpop').hidden = true; $('epan').hidden = true; $('spop').hidden = true; };
   Hd.closePops = pops;
   const play = (n, a) => { try { PA.Audio.play(n, a); } catch (e) { /* abaikan */ } };
   const syncMe = () => { try { PA.MP && PA.MP.sync && PA.MP.sync(); } catch (e) { /* abaikan */ } };
@@ -145,13 +145,13 @@
     pops(); p.innerHTML = ''; p.className = 'px'; p.dataset.k = kind; p.hidden = false;
     if (kind === 'bait') {
       p.appendChild(h('h5', null, 'PILIH UMPAN'));
-      const have = D.BAITS.filter((b) => (s.baits[b.id] || 0) > 0);
+      const have = D.BAITS.filter((b) => (s.baits[b.id] || 0) > 0).sort((a, c) => c.price - a.price);
       have.forEach((b) => p.appendChild(h('button', { class: 'ql' + (s.bait === b.id ? ' eq' : ''), onclick: () => { G.equipBait(b.id); play('click'); p.hidden = true; G.save(); } }, h('img', { src: PA.baitURL(b.id), alt: '' }), h('div', null, b.name, h('small', null, b.d)), h('b', null, '×' + s.baits[b.id]))));
       if (!have.length) p.appendChild(h('div', { class: 'small muted' }, 'Belum punya umpan.'));
       p.appendChild(h('button', { class: 'ql', onclick: () => { p.hidden = true; U.open('toko', { sub: 'umpan' }); } }, h('img', { src: icon('store'), alt: '' }), h('div', null, 'Beli di Toko', h('small', null, 'Umpan lebih bagus, luck lebih tinggi'))));
     } else {
       p.appendChild(h('h5', null, 'PILIH JORAN'));
-      D.RODS.filter((r) => s.rods.includes(r.id)).forEach((r) => p.appendChild(h('button', { class: 'ql' + (s.rod === r.id ? ' eq' : ''), onclick: () => { G.equipRod(r.id); play('click'); p.hidden = true; G.save(); } }, h('img', { src: PA.rodURL(r), alt: '' }), h('div', null, r.name, h('small', null, 'Luck +' + Math.round(r.luck * 100) + '% · ' + r.eff)), h('b', null, '⚡×' + r.p))));
+      D.RODS.filter((r) => s.rods.includes(r.id)).sort((a, c) => c.p - a.p || c.luck - a.luck).forEach((r) => p.appendChild(h('button', { class: 'ql' + (s.rod === r.id ? ' eq' : ''), onclick: () => { G.equipRod(r.id); play('click'); p.hidden = true; G.save(); } }, h('img', { src: PA.rodURL(r), alt: '' }), h('div', null, r.name, h('small', null, 'Tahan ' + D.RAR[D.rodCapRi(r.p)].name + ' · Luck +' + Math.round(r.luck * 100) + '%')), h('b', null, '⚡×' + r.p))));
       p.appendChild(h('button', { class: 'ql', onclick: () => { p.hidden = true; U.open('toko', { sub: 'joran' }); } }, h('img', { src: icon('store'), alt: '' }), h('div', null, 'Beli di Toko', h('small', null, 'Joran lebih kuat'))));
     }
     play('tab');
@@ -249,6 +249,30 @@
   }
 
   /* ============================================================
+     STRIP STATISTIK: Luck / XP / Mutasi / Harga + peluang ADMIN & GREATEST
+     ============================================================ */
+  const pcs = (v) => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%';
+  const pctP = (p) => { const x = p * 100, d = x >= 10 ? 1 : x >= 1 ? 2 : x >= 0.01 ? 3 : 6; return String(+x.toFixed(d)).replace('.', ',') + '%'; };
+  const mutP = (m) => { const x = m * 100; return (x < 10 ? x.toFixed(1) : String(Math.round(x))).replace('.', ',') + '%'; };
+  function statPop(c) {
+    const p = $('spop'); c = c || G.calc();
+    p.className = 'px'; p.innerHTML = '';
+    const row = (k, ic, n, d, v, sub) => h('div', { class: 'sr', 'data-k': k }, h('i', { class: 'si' }, ic ? h('img', { src: icon(ic), alt: '' }) : h('span', null, 'XP')), h('div', { class: 'tx' }, h('b', null, n), h('small', null, d)), h('div', { class: 'v' }, v, sub ? h('small', null, sub) : null));
+    const rod = G.rodOf();
+    p.append(h('div', { class: 'sh' }, h('h5', null, 'STATISTIK PANCINGMU'), h('button', { class: 'btn sm more', onclick: () => { pops(); U.open('stat'); } }, 'Tabel lengkap ›')),
+      row('pow', 'bolt', rod.name + ' ⚡×' + rod.p, 'Tahan ikan s/d ' + D.RAR[D.rodCapRi(rod.p)].name + ' (lebih langka = senar putus)', '⚡×' + rod.p),
+      row('luck', 'clover', 'Luck', 'Memperbesar peluang ikan langka', pcs(c.luck - 1)),
+      row('xp', null, 'EXP', 'Tambahan XP tiap tangkapan', pcs(c.xp - 1)),
+      row('mut', 'dna', 'Peluang mutasi', 'Per tangkapan, dasar 3%', mutP(c.mut)),
+      row('val', 'coin', 'Harga jual', 'Pengali koin saat menjual', pcs(c.val - 1)),
+      row('spd', 'bolt', 'Kecepatan gigit', 'Ikan lebih cepat menyambar', pcs(c.speed - 1)),
+      row('adm', 'crown', 'Peluang ADMIN', 'Per lemparan, makin kecil makin sering', '1 : ' + PA.fmtFull(c.adminOdds), pctP(1 / c.adminOdds)),
+      row('gr', 'star', 'Peluang GREATEST', 'Per lemparan, paling langka', '1 : ' + PA.fmtFull(c.greatOdds), pctP(1 / c.greatOdds)));
+    cache.spsig = rod.id + '|' + JSON.stringify({ luck: pcs(c.luck - 1), xp: pcs(c.xp - 1), mut: mutP(c.mut), val: pcs(c.val - 1), adm: '1:' + fmt(c.adminOdds), gr: '1:' + fmt(c.greatOdds) }) + c.speed.toFixed(3);
+  }
+  Hd.statPop = statPop;
+
+  /* ============================================================
      UPDATE HUD (dipanggil ~11x/detik)
      ============================================================ */
   const cache = {};
@@ -270,9 +294,12 @@
     setS($('qrod').querySelector('img'), 'qri', PA.rodURL(rod));
     const re = $('qrod').querySelector('em'), rt = '⚡' + rod.p; if (re.textContent !== rt) re.textContent = rt;
     // buff
-    const c = G.calc(), lk = '+' + Math.round((c.luck - 1) * 100) + '%';
-    const bl = $('bf-luck'); setS(bl.querySelector('img'), 'bfl', icon('clover')); if (cache.lk !== lk) { cache.lk = lk; bl.querySelector('b').textContent = 'Luck ' + lk; }
+    const c = G.calc();
     const bp = $('bf-pow'); setS(bp.querySelector('img'), 'bfp', icon('bolt')); const pw = '×' + rod.p; if (cache.pw !== pw) { cache.pw = pw; bp.querySelector('b').textContent = pw; }
+    // strip statistik
+    const sv = { luck: pcs(c.luck - 1), xp: pcs(c.xp - 1), mut: mutP(c.mut), val: pcs(c.val - 1), adm: '1:' + fmt(c.adminOdds), gr: '1:' + fmt(c.greatOdds) };
+    for (const k in sv) if (cache['sv' + k] !== sv[k]) { cache['sv' + k] = sv[k]; $('st-' + k).querySelector('b').textContent = sv[k]; }
+    if (!$('spop').hidden) { const sg = rod.id + '|' + JSON.stringify(sv) + c.speed.toFixed(3); if (cache.spsig !== sg) statPop(c); }
     const au = $('auto'); const hasAuto = G.skill('auto') > 0 && PA.Play.mode === 'world';
     if (au.style.display !== (hasAuto || Hd.editing ? '' : 'none')) au.style.display = hasAuto || Hd.editing ? '' : 'none';
     au.classList.toggle('on', !!G.fs.auto);
@@ -383,6 +410,8 @@
   Hd.init = function () {
     $('btn-chat').firstChild.src = icon('chat'); $('btn-emo').firstChild.src = icon('smile'); $('btn-shop').firstChild.src = icon('store'); $('btn-menu').firstChild.src = icon('grid');
     $('bagbtn').querySelector('img').src = icon('bag');
+    [['luck', 'clover'], ['mut', 'dna'], ['val', 'coin'], ['adm', 'crown'], ['gr', 'star']].forEach(([k, n]) => { $('st-' + k).querySelector('img').src = icon(n); });
+    $('stats').addEventListener('click', () => { const p = $('spop'), open = p.hidden; pops(); if (open) { statPop(); p.hidden = false; play('tab'); } });
     buildHot(); buildEmo(); bindChat(); bindFeed();
     $('bagbtn').addEventListener('click', () => { pops(); Hd.assign = null; U.open('tas'); });
     $('btn-shop').addEventListener('click', () => { pops(); U.open('toko'); });
@@ -396,6 +425,7 @@
       if (!e.target.closest('#mpop, #btn-menu')) $('mpop').hidden = true;
       if (!e.target.closest('#qpop, #qbait, #qrod')) $('qpop').hidden = true;
       if (!e.target.closest('#epan, #btn-emo')) $('epan').hidden = true;
+      if (!e.target.closest('#spop, #stats')) $('spop').hidden = true;
     });
     const hud = $('hud');
     ['pointerdown'].forEach((ev) => hud.addEventListener(ev, onDown, true));

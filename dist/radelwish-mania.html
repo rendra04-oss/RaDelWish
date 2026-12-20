@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=54;window.PA_BUILD=BUILD;window.PA_VERSION='4.6.0';
+(function(){var BUILD=55;window.PA_BUILD=BUILD;window.PA_VERSION='4.7.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -106,6 +106,28 @@ body.quake { animation: quake .5s steps(2) 3; }
 .rb .bd2 { position: absolute; right: -3px; top: -3px; width: .7rem; height: .7rem; background: var(--bad); border: 2px solid #fff; border-radius: 50%; display: none; box-shadow: 0 0 0 1.5px var(--edge); }
 .rb .bd2.on { display: block; }
 #social { left: calc(var(--sl) + 10px); top: calc(var(--st) + 6px + 3.55rem); display: flex; gap: .35rem; }
+/* strip statistik: Luck / XP / Mutasi / Harga + peluang ADMIN & GREATEST */
+#stats { left: calc(var(--sl) + 10px); top: calc(var(--st) + 6px + 6.15rem); width: 18.4rem; display: grid; grid-template-columns: repeat(12, 1fr); gap: .2rem .22rem; }
+.sc { grid-column: span 3; min-width: 0; overflow: hidden; display: inline-flex; align-items: center; gap: .2rem; height: 1.3rem; padding: 0 .4rem 0 0; background: rgba(20, 45, 90, .82); border: 1.5px solid rgba(255, 255, 255, .62); border-radius: 999px; color: #fff; font: 900 .62rem/1 var(--font); text-shadow: 1px 1px 0 rgba(8, 24, 60, .85); box-shadow: 0 2px 0 rgba(20, 40, 80, .4); white-space: nowrap; justify-content: flex-start; }
+.sc:active { transform: translateY(1px); }
+.sc .si { flex: none; width: 1.3rem; height: 1.3rem; margin: -1.5px 0 -1.5px -1.5px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #0f2a55; background: var(--c1, #2f86ff); font-style: normal; }
+.sc .si img { width: .86rem; height: .86rem; } .sc .si span { font: 900 .5rem/1 var(--font); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 40, .6); letter-spacing: -.2px; }
+.sc small { font: 900 .5rem/1 var(--font); letter-spacing: .5px; opacity: .85; }
+.sc b { font-weight: 900; margin-left: auto; padding-left: .1rem; }
+.sc.w { grid-column: span 6; }
+[data-k="luck"] { --c1: linear-gradient(#5ee08c, #1ea85a); } [data-k="xp"] { --c1: linear-gradient(#6ab0ff, #2a6ad8); } [data-k="mut"] { --c1: linear-gradient(#c58cff, #8a4fe0); } [data-k="val"] { --c1: linear-gradient(#ffd75e, #e09a14); } [data-k="spd"], [data-k="pow"] { --c1: linear-gradient(#ffb060, #e0701a); }
+[data-k="adm"] { --c1: linear-gradient(#ff7a6a, #c9302a); } .sc[data-k="adm"] { border-color: rgba(255, 190, 120, .9); } .sc[data-k="adm"] b { color: #ffd78a; }
+[data-k="gr"] { --c1: linear-gradient(135deg, #ff6ad5, #ffd36a 45%, #5ee0ff); } .sc[data-k="gr"] { border-color: rgba(255, 230, 150, .95); } .sc[data-k="gr"] b { color: #ffe9a8; }
+body[data-s="reel"] #stats { opacity: .35; transition: opacity .15s; }
+#spop { left: calc(var(--sl) + 10px); top: calc(var(--st) + 6px + 6.15rem + 3.1rem); width: min(19.5rem, 72vw); max-height: calc(100vh - 12rem); min-height: 6rem; overflow-y: auto; padding: .45rem .5rem .5rem; display: flex; flex-direction: column; gap: .2rem; touch-action: pan-y; overscroll-behavior: contain; z-index: 6; position: absolute; pointer-events: auto; }
+#spop[hidden] { display: none; }
+#spop .sh { display: flex; align-items: center; justify-content: space-between; gap: .4rem; margin-bottom: .1rem; } #spop h5 { margin: 0; font-size: .66rem; letter-spacing: .8px; color: var(--mut); } #spop .sh .btn { padding: .12rem .5rem; font-size: .66rem; }
+#spop .sr { display: flex; align-items: center; gap: .4rem; padding: .18rem .3rem; border-radius: 10px; background: rgba(39, 80, 138, .07); }
+#spop .sr .si { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--edge); background: var(--c1, #2f86ff); }
+#spop .sr .si img { width: 1rem; height: 1rem; } #spop .sr .si span { font: 900 .55rem/1 var(--font); color: #fff; }
+#spop .sr .tx { flex: 1; min-width: 0; line-height: 1.15; } #spop .sr .tx b { display: block; font-size: .72rem; } #spop .sr .tx small { display: block; font-size: .56rem; color: var(--mut); font-weight: 700; }
+#spop .sr .v { flex: none; text-align: right; font-weight: 900; font-size: .78rem; line-height: 1.1; } #spop .sr .v small { display: block; font-size: .55rem; color: var(--mut); }
+#spop .sr[data-k="adm"] .v { color: #c9302a; } #spop .sr[data-k="gr"] .v { color: #8a4fe0; }
 #menus { right: calc(var(--sr) + 8px); top: calc(var(--st) + 6px); display: flex; gap: .35rem; }
 #cur { right: calc(var(--sr) + 8px); top: calc(var(--st) + 6px + 2.8rem); display: flex; flex-direction: column; gap: .3rem; align-items: flex-end; }
 #coins { display: flex; align-items: center; gap: .35rem; padding: .08rem .75rem .08rem .45rem; min-width: 6.8rem; background: linear-gradient(#2a4f8c, #1b3a6c); border: 2.5px solid var(--edge); border-radius: 999px; color: #fff; font-weight: 900; font-size: .95em; box-shadow: 0 3px 0 rgba(20, 40, 80, .38); }
@@ -297,6 +319,7 @@ body.hudedit #wtags, body.hudedit #gtags { opacity: .4; }
   #tl { width: auto; right: calc(var(--sr) + 8px); }
   #menus { top: calc(var(--st) + 6px + 3.4rem); } #cur { top: calc(var(--st) + 6px + 6.2rem); }
   #locchip { top: calc(var(--st) + 6px + 6.4rem); transform: none; left: calc(var(--sl) + 10px); }
+  #stats { top: calc(var(--st) + 6px + 8.6rem); } #spop { top: calc(var(--st) + 6px + 11.8rem); }
   #hot { bottom: calc(var(--sb) + 11rem); } #bagbtn { bottom: calc(var(--sb) + 11rem); }
   #buffs { bottom: calc(var(--sb) + 11rem + var(--slot) + 1.05rem); }
   #target { bottom: calc(var(--sb) + 9.6rem); }
@@ -329,6 +352,9 @@ body.hudedit #wtags, body.hudedit #gtags { opacity: .4; }
 .item { display: flex; gap: .6rem; padding: .5rem; background: linear-gradient(#fff, #f1f6fd); border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 2px 0 rgba(39, 80, 138, .18); align-items: center; }
 .item.eq { border-color: var(--ok); box-shadow: inset 0 0 0 2px var(--ok), 0 2px 0 rgba(39, 80, 138, .18); }
 .item.lock { opacity: .6; }
+.item.mini { padding: .3rem .5rem; gap: .5rem; } .item.mini .ic { width: 2.2rem; height: 2.2rem; } .item.mini .ic img { width: 1.7rem; height: 1.7rem; } .item.mini h4 { margin: 0; font-size: .9em; } .item.mini .act { min-width: 0; }
+.item .grow.tg { cursor: pointer; } .item .dim { color: var(--mut); font-weight: 900; }
+.cell .np { position: absolute; top: 2px; right: 3px; font-size: .56rem; font-weight: 900; color: #ffd75e; background: rgba(10, 30, 60, .85); border-radius: 6px; padding: 0 .22rem; line-height: 1.25; } .cell .np.hi { color: #ff9a8a; }
 .item .ic { width: 3.4rem; height: 3.4rem; flex: none; display: grid; place-items: center; background: var(--well); border: 2px solid var(--line); border-radius: 12px; }
 .item .ic img { max-width: 100%; max-height: 100%; }
 .item h4 { margin: 0 0 .15rem; font-size: 1em; font-weight: 900; } .item p { margin: 0; color: var(--mut); font-size: .85em; line-height: 1.25; font-weight: 700; }
@@ -610,6 +636,14 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
     <button id="btn-emo" class="rb" aria-label="Emote"><img alt=""></button>
     <button id="btn-help" class="rb" aria-label="Bantuan"><b class="qm">?</b></button>
   </div>
+  <div id="stats" class="hu" data-hl="Statistik (Luck, XP, Mutasi, Admin)">
+    <button class="sc" id="st-luck" data-k="luck" aria-label="Luck"><i class="si"><img alt=""></i><b>+0%</b></button>
+    <button class="sc" id="st-xp" data-k="xp" aria-label="XP"><i class="si"><span>XP</span></i><b>+0%</b></button>
+    <button class="sc" id="st-mut" data-k="mut" aria-label="Mutasi"><i class="si"><img alt=""></i><b>0%</b></button>
+    <button class="sc" id="st-val" data-k="val" aria-label="Harga jual"><i class="si"><img alt=""></i><b>+0%</b></button>
+    <button class="sc w" id="st-adm" data-k="adm" aria-label="Peluang ADMIN"><i class="si"><img alt=""></i><small>ADMIN</small><b>1:0</b></button>
+    <button class="sc w" id="st-gr" data-k="gr" aria-label="Peluang GREATEST"><i class="si"><img alt=""></i><small>GREATEST</small><b>1:0</b></button>
+  </div>
   <div id="menus" class="hu" data-hl="Menu & Toko">
     <button id="btn-sound" class="rb" aria-label="Suara"><img alt=""></button>
     <button id="btn-shop" class="rb" aria-label="Toko"><img alt=""></button>
@@ -632,7 +666,6 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
   <div id="power" class="hu" data-hl="Kekuatan lempar"><div class="bar"><i class="zone"></i><i class="fill"></i><i class="mark"></i></div><span class="cap">KEKUATAN LEMPAR</span></div>
   <div id="joy" class="stick hu" data-hl="Joystick" aria-label="Analog gerak"><i class="knob"></i><span class="cap">GERAK</span></div>
   <div id="buffs" class="hu" data-hl="Buff">
-    <span id="bf-luck" class="bf" title="Luck"><img alt=""><b>+0%</b></span>
     <button id="auto" class="bf tg" title="Auto mancing"><b>AUTO</b><i></i></button>
     <span id="bf-pow" class="bf" title="Kekuatan joran"><img alt=""><b>×1</b></span>
   </div>
@@ -647,6 +680,7 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
     <button id="act" data-s="idle" aria-label="Aksi memancing">MANCING</button>
     <span class="cap" id="actcap">TOMBOL PANCING</span>
   </div>
+  <div id="spop" hidden></div>
   <div id="mpop" hidden></div>
   <div id="qpop" hidden></div>
   <div id="epan" hidden></div>
@@ -3111,6 +3145,11 @@ PA.fmtTime = function (sec) {
     { id: 'greatest', name: 'GREATEST', color: '#ffcf3a', w: 0, k: 0, xp: 500000, glow: 1, prism: true },
   ];
   D.RI = {}; D.RAR.forEach((r, i) => { r.i = i; D.RI[r.id] = i; });
+  /* kekuatan joran (⚡) minimum agar senar tidak putus, menurut rarity ikan: trash..greatest */
+  D.NEEDP = [1, 1, 1, 2, 3, 5, 6, 8, 9, 10, 10];
+  D.needP = (ri) => D.NEEDP[Math.max(0, Math.min(10, ri | 0))];
+  /* rarity tertinggi yang sanggup ditahan joran berkekuatan p */
+  D.rodCapRi = (p) => { let m = 0; for (let i = 0; i < D.NEEDP.length; i++) if (D.NEEDP[i] <= p) m = i; return m; };
   D.ADMIN_BASE_ODDS = 10000000; // 1 : 10.000.000 per pancingan
   D.ADMIN_MIN_ODDS = 100000;    // batas terkecil setelah semua bonus (1 : 100.000)
   D.GREAT_BASE_ODDS = 100000000; // GREATEST: 1 : 100.000.000 per pancingan (10x lebih langka dari ADMIN)
@@ -3209,6 +3248,31 @@ PA.fmtTime = function (sec) {
       skin: { shaft: '#3a3a8a', acc: '#ffe890', tip: '#ffffff', reel: '#8a78ee' }, fx: 'star', eff: 'Cahaya Bintang', effd: 'Luck +75%. Peluang ADMIN x1,5. Mutasi Kosmik & Emas lebih sering.' },
     { id: 'hampa', name: 'Joran Penguasa Hampa', p: 10, price: 7000000, lvl: 60, luck: 1.1, speed: 0.35, ctrl: 0.2, mut: 0.08, val: 0.2, admin: 2.5, dbl: 0.08, mb: { glitch: 5, shadow: 5, rainbow: 3 },
       skin: { shaft: '#1a1030', acc: '#ff3b4e', tip: '#ffe9a6', reel: '#7a4ad8' }, fx: 'void', eff: 'Kehendak Admin', effd: 'Luck +110%, tangkapan ganda 8%, peluang ADMIN x2,5. Mutasi Glitch & Bayangan lebih sering.' },
+    /* ---- joran tambahan: pilihan gaya & manfaat di tiap tingkat kekuatan ---- */
+    { id: 'wortel', name: 'Joran Wortel', p: 1, price: 60, lvl: 1, luck: 0.03, speed: 0.05, ctrl: 0.02, mut: 0, val: 0, admin: 1,
+      skin: { shaft: '#f08a2a', acc: '#6ac04a', tip: '#ffe0a0', reel: '#c8601a' }, fx: 'none', eff: 'Renyah', effd: 'Zona tangkap +2%. Lucu dan murah.' },
+    { id: 'lidi', name: 'Joran Lidi Pink', p: 1, price: 90, lvl: 1, luck: 0.02, speed: 0.1, ctrl: 0.01, mut: 0, val: 0, admin: 1,
+      skin: { shaft: '#ff9ec0', acc: '#fff0f4', tip: '#ffe0ec', reel: '#d85a8a' }, fx: 'petal', eff: 'Manis Banget', effd: 'Gigitan 10% lebih cepat. Kelopak mungil mengikuti pancing.' },
+    { id: 'permen', name: 'Joran Permen', p: 2, price: 700, lvl: 3, luck: 0.06, speed: 0.16, ctrl: 0.03, mut: 0, val: 0, admin: 1,
+      skin: { shaft: '#ff7aa0', acc: '#ffffff', tip: '#fff0a0', reel: '#58c0f0' }, fx: 'bubble', eff: 'Manis Lengket', effd: 'Gigitan 16% lebih cepat, zona tangkap +3%.' },
+    { id: 'kucing', name: 'Joran Cakar Kucing', p: 2, price: 1100, lvl: 4, luck: 0.09, speed: 0.1, ctrl: 0.05, mut: 0, val: 0.04, admin: 1,
+      skin: { shaft: '#f0b070', acc: '#fff4e0', tip: '#ffd0a0', reel: '#a8603a' }, fx: 'glint', eff: 'Meong Beruntung', effd: 'Luck +9%, harga jual +4%.' },
+    { id: 'kelapa', name: 'Joran Kelapa', p: 3, price: 2400, lvl: 7, luck: 0.1, speed: 0.1, ctrl: 0.08, mut: 0, val: 0.08, admin: 1,
+      skin: { shaft: '#b08850', acc: '#7ac05a', tip: '#f4e8c0', reel: '#5a4630' }, fx: 'foam', eff: 'Rezeki Pantai', effd: 'Harga jual semua ikan +8%.' },
+    { id: 'mutiara', name: 'Joran Mutiara', p: 4, price: 7500, lvl: 11, luck: 0.17, speed: 0.1, ctrl: 0.08, mut: 0.01, val: 0.14, admin: 1,
+      skin: { shaft: '#e8eef8', acc: '#c8a8e8', tip: '#ffffff', reel: '#8a78b8' }, fx: 'glint', eff: 'Kilau Mutiara', effd: 'Harga jual +14%, mutasi +1%.' },
+    { id: 'lumut', name: 'Joran Rawa Lumut', p: 5, price: 24000, lvl: 16, luck: 0.3, speed: 0.12, ctrl: 0.12, mut: 0.03, val: 0, admin: 1, mb: { radioactive: 4, ancient: 4 },
+      skin: { shaft: '#5a7a3a', acc: '#a8d060', tip: '#e8f8c0', reel: '#3a4a22' }, fx: 'bubble', eff: 'Lumut Misterius', effd: 'Mutasi +3%. Radioaktif & Purba 4x lebih sering.' },
+    { id: 'aurora', name: 'Joran Aurora', p: 6, price: 62000, lvl: 22, luck: 0.34, speed: 0.15, ctrl: 0.15, mut: 0.03, val: 0, admin: 1, mb: { rainbow: 3, frozen: 3 },
+      skin: { shaft: '#5ad8c0', acc: '#c8a8ff', tip: '#f0ffff', reel: '#4a6ad8' }, fx: 'snow', eff: 'Tirai Aurora', effd: 'Zona tangkap +15%, mutasi +3%. Pelangi & Beku lebih sering.' },
+    { id: 'jade', name: 'Joran Naga Giok', p: 7, price: 190000, lvl: 29, luck: 0.42, speed: 0.3, ctrl: 0.14, mut: 0.02, val: 0.08, admin: 1,
+      skin: { shaft: '#2a8a6a', acc: '#f2c24a', tip: '#e8ffe0', reel: '#c8341a' }, fx: 'ember', eff: 'Sisik Giok', effd: 'Gigitan 30% lebih cepat, harga jual +8%.' },
+    { id: 'pelangi', name: 'Joran Pelangi', p: 8, price: 560000, lvl: 37, luck: 0.55, speed: 0.25, ctrl: 0.16, mut: 0.07, val: 0, admin: 1, mb: { rainbow: 6, glitch: 2 },
+      skin: { shaft: '#ff8ad8', acc: '#8affc8', tip: '#fff6a0', reel: '#8a78ee' }, fx: 'petal', eff: 'Busur Pelangi', effd: 'Mutasi +7%. Mutasi Pelangi 6x lebih sering.' },
+    { id: 'galaksi', name: 'Joran Galaksi', p: 9, price: 2200000, lvl: 47, luck: 0.8, speed: 0.3, ctrl: 0.17, mut: 0.06, val: 0.1, admin: 1.7, mb: { cosmic: 8 },
+      skin: { shaft: '#1a1a5a', acc: '#ff8ad8', tip: '#c8e8ff', reel: '#58d8ff' }, fx: 'star', eff: 'Pusaran Galaksi', effd: 'Luck +80%, peluang ADMIN x1,7. Mutasi Kosmik 8x lebih sering.' },
+    { id: 'raja', name: 'Joran Sang Raja', p: 10, price: 9500000, lvl: 62, luck: 1.2, speed: 0.38, ctrl: 0.21, mut: 0.08, val: 0.22, admin: 2.8, dbl: 0.1, mb: { golden: 6, glitch: 5, shadow: 4 },
+      skin: { shaft: '#f2c24a', acc: '#ff3b4e', tip: '#fffbd0', reel: '#1a1030' }, fx: 'arc', eff: 'Titah Raja', effd: 'Luck +120%, tangkapan ganda 10%, peluang ADMIN x2,8.' },
   ];
   D.ROI = {}; D.RODS.forEach((r) => (D.ROI[r.id] = r));
 
@@ -3231,6 +3295,18 @@ PA.fmtTime = function (sec) {
     { id: 'buluawan', name: 'Bulu Awan', price: 7000, lvl: 40, luck: 1.1, speed: 0.6, mut: 0.03, trash: 0.2, admin: 1, col: '#f4f8ff', isle: 'awan', zones: ['langit'], zl: 0.8, d: 'Dijual di Pulau Awan. Luck +110%, gigitan +60%, +80% lagi di Langit.' },
     { id: 'serpih', name: 'Serpih Hampa', price: 12000, lvl: 50, luck: 1.4, speed: 0.4, mut: 0.05, trash: 0.3, admin: 2, col: '#8a50e8', isle: 'hampa', zones: ['hampa'], zl: 1, d: 'Dijual di Pulau Hampa. Luck +140%, +100% lagi di Hampa. Peluang ADMIN x2.' },
     { id: 'kelopak', name: 'Kelopak Hanami', price: 4000, lvl: 28, luck: 0.9, speed: 0.3, mut: 0.03, trash: 0.2, admin: 1, col: '#ff9ac0', isle: 'sakura', zones: ['sakura'], zl: 0.8, val: 0.15, d: 'Dijual di Pulau Sakura. Luck +90%, +80% lagi di Sakura, harga jual +15%.' },
+    /* ---- umpan tambahan ---- */
+    { id: 'nasi', name: 'Nasi Kepal', price: 5, lvl: 1, luck: 0.03, speed: 0.18, mut: 0, trash: 0.3, admin: 1, col: '#f4f4ec', d: 'Murah dan imut. Gigitan +18%, sampah -30%.' },
+    { id: 'keju', name: 'Keju Lubang', price: 12, lvl: 3, luck: 0.08, speed: 0.28, mut: 0, trash: 0.1, admin: 1, col: '#f6d44a', d: 'Gigitan +28%, luck +8%.' },
+    { id: 'teri', name: 'Teri Segar', price: 45, lvl: 9, luck: 0.2, speed: 0.3, mut: 0, trash: 0.1, admin: 1, col: '#c4d6e6', water: 'salt', wluck: 0.3, d: 'Luck +30% tambahan di air laut.' },
+    { id: 'kunang', name: 'Kunang-Kunang', price: 90, lvl: 13, luck: 0.3, speed: 0.3, mut: 0.01, trash: 0.15, admin: 1, col: '#d8f060', d: 'Luck +30%, gigitan +30%, mutasi +1%.' },
+    { id: 'madu', name: 'Madu Manis', price: 150, lvl: 17, luck: 0.45, speed: 0.35, mut: 0, trash: 0.2, admin: 1, col: '#f0b030', val: 0.06, d: 'Luck +45%, harga jual +6%.' },
+    { id: 'boba', name: 'Mutiara Boba', price: 220, lvl: 19, luck: 0.55, speed: 0.3, mut: 0.01, trash: 0.15, admin: 1, col: '#5a3a30', d: 'Kenyal dan lucu. Luck +55%.' },
+    { id: 'permen', name: 'Permen Pelangi', price: 420, lvl: 22, luck: 0.7, speed: 0.35, mut: 0.03, trash: 0.2, admin: 1, col: '#ff8ad8', d: 'Luck +70%, mutasi +3%.' },
+    { id: 'telur', name: 'Telur Emas', price: 850, lvl: 27, luck: 1.0, speed: 0.3, mut: 0, trash: 0.3, admin: 1, col: '#f2c24a', val: 0.12, d: 'Luck +100%, harga jual +12%.' },
+    { id: 'jamur', name: 'Jamur Neon', price: 1500, lvl: 33, luck: 0.7, speed: 0.3, mut: 0.1, trash: 0.2, admin: 1, col: '#58f0c8', d: 'Mutasi +10%. Untuk pemburu ikan aneh.' },
+    { id: 'ceri', name: 'Ceri Bintang', price: 2600, lvl: 38, luck: 1.4, speed: 0.4, mut: 0.04, trash: 0.3, admin: 1, col: '#e8304a', d: 'Luck +140%, gigitan +40%.' },
+    { id: 'phoenix', name: 'Abu Phoenix', price: 9500, lvl: 48, luck: 2.8, speed: 0.5, mut: 0.05, trash: 0.45, admin: 1.6, col: '#ff8a2a', d: 'Luck +280%. Peluang ADMIN & GREATEST x1,6.' },
   ];
   D.BI = {}; D.BAITS.forEach((b) => (D.BI[b.id] = b));
 
@@ -3398,7 +3474,7 @@ PA.fmtTime = function (sec) {
   // Ikan tambahan (js/fish2.js) boleh memanggil PA.D.F(...) lalu PA.D.finalize().
   D.F = F;
   D.finalize = function () {
-    D.FI = {}; D.FISH.forEach((f) => (D.FI[f.id] = f));
+    D.FI = {}; D.FISH.forEach((f) => { D.FI[f.id] = f; f.np = D.needP(f.ri); });
     D.byRarity = {};
     D.RAR.forEach((r) => (D.byRarity[r.id] = D.FISH.filter((f) => f.rar === r.id)));
     D.speciesCount = D.FISH.length;
@@ -4098,6 +4174,19 @@ PA.fmtTime = function (sec) {
   };
   const GEM = (c, h, s) => I({ c, h, s, k: '#1a1a22' }, ['..kkk..', '.khcck.', 'khcccsk', 'kcccssk', '.kcssk.', '..kkk..']);
   Object.assign(BAIT_ICON, { mutiara: GEM('#e8f4ff', '#ffffff', '#a8c0e0'), lumut: GEM('#7aa040', '#b8d868', '#4a6a20'), kristales: GEM('#a8e0ff', '#ffffff', '#5aa0d8'), bara: GEM('#ff7a2a', '#ffd070', '#b03a10'), buluawan: GEM('#f4f8ff', '#ffffff', '#b8c8e8'), serpih: GEM('#8a50e8', '#d0b0ff', '#4a2a98'), kelopak: GEM('#ff9ac0', '#ffd8e8', '#d05a88') });
+  Object.assign(BAIT_ICON, {
+    nasi: I({ w: '#f8f8f0', s: '#c8c8b8', k: '#2a3a30' }, ['....w....', '...www...', '..wwwww..', '.wwwwwws.', 'wwwkkkwws', 'wwwkkkwss', '.sssssss.']),
+    keju: I({ y: '#f6d44a', h: '#fff0a0', s: '#c8962a', o: '#b07a1a' }, ['......yy.', '....yyyhy', '..yyhyyys', 'yyyyyyoys', 'yyoyyyyys', 'yyyyyoyys', 'sssssssss']),
+    teri: I({ b: '#c4d6e6', h: '#f4fbff', s: '#7a9ab8', e: '#1a1a22' }, ['..bbbb...b', '.bhhbbb.bb', 'bbbebbbbb.', '.bsssbb.bb', '..ssss...b']),
+    kunang: I({ g: '#3a4a28', y: '#e8f860', h: '#ffffe0', k: '#1a2210' }, ['.k.....k.', '..k...k..', '...ggg...', '..gyyyg..', '.gyhhyyg.', '..gyyyg..', '.k..g..k.']),
+    madu: I({ y: '#f0b030', h: '#ffe080', s: '#b87a10', w: '#f4ecd8', k: '#6a4a18' }, ['..kkkk..', '.kwwwwk.', '.kyyyyk.', 'kyhhyyys', 'kyhyyyys', 'kyyyyyys', '.ssssss.']),
+    boba: I({ b: '#5a3a30', h: '#9a6a58', k: '#2a1a18', p: '#f0d8e8' }, ['..kkkk..', '.kbhbbk.', 'kbhbbbbk', 'kbbbbbbk', 'kbbbbbbk', '.kbbbbk.', '..kkkk..']),
+    permen: I({ r: '#ff6a9a', b: '#58b8f0', p: '#ffd0e8', h: '#ffffff', w: '#f4ecd8' }, ['rr.....bb', '.rrwwwwb.', 'rrwhhwwbb', 'rrwwwwwbb', '.rrwwwwb.', 'rr.....bb']),
+    telur: I({ y: '#f2c24a', h: '#fff0a8', s: '#c08a22' }, ['..yyyy..', '.yhhyyy.', 'yhhyyyys', 'yyyyyyys', 'yyyyyyss', '.yyyyss.', '..ssss..']),
+    jamur: I({ p: '#58f0c8', h: '#c8fff0', d: '#20a888', w: '#f4ecd8', s: '#c8b890' }, ['..pppp..', '.pwpppp.', 'phpppwpd', 'pppppppd', '.dddddd.', '...ws...', '...ws...', '...ws...']),
+    ceri: I({ r: '#e8304a', h: '#ff9aa8', s: '#a01a30', g: '#4a9a3a', y: '#f2c24a' }, ['....gg..y', '...g.g.y.', '..g..g...', '.rr..gr..', 'rhrr.rhr.', 'rrrs.rrs.', '.ss...ss.']),
+    phoenix: I({ o: '#ff8a2a', r: '#e8341a', y: '#ffe060', h: '#fff6b0', s: '#8a1a10' }, ['...o...', '..oro..', '.orryo.', 'orryhro', 'orryyro', '.orrro.', '..sss..']),
+  });
   PA.BAIT_ICON = BAIT_ICON;
 
   const iconCache = {};
@@ -4357,6 +4446,7 @@ PA.Audio = (function () {
     hook() { tone(300, 0.08, 'square', 0.05, { lp: 1500, slide: 600 }); noise(0.12, 0.05, 2400, { type: 'highpass' }); },
     tick() { tone(1200, 0.02, 'square', 0.012, { lp: 3000 }); },
     escape() { tone(330, 0.3, 'triangle', 0.07, { slide: 110, wet: 0.3 }); },
+    snap() { noise(0.12, 0.12, 3200, { type: 'highpass' }); tone(900, 0.08, 'square', 0.06, { slide: 140, lp: 2600 }); tone(240, 0.4, 'triangle', 0.07, { delay: 0.08, slide: 70, wet: 0.35 }); },
     sell() { tone(988, 0.06, 'square', 0.04, { lp: 3000 }); tone(1319, 0.14, 'square', 0.04, { delay: 0.06, lp: 3000 }); },
     buy() { tone(523, 0.07, 'triangle', 0.07); tone(659, 0.07, 'triangle', 0.07, { delay: 0.07 }); tone(784, 0.14, 'triangle', 0.07, { delay: 0.14 }); },
     level() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.08, { delay: i * 0.09, wet: 0.35 })); },
@@ -5286,7 +5376,7 @@ PA.Net = (function () {
     if (s.rods.includes(id)) return 'own';
     if (s.lvl < r.lvl) return 'lvl';
     if (s.coins < r.price) return 'coin';
-    s.coins -= r.price; s.rods.push(id); s.rod = id; G.checkAch(); return 'ok';
+    s.coins -= r.price; s.rods.push(id); if (r.p >= G.rodOf().p) s.rod = id; G.checkAch(); return 'ok'; // joran gaya yang lebih lemah tidak menggantikan joran utama
   };
   G.equipRod = (id) => { if (G.state.rods.includes(id)) { G.state.rod = id; return true; } return false; };
   G.buyBait = function (id, n) {
@@ -5444,6 +5534,26 @@ PA.Net = (function () {
     fs.biteIn = Math.max(3.2, (6 + Math.random() * 10) * (1 + D.FI[fs.item.id].ri * 0.1) / c.speed) * (fs.perfect ? 0.85 : 1);
     G.setState('cast');
   };
+  /* ---------- syarat joran, tarikan, dan tantangan minigame ---------- */
+  G.needP = (f) => (f && f.np) || 1; // kekuatan joran (⚡) minimum agar senar tidak putus
+  G.TWISTS = { arus: 'Arus Kuat', goyang: 'Bar Goyang', anak: 'Beranak', sentak: 'Sentakan', hilang: 'Menghilang', sempit: 'Zona Menyempit', balik: 'Arus Balik' };
+  const TW_IDS = Object.keys(G.TWISTS);
+  /* makin tinggi tier ikan, makin banyak tantangan yang menyertai tarikannya (tersembunyi sampai terjadi) */
+  G.pickTwists = function (ri, szT) {
+    let n = ri <= 1 ? 0 : ri === 2 ? (Math.random() < 0.3 ? 1 : 0) : ri === 3 ? 1 : ri === 4 ? 1 + (Math.random() < 0.5 ? 1 : 0) : ri <= 6 ? 2 : 3;
+    if (szT >= 3) n++;
+    n = Math.min(3, n);
+    const pool = TW_IDS.slice(), out = [];
+    while (n-- > 0 && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    return out;
+  };
+  /* kekuatan tarikan yang terasa (0..5): satu-satunya petunjuk tier ikan, dengan sedikit noise */
+  G.pullOf = function (ri) {
+    const base = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5][Math.max(0, Math.min(10, ri | 0))];
+    return clamp(base + (Math.random() < 0.28 ? (Math.random() < 0.5 ? -1 : 1) : 0), 0, 5);
+  };
+  G.ZM = [1, 1, 1.15, 1.28, 1.1, 1.3, 1.04, 1.03, 1.02, 0.86, 0.92]; // pengali tinggi zona hijau per tier (hasil kalibrasi tingkat kesulitan)
+  G.PULLN = ['Ringan', 'Sedang', 'Kuat', 'Sangat kuat', 'Dahsyat', 'MONSTER'];
   G.hook = function () {
     if (fs.st !== 'bite') return;
     const f = D.FI[fs.item.id];
@@ -5451,17 +5561,23 @@ PA.Net = (function () {
     const diff = f.diff;
     const mv = f.mv || 'smooth';
     // jumlah ronde: makin langka (dan makin besar) ikannya, makin banyak ronde & makin sulit
-    const it = fs.item, szT = it.size && D.MI[it.size] ? D.MI[it.size].tier || 0 : 0;
-    const rounds = Math.min(8, [1, 1, 1, 2, 2, 3, 3, 3, 4, 5, 6][f.ri] + (szT >= 1 ? 1 : 0) + (szT >= 3 ? 1 : 0));
-    const hard = 1 + f.ri * 0.012;
+    const it = fs.item, szT = it.size && D.MI[it.size] ? D.MI[it.size].tier || 0 : 0, ri = f.ri;
+    const rounds = Math.min(8, [1, 1, 1, 2, 2, 3, 3, 3, 4, 5, 6][ri] + (szT >= 1 ? 1 : 0) + (szT >= 3 ? 1 : 0));
+    const hard = (1 + ri * 0.012) * (1 + ri * 0.022);
+    const np = G.needP(f), def = it.dev ? 0 : Math.max(0, np - G.rodOf().p); // joran terlalu lemah → senar putus
+    const tw = G.pickTwists(ri, szT);
     fs.reel = {
       z: 0.2, vz: 0, f: 0.5, ft: 0.5, tt: 0, prog: 0.3, time: 0, diff, mv, round: 1, rounds, hard,
-      zoneH: clamp(0.24 + c.ctrl - 0.012 * diff, 0.12, 0.62),
+      zoneH: clamp(0.24 + c.ctrl - 0.012 * diff, 0.12, 0.62) * (1 - ri * 0.008) * (G.ZM[ri] || 1),
       fill: (0.2 + 0.025 * c.power) * c.strength, drain: Math.max(0.06, 0.1 + 0.022 * diff - 0.004 * c.power),
       speed: (0.2 + 0.05 * diff) * hard, hold: false, inside: false, shake: 0, flash: 0,
+      np, def, pull: G.pullOf(ri), tw, line: 1, snapRate: def > 0 ? 0.42 + 0.22 * Math.min(3, def) : 0,
+      cur: 0, curT: 0.5, kickT: 1.6 + Math.random(), swayK: 0, kids: null, kidIn: false, jPh: 0, jT: 2 + Math.random() * 1.5, fadeT: Math.random() * 2, revPh: 0, revT: 3 + Math.random() * 2, rev: false, msg: '', msgT: 0, zh: 0,
     };
-    fs.reel.z = fs.reel.zoneH / 2;
-    fs.autoWait = 2.2 + Math.random() * 1.2 + (fs.reel.rounds - 1) * 0.9;
+    const r = fs.reel;
+    r.zh = r.zoneH; r.z = r.zoneH / 2;
+    if (tw.includes('anak')) { r.kids = []; for (let i = 0; i < (ri >= 8 ? 3 : 2); i++) r.kids.push({ f: 0.1 + Math.random() * 0.8, ft: 0.5, tt: Math.random() * 0.8 }); }
+    fs.autoWait = 2.2 + Math.random() * 1.2 + (r.rounds - 1) * 0.9;
     G.setState('reel');
     PA.Audio.play('hook');
   };
@@ -5509,22 +5625,58 @@ PA.Net = (function () {
 
   function updateReel(dt) {
     const r = fs.reel; if (!r) return;
-    r.time += dt;
+    r.time += dt; if (r.msgT > 0) r.msgT -= dt;
     if (fs.auto) {
       fs.autoWait -= dt;
       r.prog = clamp(0.3 + (2.2 - Math.max(0, fs.autoWait)) * 0.1, 0.05, 0.9); r.round = Math.min(r.rounds, 1 + Math.floor((r.time / (2.2 + (r.rounds - 1) * 0.9 + 1.2)) * r.rounds));
       if (fs.autoWait <= 0) {
+        if (r.def > 0) return failCatch('snap');
         const c = fs.calc;
-        const p = clamp(0.62 + 0.045 * c.power - 0.055 * r.diff + (G.state.set.assist || 0) * 0.08 - (r.rounds - 1) * 0.05, 0.1, 0.97);
+        const p = clamp(0.62 + 0.045 * c.power - 0.055 * r.diff + (G.state.set.assist || 0) * 0.08 - (r.rounds - 1) * 0.05 - r.tw.length * 0.05, 0.1, 0.97);
         if (Math.random() < p) finishCatch(); else failCatch();
       }
       return;
     }
+    const has = (k) => r.tw.indexOf(k) >= 0;
+    // zona menyempit-melebar
+    r.zh = has('sempit') ? r.zoneH * (1 - 0.36 * (0.5 + 0.5 * Math.sin(r.time * 1.9))) : r.zoneH;
+    // arus: menyeret zona naik/turun
+    let cur = 0;
+    if (has('arus')) { r.curT -= dt; if (r.curT <= 0) { let v = Math.random() * 2 - 1; if (Math.abs(v) < 0.4) v = v < 0 ? -0.4 : 0.4; r.cur = v; r.curT = 1.1 + Math.random() * 1.4; } cur = r.cur * 1.5; }
+    // goyang: zona terlonjak tiba-tiba, bar bergoyang
+    if (has('goyang')) {
+      r.kickT -= dt;
+      if (r.kickT <= 0) { r.vz += (Math.random() < 0.5 ? -1 : 1) * (0.9 + Math.random() * 0.7); r.kickT = 1.3 + Math.random() * 1.7; r.swayK = 1; r.msg = 'GOYANG!'; r.msgT = 0.5; }
+      if (r.swayK > 0) r.swayK = Math.max(0, r.swayK - dt * 1.3);
+    }
+    // balik: kontrol terbalik sesaat (ada peringatan dulu)
+    let rev = false;
+    if (has('balik')) {
+      r.revT -= dt;
+      if (r.revPh === 0 && r.revT <= 0) { r.revPh = 1; r.revT = 0.75; r.msg = 'KONTROL TERBALIK!'; r.msgT = 0.75; }
+      else if (r.revPh === 1 && r.revT <= 0) { r.revPh = 2; r.revT = 1.3; r.msg = 'TERBALIK!'; r.msgT = 1.3; }
+      else if (r.revPh === 2 && r.revT <= 0) { r.revPh = 0; r.revT = 3.2 + Math.random() * 2.6; }
+      rev = r.revPh === 2;
+    }
+    r.rev = rev;
+    // sentakan: ikan menyentak keras, jangan menarik saat itu atau senar putus
+    let jerk = false;
+    if (has('sentak')) {
+      r.jT -= dt;
+      if (r.jPh === 0 && r.jT <= 0) { r.jPh = 1; r.jT = 0.6; r.msg = 'AWAS! LEPAS TARIKAN'; r.msgT = 0.6; }
+      else if (r.jPh === 1 && r.jT <= 0) { r.jPh = 2; r.jT = 0.95; r.msg = 'SENTAKAN!'; r.msgT = 0.95; r.ft = clamp(r.f + (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.25), 0.06, 0.94); r.tt = 0.9; }
+      else if (r.jPh === 2 && r.jT <= 0) { r.jPh = 0; r.jT = 2.1 + Math.random() * 2.2; }
+      jerk = r.jPh === 2;
+      if (jerk && r.hold) r.line -= dt * 0.62; else if (!(r.def > 0)) r.line = Math.min(1, r.line + dt * 0.1);
+    }
+    // joran terlalu lemah: senar menegang terus sampai putus (tidak bisa menang)
+    if (r.def > 0) { r.line -= dt * r.snapRate; r.prog = Math.min(r.prog, 0.9); }
+    if (r.line <= 0) return failCatch('snap');
     // zona pemain
-    const acc = r.hold ? 3.1 : -2.6;
+    const acc = ((r.hold !== rev) ? 3.1 : -2.6) + cur;
     r.vz = clamp(r.vz + acc * dt, -1.3, 1.5);
     r.z += r.vz * dt;
-    const lo = r.zoneH / 2, hi = 1 - r.zoneH / 2;
+    const lo = r.zh / 2, hi = 1 - r.zh / 2;
     if (r.z < lo) { r.z = lo; r.vz = Math.abs(r.vz) * 0.25; }
     if (r.z > hi) { r.z = hi; r.vz = -Math.abs(r.vz) * 0.2; }
     // gerak ikan
@@ -5534,13 +5686,22 @@ PA.Net = (function () {
       r.tt = r.mv === 'dart' ? 0.35 + Math.random() * 0.55 : r.mv === 'float' ? 1.2 + Math.random() * 1.2 : 0.7 + Math.random() * 1.0;
       if (r.mv === 'dart' && Math.random() < 0.4) r.ft = clamp(r.f + (Math.random() - 0.5) * 0.7, 0.06, 0.94);
     }
-    const sp = r.speed * (r.mv === 'dart' ? 2.4 : r.mv === 'float' ? 0.7 : 1);
+    const sp = r.speed * (r.mv === 'dart' ? 2.4 : r.mv === 'float' ? 0.7 : 1) * (jerk ? 1.8 : 1);
     const d = r.ft - r.f;
     r.f += clamp(d, -sp * dt, sp * dt);
     r.f = clamp(r.f, 0.04, 0.96);
-    const inside = Math.abs(r.f - r.z) <= r.zoneH / 2 + 0.01;
+    // anak ikan (pengecoh)
+    let kidIn = false;
+    if (r.kids) r.kids.forEach((k) => {
+      k.tt -= dt; if (k.tt <= 0) { k.ft = 0.08 + Math.random() * 0.84; k.tt = 0.5 + Math.random() * 0.9; }
+      const ks = r.speed * 1.3; k.f += clamp(k.ft - k.f, -ks * dt, ks * dt);
+      if (Math.abs(k.f - r.z) <= r.zh / 2 + 0.01) kidIn = true;
+    });
+    r.kidIn = kidIn;
+    if (has('hilang')) r.fadeT += dt;
+    const inside = Math.abs(r.f - r.z) <= r.zh / 2 + 0.01;
     r.inside = inside;
-    r.prog += (inside ? r.fill : -r.drain) * dt;
+    r.prog += (inside ? r.fill : -r.drain * (kidIn ? 1.35 : 1)) * dt;
     r.shake = inside ? 0.4 : 1;
     if (r.flash > 0) r.flash -= dt;
     if (r.prog >= 1) {
@@ -5553,9 +5714,9 @@ PA.Net = (function () {
     else if (Math.random() < dt * 14) G.emit('tick');
   }
 
-  function failCatch() {
-    G.state.stats.escapes++;
-    G.emit('escape', 'lost');
+  function failCatch(why) {
+    const st = G.state.stats; st.escapes++; if (why === 'snap') st.snaps = (st.snaps || 0) + 1;
+    G.emit('escape', why || 'lost');
     fs.item = null; fs.reel = null; G.setState('idle');
   }
   function finishCatch() {
@@ -8583,7 +8744,7 @@ PA.Render = (function () {
     else if (st === 'cast') { const p = clamp(fs.t / 0.22, 0, 1); fx = lerp(-Math.cos(a) * 0.3 + bv[0] * 0.3, fx, p); fy = lerp(-0.95, fy, p); bend = lerp(-0.4, 0.25, p); }
     else if (st === 'wait') bend = 0.3 + Math.sin(TT * 1.1) * 0.03;
     else if (st === 'bite') bend = 0.6 + Math.sin(TT * 40) * 0.12;
-    else if (st === 'reel') { const r = fs.reel; bend = 0.6 + (r ? (1 - r.prog) * 0.25 : 0) + Math.sin(TT * 30) * 0.06 * (r ? r.shake : 0); jit = Math.sin(TT * 24) * 0.03 * (r ? r.shake : 0); }
+    else if (st === 'reel') { const r = fs.reel, pl = r ? r.pull : 0; bend = 0.6 + (r ? (1 - r.prog) * 0.25 : 0) + pl * 0.035 + Math.sin(TT * 30) * (0.04 + pl * 0.012) * (r ? r.shake : 0); jit = Math.sin(TT * 24) * (0.02 + pl * 0.006) * (r ? r.shake : 0); }
     else if (st === 'result') bend = 0.15;
     return { ang: Math.atan2(fy, fx) + jit, bend };
   }
@@ -8639,31 +8800,19 @@ PA.Render = (function () {
       ctx.globalAlpha = 1;
     }
     const c = fs.cast; if (!c || !fs.item) return;
-    const f = D.FI[fs.item.id], st = fs.st;
+    const st = fs.st; // ikan misteri: tidak ada siluet, bayangan, atau getaran ikan — hanya riak umum & kekuatan tarikan
     if (st !== 'wait' && st !== 'bite' && st !== 'reel') return;
     const b = bobWorld(fs, P) || { x: c.x, y: c.y };
-    const spr = PA.fishSprite(f, fs.item.mut || null), sc = fishScale(fs.item, spr);
     if (st === 'wait') {
-      const appr = fs.biteIn - fs.t, A = 2.6;
-      if (appr < A) {
-        const p = 1 - clamp(appr / A, 0, 1), e = 1 - Math.pow(1 - p, 2);
-        const ang0 = (fs.item.uid * 2.399) % 6.2832; let aa = ang0, spx, spy;
-        for (let k = 0; k < 8; k++) { aa = ang0 + k * 0.785; spx = b.x + Math.cos(aa) * 46; spy = b.y + Math.sin(aa) * 30; if (Wd.zoneAt(spx, spy)) break; }
-        const orbit = (1 - e) * 1.2 + Math.sin(TT * 3) * 0.1 * (1 - e);
-        const px = lerp(spx, b.x + Math.cos(aa + 1.6) * 5, e), py = lerp(spy, b.y + Math.sin(aa + 1.6) * 3, e);
-        const head = Math.atan2(b.y - py, b.x - px) + Math.sin(TT * 6) * 0.15 * (1 - e) + orbit * 0;
-        drawFishAt(spr, px, py, head, sc, 0.55 * (0.35 + e * 0.65), true, f.ri);
-        if (appr < 1.0 && Math.random() < dt * 6) ring(b.x, b.y, 7, 0.6, '#ffffff');
-      }
+      const appr = fs.biteIn - fs.t;
+      if (appr < 1.6 && Math.random() < dt * 5) ring(b.x, b.y, 6, 0.6, '#ffffff'); // riak "sundulan" sebelum gigitan (sama untuk semua ikan)
       if (Math.random() < dt * 1.1) ring(b.x, b.y, 8 + Math.random() * 3, 1.1, '#ffffff');
     } else if (st === 'bite') {
-      drawFishAt(spr, b.x + Math.cos(TT * 20) * 3, b.y + Math.sin(TT * 23) * 2, Math.sin(TT * 14) * 0.8, sc, 0.9, true, f.ri);
       if (Math.random() < dt * 14) ring(b.x, b.y, 12, 0.5, '#ffffff');
     } else if (st === 'reel' && fs.reel) {
-      const r = fs.reel, sh = r.shake;
-      drawFishAt(spr, b.x + Math.sin(TT * 18) * 2.4 * sh, b.y + Math.sin(TT * 22) * 2 * sh, Math.atan2(P.y - b.y, P.x - b.x) + Math.PI + Math.sin(TT * 12) * 0.5 * sh, sc, 1, false, f.ri);
-      if (Math.random() < dt * 9) splash(b.x, b.y, 2);
-      if (f.ri >= 9) { FX.star(b.x, b.y); FX.star(b.x, b.y); }
+      const r = fs.reel;
+      if (Math.random() < dt * (6 + r.pull * 2)) splash(b.x, b.y, 2 + (r.pull >> 1));
+      if (r.pull >= 4 && Math.random() < dt * 3) ring(b.x, b.y, 14 + r.pull * 2, 0.7, '#ffffff');
     }
   }
   /* di atas entitas: tali, pelampung, tanda seru */
@@ -8695,16 +8844,10 @@ PA.Render = (function () {
     bobberDraw(px, py, st === 'bite' ? 2 + Math.sin(TT * 30) : st === 'wait' ? Math.sin(TT * 2.2) * 0.8 : 1);
     if (fs.usedBait && st === 'wait') { const bc = PA.baitCanvas(fs.usedBait); ctx.globalAlpha = 0.75; ctx.drawImage(bc, Math.round(px + 4), Math.round(py + 1), Math.round(bc.width * 0.5), Math.round(bc.height * 0.5)); ctx.globalAlpha = 1; }
     if (st === 'wait' || st === 'bite') baitFx(dt, b, px, py, fs.usedBait && D.BI[fs.usedBait], st);
-    if (st === 'bite' && fs.biteWin) { // bar kuning di samping kepala: sisa waktu untuk mengangkat
-      const rem = clamp(1 - fs.t / fs.biteWin, 0, 1), hx = Math.round(P.x - cam.x) - 15, hy = Math.round(P.y - cam.y) - 44;
-      R(hx - 2, hy - 2, 7, 24, '#14284a'); R(hx - 1, hy - 1, 5, 22, '#fff'); R(hx, hy, 3, 20, '#3a4a68');
-      const bh = Math.round(20 * rem); R(hx, hy + 20 - bh, 3, bh, rem < 0.3 ? '#ff5a3a' : '#ffd12a'); R(hx, hy + 20 - bh, 1, bh, 'rgba(255,255,255,.55)');
-    }
     if (st === 'bite') {
       const by2 = py - 24 - Math.round(Math.abs(Math.sin(TT * 12)) * 2);
       R(px - 4, by2 - 1, 8, 14, '#2a2418'); R(px - 3, by2, 6, 12, '#ffe27a'); R(px - 1, by2 + 1, 3, 6, '#d83a2a'); R(px - 1, by2 + 8, 3, 3, '#d83a2a');
     }
-    if (fs.item && D.FI[fs.item.id].ri >= 9 && (st === 'bite' || st === 'reel')) { FX.star(b.x + 6, b.y - 4); }
   }
   let baitT = 0, ringT = 0;
   /* efek umpan di pelampung: cahaya warna umpan, percikan naik, cincin riak */
@@ -8751,27 +8894,97 @@ PA.Render = (function () {
     if (p >= 1) catchAnim = null;
   }
 
-  /* bar tarik di layar (ruang layar, di sisi kanan) */
+  /* ============================================================
+     HUD tarikan: kanvas layar (piksel CSS) di samping avatar. Ukurannya tetap, tidak ikut zoom dunia
+     (zoom in/out tidak lagi membuat menarik ikan lebih mudah). Ikan misteri: ikon netral, tanpa warna rarity.
+     ============================================================ */
+  let rv = null, rg = null, rvW = 0, rvH = 0, rvD = 1, rvOn = false, rvFF = 'system-ui, sans-serif';
+  function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function fishGlyph(g, x, y, s, col, alpha) { // ikon ikan netral: tidak membocorkan jenis atau tier
+    g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha = alpha; g.fillStyle = col;
+    g.beginPath(); g.ellipse(2, 0, 9, 5.5, 0, 0, 6.2832); g.fill();
+    g.beginPath(); g.moveTo(-6, 0); g.lineTo(-13, -6); g.lineTo(-13, 6); g.closePath(); g.fill();
+    g.fillStyle = '#10243a'; g.beginPath(); g.arc(7, -1.4, 1.6, 0, 6.2832); g.fill();
+    g.restore();
+  }
+  function rvText(g, t, x, y, size, col, al) { g.font = '800 ' + size + 'px ' + rvFF; g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = '#0a1c3c'; g.lineJoin = 'round'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }
+  const fadeAlpha = (t) => { const p = t % 3.6; return p < 2.3 ? 1 : p < 2.6 ? 1 - ((p - 2.3) / 0.3) * 0.92 : p < 3.3 ? 0.08 : 0.08 + ((p - 3.3) / 0.3) * 0.92; };
   function drawReel() {
-    const fs = PA.G.fs;
-    if (fs.st !== 'reel' || !fs.reel || fs.auto) return;
-    const r = fs.reel, f = D.FI[fs.item.id];
-    const bh = Math.min(Math.round(H * 0.5), 110), bw = 12;
-    const bx = W - 32, top = Math.max(10, Math.round(H * 0.16));
-    R(bx - 3, top - 3, bw + 6, bh + 6, 'rgba(10,20,34,.8)'); R(bx - 2, top - 2, bw + 4, bh + 4, '#2a3c52'); R(bx - 1, top - 1, bw + 2, bh + 2, '#0e1a2a');
-    for (let i = 0; i < bh; i += 6) R(bx, top + i, bw, 3, 'rgba(60,90,120,.35)');
-    const zh = Math.round(r.zoneH * bh), zy = top + Math.round((1 - r.z) * bh - zh / 2);
-    R(bx, zy, bw, zh, r.inside ? '#5ed08a' : '#3a9a64'); R(bx, zy, bw, 2, r.inside ? '#b8f4c8' : '#78c898'); R(bx, zy + zh - 2, bw, 2, '#2a7a4c'); R(bx + 1, zy + 2, 2, zh - 4, 'rgba(255,255,255,.25)');
-    const fy = top + Math.round((1 - r.f) * bh);
-    ctx.drawImage(fishIc[f.ri] || (fishIc[f.ri] = PA.fishIconCanvas(D.RAR[f.ri].color)), bx, fy - 4);
-    if (r.rounds > 1) { // penanda ronde di bawah bar
-      for (let i = 0; i < r.rounds; i++) { const on = i < r.round, cur = i === r.round - 1; R(bx - 2 + i * 5, top + bh + 7, 4, 4, '#0e1a2a'); R(bx - 1 + i * 5, top + bh + 8, 2, 2, on ? (cur ? '#ffe27a' : '#5ed08a') : '#3a4a5a'); }
-      if (r.flash > 0) { ctx.globalAlpha = Math.min(1, r.flash * 1.6); R(bx - 34, top + Math.round(bh / 2) - 7, 30, 14, 'rgba(10,20,34,.85)'); R(bx - 33, top + Math.round(bh / 2) - 6, 28, 12, '#ffd24a'); R(bx - 31, top + Math.round(bh / 2) - 3, Math.round(24 * r.round / r.rounds), 6, '#d8402a'); ctx.globalAlpha = 1; }
+    const fs = PA.G.fs, reeling = fs.st === 'reel' && fs.reel && !fs.auto, biting = fs.st === 'bite' && fs.biteWin && fs.item && !fs.auto;
+    if (!reeling && !biting) { if (rvOn) { rv.style.display = 'none'; rvOn = false; } return; }
+    if (!rv) { rv = document.createElement('canvas'); rv.id = 'reelhud'; rv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4;display:none'; document.body.appendChild(rv); rg = rv.getContext('2d'); try { rvFF = getComputedStyle(document.body).fontFamily || rvFF; } catch (e) { /* abaikan */ } }
+    const vw = window.innerWidth, vh = window.innerHeight, dp = Math.min(2, window.devicePixelRatio || 1);
+    if (rvW !== vw || rvH !== vh || rvD !== dp) { rvW = vw; rvH = vh; rvD = dp; rv.width = Math.round(vw * dp); rv.height = Math.round(vh * dp); }
+    if (!rvOn) { rv.style.display = ''; rvOn = true; }
+    const g = rg; g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, vw, vh);
+    const rect = cv.getBoundingClientRect(), S = rect.width / W, P = PA.Play.P;
+    const ax = rect.left + (P.x - cam.x) * S, ay = rect.top + (P.y - 14 - cam.y) * S, half = 13 * S + 16;
+    const toRight = !(fs.cast && fs.cast.x > P.x); // air di kanan → panel di kiri avatar, dan sebaliknya
+    if (biting) { // jendela waktu angkat: bar vertikal di samping avatar
+      const w = 16, h = 96, bx = clamp(toRight ? ax + half : ax - half - w, 6, vw - w - 6), by = Math.max(34, Math.min(ay - h / 2, vh - h - 110));
+      const rem = clamp(1 - fs.t / fs.biteWin, 0, 1), blink = Math.sin(TT * 18) > 0;
+      g.lineWidth = 5; g.strokeStyle = '#14284a'; rrect(g, bx, by, w, h, 6); g.stroke(); g.fillStyle = '#0e1a2a'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+      const bh2 = Math.max(2, Math.round((h - 6) * rem)); g.fillStyle = rem < 0.3 ? '#ff5a3a' : '#ffd12a'; rrect(g, bx + 3, by + h - 3 - bh2, w - 6, bh2, 3); g.fill();
+      rvText(g, 'ANGKAT!', bx + w / 2, by - 14, 14, blink ? '#ffe27a' : '#ffffff');
+      return;
     }
-    const px = bx + bw + 6, pw = 6;
-    R(px - 2, top - 3, pw + 4, bh + 6, 'rgba(10,20,34,.8)'); R(px - 1, top - 2, pw + 2, bh + 4, '#2a3c52'); R(px, top - 1, pw, bh + 2, '#0e1a2a');
-    const ph = Math.round(clamp(r.prog, 0, 1) * bh), pc = r.prog > 0.66 ? '#f2c24a' : r.prog > 0.33 ? '#8ad06a' : '#e0644a';
-    R(px, top + bh - ph, pw, ph, pc); R(px, top + bh - ph, 2, ph, 'rgba(255,255,255,.3)');
+    const r = fs.reel, has = (k) => r.tw.indexOf(k) >= 0, tt = TT;
+    const showLine = has('sentak') || r.def > 0, hd = showLine ? 36 : 12;
+    const bh = Math.round(clamp(vh * 0.3, 96, 190)), bw = 28, pw = 11, gw = 11, gap = 7, pad = 9, inner = bw + gap + pw + gap + gw, tot = inner + pad * 2, ph = bh + hd + 40;
+    let x0 = toRight ? ax + half : ax - half - tot;
+    if (x0 + tot > vw - 6) x0 = ax - half - tot; if (x0 < 6) x0 = ax + half; x0 = clamp(x0, 6, vw - tot - 6);
+    const y0 = Math.max(34, Math.min(ay - ph / 2, vh - ph - 125));
+    g.save();
+    // goyang: seluruh panel bergoyang
+    const sw = r.swayK > 0 ? r.swayK : 0, jk = r.jPh === 2 ? 1 : 0;
+    if (sw > 0 || jk) { g.translate(x0 + tot / 2, y0 + ph / 2); g.translate(Math.sin(tt * 17) * (sw * 7 + jk * 3), Math.cos(tt * 23) * jk * 2); g.rotate(Math.sin(tt * 13) * sw * 0.07); g.translate(-(x0 + tot / 2), -(y0 + ph / 2)); }
+    // panel
+    g.lineWidth = 6; g.strokeStyle = '#14284a'; rrect(g, x0, y0, tot, ph, 14); g.stroke(); g.fillStyle = 'rgba(9,20,38,.86)'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = r.def > 0 && Math.sin(tt * 16) > 0 ? '#ff5a3a' : '#f4f8ff'; g.stroke();
+    // kolom: zona paling dekat avatar
+    const cx0 = x0 + pad, order = toRight ? [bw, pw, gw] : [gw, pw, bw];
+    const colZ = toRight ? cx0 : cx0 + gw + pw + gap * 2, colP = cx0 + (toRight ? bw + gap : gw + gap), colG = toRight ? cx0 + bw + pw + gap * 2 : cx0;
+    void order;
+    const ty = y0 + hd, tb = ty + bh;
+    // ---- header: senar & pesan
+    if (showLine) {
+      const lw = inner, lx = cx0, ly = y0 + 11, lv = clamp(r.line, 0, 1), warn = r.def > 0 || lv < 0.4;
+      g.fillStyle = '#0a1422'; rrect(g, lx, ly, lw, 9, 4.5); g.fill();
+      g.fillStyle = lv > 0.6 ? '#7ae08a' : lv > 0.3 ? '#ffd12a' : '#ff5a3a'; if (lv > 0.01) { rrect(g, lx, ly, Math.max(9, lw * lv), 9, 4.5); g.fill(); }
+      rvText(g, r.def > 0 ? 'SENAR TEGANG!' : 'SENAR', x0 + tot / 2, ly + 19, 10, warn && Math.sin(tt * 16) > 0 ? '#ff8a6a' : '#cfe0f4');
+    }
+    if (r.msgT > 0) rvText(g, r.msg, x0 + tot / 2, y0 - 12, 14, r.msg.indexOf('TERBALIK') >= 0 ? '#e0a0ff' : r.msg === 'GOYANG!' ? '#8ae8ff' : '#ff7a5a');
+    // ---- bar zona
+    const zoneTint = r.rev ? 'rgba(150,70,220,.35)' : r.revPh === 1 && Math.sin(tt * 20) > 0 ? 'rgba(150,70,220,.28)' : r.jPh === 2 ? 'rgba(220,60,40,.28)' : r.jPh === 1 && Math.sin(tt * 20) > 0 ? 'rgba(255,150,40,.28)' : null;
+    g.fillStyle = '#0e1a2a'; rrect(g, colZ, ty, bw, bh, 7); g.fill();
+    if (zoneTint) { g.fillStyle = zoneTint; rrect(g, colZ, ty, bw, bh, 7); g.fill(); }
+    g.fillStyle = 'rgba(80,120,160,.28)'; for (let i = 8; i < bh - 4; i += 12) g.fillRect(colZ + 4, ty + i, bw - 8, 2);
+    const zh = Math.max(12, r.zh * bh), zy = ty + (1 - r.z) * bh - zh / 2;
+    g.save(); rrect(g, colZ, ty, bw, bh, 7); g.clip();
+    g.fillStyle = r.inside ? '#5ed08a' : '#2f9a64'; rrect(g, colZ + 1.5, zy, bw - 3, zh, 6); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(colZ + 5, zy + 3, 3, Math.max(2, zh - 6));
+    g.restore();
+    g.lineWidth = 2; g.strokeStyle = '#34506e'; rrect(g, colZ, ty, bw, bh, 7); g.stroke();
+    // anak ikan (pengecoh), lalu ikan asli
+    if (r.kids) r.kids.forEach((k) => fishGlyph(g, colZ + bw / 2, ty + (1 - k.f) * bh, 0.85, '#9fb6d0', 0.5));
+    const fa = has('hilang') ? fadeAlpha(r.fadeT) : 1, fyy = ty + (1 - r.f) * bh;
+    if (r.kids) { g.globalAlpha = fa; g.lineWidth = 2; g.strokeStyle = 'rgba(255,226,122,' + (0.6 + 0.3 * Math.sin(tt * 9)) + ')'; g.beginPath(); g.arc(colZ + bw / 2, fyy, 12.5, 0, 6.2832); g.stroke(); g.globalAlpha = 1; }
+    fishGlyph(g, colZ + bw / 2, fyy, 1.05, '#f2f6ff', fa);
+    // arus: panah arah seret
+    if (has('arus')) { const a = r.cur, ay2 = ty + bh / 2, ax2 = toRight ? colZ - 7 : colZ + bw + 7, len = 10 + Math.abs(a) * 14, d = a >= 0 ? -1 : 1; g.fillStyle = '#7ae8ff'; g.beginPath(); g.moveTo(ax2, ay2 + d * len); g.lineTo(ax2 - 5, ay2); g.lineTo(ax2 + 5, ay2); g.closePath(); g.fill(); }
+    // ---- bar kemajuan
+    g.fillStyle = '#0e1a2a'; rrect(g, colP, ty, pw, bh, 6); g.fill();
+    const pr = clamp(r.prog, 0, 1), phh = Math.round((bh - 4) * pr);
+    if (phh > 1) { g.fillStyle = pr > 0.66 ? '#f2c24a' : pr > 0.33 ? '#8ad06a' : '#e0644a'; rrect(g, colP + 2, ty + bh - 2 - phh, pw - 4, phh, 4); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(colP + 3, ty + bh - 2 - phh + 1, 2, Math.max(0, phh - 2)); }
+    g.lineWidth = 2; g.strokeStyle = '#34506e'; rrect(g, colP, ty, pw, bh, 6); g.stroke();
+    // ---- pengukur tarikan (satu-satunya petunjuk tier)
+    const sgn = 6, sg = (bh - (sgn - 1) * 3) / sgn, lit = r.pull + 1, GC = ['#6ad88a', '#a8e060', '#f2d24a', '#f29a3a', '#ee5a3a', '#e8205a'];
+    for (let i = 0; i < sgn; i++) { const yy = tb - (i + 1) * sg - i * 3, on = i < lit, pulse = on && i === lit - 1 ? 0.75 + 0.25 * Math.sin(tt * 8) : 1; g.globalAlpha = on ? pulse : 0.2; g.fillStyle = on ? GC[i] : '#5a6a80'; rrect(g, colG, yy, gw, sg, 3); g.fill(); }
+    g.globalAlpha = 1;
+    // ---- keterangan bawah
+    rvText(g, 'RONDE ' + r.round, x0 + tot / 2, tb + 13, 12, '#ffe27a');
+    rvText(g, 'Tarikan: ' + PA.G.PULLN[r.pull], x0 + tot / 2, tb + 29, 11, GC[r.pull]);
+    if (r.flash > 0 && r.round > 1) { g.globalAlpha = Math.min(1, r.flash * 1.6); rvText(g, 'RONDE ' + r.round + '!', x0 + tot / 2, ty + bh / 2, 17, '#ffd24a'); g.globalAlpha = 1; }
+    g.restore();
   }
 
   /* ============================================================
@@ -9205,9 +9418,23 @@ PA.UI = (function () {
     const s = S(), k = sub.toko || 'joran';
     b.appendChild(subBar('toko', [['joran', 'Joran'], ['umpan', 'Umpan'], ['tas', 'Tas']], 'joran'));
     const list = h('div', { class: 'list' }); b.appendChild(list);
-    if (k === 'joran') D.RODS.forEach((r) => list.appendChild(rodItem(r)));
-    else if (k === 'umpan') D.BAITS.forEach((x) => list.appendChild(baitItem(x)));
-    else {
+    const sect = (t, n) => list.appendChild(h('div', { class: 'sect' }, t + (n != null ? ' (' + n + ')' : '')));
+    if (k === 'joran') {
+      b.insertBefore(h('p', { class: 'small dim', style: 'margin:.1rem 0 .3rem' }, 'Makin langka ikannya, makin kuat joran (⚡) yang dibutuhkan. Joran lemah = senar putus.'), list);
+      const own = D.RODS.filter((r) => s.rods.includes(r.id)).sort((a, c) => (c.id === s.rod) - (a.id === s.rod) || c.p - a.p || c.luck - a.luck);
+      const rest = D.RODS.filter((r) => !s.rods.includes(r.id)).sort((a, c) => a.p - c.p || a.price - c.price);
+      const can = rest.filter((r) => s.lvl >= r.lvl), lock = rest.filter((r) => s.lvl < r.lvl);
+      if (own.length) { sect('Milikmu', own.length); own.forEach((r) => list.appendChild(rodItem(r))); }
+      if (can.length) { sect('Bisa dibeli', can.length); can.forEach((r) => list.appendChild(rodItem(r))); }
+      if (lock.length) { sect('Terkunci', lock.length); lock.forEach((r) => list.appendChild(lockedRow(r.name, 'Lv ' + r.lvl, PA.rodURL(r), '⚡×' + r.p))); }
+    } else if (k === 'umpan') {
+      const own = D.BAITS.filter((x) => (s.baits[x.id] || 0) > 0 || s.bait === x.id).sort((a, c) => (c.id === s.bait) - (a.id === s.bait) || c.price - a.price);
+      const rest = D.BAITS.filter((x) => !own.includes(x)).sort((a, c) => a.price - c.price);
+      const can = rest.filter((x) => s.lvl >= x.lvl), lock = rest.filter((x) => s.lvl < x.lvl);
+      if (own.length) { sect('Milikmu', own.length); own.forEach((x) => list.appendChild(baitItem(x))); }
+      if (can.length) { sect('Bisa dibeli', can.length); can.forEach((x) => list.appendChild(baitItem(x))); }
+      if (lock.length) { sect('Terkunci', lock.length); lock.forEach((x) => list.appendChild(lockedRow(x.name, 'Lv ' + x.lvl, PA.baitURL(x.id)))); }
+    } else {
       const cost = G.bagCost();
       list.appendChild(h('div', { class: 'item' },
         h('div', { class: 'ic' }, h('img', { src: PA.iconURL('bag'), style: 'width:2.2rem', alt: '' })),
@@ -9216,25 +9443,37 @@ PA.UI = (function () {
     }
   }
   function statLine(parts) { return parts.filter(Boolean).join(' · '); }
+  /* baris ringkas untuk barang yang masih terkunci (satu baris, tanpa tombol beli) */
+  function lockedRow(name, need, src, tag) {
+    return h('div', { class: 'item lock mini' },
+      h('div', { class: 'ic' }, h('img', { src, alt: '', style: 'image-rendering:auto' })),
+      h('div', { class: 'grow' }, h('h4', null, name, tag && h('span', { class: 'pw' }, tag))),
+      h('div', { class: 'act' }, h('span', { class: 'tag' }, 'Butuh ' + need)));
+  }
   function rodItem(r) {
-    const s = S(), own = s.rods.includes(r.id), eq = s.rod === r.id, lock = !own && s.lvl < r.lvl;
-    const st = statLine([`Luck +${Math.round(r.luck * 100)}%`, `Gigit +${Math.round(r.speed * 100)}%`, `Zona +${Math.round(r.ctrl * 100)}%`, r.mut ? `Mutasi +${Math.round(r.mut * 100)}%` : '', r.val ? `Harga +${Math.round(r.val * 100)}%` : '', r.admin > 1 ? `ADMIN ×${r.admin}` : '', r.dbl ? `Ganda ${Math.round(r.dbl * 100)}%` : '']);
+    const s = S(), own = s.rods.includes(r.id), eq = s.rod === r.id, open = sub.rodOpen === r.id;
+    const top = statLine([`Luck +${Math.round(r.luck * 100)}%`, `Gigit +${Math.round(r.speed * 100)}%`, `Zona +${Math.round(r.ctrl * 100)}%`]);
+    const more = statLine([r.mut ? `Mutasi +${Math.round(r.mut * 100)}%` : '', r.val ? `Harga +${Math.round(r.val * 100)}%` : '', r.admin > 1 ? `ADMIN ×${r.admin}` : '', r.dbl ? `Ganda ${Math.round(r.dbl * 100)}%` : '']);
     let btn;
     if (eq) btn = h('button', { class: 'btn sm', disabled: true }, 'Dipakai');
     else if (own) btn = h('button', { class: 'btn sm ok', onclick: () => { G.equipRod(r.id); PA.Audio.play('click'); refresh(); } }, 'Pakai');
-    else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + r.lvl);
     else btn = h('button', { class: 'btn sm cta', disabled: s.coins < r.price, onclick: () => { const res = G.buyRod(r.id); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); if (res === 'ok') toast(r.name + ' dibeli!', 'good'); refresh(); } }, coin(r.price));
-    return h('div', { class: 'item' + (eq ? ' eq' : '') + (lock ? ' lock' : '') },
+    return h('div', { class: 'item' + (eq ? ' eq' : '') },
       h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), style: 'width:2.8rem;height:2.8rem;image-rendering:auto', alt: '' })),
-      h('div', { class: 'grow' }, h('h4', null, r.name, h('span', { class: 'pw' }, '⚡ ×' + r.p)), h('p', null, st), h('p', { class: 'gold' }, r.eff + ': ' + r.effd)),
+      h('div', { class: 'grow tg', onclick: () => { sub.rodOpen = open ? null : r.id; PA.Audio.play('tab'); refresh(); } },
+        h('h4', null, r.name, h('span', { class: 'pw' }, '⚡ ×' + r.p)),
+        h('p', null, 'Tahan ikan s/d ', rarBadge(D.rodCapRi(r.p))),
+        h('p', null, top, h('span', { class: 'dim' }, open ? '  ▲' : '  ▼')),
+        open && more && h('p', null, more),
+        open && h('p', { class: 'gold' }, r.eff + ': ' + r.effd)),
       h('div', { class: 'act' }, btn));
   }
   function baitItem(x) {
-    const s = S(), n = s.baits[x.id] || 0, lock = s.lvl < x.lvl, eq = s.bait === x.id, away = x.isle && PA.World.cur !== x.isle;
-    const buy = (q) => h('button', { class: 'btn sm cta', disabled: lock || away || s.coins < x.price * q, onclick: () => { const res = G.buyBait(x.id, q); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); refresh(); } }, `×${q} `, coin(x.price * q));
-    return h('div', { class: 'item' + (eq ? ' eq' : '') + (lock ? ' lock' : '') },
+    const s = S(), n = s.baits[x.id] || 0, eq = s.bait === x.id, away = x.isle && PA.World.cur !== x.isle;
+    const buy = (q) => h('button', { class: 'btn sm cta', disabled: away || s.coins < x.price * q, onclick: () => { const res = G.buyBait(x.id, q); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); refresh(); } }, `×${q} `, coin(x.price * q));
+    return h('div', { class: 'item' + (eq ? ' eq' : '') },
       h('div', { class: 'ic' }, h('img', { src: PA.baitURL(x.id), style: 'width:2.4rem', alt: '' })),
-      h('div', { class: 'grow' }, h('h4', null, x.name, h('span', { class: 'pw' }, 'Dimiliki ' + n)), h('p', null, x.d), lock && h('p', { class: 'bad' }, 'Butuh Lv ' + x.lvl), away && !lock && h('p', { class: 'bad' }, 'Hanya dijual di ' + PA.World.mapInfo(x.isle).name)),
+      h('div', { class: 'grow' }, h('h4', null, x.name, h('span', { class: 'pw' }, 'Punya ' + n)), h('p', null, x.d), away && h('p', { class: 'bad' }, 'Hanya dijual di ' + PA.World.mapInfo(x.isle).name)),
       h('div', { class: 'act' }, buy(10), buy(50), n > 0 && !eq && h('button', { class: 'btn sm ok', onclick: () => { G.equipBait(x.id); PA.Audio.play('click'); refresh(); } }, 'Pakai'), eq && h('button', { class: 'btn sm', disabled: true }, 'Dipakai')));
   }
 
@@ -9291,7 +9530,8 @@ PA.UI = (function () {
         h('div', { class: 'im' }, fishImg(f, null)),
         h('div', { class: 'nm' }, known ? f.name : '???'),
         h('div', { class: 'bar', style: `background:${f.ri >= 10 ? 'linear-gradient(90deg,#ff7a8a,#ffd36a,#6ad0ff)' : D.RAR[f.ri].color}`, title: D.RAR[f.ri].name }),
-        d && h('div', { class: 'dim' }, '×' + d.n)));
+        d && h('div', { class: 'dim' }, '×' + d.n),
+        (f.np || 1) >= 2 && h('div', { class: 'np' + ((f.np || 1) > G.rodOf().p ? ' hi' : '') }, '⚡' + f.np)));
     });
   }
   function dexDetail(b, f) {
@@ -9307,17 +9547,19 @@ PA.UI = (function () {
     const r = D.RAR[f.ri];
     b.appendChild(h('div', { class: 'item', style: 'margin-top:.5rem;flex-direction:column;text-align:center' },
       h('div', { style: `width:100%;min-height:${Math.max(160, spr.h * sc + 24)}px;display:grid;place-items:center;background:radial-gradient(circle at 50% 55%, ${r.prism ? '#6a5a30' : r.color + '55'} 0, #0b222c 70%);border:2px solid #000` }, cv),
-      h('div', null, rarBadge(f.ri), f.night && h('span', { class: 'tag' }, 'Malam')),
+      h('div', null, rarBadge(f.ri), f.night && h('span', { class: 'tag' }, 'Malam'), (f.np || 1) >= 2 && h('span', { class: 'tag', style: 'font-weight:900;color:' + ((f.np || 1) > G.rodOf().p ? 'var(--bad)' : 'var(--ok)') }, '⚡×' + f.np + ' joran')),
       h('h3', { style: 'margin:.2rem 0' }, known ? f.name : '???'),
       h('p', { style: 'font-style:italic' }, known ? f.desc : 'Belum pernah ditangkap.'),
       h('table', { class: 't' },
         h('tr', null, h('td', null, 'Habitat'), h('td', { class: 'r' }, f.locs.length >= 9 ? 'Semua tempat' : f.locs.map((l) => D.LI[l].name).join(', '))),
         h('tr', null, h('td', null, 'Berat'), h('td', { class: 'r' }, known ? (f.kg[0] === f.kg[1] ? PA.fmtKg(f.kg[0]) : PA.fmtKg(f.kg[0]) + ' – ' + PA.fmtKg(f.kg[1])) : '???')),
         h('tr', null, h('td', null, 'Harga dasar'), h('td', { class: 'r' }, known ? coin(f.price) : '???')),
+        h('tr', null, h('td', null, 'Syarat joran'), h('td', { class: 'r', style: 'font-weight:900;color:' + ((f.np || 1) > G.rodOf().p ? 'var(--bad)' : 'var(--ok)') }, (f.np || 1) <= 1 ? 'Joran apa pun' : 'Membutuhkan joran ⚡×' + f.np)),
         h('tr', null, h('td', null, 'Kesulitan tarik'), h('td', { class: 'r' }, '★'.repeat(Math.ceil(f.diff / 2)) + '☆'.repeat(5 - Math.ceil(f.diff / 2)))),
         h('tr', null, h('td', null, 'Ditangkap'), h('td', { class: 'r' }, d ? d.n + '×' : '0×')),
         h('tr', null, h('td', null, 'Rekor berat'), h('td', { class: 'r' }, d ? PA.fmtKg(d.best) : '-'))),
     ));
+    if ((f.np || 1) > G.rodOf().p) b.appendChild(h('p', { class: 'bad small', style: 'margin:.4rem 0 0;font-weight:800' }, `Jorannmu ⚡×${G.rodOf().p} terlalu lemah: senar akan putus saat ikan ini menyambar. Cari joran ⚡×${f.np} atau lebih di Toko.`));
     if (f.ri > 0) {
       b.appendChild(h('div', { class: 'sect' }, 'Mutasi & Ukuran ' + (d ? Object.keys(d.muts).length : 0) + '/' + (D.MUTS.length + D.SIZES.length)));
       const chips = h('div', { class: 'sub' });
@@ -11656,7 +11898,7 @@ PA.Cloud = (function () {
   const rarCol = (ri) => D.RAR[ri].color;
   const mutName = (it) => (it.mut && D.MI[it.mut] ? D.MI[it.mut].name + ' ' : '');
   Hd.rarCol = rarCol;
-  const pops = () => { $('mpop').hidden = true; $('qpop').hidden = true; $('epan').hidden = true; };
+  const pops = () => { $('mpop').hidden = true; $('qpop').hidden = true; $('epan').hidden = true; $('spop').hidden = true; };
   Hd.closePops = pops;
   const play = (n, a) => { try { PA.Audio.play(n, a); } catch (e) { /* abaikan */ } };
   const syncMe = () => { try { PA.MP && PA.MP.sync && PA.MP.sync(); } catch (e) { /* abaikan */ } };
@@ -11767,13 +12009,13 @@ PA.Cloud = (function () {
     pops(); p.innerHTML = ''; p.className = 'px'; p.dataset.k = kind; p.hidden = false;
     if (kind === 'bait') {
       p.appendChild(h('h5', null, 'PILIH UMPAN'));
-      const have = D.BAITS.filter((b) => (s.baits[b.id] || 0) > 0);
+      const have = D.BAITS.filter((b) => (s.baits[b.id] || 0) > 0).sort((a, c) => c.price - a.price);
       have.forEach((b) => p.appendChild(h('button', { class: 'ql' + (s.bait === b.id ? ' eq' : ''), onclick: () => { G.equipBait(b.id); play('click'); p.hidden = true; G.save(); } }, h('img', { src: PA.baitURL(b.id), alt: '' }), h('div', null, b.name, h('small', null, b.d)), h('b', null, '×' + s.baits[b.id]))));
       if (!have.length) p.appendChild(h('div', { class: 'small muted' }, 'Belum punya umpan.'));
       p.appendChild(h('button', { class: 'ql', onclick: () => { p.hidden = true; U.open('toko', { sub: 'umpan' }); } }, h('img', { src: icon('store'), alt: '' }), h('div', null, 'Beli di Toko', h('small', null, 'Umpan lebih bagus, luck lebih tinggi'))));
     } else {
       p.appendChild(h('h5', null, 'PILIH JORAN'));
-      D.RODS.filter((r) => s.rods.includes(r.id)).forEach((r) => p.appendChild(h('button', { class: 'ql' + (s.rod === r.id ? ' eq' : ''), onclick: () => { G.equipRod(r.id); play('click'); p.hidden = true; G.save(); } }, h('img', { src: PA.rodURL(r), alt: '' }), h('div', null, r.name, h('small', null, 'Luck +' + Math.round(r.luck * 100) + '% · ' + r.eff)), h('b', null, '⚡×' + r.p))));
+      D.RODS.filter((r) => s.rods.includes(r.id)).sort((a, c) => c.p - a.p || c.luck - a.luck).forEach((r) => p.appendChild(h('button', { class: 'ql' + (s.rod === r.id ? ' eq' : ''), onclick: () => { G.equipRod(r.id); play('click'); p.hidden = true; G.save(); } }, h('img', { src: PA.rodURL(r), alt: '' }), h('div', null, r.name, h('small', null, 'Tahan ' + D.RAR[D.rodCapRi(r.p)].name + ' · Luck +' + Math.round(r.luck * 100) + '%')), h('b', null, '⚡×' + r.p))));
       p.appendChild(h('button', { class: 'ql', onclick: () => { p.hidden = true; U.open('toko', { sub: 'joran' }); } }, h('img', { src: icon('store'), alt: '' }), h('div', null, 'Beli di Toko', h('small', null, 'Joran lebih kuat'))));
     }
     play('tab');
@@ -11871,6 +12113,30 @@ PA.Cloud = (function () {
   }
 
   /* ============================================================
+     STRIP STATISTIK: Luck / XP / Mutasi / Harga + peluang ADMIN & GREATEST
+     ============================================================ */
+  const pcs = (v) => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%';
+  const pctP = (p) => { const x = p * 100, d = x >= 10 ? 1 : x >= 1 ? 2 : x >= 0.01 ? 3 : 6; return String(+x.toFixed(d)).replace('.', ',') + '%'; };
+  const mutP = (m) => { const x = m * 100; return (x < 10 ? x.toFixed(1) : String(Math.round(x))).replace('.', ',') + '%'; };
+  function statPop(c) {
+    const p = $('spop'); c = c || G.calc();
+    p.className = 'px'; p.innerHTML = '';
+    const row = (k, ic, n, d, v, sub) => h('div', { class: 'sr', 'data-k': k }, h('i', { class: 'si' }, ic ? h('img', { src: icon(ic), alt: '' }) : h('span', null, 'XP')), h('div', { class: 'tx' }, h('b', null, n), h('small', null, d)), h('div', { class: 'v' }, v, sub ? h('small', null, sub) : null));
+    const rod = G.rodOf();
+    p.append(h('div', { class: 'sh' }, h('h5', null, 'STATISTIK PANCINGMU'), h('button', { class: 'btn sm more', onclick: () => { pops(); U.open('stat'); } }, 'Tabel lengkap ›')),
+      row('pow', 'bolt', rod.name + ' ⚡×' + rod.p, 'Tahan ikan s/d ' + D.RAR[D.rodCapRi(rod.p)].name + ' (lebih langka = senar putus)', '⚡×' + rod.p),
+      row('luck', 'clover', 'Luck', 'Memperbesar peluang ikan langka', pcs(c.luck - 1)),
+      row('xp', null, 'EXP', 'Tambahan XP tiap tangkapan', pcs(c.xp - 1)),
+      row('mut', 'dna', 'Peluang mutasi', 'Per tangkapan, dasar 3%', mutP(c.mut)),
+      row('val', 'coin', 'Harga jual', 'Pengali koin saat menjual', pcs(c.val - 1)),
+      row('spd', 'bolt', 'Kecepatan gigit', 'Ikan lebih cepat menyambar', pcs(c.speed - 1)),
+      row('adm', 'crown', 'Peluang ADMIN', 'Per lemparan, makin kecil makin sering', '1 : ' + PA.fmtFull(c.adminOdds), pctP(1 / c.adminOdds)),
+      row('gr', 'star', 'Peluang GREATEST', 'Per lemparan, paling langka', '1 : ' + PA.fmtFull(c.greatOdds), pctP(1 / c.greatOdds)));
+    cache.spsig = rod.id + '|' + JSON.stringify({ luck: pcs(c.luck - 1), xp: pcs(c.xp - 1), mut: mutP(c.mut), val: pcs(c.val - 1), adm: '1:' + fmt(c.adminOdds), gr: '1:' + fmt(c.greatOdds) }) + c.speed.toFixed(3);
+  }
+  Hd.statPop = statPop;
+
+  /* ============================================================
      UPDATE HUD (dipanggil ~11x/detik)
      ============================================================ */
   const cache = {};
@@ -11892,9 +12158,12 @@ PA.Cloud = (function () {
     setS($('qrod').querySelector('img'), 'qri', PA.rodURL(rod));
     const re = $('qrod').querySelector('em'), rt = '⚡' + rod.p; if (re.textContent !== rt) re.textContent = rt;
     // buff
-    const c = G.calc(), lk = '+' + Math.round((c.luck - 1) * 100) + '%';
-    const bl = $('bf-luck'); setS(bl.querySelector('img'), 'bfl', icon('clover')); if (cache.lk !== lk) { cache.lk = lk; bl.querySelector('b').textContent = 'Luck ' + lk; }
+    const c = G.calc();
     const bp = $('bf-pow'); setS(bp.querySelector('img'), 'bfp', icon('bolt')); const pw = '×' + rod.p; if (cache.pw !== pw) { cache.pw = pw; bp.querySelector('b').textContent = pw; }
+    // strip statistik
+    const sv = { luck: pcs(c.luck - 1), xp: pcs(c.xp - 1), mut: mutP(c.mut), val: pcs(c.val - 1), adm: '1:' + fmt(c.adminOdds), gr: '1:' + fmt(c.greatOdds) };
+    for (const k in sv) if (cache['sv' + k] !== sv[k]) { cache['sv' + k] = sv[k]; $('st-' + k).querySelector('b').textContent = sv[k]; }
+    if (!$('spop').hidden) { const sg = rod.id + '|' + JSON.stringify(sv) + c.speed.toFixed(3); if (cache.spsig !== sg) statPop(c); }
     const au = $('auto'); const hasAuto = G.skill('auto') > 0 && PA.Play.mode === 'world';
     if (au.style.display !== (hasAuto || Hd.editing ? '' : 'none')) au.style.display = hasAuto || Hd.editing ? '' : 'none';
     au.classList.toggle('on', !!G.fs.auto);
@@ -12005,6 +12274,8 @@ PA.Cloud = (function () {
   Hd.init = function () {
     $('btn-chat').firstChild.src = icon('chat'); $('btn-emo').firstChild.src = icon('smile'); $('btn-shop').firstChild.src = icon('store'); $('btn-menu').firstChild.src = icon('grid');
     $('bagbtn').querySelector('img').src = icon('bag');
+    [['luck', 'clover'], ['mut', 'dna'], ['val', 'coin'], ['adm', 'crown'], ['gr', 'star']].forEach(([k, n]) => { $('st-' + k).querySelector('img').src = icon(n); });
+    $('stats').addEventListener('click', () => { const p = $('spop'), open = p.hidden; pops(); if (open) { statPop(); p.hidden = false; play('tab'); } });
     buildHot(); buildEmo(); bindChat(); bindFeed();
     $('bagbtn').addEventListener('click', () => { pops(); Hd.assign = null; U.open('tas'); });
     $('btn-shop').addEventListener('click', () => { pops(); U.open('toko'); });
@@ -12018,6 +12289,7 @@ PA.Cloud = (function () {
       if (!e.target.closest('#mpop, #btn-menu')) $('mpop').hidden = true;
       if (!e.target.closest('#qpop, #qbait, #qrod')) $('qpop').hidden = true;
       if (!e.target.closest('#epan, #btn-emo')) $('epan').hidden = true;
+      if (!e.target.closest('#spop, #stats')) $('spop').hidden = true;
     });
     const hud = $('hud');
     ['pointerdown'].forEach((ev) => hud.addEventListener(ev, onDown, true));
@@ -12138,7 +12410,7 @@ PA.Cloud = (function () {
     else if (fs.auto && st !== 'bite') msg = st === 'reel' ? 'Auto menarik…' : st === 'wait' ? 'Auto menunggu gigitan…' : 'Auto memancing aktif';
     else if (inRoom) msg = Play.near ? '' : 'Jelajahi kolam raksasa lewat jembatan kaca. Atur ikan di Panel Ikan, tema di Konsol.';
     else if (sel) msg = Hd.isHeld() ? 'Memegang ' + D.FI[sel.id].name + ' · tekan LEPAS' : 'Pratinjau ikan · tekan PEGANG';
-    else msg = { idle: castCount < 3 ? 'Bidik ke air (analog kanan), tahan MANCING' : '', charge: 'Lepas di zona emas!', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: fs.reel && fs.reel.rounds > 1 ? 'Ronde ' + fs.reel.round + '/' + fs.reel.rounds + ' · tahan untuk menaikkan zona hijau' : 'Tahan untuk menaikkan zona hijau', result: '' }[st] || '';
+    else msg = { idle: castCount < 3 ? 'Bidik ke air (analog kanan), tahan MANCING' : '', charge: 'Lepas di zona emas!', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: 'Tahan: zona naik · Lepas: turun. Jaga ikan di zona hijau!', result: '' }[st] || '';
     if (st === 'idle' && !bait && !fs.auto && !inRoom && !sel && castCount >= 3) msg = 'Tanpa umpan: ketuk ikon umpan';
     setText('status', msg);
     const stat = $('status'); if (!Hd.editing) stat.style.display = msg ? '' : 'none'; stat.classList.toggle('alert', st === 'bite');
@@ -12293,7 +12565,10 @@ PA.Cloud = (function () {
           row('LEMPAR', 'Tahan lalu lepas di zona emas. Jarak lempar mengikuti kekuatan. (PC: Spasi atau klik tahan)'),
           row('AKSI', 'Tombol kuning muncul saat dekat bangunan atau papan. (PC: E)'),
           row('AUTO', 'Memancing otomatis ke arah bidik terakhir (butuh skill Auto).'),
-          row('TARIK', 'Saat ikan menggigit tekan ANGKAT!, lalu tahan untuk menaikkan zona hijau.')),
+          row('TARIK', 'Saat ikan menggigit tekan ANGKAT!, lalu tahan untuk menaikkan zona hijau. Bar tarikan selalu ada di samping karaktermu, ukurannya tetap walau di-zoom.'),
+          row('MISTERI', 'Ikan yang menggigit tidak kelihatan. Satu-satunya petunjuk adalah kekuatan tarikan: makin kuat, makin langka. Awas tantangan acak: Arus, Goyang, Beranak, Sentakan, Menghilang, Zona Menyempit, Arus Balik.'),
+          row('JORAN ⚡', 'Ikan langka butuh joran lebih kuat. Joran terlalu lemah: senar tegang lalu PUTUS. Lihat syarat tiap ikan di Indeks. Angka ⚡ di tombol joran (kanan bawah) = kekuatan jorannmu; ketuk strip statistik untuk melihat batasnya.'),
+          row('STATISTIK', 'Strip di kiri atas: Luck, EXP, peluang Mutasi, Harga jual, plus peluang ADMIN dan GREATEST per lemparan. Ketuk untuk rincian.')),
         h('div', { class: 'sect' }, 'Tombol di layar'),
         h('div', { class: 'hgrid' },
           row('', 'Tas: ikan hasil tangkapan, jual atau simpan.', 'bag'),
@@ -12342,7 +12617,10 @@ PA.Cloud = (function () {
   /* ---------- peristiwa game ---------- */
   function vib(ms) { if (S().set.vibrate && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* abaikan */ } }
   G.on('bite', () => { PA.Audio.play('bite'); vib([60, 40, 60]); });
-  G.on('escape', (why) => { PA.Audio.play('escape'); U.toast(why === 'late' ? 'Terlambat! Ikan kabur.' : 'Ikan lepas…', 'bad'); });
+  G.on('escape', (why) => {
+    PA.Audio.play(why === 'snap' ? 'snap' : 'escape'); if (why === 'snap') vib([120, 60, 160]);
+    U.toast(why === 'late' ? 'Terlambat! Ikan kabur.' : why === 'snap' ? 'Senar putus! Tarikannya terlalu kuat untuk jorannya.' : 'Ikan lepas…', 'bad');
+  });
   G.on('tick', () => { const t = performance.now(); if (t - tickT > 130) { tickT = t; PA.Audio.play('tick'); } });
   G.on('level', (lv) => { PA.Audio.play('level'); U.toast(`LEVEL NAIK! Lv ${lv} · +poin skill`, 'good'); });
   G.on('ach', (a) => { PA.Audio.play('unlock'); U.toast('Pencapaian: ' + a.n, 'warn'); });

@@ -119,9 +119,23 @@ PA.UI = (function () {
     const s = S(), k = sub.toko || 'joran';
     b.appendChild(subBar('toko', [['joran', 'Joran'], ['umpan', 'Umpan'], ['tas', 'Tas']], 'joran'));
     const list = h('div', { class: 'list' }); b.appendChild(list);
-    if (k === 'joran') D.RODS.forEach((r) => list.appendChild(rodItem(r)));
-    else if (k === 'umpan') D.BAITS.forEach((x) => list.appendChild(baitItem(x)));
-    else {
+    const sect = (t, n) => list.appendChild(h('div', { class: 'sect' }, t + (n != null ? ' (' + n + ')' : '')));
+    if (k === 'joran') {
+      b.insertBefore(h('p', { class: 'small dim', style: 'margin:.1rem 0 .3rem' }, 'Makin langka ikannya, makin kuat joran (⚡) yang dibutuhkan. Joran lemah = senar putus.'), list);
+      const own = D.RODS.filter((r) => s.rods.includes(r.id)).sort((a, c) => (c.id === s.rod) - (a.id === s.rod) || c.p - a.p || c.luck - a.luck);
+      const rest = D.RODS.filter((r) => !s.rods.includes(r.id)).sort((a, c) => a.p - c.p || a.price - c.price);
+      const can = rest.filter((r) => s.lvl >= r.lvl), lock = rest.filter((r) => s.lvl < r.lvl);
+      if (own.length) { sect('Milikmu', own.length); own.forEach((r) => list.appendChild(rodItem(r))); }
+      if (can.length) { sect('Bisa dibeli', can.length); can.forEach((r) => list.appendChild(rodItem(r))); }
+      if (lock.length) { sect('Terkunci', lock.length); lock.forEach((r) => list.appendChild(lockedRow(r.name, 'Lv ' + r.lvl, PA.rodURL(r), '⚡×' + r.p))); }
+    } else if (k === 'umpan') {
+      const own = D.BAITS.filter((x) => (s.baits[x.id] || 0) > 0 || s.bait === x.id).sort((a, c) => (c.id === s.bait) - (a.id === s.bait) || c.price - a.price);
+      const rest = D.BAITS.filter((x) => !own.includes(x)).sort((a, c) => a.price - c.price);
+      const can = rest.filter((x) => s.lvl >= x.lvl), lock = rest.filter((x) => s.lvl < x.lvl);
+      if (own.length) { sect('Milikmu', own.length); own.forEach((x) => list.appendChild(baitItem(x))); }
+      if (can.length) { sect('Bisa dibeli', can.length); can.forEach((x) => list.appendChild(baitItem(x))); }
+      if (lock.length) { sect('Terkunci', lock.length); lock.forEach((x) => list.appendChild(lockedRow(x.name, 'Lv ' + x.lvl, PA.baitURL(x.id)))); }
+    } else {
       const cost = G.bagCost();
       list.appendChild(h('div', { class: 'item' },
         h('div', { class: 'ic' }, h('img', { src: PA.iconURL('bag'), style: 'width:2.2rem', alt: '' })),
@@ -130,25 +144,37 @@ PA.UI = (function () {
     }
   }
   function statLine(parts) { return parts.filter(Boolean).join(' · '); }
+  /* baris ringkas untuk barang yang masih terkunci (satu baris, tanpa tombol beli) */
+  function lockedRow(name, need, src, tag) {
+    return h('div', { class: 'item lock mini' },
+      h('div', { class: 'ic' }, h('img', { src, alt: '', style: 'image-rendering:auto' })),
+      h('div', { class: 'grow' }, h('h4', null, name, tag && h('span', { class: 'pw' }, tag))),
+      h('div', { class: 'act' }, h('span', { class: 'tag' }, 'Butuh ' + need)));
+  }
   function rodItem(r) {
-    const s = S(), own = s.rods.includes(r.id), eq = s.rod === r.id, lock = !own && s.lvl < r.lvl;
-    const st = statLine([`Luck +${Math.round(r.luck * 100)}%`, `Gigit +${Math.round(r.speed * 100)}%`, `Zona +${Math.round(r.ctrl * 100)}%`, r.mut ? `Mutasi +${Math.round(r.mut * 100)}%` : '', r.val ? `Harga +${Math.round(r.val * 100)}%` : '', r.admin > 1 ? `ADMIN ×${r.admin}` : '', r.dbl ? `Ganda ${Math.round(r.dbl * 100)}%` : '']);
+    const s = S(), own = s.rods.includes(r.id), eq = s.rod === r.id, open = sub.rodOpen === r.id;
+    const top = statLine([`Luck +${Math.round(r.luck * 100)}%`, `Gigit +${Math.round(r.speed * 100)}%`, `Zona +${Math.round(r.ctrl * 100)}%`]);
+    const more = statLine([r.mut ? `Mutasi +${Math.round(r.mut * 100)}%` : '', r.val ? `Harga +${Math.round(r.val * 100)}%` : '', r.admin > 1 ? `ADMIN ×${r.admin}` : '', r.dbl ? `Ganda ${Math.round(r.dbl * 100)}%` : '']);
     let btn;
     if (eq) btn = h('button', { class: 'btn sm', disabled: true }, 'Dipakai');
     else if (own) btn = h('button', { class: 'btn sm ok', onclick: () => { G.equipRod(r.id); PA.Audio.play('click'); refresh(); } }, 'Pakai');
-    else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + r.lvl);
     else btn = h('button', { class: 'btn sm cta', disabled: s.coins < r.price, onclick: () => { const res = G.buyRod(r.id); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); if (res === 'ok') toast(r.name + ' dibeli!', 'good'); refresh(); } }, coin(r.price));
-    return h('div', { class: 'item' + (eq ? ' eq' : '') + (lock ? ' lock' : '') },
+    return h('div', { class: 'item' + (eq ? ' eq' : '') },
       h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), style: 'width:2.8rem;height:2.8rem;image-rendering:auto', alt: '' })),
-      h('div', { class: 'grow' }, h('h4', null, r.name, h('span', { class: 'pw' }, '⚡ ×' + r.p)), h('p', null, st), h('p', { class: 'gold' }, r.eff + ': ' + r.effd)),
+      h('div', { class: 'grow tg', onclick: () => { sub.rodOpen = open ? null : r.id; PA.Audio.play('tab'); refresh(); } },
+        h('h4', null, r.name, h('span', { class: 'pw' }, '⚡ ×' + r.p)),
+        h('p', null, 'Tahan ikan s/d ', rarBadge(D.rodCapRi(r.p))),
+        h('p', null, top, h('span', { class: 'dim' }, open ? '  ▲' : '  ▼')),
+        open && more && h('p', null, more),
+        open && h('p', { class: 'gold' }, r.eff + ': ' + r.effd)),
       h('div', { class: 'act' }, btn));
   }
   function baitItem(x) {
-    const s = S(), n = s.baits[x.id] || 0, lock = s.lvl < x.lvl, eq = s.bait === x.id, away = x.isle && PA.World.cur !== x.isle;
-    const buy = (q) => h('button', { class: 'btn sm cta', disabled: lock || away || s.coins < x.price * q, onclick: () => { const res = G.buyBait(x.id, q); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); refresh(); } }, `×${q} `, coin(x.price * q));
-    return h('div', { class: 'item' + (eq ? ' eq' : '') + (lock ? ' lock' : '') },
+    const s = S(), n = s.baits[x.id] || 0, eq = s.bait === x.id, away = x.isle && PA.World.cur !== x.isle;
+    const buy = (q) => h('button', { class: 'btn sm cta', disabled: away || s.coins < x.price * q, onclick: () => { const res = G.buyBait(x.id, q); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); refresh(); } }, `×${q} `, coin(x.price * q));
+    return h('div', { class: 'item' + (eq ? ' eq' : '') },
       h('div', { class: 'ic' }, h('img', { src: PA.baitURL(x.id), style: 'width:2.4rem', alt: '' })),
-      h('div', { class: 'grow' }, h('h4', null, x.name, h('span', { class: 'pw' }, 'Dimiliki ' + n)), h('p', null, x.d), lock && h('p', { class: 'bad' }, 'Butuh Lv ' + x.lvl), away && !lock && h('p', { class: 'bad' }, 'Hanya dijual di ' + PA.World.mapInfo(x.isle).name)),
+      h('div', { class: 'grow' }, h('h4', null, x.name, h('span', { class: 'pw' }, 'Punya ' + n)), h('p', null, x.d), away && h('p', { class: 'bad' }, 'Hanya dijual di ' + PA.World.mapInfo(x.isle).name)),
       h('div', { class: 'act' }, buy(10), buy(50), n > 0 && !eq && h('button', { class: 'btn sm ok', onclick: () => { G.equipBait(x.id); PA.Audio.play('click'); refresh(); } }, 'Pakai'), eq && h('button', { class: 'btn sm', disabled: true }, 'Dipakai')));
   }
 
@@ -205,7 +231,8 @@ PA.UI = (function () {
         h('div', { class: 'im' }, fishImg(f, null)),
         h('div', { class: 'nm' }, known ? f.name : '???'),
         h('div', { class: 'bar', style: `background:${f.ri >= 10 ? 'linear-gradient(90deg,#ff7a8a,#ffd36a,#6ad0ff)' : D.RAR[f.ri].color}`, title: D.RAR[f.ri].name }),
-        d && h('div', { class: 'dim' }, '×' + d.n)));
+        d && h('div', { class: 'dim' }, '×' + d.n),
+        (f.np || 1) >= 2 && h('div', { class: 'np' + ((f.np || 1) > G.rodOf().p ? ' hi' : '') }, '⚡' + f.np)));
     });
   }
   function dexDetail(b, f) {
@@ -221,17 +248,19 @@ PA.UI = (function () {
     const r = D.RAR[f.ri];
     b.appendChild(h('div', { class: 'item', style: 'margin-top:.5rem;flex-direction:column;text-align:center' },
       h('div', { style: `width:100%;min-height:${Math.max(160, spr.h * sc + 24)}px;display:grid;place-items:center;background:radial-gradient(circle at 50% 55%, ${r.prism ? '#6a5a30' : r.color + '55'} 0, #0b222c 70%);border:2px solid #000` }, cv),
-      h('div', null, rarBadge(f.ri), f.night && h('span', { class: 'tag' }, 'Malam')),
+      h('div', null, rarBadge(f.ri), f.night && h('span', { class: 'tag' }, 'Malam'), (f.np || 1) >= 2 && h('span', { class: 'tag', style: 'font-weight:900;color:' + ((f.np || 1) > G.rodOf().p ? 'var(--bad)' : 'var(--ok)') }, '⚡×' + f.np + ' joran')),
       h('h3', { style: 'margin:.2rem 0' }, known ? f.name : '???'),
       h('p', { style: 'font-style:italic' }, known ? f.desc : 'Belum pernah ditangkap.'),
       h('table', { class: 't' },
         h('tr', null, h('td', null, 'Habitat'), h('td', { class: 'r' }, f.locs.length >= 9 ? 'Semua tempat' : f.locs.map((l) => D.LI[l].name).join(', '))),
         h('tr', null, h('td', null, 'Berat'), h('td', { class: 'r' }, known ? (f.kg[0] === f.kg[1] ? PA.fmtKg(f.kg[0]) : PA.fmtKg(f.kg[0]) + ' – ' + PA.fmtKg(f.kg[1])) : '???')),
         h('tr', null, h('td', null, 'Harga dasar'), h('td', { class: 'r' }, known ? coin(f.price) : '???')),
+        h('tr', null, h('td', null, 'Syarat joran'), h('td', { class: 'r', style: 'font-weight:900;color:' + ((f.np || 1) > G.rodOf().p ? 'var(--bad)' : 'var(--ok)') }, (f.np || 1) <= 1 ? 'Joran apa pun' : 'Membutuhkan joran ⚡×' + f.np)),
         h('tr', null, h('td', null, 'Kesulitan tarik'), h('td', { class: 'r' }, '★'.repeat(Math.ceil(f.diff / 2)) + '☆'.repeat(5 - Math.ceil(f.diff / 2)))),
         h('tr', null, h('td', null, 'Ditangkap'), h('td', { class: 'r' }, d ? d.n + '×' : '0×')),
         h('tr', null, h('td', null, 'Rekor berat'), h('td', { class: 'r' }, d ? PA.fmtKg(d.best) : '-'))),
     ));
+    if ((f.np || 1) > G.rodOf().p) b.appendChild(h('p', { class: 'bad small', style: 'margin:.4rem 0 0;font-weight:800' }, `Jorannmu ⚡×${G.rodOf().p} terlalu lemah: senar akan putus saat ikan ini menyambar. Cari joran ⚡×${f.np} atau lebih di Toko.`));
     if (f.ri > 0) {
       b.appendChild(h('div', { class: 'sect' }, 'Mutasi & Ukuran ' + (d ? Object.keys(d.muts).length : 0) + '/' + (D.MUTS.length + D.SIZES.length)));
       const chips = h('div', { class: 'sub' });

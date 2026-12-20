@@ -22,6 +22,11 @@
     { id: 'greatest', name: 'GREATEST', color: '#ffcf3a', w: 0, k: 0, xp: 500000, glow: 1, prism: true },
   ];
   D.RI = {}; D.RAR.forEach((r, i) => { r.i = i; D.RI[r.id] = i; });
+  /* kekuatan joran (⚡) minimum agar senar tidak putus, menurut rarity ikan: trash..greatest */
+  D.NEEDP = [1, 1, 1, 2, 3, 5, 6, 8, 9, 10, 10];
+  D.needP = (ri) => D.NEEDP[Math.max(0, Math.min(10, ri | 0))];
+  /* rarity tertinggi yang sanggup ditahan joran berkekuatan p */
+  D.rodCapRi = (p) => { let m = 0; for (let i = 0; i < D.NEEDP.length; i++) if (D.NEEDP[i] <= p) m = i; return m; };
   D.ADMIN_BASE_ODDS = 10000000; // 1 : 10.000.000 per pancingan
   D.ADMIN_MIN_ODDS = 100000;    // batas terkecil setelah semua bonus (1 : 100.000)
   D.GREAT_BASE_ODDS = 100000000; // GREATEST: 1 : 100.000.000 per pancingan (10x lebih langka dari ADMIN)
@@ -120,6 +125,31 @@
       skin: { shaft: '#3a3a8a', acc: '#ffe890', tip: '#ffffff', reel: '#8a78ee' }, fx: 'star', eff: 'Cahaya Bintang', effd: 'Luck +75%. Peluang ADMIN x1,5. Mutasi Kosmik & Emas lebih sering.' },
     { id: 'hampa', name: 'Joran Penguasa Hampa', p: 10, price: 7000000, lvl: 60, luck: 1.1, speed: 0.35, ctrl: 0.2, mut: 0.08, val: 0.2, admin: 2.5, dbl: 0.08, mb: { glitch: 5, shadow: 5, rainbow: 3 },
       skin: { shaft: '#1a1030', acc: '#ff3b4e', tip: '#ffe9a6', reel: '#7a4ad8' }, fx: 'void', eff: 'Kehendak Admin', effd: 'Luck +110%, tangkapan ganda 8%, peluang ADMIN x2,5. Mutasi Glitch & Bayangan lebih sering.' },
+    /* ---- joran tambahan: pilihan gaya & manfaat di tiap tingkat kekuatan ---- */
+    { id: 'wortel', name: 'Joran Wortel', p: 1, price: 60, lvl: 1, luck: 0.03, speed: 0.05, ctrl: 0.02, mut: 0, val: 0, admin: 1,
+      skin: { shaft: '#f08a2a', acc: '#6ac04a', tip: '#ffe0a0', reel: '#c8601a' }, fx: 'none', eff: 'Renyah', effd: 'Zona tangkap +2%. Lucu dan murah.' },
+    { id: 'lidi', name: 'Joran Lidi Pink', p: 1, price: 90, lvl: 1, luck: 0.02, speed: 0.1, ctrl: 0.01, mut: 0, val: 0, admin: 1,
+      skin: { shaft: '#ff9ec0', acc: '#fff0f4', tip: '#ffe0ec', reel: '#d85a8a' }, fx: 'petal', eff: 'Manis Banget', effd: 'Gigitan 10% lebih cepat. Kelopak mungil mengikuti pancing.' },
+    { id: 'permen', name: 'Joran Permen', p: 2, price: 700, lvl: 3, luck: 0.06, speed: 0.16, ctrl: 0.03, mut: 0, val: 0, admin: 1,
+      skin: { shaft: '#ff7aa0', acc: '#ffffff', tip: '#fff0a0', reel: '#58c0f0' }, fx: 'bubble', eff: 'Manis Lengket', effd: 'Gigitan 16% lebih cepat, zona tangkap +3%.' },
+    { id: 'kucing', name: 'Joran Cakar Kucing', p: 2, price: 1100, lvl: 4, luck: 0.09, speed: 0.1, ctrl: 0.05, mut: 0, val: 0.04, admin: 1,
+      skin: { shaft: '#f0b070', acc: '#fff4e0', tip: '#ffd0a0', reel: '#a8603a' }, fx: 'glint', eff: 'Meong Beruntung', effd: 'Luck +9%, harga jual +4%.' },
+    { id: 'kelapa', name: 'Joran Kelapa', p: 3, price: 2400, lvl: 7, luck: 0.1, speed: 0.1, ctrl: 0.08, mut: 0, val: 0.08, admin: 1,
+      skin: { shaft: '#b08850', acc: '#7ac05a', tip: '#f4e8c0', reel: '#5a4630' }, fx: 'foam', eff: 'Rezeki Pantai', effd: 'Harga jual semua ikan +8%.' },
+    { id: 'mutiara', name: 'Joran Mutiara', p: 4, price: 7500, lvl: 11, luck: 0.17, speed: 0.1, ctrl: 0.08, mut: 0.01, val: 0.14, admin: 1,
+      skin: { shaft: '#e8eef8', acc: '#c8a8e8', tip: '#ffffff', reel: '#8a78b8' }, fx: 'glint', eff: 'Kilau Mutiara', effd: 'Harga jual +14%, mutasi +1%.' },
+    { id: 'lumut', name: 'Joran Rawa Lumut', p: 5, price: 24000, lvl: 16, luck: 0.3, speed: 0.12, ctrl: 0.12, mut: 0.03, val: 0, admin: 1, mb: { radioactive: 4, ancient: 4 },
+      skin: { shaft: '#5a7a3a', acc: '#a8d060', tip: '#e8f8c0', reel: '#3a4a22' }, fx: 'bubble', eff: 'Lumut Misterius', effd: 'Mutasi +3%. Radioaktif & Purba 4x lebih sering.' },
+    { id: 'aurora', name: 'Joran Aurora', p: 6, price: 62000, lvl: 22, luck: 0.34, speed: 0.15, ctrl: 0.15, mut: 0.03, val: 0, admin: 1, mb: { rainbow: 3, frozen: 3 },
+      skin: { shaft: '#5ad8c0', acc: '#c8a8ff', tip: '#f0ffff', reel: '#4a6ad8' }, fx: 'snow', eff: 'Tirai Aurora', effd: 'Zona tangkap +15%, mutasi +3%. Pelangi & Beku lebih sering.' },
+    { id: 'jade', name: 'Joran Naga Giok', p: 7, price: 190000, lvl: 29, luck: 0.42, speed: 0.3, ctrl: 0.14, mut: 0.02, val: 0.08, admin: 1,
+      skin: { shaft: '#2a8a6a', acc: '#f2c24a', tip: '#e8ffe0', reel: '#c8341a' }, fx: 'ember', eff: 'Sisik Giok', effd: 'Gigitan 30% lebih cepat, harga jual +8%.' },
+    { id: 'pelangi', name: 'Joran Pelangi', p: 8, price: 560000, lvl: 37, luck: 0.55, speed: 0.25, ctrl: 0.16, mut: 0.07, val: 0, admin: 1, mb: { rainbow: 6, glitch: 2 },
+      skin: { shaft: '#ff8ad8', acc: '#8affc8', tip: '#fff6a0', reel: '#8a78ee' }, fx: 'petal', eff: 'Busur Pelangi', effd: 'Mutasi +7%. Mutasi Pelangi 6x lebih sering.' },
+    { id: 'galaksi', name: 'Joran Galaksi', p: 9, price: 2200000, lvl: 47, luck: 0.8, speed: 0.3, ctrl: 0.17, mut: 0.06, val: 0.1, admin: 1.7, mb: { cosmic: 8 },
+      skin: { shaft: '#1a1a5a', acc: '#ff8ad8', tip: '#c8e8ff', reel: '#58d8ff' }, fx: 'star', eff: 'Pusaran Galaksi', effd: 'Luck +80%, peluang ADMIN x1,7. Mutasi Kosmik 8x lebih sering.' },
+    { id: 'raja', name: 'Joran Sang Raja', p: 10, price: 9500000, lvl: 62, luck: 1.2, speed: 0.38, ctrl: 0.21, mut: 0.08, val: 0.22, admin: 2.8, dbl: 0.1, mb: { golden: 6, glitch: 5, shadow: 4 },
+      skin: { shaft: '#f2c24a', acc: '#ff3b4e', tip: '#fffbd0', reel: '#1a1030' }, fx: 'arc', eff: 'Titah Raja', effd: 'Luck +120%, tangkapan ganda 10%, peluang ADMIN x2,8.' },
   ];
   D.ROI = {}; D.RODS.forEach((r) => (D.ROI[r.id] = r));
 
@@ -142,6 +172,18 @@
     { id: 'buluawan', name: 'Bulu Awan', price: 7000, lvl: 40, luck: 1.1, speed: 0.6, mut: 0.03, trash: 0.2, admin: 1, col: '#f4f8ff', isle: 'awan', zones: ['langit'], zl: 0.8, d: 'Dijual di Pulau Awan. Luck +110%, gigitan +60%, +80% lagi di Langit.' },
     { id: 'serpih', name: 'Serpih Hampa', price: 12000, lvl: 50, luck: 1.4, speed: 0.4, mut: 0.05, trash: 0.3, admin: 2, col: '#8a50e8', isle: 'hampa', zones: ['hampa'], zl: 1, d: 'Dijual di Pulau Hampa. Luck +140%, +100% lagi di Hampa. Peluang ADMIN x2.' },
     { id: 'kelopak', name: 'Kelopak Hanami', price: 4000, lvl: 28, luck: 0.9, speed: 0.3, mut: 0.03, trash: 0.2, admin: 1, col: '#ff9ac0', isle: 'sakura', zones: ['sakura'], zl: 0.8, val: 0.15, d: 'Dijual di Pulau Sakura. Luck +90%, +80% lagi di Sakura, harga jual +15%.' },
+    /* ---- umpan tambahan ---- */
+    { id: 'nasi', name: 'Nasi Kepal', price: 5, lvl: 1, luck: 0.03, speed: 0.18, mut: 0, trash: 0.3, admin: 1, col: '#f4f4ec', d: 'Murah dan imut. Gigitan +18%, sampah -30%.' },
+    { id: 'keju', name: 'Keju Lubang', price: 12, lvl: 3, luck: 0.08, speed: 0.28, mut: 0, trash: 0.1, admin: 1, col: '#f6d44a', d: 'Gigitan +28%, luck +8%.' },
+    { id: 'teri', name: 'Teri Segar', price: 45, lvl: 9, luck: 0.2, speed: 0.3, mut: 0, trash: 0.1, admin: 1, col: '#c4d6e6', water: 'salt', wluck: 0.3, d: 'Luck +30% tambahan di air laut.' },
+    { id: 'kunang', name: 'Kunang-Kunang', price: 90, lvl: 13, luck: 0.3, speed: 0.3, mut: 0.01, trash: 0.15, admin: 1, col: '#d8f060', d: 'Luck +30%, gigitan +30%, mutasi +1%.' },
+    { id: 'madu', name: 'Madu Manis', price: 150, lvl: 17, luck: 0.45, speed: 0.35, mut: 0, trash: 0.2, admin: 1, col: '#f0b030', val: 0.06, d: 'Luck +45%, harga jual +6%.' },
+    { id: 'boba', name: 'Mutiara Boba', price: 220, lvl: 19, luck: 0.55, speed: 0.3, mut: 0.01, trash: 0.15, admin: 1, col: '#5a3a30', d: 'Kenyal dan lucu. Luck +55%.' },
+    { id: 'permen', name: 'Permen Pelangi', price: 420, lvl: 22, luck: 0.7, speed: 0.35, mut: 0.03, trash: 0.2, admin: 1, col: '#ff8ad8', d: 'Luck +70%, mutasi +3%.' },
+    { id: 'telur', name: 'Telur Emas', price: 850, lvl: 27, luck: 1.0, speed: 0.3, mut: 0, trash: 0.3, admin: 1, col: '#f2c24a', val: 0.12, d: 'Luck +100%, harga jual +12%.' },
+    { id: 'jamur', name: 'Jamur Neon', price: 1500, lvl: 33, luck: 0.7, speed: 0.3, mut: 0.1, trash: 0.2, admin: 1, col: '#58f0c8', d: 'Mutasi +10%. Untuk pemburu ikan aneh.' },
+    { id: 'ceri', name: 'Ceri Bintang', price: 2600, lvl: 38, luck: 1.4, speed: 0.4, mut: 0.04, trash: 0.3, admin: 1, col: '#e8304a', d: 'Luck +140%, gigitan +40%.' },
+    { id: 'phoenix', name: 'Abu Phoenix', price: 9500, lvl: 48, luck: 2.8, speed: 0.5, mut: 0.05, trash: 0.45, admin: 1.6, col: '#ff8a2a', d: 'Luck +280%. Peluang ADMIN & GREATEST x1,6.' },
   ];
   D.BI = {}; D.BAITS.forEach((b) => (D.BI[b.id] = b));
 
@@ -309,7 +351,7 @@
   // Ikan tambahan (js/fish2.js) boleh memanggil PA.D.F(...) lalu PA.D.finalize().
   D.F = F;
   D.finalize = function () {
-    D.FI = {}; D.FISH.forEach((f) => (D.FI[f.id] = f));
+    D.FI = {}; D.FISH.forEach((f) => { D.FI[f.id] = f; f.np = D.needP(f.ri); });
     D.byRarity = {};
     D.RAR.forEach((r) => (D.byRarity[r.id] = D.FISH.filter((f) => f.rar === r.id)));
     D.speciesCount = D.FISH.length;

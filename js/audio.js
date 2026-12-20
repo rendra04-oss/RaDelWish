@@ -91,6 +91,7 @@ PA.Audio = (function () {
     hook() { tone(300, 0.08, 'square', 0.05, { lp: 1500, slide: 600 }); noise(0.12, 0.05, 2400, { type: 'highpass' }); },
     tick() { tone(1200, 0.02, 'square', 0.012, { lp: 3000 }); },
     escape() { tone(330, 0.3, 'triangle', 0.07, { slide: 110, wet: 0.3 }); },
+    snap() { noise(0.12, 0.12, 3200, { type: 'highpass' }); tone(900, 0.08, 'square', 0.06, { slide: 140, lp: 2600 }); tone(240, 0.4, 'triangle', 0.07, { delay: 0.08, slide: 70, wet: 0.35 }); },
     sell() { tone(988, 0.06, 'square', 0.04, { lp: 3000 }); tone(1319, 0.14, 'square', 0.04, { delay: 0.06, lp: 3000 }); },
     buy() { tone(523, 0.07, 'triangle', 0.07); tone(659, 0.07, 'triangle', 0.07, { delay: 0.07 }); tone(784, 0.14, 'triangle', 0.07, { delay: 0.14 }); },
     level() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.08, { delay: i * 0.09, wet: 0.35 })); },

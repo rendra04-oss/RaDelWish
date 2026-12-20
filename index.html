@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=54;window.PA_BUILD=BUILD;window.PA_VERSION='4.6.0';
+(function(){var BUILD=55;window.PA_BUILD=BUILD;window.PA_VERSION='4.7.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -41,6 +41,14 @@ else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_ap
     <button id="btn-emo" class="rb" aria-label="Emote"><img alt=""></button>
     <button id="btn-help" class="rb" aria-label="Bantuan"><b class="qm">?</b></button>
   </div>
+  <div id="stats" class="hu" data-hl="Statistik (Luck, XP, Mutasi, Admin)">
+    <button class="sc" id="st-luck" data-k="luck" aria-label="Luck"><i class="si"><img alt=""></i><b>+0%</b></button>
+    <button class="sc" id="st-xp" data-k="xp" aria-label="XP"><i class="si"><span>XP</span></i><b>+0%</b></button>
+    <button class="sc" id="st-mut" data-k="mut" aria-label="Mutasi"><i class="si"><img alt=""></i><b>0%</b></button>
+    <button class="sc" id="st-val" data-k="val" aria-label="Harga jual"><i class="si"><img alt=""></i><b>+0%</b></button>
+    <button class="sc w" id="st-adm" data-k="adm" aria-label="Peluang ADMIN"><i class="si"><img alt=""></i><small>ADMIN</small><b>1:0</b></button>
+    <button class="sc w" id="st-gr" data-k="gr" aria-label="Peluang GREATEST"><i class="si"><img alt=""></i><small>GREATEST</small><b>1:0</b></button>
+  </div>
   <div id="menus" class="hu" data-hl="Menu & Toko">
     <button id="btn-sound" class="rb" aria-label="Suara"><img alt=""></button>
     <button id="btn-shop" class="rb" aria-label="Toko"><img alt=""></button>
@@ -63,7 +71,6 @@ else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_ap
   <div id="power" class="hu" data-hl="Kekuatan lempar"><div class="bar"><i class="zone"></i><i class="fill"></i><i class="mark"></i></div><span class="cap">KEKUATAN LEMPAR</span></div>
   <div id="joy" class="stick hu" data-hl="Joystick" aria-label="Analog gerak"><i class="knob"></i><span class="cap">GERAK</span></div>
   <div id="buffs" class="hu" data-hl="Buff">
-    <span id="bf-luck" class="bf" title="Luck"><img alt=""><b>+0%</b></span>
     <button id="auto" class="bf tg" title="Auto mancing"><b>AUTO</b><i></i></button>
     <span id="bf-pow" class="bf" title="Kekuatan joran"><img alt=""><b>×1</b></span>
   </div>
@@ -78,6 +85,7 @@ else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_ap
     <button id="act" data-s="idle" aria-label="Aksi memancing">MANCING</button>
     <span class="cap" id="actcap">TOMBOL PANCING</span>
   </div>
+  <div id="spop" hidden></div>
   <div id="mpop" hidden></div>
   <div id="qpop" hidden></div>
   <div id="epan" hidden></div>

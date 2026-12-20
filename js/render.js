@@ -750,7 +750,7 @@ PA.Render = (function () {
     else if (st === 'cast') { const p = clamp(fs.t / 0.22, 0, 1); fx = lerp(-Math.cos(a) * 0.3 + bv[0] * 0.3, fx, p); fy = lerp(-0.95, fy, p); bend = lerp(-0.4, 0.25, p); }
     else if (st === 'wait') bend = 0.3 + Math.sin(TT * 1.1) * 0.03;
     else if (st === 'bite') bend = 0.6 + Math.sin(TT * 40) * 0.12;
-    else if (st === 'reel') { const r = fs.reel; bend = 0.6 + (r ? (1 - r.prog) * 0.25 : 0) + Math.sin(TT * 30) * 0.06 * (r ? r.shake : 0); jit = Math.sin(TT * 24) * 0.03 * (r ? r.shake : 0); }
+    else if (st === 'reel') { const r = fs.reel, pl = r ? r.pull : 0; bend = 0.6 + (r ? (1 - r.prog) * 0.25 : 0) + pl * 0.035 + Math.sin(TT * 30) * (0.04 + pl * 0.012) * (r ? r.shake : 0); jit = Math.sin(TT * 24) * (0.02 + pl * 0.006) * (r ? r.shake : 0); }
     else if (st === 'result') bend = 0.15;
     return { ang: Math.atan2(fy, fx) + jit, bend };
   }
@@ -806,31 +806,19 @@ PA.Render = (function () {
       ctx.globalAlpha = 1;
     }
     const c = fs.cast; if (!c || !fs.item) return;
-    const f = D.FI[fs.item.id], st = fs.st;
+    const st = fs.st; // ikan misteri: tidak ada siluet, bayangan, atau getaran ikan — hanya riak umum & kekuatan tarikan
     if (st !== 'wait' && st !== 'bite' && st !== 'reel') return;
     const b = bobWorld(fs, P) || { x: c.x, y: c.y };
-    const spr = PA.fishSprite(f, fs.item.mut || null), sc = fishScale(fs.item, spr);
     if (st === 'wait') {
-      const appr = fs.biteIn - fs.t, A = 2.6;
-      if (appr < A) {
-        const p = 1 - clamp(appr / A, 0, 1), e = 1 - Math.pow(1 - p, 2);
-        const ang0 = (fs.item.uid * 2.399) % 6.2832; let aa = ang0, spx, spy;
-        for (let k = 0; k < 8; k++) { aa = ang0 + k * 0.785; spx = b.x + Math.cos(aa) * 46; spy = b.y + Math.sin(aa) * 30; if (Wd.zoneAt(spx, spy)) break; }
-        const orbit = (1 - e) * 1.2 + Math.sin(TT * 3) * 0.1 * (1 - e);
-        const px = lerp(spx, b.x + Math.cos(aa + 1.6) * 5, e), py = lerp(spy, b.y + Math.sin(aa + 1.6) * 3, e);
-        const head = Math.atan2(b.y - py, b.x - px) + Math.sin(TT * 6) * 0.15 * (1 - e) + orbit * 0;
-        drawFishAt(spr, px, py, head, sc, 0.55 * (0.35 + e * 0.65), true, f.ri);
-        if (appr < 1.0 && Math.random() < dt * 6) ring(b.x, b.y, 7, 0.6, '#ffffff');
-      }
+      const appr = fs.biteIn - fs.t;
+      if (appr < 1.6 && Math.random() < dt * 5) ring(b.x, b.y, 6, 0.6, '#ffffff'); // riak "sundulan" sebelum gigitan (sama untuk semua ikan)
       if (Math.random() < dt * 1.1) ring(b.x, b.y, 8 + Math.random() * 3, 1.1, '#ffffff');
     } else if (st === 'bite') {
-      drawFishAt(spr, b.x + Math.cos(TT * 20) * 3, b.y + Math.sin(TT * 23) * 2, Math.sin(TT * 14) * 0.8, sc, 0.9, true, f.ri);
       if (Math.random() < dt * 14) ring(b.x, b.y, 12, 0.5, '#ffffff');
     } else if (st === 'reel' && fs.reel) {
-      const r = fs.reel, sh = r.shake;
-      drawFishAt(spr, b.x + Math.sin(TT * 18) * 2.4 * sh, b.y + Math.sin(TT * 22) * 2 * sh, Math.atan2(P.y - b.y, P.x - b.x) + Math.PI + Math.sin(TT * 12) * 0.5 * sh, sc, 1, false, f.ri);
-      if (Math.random() < dt * 9) splash(b.x, b.y, 2);
-      if (f.ri >= 9) { FX.star(b.x, b.y); FX.star(b.x, b.y); }
+      const r = fs.reel;
+      if (Math.random() < dt * (6 + r.pull * 2)) splash(b.x, b.y, 2 + (r.pull >> 1));
+      if (r.pull >= 4 && Math.random() < dt * 3) ring(b.x, b.y, 14 + r.pull * 2, 0.7, '#ffffff');
     }
   }
   /* di atas entitas: tali, pelampung, tanda seru */
@@ -862,16 +850,10 @@ PA.Render = (function () {
     bobberDraw(px, py, st === 'bite' ? 2 + Math.sin(TT * 30) : st === 'wait' ? Math.sin(TT * 2.2) * 0.8 : 1);
     if (fs.usedBait && st === 'wait') { const bc = PA.baitCanvas(fs.usedBait); ctx.globalAlpha = 0.75; ctx.drawImage(bc, Math.round(px + 4), Math.round(py + 1), Math.round(bc.width * 0.5), Math.round(bc.height * 0.5)); ctx.globalAlpha = 1; }
     if (st === 'wait' || st === 'bite') baitFx(dt, b, px, py, fs.usedBait && D.BI[fs.usedBait], st);
-    if (st === 'bite' && fs.biteWin) { // bar kuning di samping kepala: sisa waktu untuk mengangkat
-      const rem = clamp(1 - fs.t / fs.biteWin, 0, 1), hx = Math.round(P.x - cam.x) - 15, hy = Math.round(P.y - cam.y) - 44;
-      R(hx - 2, hy - 2, 7, 24, '#14284a'); R(hx - 1, hy - 1, 5, 22, '#fff'); R(hx, hy, 3, 20, '#3a4a68');
-      const bh = Math.round(20 * rem); R(hx, hy + 20 - bh, 3, bh, rem < 0.3 ? '#ff5a3a' : '#ffd12a'); R(hx, hy + 20 - bh, 1, bh, 'rgba(255,255,255,.55)');
-    }
     if (st === 'bite') {
       const by2 = py - 24 - Math.round(Math.abs(Math.sin(TT * 12)) * 2);
       R(px - 4, by2 - 1, 8, 14, '#2a2418'); R(px - 3, by2, 6, 12, '#ffe27a'); R(px - 1, by2 + 1, 3, 6, '#d83a2a'); R(px - 1, by2 + 8, 3, 3, '#d83a2a');
     }
-    if (fs.item && D.FI[fs.item.id].ri >= 9 && (st === 'bite' || st === 'reel')) { FX.star(b.x + 6, b.y - 4); }
   }
   let baitT = 0, ringT = 0;
   /* efek umpan di pelampung: cahaya warna umpan, percikan naik, cincin riak */
@@ -918,27 +900,97 @@ PA.Render = (function () {
     if (p >= 1) catchAnim = null;
   }
 
-  /* bar tarik di layar (ruang layar, di sisi kanan) */
+  /* ============================================================
+     HUD tarikan: kanvas layar (piksel CSS) di samping avatar. Ukurannya tetap, tidak ikut zoom dunia
+     (zoom in/out tidak lagi membuat menarik ikan lebih mudah). Ikan misteri: ikon netral, tanpa warna rarity.
+     ============================================================ */
+  let rv = null, rg = null, rvW = 0, rvH = 0, rvD = 1, rvOn = false, rvFF = 'system-ui, sans-serif';
+  function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function fishGlyph(g, x, y, s, col, alpha) { // ikon ikan netral: tidak membocorkan jenis atau tier
+    g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha = alpha; g.fillStyle = col;
+    g.beginPath(); g.ellipse(2, 0, 9, 5.5, 0, 0, 6.2832); g.fill();
+    g.beginPath(); g.moveTo(-6, 0); g.lineTo(-13, -6); g.lineTo(-13, 6); g.closePath(); g.fill();
+    g.fillStyle = '#10243a'; g.beginPath(); g.arc(7, -1.4, 1.6, 0, 6.2832); g.fill();
+    g.restore();
+  }
+  function rvText(g, t, x, y, size, col, al) { g.font = '800 ' + size + 'px ' + rvFF; g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = '#0a1c3c'; g.lineJoin = 'round'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }
+  const fadeAlpha = (t) => { const p = t % 3.6; return p < 2.3 ? 1 : p < 2.6 ? 1 - ((p - 2.3) / 0.3) * 0.92 : p < 3.3 ? 0.08 : 0.08 + ((p - 3.3) / 0.3) * 0.92; };
   function drawReel() {
-    const fs = PA.G.fs;
-    if (fs.st !== 'reel' || !fs.reel || fs.auto) return;
-    const r = fs.reel, f = D.FI[fs.item.id];
-    const bh = Math.min(Math.round(H * 0.5), 110), bw = 12;
-    const bx = W - 32, top = Math.max(10, Math.round(H * 0.16));
-    R(bx - 3, top - 3, bw + 6, bh + 6, 'rgba(10,20,34,.8)'); R(bx - 2, top - 2, bw + 4, bh + 4, '#2a3c52'); R(bx - 1, top - 1, bw + 2, bh + 2, '#0e1a2a');
-    for (let i = 0; i < bh; i += 6) R(bx, top + i, bw, 3, 'rgba(60,90,120,.35)');
-    const zh = Math.round(r.zoneH * bh), zy = top + Math.round((1 - r.z) * bh - zh / 2);
-    R(bx, zy, bw, zh, r.inside ? '#5ed08a' : '#3a9a64'); R(bx, zy, bw, 2, r.inside ? '#b8f4c8' : '#78c898'); R(bx, zy + zh - 2, bw, 2, '#2a7a4c'); R(bx + 1, zy + 2, 2, zh - 4, 'rgba(255,255,255,.25)');
-    const fy = top + Math.round((1 - r.f) * bh);
-    ctx.drawImage(fishIc[f.ri] || (fishIc[f.ri] = PA.fishIconCanvas(D.RAR[f.ri].color)), bx, fy - 4);
-    if (r.rounds > 1) { // penanda ronde di bawah bar
-      for (let i = 0; i < r.rounds; i++) { const on = i < r.round, cur = i === r.round - 1; R(bx - 2 + i * 5, top + bh + 7, 4, 4, '#0e1a2a'); R(bx - 1 + i * 5, top + bh + 8, 2, 2, on ? (cur ? '#ffe27a' : '#5ed08a') : '#3a4a5a'); }
-      if (r.flash > 0) { ctx.globalAlpha = Math.min(1, r.flash * 1.6); R(bx - 34, top + Math.round(bh / 2) - 7, 30, 14, 'rgba(10,20,34,.85)'); R(bx - 33, top + Math.round(bh / 2) - 6, 28, 12, '#ffd24a'); R(bx - 31, top + Math.round(bh / 2) - 3, Math.round(24 * r.round / r.rounds), 6, '#d8402a'); ctx.globalAlpha = 1; }
+    const fs = PA.G.fs, reeling = fs.st === 'reel' && fs.reel && !fs.auto, biting = fs.st === 'bite' && fs.biteWin && fs.item && !fs.auto;
+    if (!reeling && !biting) { if (rvOn) { rv.style.display = 'none'; rvOn = false; } return; }
+    if (!rv) { rv = document.createElement('canvas'); rv.id = 'reelhud'; rv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4;display:none'; document.body.appendChild(rv); rg = rv.getContext('2d'); try { rvFF = getComputedStyle(document.body).fontFamily || rvFF; } catch (e) { /* abaikan */ } }
+    const vw = window.innerWidth, vh = window.innerHeight, dp = Math.min(2, window.devicePixelRatio || 1);
+    if (rvW !== vw || rvH !== vh || rvD !== dp) { rvW = vw; rvH = vh; rvD = dp; rv.width = Math.round(vw * dp); rv.height = Math.round(vh * dp); }
+    if (!rvOn) { rv.style.display = ''; rvOn = true; }
+    const g = rg; g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, vw, vh);
+    const rect = cv.getBoundingClientRect(), S = rect.width / W, P = PA.Play.P;
+    const ax = rect.left + (P.x - cam.x) * S, ay = rect.top + (P.y - 14 - cam.y) * S, half = 13 * S + 16;
+    const toRight = !(fs.cast && fs.cast.x > P.x); // air di kanan → panel di kiri avatar, dan sebaliknya
+    if (biting) { // jendela waktu angkat: bar vertikal di samping avatar
+      const w = 16, h = 96, bx = clamp(toRight ? ax + half : ax - half - w, 6, vw - w - 6), by = Math.max(34, Math.min(ay - h / 2, vh - h - 110));
+      const rem = clamp(1 - fs.t / fs.biteWin, 0, 1), blink = Math.sin(TT * 18) > 0;
+      g.lineWidth = 5; g.strokeStyle = '#14284a'; rrect(g, bx, by, w, h, 6); g.stroke(); g.fillStyle = '#0e1a2a'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+      const bh2 = Math.max(2, Math.round((h - 6) * rem)); g.fillStyle = rem < 0.3 ? '#ff5a3a' : '#ffd12a'; rrect(g, bx + 3, by + h - 3 - bh2, w - 6, bh2, 3); g.fill();
+      rvText(g, 'ANGKAT!', bx + w / 2, by - 14, 14, blink ? '#ffe27a' : '#ffffff');
+      return;
     }
-    const px = bx + bw + 6, pw = 6;
-    R(px - 2, top - 3, pw + 4, bh + 6, 'rgba(10,20,34,.8)'); R(px - 1, top - 2, pw + 2, bh + 4, '#2a3c52'); R(px, top - 1, pw, bh + 2, '#0e1a2a');
-    const ph = Math.round(clamp(r.prog, 0, 1) * bh), pc = r.prog > 0.66 ? '#f2c24a' : r.prog > 0.33 ? '#8ad06a' : '#e0644a';
-    R(px, top + bh - ph, pw, ph, pc); R(px, top + bh - ph, 2, ph, 'rgba(255,255,255,.3)');
+    const r = fs.reel, has = (k) => r.tw.indexOf(k) >= 0, tt = TT;
+    const showLine = has('sentak') || r.def > 0, hd = showLine ? 36 : 12;
+    const bh = Math.round(clamp(vh * 0.3, 96, 190)), bw = 28, pw = 11, gw = 11, gap = 7, pad = 9, inner = bw + gap + pw + gap + gw, tot = inner + pad * 2, ph = bh + hd + 40;
+    let x0 = toRight ? ax + half : ax - half - tot;
+    if (x0 + tot > vw - 6) x0 = ax - half - tot; if (x0 < 6) x0 = ax + half; x0 = clamp(x0, 6, vw - tot - 6);
+    const y0 = Math.max(34, Math.min(ay - ph / 2, vh - ph - 125));
+    g.save();
+    // goyang: seluruh panel bergoyang
+    const sw = r.swayK > 0 ? r.swayK : 0, jk = r.jPh === 2 ? 1 : 0;
+    if (sw > 0 || jk) { g.translate(x0 + tot / 2, y0 + ph / 2); g.translate(Math.sin(tt * 17) * (sw * 7 + jk * 3), Math.cos(tt * 23) * jk * 2); g.rotate(Math.sin(tt * 13) * sw * 0.07); g.translate(-(x0 + tot / 2), -(y0 + ph / 2)); }
+    // panel
+    g.lineWidth = 6; g.strokeStyle = '#14284a'; rrect(g, x0, y0, tot, ph, 14); g.stroke(); g.fillStyle = 'rgba(9,20,38,.86)'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = r.def > 0 && Math.sin(tt * 16) > 0 ? '#ff5a3a' : '#f4f8ff'; g.stroke();
+    // kolom: zona paling dekat avatar
+    const cx0 = x0 + pad, order = toRight ? [bw, pw, gw] : [gw, pw, bw];
+    const colZ = toRight ? cx0 : cx0 + gw + pw + gap * 2, colP = cx0 + (toRight ? bw + gap : gw + gap), colG = toRight ? cx0 + bw + pw + gap * 2 : cx0;
+    void order;
+    const ty = y0 + hd, tb = ty + bh;
+    // ---- header: senar & pesan
+    if (showLine) {
+      const lw = inner, lx = cx0, ly = y0 + 11, lv = clamp(r.line, 0, 1), warn = r.def > 0 || lv < 0.4;
+      g.fillStyle = '#0a1422'; rrect(g, lx, ly, lw, 9, 4.5); g.fill();
+      g.fillStyle = lv > 0.6 ? '#7ae08a' : lv > 0.3 ? '#ffd12a' : '#ff5a3a'; if (lv > 0.01) { rrect(g, lx, ly, Math.max(9, lw * lv), 9, 4.5); g.fill(); }
+      rvText(g, r.def > 0 ? 'SENAR TEGANG!' : 'SENAR', x0 + tot / 2, ly + 19, 10, warn && Math.sin(tt * 16) > 0 ? '#ff8a6a' : '#cfe0f4');
+    }
+    if (r.msgT > 0) rvText(g, r.msg, x0 + tot / 2, y0 - 12, 14, r.msg.indexOf('TERBALIK') >= 0 ? '#e0a0ff' : r.msg === 'GOYANG!' ? '#8ae8ff' : '#ff7a5a');
+    // ---- bar zona
+    const zoneTint = r.rev ? 'rgba(150,70,220,.35)' : r.revPh === 1 && Math.sin(tt * 20) > 0 ? 'rgba(150,70,220,.28)' : r.jPh === 2 ? 'rgba(220,60,40,.28)' : r.jPh === 1 && Math.sin(tt * 20) > 0 ? 'rgba(255,150,40,.28)' : null;
+    g.fillStyle = '#0e1a2a'; rrect(g, colZ, ty, bw, bh, 7); g.fill();
+    if (zoneTint) { g.fillStyle = zoneTint; rrect(g, colZ, ty, bw, bh, 7); g.fill(); }
+    g.fillStyle = 'rgba(80,120,160,.28)'; for (let i = 8; i < bh - 4; i += 12) g.fillRect(colZ + 4, ty + i, bw - 8, 2);
+    const zh = Math.max(12, r.zh * bh), zy = ty + (1 - r.z) * bh - zh / 2;
+    g.save(); rrect(g, colZ, ty, bw, bh, 7); g.clip();
+    g.fillStyle = r.inside ? '#5ed08a' : '#2f9a64'; rrect(g, colZ + 1.5, zy, bw - 3, zh, 6); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(colZ + 5, zy + 3, 3, Math.max(2, zh - 6));
+    g.restore();
+    g.lineWidth = 2; g.strokeStyle = '#34506e'; rrect(g, colZ, ty, bw, bh, 7); g.stroke();
+    // anak ikan (pengecoh), lalu ikan asli
+    if (r.kids) r.kids.forEach((k) => fishGlyph(g, colZ + bw / 2, ty + (1 - k.f) * bh, 0.85, '#9fb6d0', 0.5));
+    const fa = has('hilang') ? fadeAlpha(r.fadeT) : 1, fyy = ty + (1 - r.f) * bh;
+    if (r.kids) { g.globalAlpha = fa; g.lineWidth = 2; g.strokeStyle = 'rgba(255,226,122,' + (0.6 + 0.3 * Math.sin(tt * 9)) + ')'; g.beginPath(); g.arc(colZ + bw / 2, fyy, 12.5, 0, 6.2832); g.stroke(); g.globalAlpha = 1; }
+    fishGlyph(g, colZ + bw / 2, fyy, 1.05, '#f2f6ff', fa);
+    // arus: panah arah seret
+    if (has('arus')) { const a = r.cur, ay2 = ty + bh / 2, ax2 = toRight ? colZ - 7 : colZ + bw + 7, len = 10 + Math.abs(a) * 14, d = a >= 0 ? -1 : 1; g.fillStyle = '#7ae8ff'; g.beginPath(); g.moveTo(ax2, ay2 + d * len); g.lineTo(ax2 - 5, ay2); g.lineTo(ax2 + 5, ay2); g.closePath(); g.fill(); }
+    // ---- bar kemajuan
+    g.fillStyle = '#0e1a2a'; rrect(g, colP, ty, pw, bh, 6); g.fill();
+    const pr = clamp(r.prog, 0, 1), phh = Math.round((bh - 4) * pr);
+    if (phh > 1) { g.fillStyle = pr > 0.66 ? '#f2c24a' : pr > 0.33 ? '#8ad06a' : '#e0644a'; rrect(g, colP + 2, ty + bh - 2 - phh, pw - 4, phh, 4); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(colP + 3, ty + bh - 2 - phh + 1, 2, Math.max(0, phh - 2)); }
+    g.lineWidth = 2; g.strokeStyle = '#34506e'; rrect(g, colP, ty, pw, bh, 6); g.stroke();
+    // ---- pengukur tarikan (satu-satunya petunjuk tier)
+    const sgn = 6, sg = (bh - (sgn - 1) * 3) / sgn, lit = r.pull + 1, GC = ['#6ad88a', '#a8e060', '#f2d24a', '#f29a3a', '#ee5a3a', '#e8205a'];
+    for (let i = 0; i < sgn; i++) { const yy = tb - (i + 1) * sg - i * 3, on = i < lit, pulse = on && i === lit - 1 ? 0.75 + 0.25 * Math.sin(tt * 8) : 1; g.globalAlpha = on ? pulse : 0.2; g.fillStyle = on ? GC[i] : '#5a6a80'; rrect(g, colG, yy, gw, sg, 3); g.fill(); }
+    g.globalAlpha = 1;
+    // ---- keterangan bawah
+    rvText(g, 'RONDE ' + r.round, x0 + tot / 2, tb + 13, 12, '#ffe27a');
+    rvText(g, 'Tarikan: ' + PA.G.PULLN[r.pull], x0 + tot / 2, tb + 29, 11, GC[r.pull]);
+    if (r.flash > 0 && r.round > 1) { g.globalAlpha = Math.min(1, r.flash * 1.6); rvText(g, 'RONDE ' + r.round + '!', x0 + tot / 2, ty + bh / 2, 17, '#ffd24a'); g.globalAlpha = 1; }
+    g.restore();
   }
 
   /* ============================================================
