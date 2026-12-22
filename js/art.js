@@ -50,6 +50,7 @@
     eyeoff: I({ a: '#9ab0c8', k: '#f4ecd8' }, ['..aaaa..', '.a.kk.a.', 'a..kk..a', '.a.kk.a.', '..aaaa..']),
     save: I({ b: '#4a7ab0', w: '#f4ecd8', d: '#2a4a78' }, ['bbbbbbb', 'bwwwwwb', 'bwwwwwb', 'bbbbbbb', 'bddddbb', 'bdbbdbb', 'bdddddb']),
     pearl: I({ w: '#f4ecf8', p: '#c8a8e8', h: '#ffffff' }, ['.www.', 'whwwp', 'wwwwp', 'wwwpp', '.ppp.']),
+    boat: I({ w: '#f4f6fa', h: '#8a5a30', b: '#3a78c8', s: '#6aa0e0', r: '#e8483a' }, ['....hr...', '....hww..', '....hwww.', '....hwwww', '....hwwww', 'bbbbbbbbb', '.bsbbbbb.', '..bbbbb..']),
   };
   PA.ICONS = ICONS;
 

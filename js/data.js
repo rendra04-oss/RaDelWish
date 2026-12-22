@@ -93,14 +93,54 @@
       sky: ['#a8b8f8', '#d8c8f8', '#fce0e8'], water: ['#b8d0f8', '#8aa8e8', '#5a70c0'], far: '#d0c8f4', near: '#f4e8f8', deco: 'sky', floor: '#98a8e0', mus: 6 },
     { id: 'hampa', name: 'Rongga Hampa', lvl: 70, cost: 6000000, water: 'void', luck: 0.4, desc: 'Retakan dunia. Hanya yang berani.',
       sky: ['#1a1030', '#2a1850', '#442878'], water: ['#2a1a58', '#180e3c', '#0a0620'], far: '#2a1a50', near: '#1a1038', deco: 'void', floor: '#1a1040', mus: 7 },
-    { id: 'gua', name: 'Gua Kristal', lvl: 30, cost: 0, hidden: true, water: 'crystal', luck: 0.18, aBase: 2500000, aMin: 25000, szb: 3, desc: 'Spot tersembunyi di balik tebing. Kristal berpendar, ikan raksasa mengintai.',
+    { id: 'gua', name: 'Gua Kristal', lvl: 30, cost: 0, hidden: true, water: 'crystal', luck: 0.18, aBase: 2500000, aMin: 25000, szb: 3, desc: 'Pulau batu tersembunyi di tengah laut. Kristal berpendar, ikan raksasa mengintai. Butuh kapal.',
       sky: ['#2a2058', '#4a3a90', '#7a68c8'], water: ['#58c8e8', '#2a7ab8', '#143a78'], far: '#3a2a70', near: '#5a48a0', deco: 'cave', floor: '#4a3c88', mus: 4 },
-    { id: 'bintang', name: 'Danau Bintang', lvl: 50, cost: 0, hidden: true, water: 'star', luck: 0.34, aBase: 1200000, aMin: 12000, szb: 5, desc: 'Danau rahasia di puncak sunyi. Langit malam tak pernah berakhir di sini.',
+    { id: 'bintang', name: 'Danau Bintang', lvl: 50, cost: 0, hidden: true, water: 'star', luck: 0.34, aBase: 1200000, aMin: 12000, szb: 5, desc: 'Pulau sunyi di tengah laut beku. Langit malam tak pernah berakhir di sini. Butuh kapal.',
       sky: ['#0c0c34', '#241a60', '#4a3a98'], water: ['#3a3a98', '#1a1868', '#0a0a38'], far: '#1a1450', near: '#2a2070', deco: 'stars', floor: '#2a2468', mus: 6 },
-    { id: 'palung', name: 'Palung Naga', lvl: 65, cost: 0, hidden: true, water: 'abyss', luck: 0.48, aBase: 500000, aMin: 5000, szb: 10, desc: 'Pusaran di ujung dunia. Penjaganya terlalu besar untuk dilihat sekaligus.',
+    { id: 'palung', name: 'Palung Naga', lvl: 65, cost: 0, hidden: true, water: 'abyss', luck: 0.48, aBase: 500000, aMin: 5000, szb: 10, desc: 'Pusaran di ujung samudra rawa. Penjaganya terlalu besar untuk dilihat sekaligus. Butuh kapal.',
       sky: ['#10202e', '#1c3a4a', '#2c5668'], water: ['#0e3a4e', '#082030', '#030a14'], far: '#0e2a3a', near: '#143848', deco: 'trench', floor: '#0a2230', mus: 3 },
   ];
   D.LI = {}; D.LOCS.forEach((l) => (D.LI[l.id] = l));
+
+  /* ---------- KAPAL (semakin mahal = semakin cepat sampai) & PULAU RAHASIA di tengah laut ---------- */
+  D.BOATS = [
+    { id: 'rakit', name: 'Rakit Bambu', tier: 1, price: 1500, lvl: 8, spd: 1.0, tag: 'Sederhana', desc: 'Bambu diikat tali dengan layar daun kelapa. Pelan, tapi setia.' },
+    { id: 'bebek', name: 'Bebek Karet Raksasa', tier: 2, price: 9000, lvl: 12, spd: 1.25, tag: 'Lucu', desc: 'Kuning, bulat, selalu tersenyum. Kwek kwek di tengah ombak!' },
+    { id: 'layar', name: 'Perahu Layar Putih', tier: 3, price: 42000, lvl: 18, spd: 1.55, tag: 'Klasik', desc: 'Layar putih berlambang bintang. Ditiup angin, meluncur tenang.' },
+    { id: 'semangka', name: 'Kapal Semangka', tier: 4, price: 150000, lvl: 26, spd: 1.9, tag: 'Lucu', desc: 'Seiris semangka segar yang bisa berlayar. Bijinya jadi jendela.' },
+    { id: 'nelayan', name: 'Kapal Nelayan Gagah', tier: 5, price: 520000, lvl: 34, spd: 2.3, tag: 'Tangguh', desc: 'Lambung baja, kabin hangat, jaring raksasa. Tahan badai.' },
+    { id: 'speed', name: 'Speedboat Kilat', tier: 6, price: 1800000, lvl: 44, spd: 2.9, tag: 'Kece', desc: 'Ramping, bergaris balap, mesin menderu. Ombak ditinggal jauh.' },
+    { id: 'neko', name: 'Kapal Neko', tier: 7, price: 4500000, lvl: 52, spd: 3.4, tag: 'Imut', desc: 'Berkepala kucing dengan telinga lancip dan kumis. Mengeong saat berlabuh.' },
+    { id: 'pesiar', name: 'Kapal Pesiar Elegan', tier: 8, price: 12000000, lvl: 60, spd: 4.0, tag: 'Elegan', desc: 'Tiga dek putih mewah, kaca biru, dan kolam renang di buritan.' },
+    { id: 'galleon', name: 'Galleon Emas', tier: 9, price: 32000000, lvl: 68, spd: 4.8, tag: 'Megah', desc: 'Tiga tiang layar merah-emas, ukiran singa di haluan. Penguasa samudra.' },
+    { id: 'naga', name: 'Kapal Naga Langit', tier: 10, price: 90000000, lvl: 75, spd: 6.0, tag: 'Legendaris', desc: 'Haluan naga bermata menyala, layar berpendar. Melesat seperti mimpi.' },
+  ];
+  D.BOI = {}; D.BOATS.forEach((b) => (D.BOI[b.id] = b)); /* indeks kapal (D.BI = indeks umpan) */
+  /* tujuan rahasia: pulau kecil di tengah laut (cincin laut tiap peta). Butuh: kapal tier ≥ tier, level ≥ lvl, dan tiket (fee) per pelayaran. Pulang selalu gratis. */
+  D.ISLES = [
+    { id: 'sec_pemula', map: 'pemula', zone: 'danau', name: 'Kolam Keramat', at: 'W', lvl: 12, tier: 1, fee: 800, far: 1.0, terr: 'GRASS', rim: 'SAND', shape: 'oval',
+      clue: 'Orang desa bercerita tentang pulau mungil di barat yang hanya tampak saat laut tenang.', msg: 'Kamu menemukan KOLAM KERAMAT! Ikan di sini jauh lebih besar.' },
+    { id: 'sec_teluk', map: 'teluk', zone: 'teluk', name: 'Laguna Mutiara', at: 'NE', lvl: 16, tier: 2, fee: 2500, far: 1.1, terr: 'SAND', shape: 'crescent',
+      clue: 'Kapten Laut pernah melihat laguna berkilau di timur laut, jauh di luar karang.', msg: 'Kamu menemukan LAGUNA MUTIARA! Ikan di sini jauh lebih besar.' },
+    { id: 'sec_sakura', map: 'sakura', zone: 'sakura', name: 'Kolam Hanami', at: 'NW', lvl: 22, tier: 2, fee: 6000, far: 1.1, terr: 'PETAL', rim: 'SAND', shape: 'flower', lobes: 6, amp: 0.1,
+      clue: 'Kelopak sakura hanyut ke barat laut. Ada taman rahasia di ujung arusnya.', msg: 'Kamu menemukan KOLAM HANAMI! Ikan di sini jauh lebih besar.' },
+    { id: 'gua', map: 'pemula', zone: 'gua', name: 'Gua Kristal', at: 'N', lvl: 30, tier: 3, fee: 12000, far: 1.25, terr: 'CAVE', shape: 'crescent', lobes: 5, amp: 0.1,
+      clue: 'Cahaya biru berpendar dari pulau batu di utara, di balik kabut laut.', msg: 'Kamu menemukan GUA KRISTAL! Ikan raksasa mengintai di sini.' },
+    { id: 'sec_api', map: 'api', zone: 'magma', name: 'Kawah Rahasia', at: 'SW', lvl: 46, tier: 5, fee: 80000, far: 1.3, terr: 'ASH', shape: 'ring', lobes: 7, amp: 0.1,
+      clue: 'Asap hitam mengepul dari karang di barat daya. Hanya kapal tangguh yang berani.', msg: 'Kamu menemukan KAWAH RAHASIA! Ikan di sini jauh lebih besar.' },
+    { id: 'bintang', map: 'salju', zone: 'bintang', name: 'Danau Bintang', at: 'NW', lvl: 50, tier: 5, fee: 110000, far: 1.35, terr: 'STAR', shape: 'cross', lobes: 4, amp: 0.13,
+      clue: 'Di barat laut, langit malam tak pernah berakhir di atas sebuah pulau sunyi.', msg: 'Kamu menemukan DANAU BINTANG! Langit malamnya abadi.' },
+    { id: 'sec_awan', map: 'awan', zone: 'langit', name: 'Mata Air Pelangi', at: 'NE', lvl: 58, tier: 6, fee: 300000, far: 1.4, terr: 'CLOUD', shape: 'tri', lobes: 5, amp: 0.12,
+      clue: 'Pelangi yang tak pernah hilang melengkung di timur laut. Ujungnya adalah sebuah pulau.', msg: 'Kamu menemukan MATA AIR PELANGI! Ikan di sini jauh lebih besar.' },
+    { id: 'palung', map: 'rawa', zone: 'palung', name: 'Palung Naga', at: 'SE', lvl: 65, tier: 7, fee: 600000, far: 1.5, terr: 'ABYSS', shape: 'dumbbell', lobes: 3, amp: 0.14,
+      clue: 'Pusaran raksasa berputar di tenggara. Penjaganya terlalu besar untuk dilihat sekaligus.', msg: 'Kamu menemukan PALUNG NAGA! Penjaganya sangat besar.' },
+    { id: 'sec_hampa', map: 'hampa', zone: 'hampa', name: 'Inti Kehampaan', at: 'SE', lvl: 72, tier: 8, fee: 1200000, far: 1.6, terr: 'VOID', shape: 'crescent', lobes: 2, amp: 0.12,
+      clue: 'Di tenggara, kegelapan memadat menjadi sebuah pulau. Tak ada yang kembali sama.', msg: 'Kamu menemukan INTI KEHAMPAAN! Ikan di sini jauh lebih besar.' },
+  ];
+  D.IL = {}; D.ISLES.forEach((i) => (D.IL[i.id] = i));
+  D.ATDIR = { W: 'barat', E: 'timur', N: 'utara', S: 'selatan', NW: 'barat laut', NE: 'timur laut', SW: 'barat daya', SE: 'tenggara' };
+  /* lama pelayaran (detik): jarak ÷ kecepatan kapal; kapal mahal = cepat sampai */
+  D.sailSecs = (isle, boat) => { const spd = boat && boat.spd ? boat.spd : 1; return Math.max(3, Math.min(30, Math.round((16 * (isle.far || 1) / spd) * 10) / 10)); };
 
   /* ---------- ROD (Power 1-10) ---------- */
   // skin: warna shaft/aksen/ujung/reel. fx: partikel khas. mb: bias bobot mutasi.
@@ -390,6 +430,10 @@
     { id: 'cast1k', n: 'Seribu Lemparan', d: 'Lempar pancing 1.000 kali.', ck: (s) => s.stats.casts >= 1000, r: { coin: 30000, sp: 1 } },
     { id: 'rod10', n: 'Penguasa Hampa', d: 'Miliki Joran Penguasa Hampa.', ck: (s) => s.rods.includes('hampa'), r: { coin: 1000000 } },
     { id: 'gold', n: 'Si Kaya', d: 'Kumpulkan 1 juta koin sekaligus.', ck: (s) => s.coins >= 1000000, r: { sp: 2 } },
+    { id: 'boat1', n: 'Pelaut Baru', d: 'Miliki kapal pertamamu.', ck: (s) => (s.boats || []).length >= 1, r: { coin: 2000 } },
+    { id: 'isle3', n: 'Penjelajah Laut', d: 'Temukan 3 pulau rahasia di tengah laut.', ck: (s) => D.ISLES.filter((i) => s.found && s.found[i.id]).length >= 3, r: { coin: 40000, sp: 1 } },
+    { id: 'isle9', n: 'Legenda Samudra', d: 'Temukan semua 9 pulau rahasia.', ck: (s) => D.ISLES.every((i) => s.found && s.found[i.id]), r: { coin: 2000000, sp: 3 } },
+    { id: 'boat10', n: 'Kapten Langit', d: 'Miliki Kapal Naga Langit.', ck: (s) => (s.boats || []).includes('naga'), r: { coin: 5000000, sp: 2 } },
   ];
 
   /* helper: spesies ditemukan */

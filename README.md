@@ -314,3 +314,16 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 - **Strip statistik di HUD** (saran player): Luck %, EXP %, peluang Mutasi %, Harga jual %, plus peluang **ADMIN** dan **GREATEST** (1:N). Ketuk untuk rincian dengan persentase, kekuatan & batas joran, dan tombol ke tabel peluang lengkap. Bisa digeser lewat Atur HUD.
 - Kesulitan tiap tier dikalibrasi dengan bot berlatensi 0,2 dtk: menang ±99% (Common) turun bertahap ke ±25% (Greatest) dengan joran yang pas.
 - Tes: `dev/v41_reel.py`, `dev/v41_shots.py` (ukuran overlay tetap di zoom 0.5/1/2), `dev/v41_water.py`, `dev/v41_soak.py` (500 siklus tanpa macet).
+
+## 4.8.0 — Dunia lebih besar, Pelabuhan, kapal & 9 pulau rahasia di tengah laut
+- **Dunia 320×224 petak**: tiap pulau kini berada di tengah laut luas (posisi simpanan lama digeser otomatis, aman untuk save lama).
+- **Pelabuhan** di setiap pulau: jalan beraspal ke dermaga kayu panjang + papan "Pelabuhan Kapal" + kapal tertambat. Tekan AKSI "Naik Kapal" untuk membuka menu **Pelabuhan** (tab Berlayar & Kapal). Menu ini juga bisa dibuka dari kartu "Pelabuhan Kapal" di Peta.
+- **9 pulau rahasia di tengah laut** (hanya bisa dicapai dengan kapal, tidak bisa dijalani dari pulau utama, tersembunyi di peta sampai ditemukan): Kolam Keramat, Laguna Mutiara, Kolam Hanami, Gua Kristal, Kawah Rahasia, Danau Bintang, Mata Air Pelangi, Palung Naga, Inti Kehampaan. Tiap pulau punya bentuk, danau, dermaga, dan petunjuk sendiri (muncul di Peta sebelum ditemukan). Menggantikan spot rahasia lama di dalam pulau.
+- **10 kapal** (Tier 1–10, makin mahal makin cepat): Rakit Bambu ×1.0, Bebek Karet Raksasa ×1.3 (lucu), Perahu Layar Putih ×1.6, Kapal Semangka ×1.9 (lucu), Kapal Nelayan Gagah ×2.3, Speedboat Kilat ×2.9 (kece), Kapal Neko ×3.4 (imut), Kapal Pesiar Elegan ×4.0, Galleon Emas ×4.8 (megah), Kapal Naga Langit ×6.0 (legendaris). Harga Rp 1.500 sampai Rp 90.000.000, level 8 sampai 75.
+- **Syarat berlayar**: level pemain, kapal dengan **Tier** cukup untuk jarak pulau, dan **tiket koin**. Memancing di pulau rahasia juga butuh level yang cukup (di bawah level: lemparan ditolak). Waktu perjalanan 3–30 detik menurut kecepatan kapal.
+- **Animasi naik kapal**: avatar (lengkap dengan kosmetiknya) berlari di dermaga, melompat ke dek, tali tambat dilepas, kapal berlayar (ombak berlapis, jejak busa, percikan, awan & cakrawala, warna langit/laut berubah dari zona asal ke zona tujuan, siluet pulau tujuan mendekat), merapat, lalu turun di dermaga pulau. Tombol **Lewati** muncul di tengah pelayaran. Pulang dari pulau rahasia **gratis** lewat "Dermaga Pulang".
+- Pelayaran aman: posisi tersimpan sebelum animasi, jaga-jaga jika aplikasi ditutup di tengah jalan.
+- Peta mini: pulau rahasia yang belum ditemukan tampak seperti laut biasa.
+- Render: cache chunk dunia dibatasi (LRU) agar dunia besar tetap ringan.
+- 4 pencapaian baru: Pelaut Baru (kapal pertama), Penjelajah Laut (3 pulau rahasia), Legenda Samudra (9 pulau rahasia), Kapten Langit (punya Kapal Naga Langit).
+- Tes: `dev/v42_world.py` (dunia & dermaga & pulau di 8 peta), `dev/v42_sail.py` (beli kapal, syarat, naik, tiba, pulang, migrasi save), `dev/v42_boats_sail.py` (10 kapal di animasi), `dev/hidden_test.py` (9 pulau ditemukan lewat pelayaran).

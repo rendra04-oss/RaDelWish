@@ -16,7 +16,7 @@
 
   const closeMenu = () => PA.Hud.closePops();
 
-  const NEAR_VERB = { toko: 'Masuk Toko', akuarium_room: 'Masuk Akuarium', karakter: 'Salon Karakter', skill: 'Kuil Skill', misi: 'Papan Misi', peta: 'Peta Dunia', tas: 'Statistik & Tas', aq_exit: 'Keluar', aq_tank: 'Atur Ikan Pajangan', aq_deco: 'Ganti Tema' };
+  const NEAR_VERB = { toko: 'Masuk Toko', akuarium_room: 'Masuk Akuarium', karakter: 'Salon Karakter', skill: 'Kuil Skill', misi: 'Papan Misi', peta: 'Peta Dunia', tas: 'Statistik & Tas', aq_exit: 'Keluar', aq_tank: 'Atur Ikan Pajangan', aq_deco: 'Ganti Tema', pelabuhan: 'Naik Kapal', pulang: 'Pulang Naik Kapal' };
   function hud(force) {
     const s = S(), fs = G.fs, rod = G.rodOf(), bait = G.baitOf();
     if (force) for (const k in cache) delete cache[k];
@@ -55,7 +55,7 @@
     if (!Hd.editing) pw.style.display = showP ? 'block' : 'none';
     if (showP) { pw.querySelector('.fill').style.width = (fs.power * 100).toFixed(1) + '%'; pw.querySelector('.mark').style.left = `calc(${(fs.power * 100).toFixed(1)}% - 2px)`; }
     // tombol interaksi
-    const n = Play.near, ib = $('inter'), show = !!n && st === 'idle' && !Play.fade && !fs.auto;
+    const n = Play.near, ib = $('inter'), show = !!n && st === 'idle' && !Play.fade && !Play.sail && !fs.auto;
     if (!Hd.editing) ib.hidden = !show;
     if (show) { const t = (n.isl && n.label) || NEAR_VERB[n.act] || n.label; if (cache.inter !== t) { cache.inter = t; ib.querySelector('span').textContent = t; } }
     $('actcap').textContent = inRoom ? '' : sel ? (Hd.isHeld() ? 'LEPAS IKAN' : 'PEGANG IKAN') : st === 'idle' ? 'LEMPAR PANCING' : st === 'reel' ? 'TARIK IKAN' : st === 'bite' ? 'ANGKAT!' : 'TOMBOL PANCING';
@@ -63,7 +63,7 @@
   U.hud = hud;
 
   /* ---------- aksi memancing ---------- */
-  const blocked = () => PA.Hud.editing || U.isOpen() || cardOpen || !$('dlg').hidden || !$('tut').hidden || !$('help').hidden || $('splash') || Play.fade;
+  const blocked = () => PA.Hud.editing || U.isOpen() || cardOpen || !$('dlg').hidden || !$('tut').hidden || !$('help').hidden || $('splash') || Play.fade || Play.sail;
   function press() {
     PA.Audio.init(); PA.Audio.resume(); startMusicOnce();
     if (blocked()) return;
@@ -224,7 +224,8 @@
         h('div', { class: 'hgrid' },
           row('', 'Toko, Rumah Akuarium, Salon Karakter, Kuil Skill, Papan Misi: berjalan ke depan bangunan lalu tekan AKSI.'),
           row('', 'Perairan baru terkunci sampai kamu membukanya (level + koin). Arahkan lemparan ke air untuk membukanya.'),
-          row('', 'Ada 3 spot tersembunyi dengan ikan di atas Eternal. Jelajahi tebing, gua, dan ujung pulau.'),
+          row('KAPAL', 'Di Pelabuhan (dermaga kayu) tiap pulau kamu bisa membeli kapal dan berlayar ke pulau rahasia di tengah laut. Kapal lebih mahal = lebih cepat sampai. Syarat: level, Tier kapal, dan tiket koin. Pulang gratis lewat Dermaga Pulang.'),
+          row('', 'Ada 9 pulau rahasia dengan ikan di atas Eternal. Petunjuknya ada di Peta (kartu Pelabuhan Kapal). Memancing di sana butuh level yang cukup.'),
           row('', 'Ikan bisa Mungil, Giant, Ultra Giant, Kolosal, atau Gigantic. Makin besar makin mahal.'))),
       h('div', { class: 'btns', style: 'padding:.5rem' }, h('button', { class: 'btn cta', style: 'flex:1', onclick: closeHelp }, 'Mengerti'))));
     PA.Audio.play('tab');
@@ -401,7 +402,7 @@
     }
     updateInput();
     Play.update(dt, !blocked() && !modal);
-    PA.Render.frame(dt);
+    if (!(Play.sail && Play.sail.cover)) PA.Render.frame(dt); /* layar penuh animasi kapal menutup dunia: hemat tenaga */
     hudT += dt; saveT += dt;
     if (hudT > 0.09) { hudT = 0; hud(false); }
     if (saveT > 10) { saveT = 0; savePos(); G.save(); }

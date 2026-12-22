@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=55;window.PA_BUILD=BUILD;window.PA_VERSION='4.7.0';
+(function(){var BUILD=56;window.PA_BUILD=BUILD;window.PA_VERSION='4.8.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -3216,14 +3216,54 @@ PA.fmtTime = function (sec) {
       sky: ['#a8b8f8', '#d8c8f8', '#fce0e8'], water: ['#b8d0f8', '#8aa8e8', '#5a70c0'], far: '#d0c8f4', near: '#f4e8f8', deco: 'sky', floor: '#98a8e0', mus: 6 },
     { id: 'hampa', name: 'Rongga Hampa', lvl: 70, cost: 6000000, water: 'void', luck: 0.4, desc: 'Retakan dunia. Hanya yang berani.',
       sky: ['#1a1030', '#2a1850', '#442878'], water: ['#2a1a58', '#180e3c', '#0a0620'], far: '#2a1a50', near: '#1a1038', deco: 'void', floor: '#1a1040', mus: 7 },
-    { id: 'gua', name: 'Gua Kristal', lvl: 30, cost: 0, hidden: true, water: 'crystal', luck: 0.18, aBase: 2500000, aMin: 25000, szb: 3, desc: 'Spot tersembunyi di balik tebing. Kristal berpendar, ikan raksasa mengintai.',
+    { id: 'gua', name: 'Gua Kristal', lvl: 30, cost: 0, hidden: true, water: 'crystal', luck: 0.18, aBase: 2500000, aMin: 25000, szb: 3, desc: 'Pulau batu tersembunyi di tengah laut. Kristal berpendar, ikan raksasa mengintai. Butuh kapal.',
       sky: ['#2a2058', '#4a3a90', '#7a68c8'], water: ['#58c8e8', '#2a7ab8', '#143a78'], far: '#3a2a70', near: '#5a48a0', deco: 'cave', floor: '#4a3c88', mus: 4 },
-    { id: 'bintang', name: 'Danau Bintang', lvl: 50, cost: 0, hidden: true, water: 'star', luck: 0.34, aBase: 1200000, aMin: 12000, szb: 5, desc: 'Danau rahasia di puncak sunyi. Langit malam tak pernah berakhir di sini.',
+    { id: 'bintang', name: 'Danau Bintang', lvl: 50, cost: 0, hidden: true, water: 'star', luck: 0.34, aBase: 1200000, aMin: 12000, szb: 5, desc: 'Pulau sunyi di tengah laut beku. Langit malam tak pernah berakhir di sini. Butuh kapal.',
       sky: ['#0c0c34', '#241a60', '#4a3a98'], water: ['#3a3a98', '#1a1868', '#0a0a38'], far: '#1a1450', near: '#2a2070', deco: 'stars', floor: '#2a2468', mus: 6 },
-    { id: 'palung', name: 'Palung Naga', lvl: 65, cost: 0, hidden: true, water: 'abyss', luck: 0.48, aBase: 500000, aMin: 5000, szb: 10, desc: 'Pusaran di ujung dunia. Penjaganya terlalu besar untuk dilihat sekaligus.',
+    { id: 'palung', name: 'Palung Naga', lvl: 65, cost: 0, hidden: true, water: 'abyss', luck: 0.48, aBase: 500000, aMin: 5000, szb: 10, desc: 'Pusaran di ujung samudra rawa. Penjaganya terlalu besar untuk dilihat sekaligus. Butuh kapal.',
       sky: ['#10202e', '#1c3a4a', '#2c5668'], water: ['#0e3a4e', '#082030', '#030a14'], far: '#0e2a3a', near: '#143848', deco: 'trench', floor: '#0a2230', mus: 3 },
   ];
   D.LI = {}; D.LOCS.forEach((l) => (D.LI[l.id] = l));
+
+  /* ---------- KAPAL (semakin mahal = semakin cepat sampai) & PULAU RAHASIA di tengah laut ---------- */
+  D.BOATS = [
+    { id: 'rakit', name: 'Rakit Bambu', tier: 1, price: 1500, lvl: 8, spd: 1.0, tag: 'Sederhana', desc: 'Bambu diikat tali dengan layar daun kelapa. Pelan, tapi setia.' },
+    { id: 'bebek', name: 'Bebek Karet Raksasa', tier: 2, price: 9000, lvl: 12, spd: 1.25, tag: 'Lucu', desc: 'Kuning, bulat, selalu tersenyum. Kwek kwek di tengah ombak!' },
+    { id: 'layar', name: 'Perahu Layar Putih', tier: 3, price: 42000, lvl: 18, spd: 1.55, tag: 'Klasik', desc: 'Layar putih berlambang bintang. Ditiup angin, meluncur tenang.' },
+    { id: 'semangka', name: 'Kapal Semangka', tier: 4, price: 150000, lvl: 26, spd: 1.9, tag: 'Lucu', desc: 'Seiris semangka segar yang bisa berlayar. Bijinya jadi jendela.' },
+    { id: 'nelayan', name: 'Kapal Nelayan Gagah', tier: 5, price: 520000, lvl: 34, spd: 2.3, tag: 'Tangguh', desc: 'Lambung baja, kabin hangat, jaring raksasa. Tahan badai.' },
+    { id: 'speed', name: 'Speedboat Kilat', tier: 6, price: 1800000, lvl: 44, spd: 2.9, tag: 'Kece', desc: 'Ramping, bergaris balap, mesin menderu. Ombak ditinggal jauh.' },
+    { id: 'neko', name: 'Kapal Neko', tier: 7, price: 4500000, lvl: 52, spd: 3.4, tag: 'Imut', desc: 'Berkepala kucing dengan telinga lancip dan kumis. Mengeong saat berlabuh.' },
+    { id: 'pesiar', name: 'Kapal Pesiar Elegan', tier: 8, price: 12000000, lvl: 60, spd: 4.0, tag: 'Elegan', desc: 'Tiga dek putih mewah, kaca biru, dan kolam renang di buritan.' },
+    { id: 'galleon', name: 'Galleon Emas', tier: 9, price: 32000000, lvl: 68, spd: 4.8, tag: 'Megah', desc: 'Tiga tiang layar merah-emas, ukiran singa di haluan. Penguasa samudra.' },
+    { id: 'naga', name: 'Kapal Naga Langit', tier: 10, price: 90000000, lvl: 75, spd: 6.0, tag: 'Legendaris', desc: 'Haluan naga bermata menyala, layar berpendar. Melesat seperti mimpi.' },
+  ];
+  D.BOI = {}; D.BOATS.forEach((b) => (D.BOI[b.id] = b)); /* indeks kapal (D.BI = indeks umpan) */
+  /* tujuan rahasia: pulau kecil di tengah laut (cincin laut tiap peta). Butuh: kapal tier ≥ tier, level ≥ lvl, dan tiket (fee) per pelayaran. Pulang selalu gratis. */
+  D.ISLES = [
+    { id: 'sec_pemula', map: 'pemula', zone: 'danau', name: 'Kolam Keramat', at: 'W', lvl: 12, tier: 1, fee: 800, far: 1.0, terr: 'GRASS', rim: 'SAND', shape: 'oval',
+      clue: 'Orang desa bercerita tentang pulau mungil di barat yang hanya tampak saat laut tenang.', msg: 'Kamu menemukan KOLAM KERAMAT! Ikan di sini jauh lebih besar.' },
+    { id: 'sec_teluk', map: 'teluk', zone: 'teluk', name: 'Laguna Mutiara', at: 'NE', lvl: 16, tier: 2, fee: 2500, far: 1.1, terr: 'SAND', shape: 'crescent',
+      clue: 'Kapten Laut pernah melihat laguna berkilau di timur laut, jauh di luar karang.', msg: 'Kamu menemukan LAGUNA MUTIARA! Ikan di sini jauh lebih besar.' },
+    { id: 'sec_sakura', map: 'sakura', zone: 'sakura', name: 'Kolam Hanami', at: 'NW', lvl: 22, tier: 2, fee: 6000, far: 1.1, terr: 'PETAL', rim: 'SAND', shape: 'flower', lobes: 6, amp: 0.1,
+      clue: 'Kelopak sakura hanyut ke barat laut. Ada taman rahasia di ujung arusnya.', msg: 'Kamu menemukan KOLAM HANAMI! Ikan di sini jauh lebih besar.' },
+    { id: 'gua', map: 'pemula', zone: 'gua', name: 'Gua Kristal', at: 'N', lvl: 30, tier: 3, fee: 12000, far: 1.25, terr: 'CAVE', shape: 'crescent', lobes: 5, amp: 0.1,
+      clue: 'Cahaya biru berpendar dari pulau batu di utara, di balik kabut laut.', msg: 'Kamu menemukan GUA KRISTAL! Ikan raksasa mengintai di sini.' },
+    { id: 'sec_api', map: 'api', zone: 'magma', name: 'Kawah Rahasia', at: 'SW', lvl: 46, tier: 5, fee: 80000, far: 1.3, terr: 'ASH', shape: 'ring', lobes: 7, amp: 0.1,
+      clue: 'Asap hitam mengepul dari karang di barat daya. Hanya kapal tangguh yang berani.', msg: 'Kamu menemukan KAWAH RAHASIA! Ikan di sini jauh lebih besar.' },
+    { id: 'bintang', map: 'salju', zone: 'bintang', name: 'Danau Bintang', at: 'NW', lvl: 50, tier: 5, fee: 110000, far: 1.35, terr: 'STAR', shape: 'cross', lobes: 4, amp: 0.13,
+      clue: 'Di barat laut, langit malam tak pernah berakhir di atas sebuah pulau sunyi.', msg: 'Kamu menemukan DANAU BINTANG! Langit malamnya abadi.' },
+    { id: 'sec_awan', map: 'awan', zone: 'langit', name: 'Mata Air Pelangi', at: 'NE', lvl: 58, tier: 6, fee: 300000, far: 1.4, terr: 'CLOUD', shape: 'tri', lobes: 5, amp: 0.12,
+      clue: 'Pelangi yang tak pernah hilang melengkung di timur laut. Ujungnya adalah sebuah pulau.', msg: 'Kamu menemukan MATA AIR PELANGI! Ikan di sini jauh lebih besar.' },
+    { id: 'palung', map: 'rawa', zone: 'palung', name: 'Palung Naga', at: 'SE', lvl: 65, tier: 7, fee: 600000, far: 1.5, terr: 'ABYSS', shape: 'dumbbell', lobes: 3, amp: 0.14,
+      clue: 'Pusaran raksasa berputar di tenggara. Penjaganya terlalu besar untuk dilihat sekaligus.', msg: 'Kamu menemukan PALUNG NAGA! Penjaganya sangat besar.' },
+    { id: 'sec_hampa', map: 'hampa', zone: 'hampa', name: 'Inti Kehampaan', at: 'SE', lvl: 72, tier: 8, fee: 1200000, far: 1.6, terr: 'VOID', shape: 'crescent', lobes: 2, amp: 0.12,
+      clue: 'Di tenggara, kegelapan memadat menjadi sebuah pulau. Tak ada yang kembali sama.', msg: 'Kamu menemukan INTI KEHAMPAAN! Ikan di sini jauh lebih besar.' },
+  ];
+  D.IL = {}; D.ISLES.forEach((i) => (D.IL[i.id] = i));
+  D.ATDIR = { W: 'barat', E: 'timur', N: 'utara', S: 'selatan', NW: 'barat laut', NE: 'timur laut', SW: 'barat daya', SE: 'tenggara' };
+  /* lama pelayaran (detik): jarak ÷ kecepatan kapal; kapal mahal = cepat sampai */
+  D.sailSecs = (isle, boat) => { const spd = boat && boat.spd ? boat.spd : 1; return Math.max(3, Math.min(30, Math.round((16 * (isle.far || 1) / spd) * 10) / 10)); };
 
   /* ---------- ROD (Power 1-10) ---------- */
   // skin: warna shaft/aksen/ujung/reel. fx: partikel khas. mb: bias bobot mutasi.
@@ -3513,6 +3553,10 @@ PA.fmtTime = function (sec) {
     { id: 'cast1k', n: 'Seribu Lemparan', d: 'Lempar pancing 1.000 kali.', ck: (s) => s.stats.casts >= 1000, r: { coin: 30000, sp: 1 } },
     { id: 'rod10', n: 'Penguasa Hampa', d: 'Miliki Joran Penguasa Hampa.', ck: (s) => s.rods.includes('hampa'), r: { coin: 1000000 } },
     { id: 'gold', n: 'Si Kaya', d: 'Kumpulkan 1 juta koin sekaligus.', ck: (s) => s.coins >= 1000000, r: { sp: 2 } },
+    { id: 'boat1', n: 'Pelaut Baru', d: 'Miliki kapal pertamamu.', ck: (s) => (s.boats || []).length >= 1, r: { coin: 2000 } },
+    { id: 'isle3', n: 'Penjelajah Laut', d: 'Temukan 3 pulau rahasia di tengah laut.', ck: (s) => D.ISLES.filter((i) => s.found && s.found[i.id]).length >= 3, r: { coin: 40000, sp: 1 } },
+    { id: 'isle9', n: 'Legenda Samudra', d: 'Temukan semua 9 pulau rahasia.', ck: (s) => D.ISLES.every((i) => s.found && s.found[i.id]), r: { coin: 2000000, sp: 3 } },
+    { id: 'boat10', n: 'Kapten Langit', d: 'Miliki Kapal Naga Langit.', ck: (s) => (s.boats || []).includes('naga'), r: { coin: 5000000, sp: 2 } },
   ];
 
   /* helper: spesies ditemukan */
@@ -4156,6 +4200,7 @@ PA.fmtTime = function (sec) {
     eyeoff: I({ a: '#9ab0c8', k: '#f4ecd8' }, ['..aaaa..', '.a.kk.a.', 'a..kk..a', '.a.kk.a.', '..aaaa..']),
     save: I({ b: '#4a7ab0', w: '#f4ecd8', d: '#2a4a78' }, ['bbbbbbb', 'bwwwwwb', 'bwwwwwb', 'bbbbbbb', 'bddddbb', 'bdbbdbb', 'bdddddb']),
     pearl: I({ w: '#f4ecf8', p: '#c8a8e8', h: '#ffffff' }, ['.www.', 'whwwp', 'wwwwp', 'wwwpp', '.ppp.']),
+    boat: I({ w: '#f4f6fa', h: '#8a5a30', b: '#3a78c8', s: '#6aa0e0', r: '#e8483a' }, ['....hr...', '....hww..', '....hwww.', '....hwwww', '....hwwww', 'bbbbbbbbb', '.bsbbbbb.', '..bbbbb..']),
   };
   PA.ICONS = ICONS;
 
@@ -5061,7 +5106,7 @@ PA.Net = (function () {
       stats: { casts: 0, catches: 0, muts: 0, earned: 0, byRar: {}, perfect: 0, sinceAdmin: 0, escapes: 0, play: 0, best: 0, bestFish: null },
       quests: { day: '', list: [] },
       aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
-      char: 'mimi', pet: 'oren', pets: ['oren'], found: {}, pos: null,
+      char: 'mimi', pet: 'oren', pets: ['oren'], found: {}, pos: null, boats: [], boat: '', wv: 0, sailed: 0,
       set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, scale: 0, zoom: 1, autoHot: true, gfx: 'auto', fps: 60, parts: true, wanim: true, chatShow: true },
       hud: {}, daily: { day: '', got: 0 }, cos: { hat: '', back: '', aura: '' }, cosOwn: [], title: 'pemula',
       seenTut: false,
@@ -6208,11 +6253,16 @@ PA.Net = (function () {
 'use strict';
 /* ============================================================
    RADELWISH MANIA — DUNIA TERBUKA (peta, zona air, spot tersembunyi,
-   tabrakan, gerak). Peta 192x128 petak (@8px) dibuat deterministik.
+   tabrakan, gerak). Tiap pulau = pulau 192x128 petak (@8px) yang ditanam di
+   dunia 320x224 (cincin laut tempat pulau rahasia, hanya bisa dicapai dengan
+   kapal). Semua dibuat deterministik.
    ============================================================ */
 PA.World = (function () {
   const D = PA.D;
-  const TS = 8, MW = 192, MH = 128, N = MW * MH;
+  const TS = 8, GW = 192, GH = 128; // ukuran satu pulau (ruang pembuat)
+  const WW = 320, WH = 224, OX = (WW - GW) >> 1, OY = (WH - GH) >> 1; // dunia = pulau + cincin laut (pulau rahasia ada di cincin ini)
+  let MW = GW, MH = GH, N = MW * MH; // ukuran aktif: pembuat pakai GW×GH, setelah ditanam pakai WW×WH
+  const setDims = (w, h) => { MW = w; MH = h; N = w * h; };
   /* medan */
   const T = { WATER: 0, GRASS: 1, FOREST: 2, SAND: 3, SNOW: 4, ASH: 5, MUD: 6, CLOUD: 7, VOID: 8, CAVE: 9, STAR: 10, ABYSS: 11, PATH: 12, WOOD: 13, CLIFF: 14, WET: 15, PETAL: 16 };
   const ZN = ['danau', 'kolam', 'sungai', 'rawa', 'teluk', 'karang', 'laut', 'dalam', 'beku', 'magma', 'langit', 'hampa', 'gua', 'bintang', 'palung', 'sakura'];
@@ -6225,47 +6275,37 @@ PA.World = (function () {
     { id: 'padang', name: 'Padang Barat', loc: 'kolam' },
     { id: 'selatan', name: 'Tanjung Selatan', loc: 'danau' },
     { id: 'laut', name: 'Laut Lepas', loc: 'laut' },
-    { id: 'gua', name: 'Gua Kristal', loc: 'gua', hidden: true, fid: 'gua' },
-    { id: 'keramat', name: 'Kolam Keramat', loc: 'danau', hidden: true, fid: 'sec_pemula' },
   ];
   /* ---------- PULAU (setiap pulau = 1 peta sendiri, ukuran sama) ---------- */
   const MAPS = [
     { id: 'pemula', name: 'Pulau Pemula', desc: 'Desa RaDelWish, kolam, danau, sungai, laut lepas dan laut dalam.', locs: ['kolam', 'danau', 'sungai', 'laut', 'dalam', 'gua'], sea: 'laut' },
     { id: 'teluk', name: 'Pulau Teluk', desc: 'Pantai pasir putih, laguna dan terumbu karang.', locs: ['teluk', 'karang'], terr: 'SAND', cterr: 'GRASS', zones: ['teluk', 'karang', 'teluk', 'karang', 'teluk'], sea: 'teluk', sea2: 'karang',
-      areas: ['Kota Pelabuhan', 'Tebing Utara', 'Pantai Barat', 'Pantai Timur', 'Tanjung Selatan'], lakes: ['Laguna Barat Laut', 'Terumbu Timur Laut', 'Laguna Barat Daya', 'Terumbu Tenggara', 'Teluk Utara'],
-      cove: { name: 'Laguna Mutiara', pos: 'NE', zone: 'teluk', shape: 'crescent' } },
+      areas: ['Kota Pelabuhan', 'Tebing Utara', 'Pantai Barat', 'Pantai Timur', 'Tanjung Selatan'], lakes: ['Laguna Barat Laut', 'Terumbu Timur Laut', 'Laguna Barat Daya', 'Terumbu Tenggara', 'Teluk Utara'] },
     { id: 'rawa', name: 'Pulau Rawa', desc: 'Rawa berkabut dan hutan bakau. Palung Naga tersembunyi di tenggara.', locs: ['rawa', 'palung'], terr: 'MUD', zones: ['rawa', 'rawa', 'rawa', 'rawa', 'rawa'], sea: 'rawa',
-      areas: ['Kampung Rawa', 'Hutan Bakau', 'Paya Barat', 'Paya Timur', 'Muara Kabut'], lakes: ['Rawa Barat Laut', 'Rawa Timur Laut', 'Rawa Barat Daya', 'Rawa Tenggara', 'Rawa Utara'],
-      cove: { id: 'palung', terr: 'ABYSS', zone: 'palung', pos: 'SE', shape: 'dumbbell', lobes: 3, amp: 0.14, msg: 'Kamu menemukan PALUNG NAGA! Penjaganya sangat besar.' } },
+      areas: ['Kampung Rawa', 'Hutan Bakau', 'Paya Barat', 'Paya Timur', 'Muara Kabut'], lakes: ['Rawa Barat Laut', 'Rawa Timur Laut', 'Rawa Barat Daya', 'Rawa Tenggara', 'Rawa Utara'] },
     { id: 'salju', name: 'Pulau Salju', desc: 'Pegunungan es, danau beku. Danau Bintang tersembunyi di barat laut.', locs: ['beku', 'bintang'], terr: 'SNOW', zones: ['beku', 'beku', 'beku', 'beku', 'beku'], sea: 'beku',
-      areas: ['Kampung Es', 'Puncak Beku', 'Lembah Salju', 'Hutan Es Timur', 'Padang Salju'], lakes: ['Danau Beku Barat Laut', 'Danau Beku Timur Laut', 'Danau Es Barat Daya', 'Danau Es Tenggara', 'Danau Aurora'],
-      cove: { id: 'bintang', terr: 'STAR', zone: 'bintang', pos: 'NW', shape: 'cross', lobes: 4, amp: 0.13, msg: 'Kamu menemukan DANAU BINTANG! Langit malamnya abadi.' } },
+      areas: ['Kampung Es', 'Puncak Beku', 'Lembah Salju', 'Hutan Es Timur', 'Padang Salju'], lakes: ['Danau Beku Barat Laut', 'Danau Beku Timur Laut', 'Danau Es Barat Daya', 'Danau Es Tenggara', 'Danau Aurora'] },
     { id: 'api', name: 'Pulau Api', desc: 'Gunung berapi, lahar, dan laguna magma.', locs: ['magma'], terr: 'ASH', zones: ['magma', 'magma', 'magma', 'magma', 'magma'], sea: 'magma',
-      areas: ['Desa Vulkan', 'Kawah Utama', 'Lereng Barat', 'Ladang Abu', 'Tanjung Bara'], lakes: ['Laguna Magma Barat', 'Laguna Api Timur', 'Kolam Lava Barat Daya', 'Kawah Cair Tenggara', 'Kawah Utama'],
-      cove: { name: 'Kawah Rahasia', pos: 'SW', zone: 'magma', shape: 'ring', lobes: 7, amp: 0.1 } },
+      areas: ['Desa Vulkan', 'Kawah Utama', 'Lereng Barat', 'Ladang Abu', 'Tanjung Bara'], lakes: ['Laguna Magma Barat', 'Laguna Api Timur', 'Kolam Lava Barat Daya', 'Kawah Cair Tenggara', 'Kawah Utama'] },
     { id: 'awan', name: 'Pulau Awan', desc: 'Kota di atas awan, danau langit.', locs: ['langit'], terr: 'CLOUD', zones: ['langit', 'langit', 'langit', 'langit', 'langit'], sea: 'langit',
-      areas: ['Kota Awan', 'Menara Angin', 'Taman Kabut', 'Teras Langit', 'Tepi Awan'], lakes: ['Danau Langit Barat', 'Danau Langit Timur', 'Telaga Awan Barat', 'Telaga Awan Timur', 'Danau Pelangi'],
-      cove: { name: 'Mata Air Pelangi', pos: 'NE', zone: 'langit', shape: 'tri', lobes: 5, amp: 0.12 } },
+      areas: ['Kota Awan', 'Menara Angin', 'Taman Kabut', 'Teras Langit', 'Tepi Awan'], lakes: ['Danau Langit Barat', 'Danau Langit Timur', 'Telaga Awan Barat', 'Telaga Awan Timur', 'Danau Pelangi'] },
     { id: 'hampa', name: 'Pulau Hampa', desc: 'Retakan dunia yang gelap. Ikan ADMIN & Greatest lebih sering.', locs: ['hampa'], terr: 'VOID', zones: ['hampa', 'hampa', 'hampa', 'hampa', 'hampa'], sea: 'hampa',
-      areas: ['Pusat Retakan', 'Gerbang Hampa', 'Reruntuhan Barat', 'Lembah Kristal Gelap', 'Jurang Selatan'], lakes: ['Retakan Barat', 'Retakan Timur', 'Rongga Barat Daya', 'Rongga Tenggara', 'Pusaran Utara'],
-      cove: { name: 'Inti Kehampaan', pos: 'SE', zone: 'hampa', shape: 'crescent', lobes: 2, amp: 0.12 } },
+      areas: ['Pusat Retakan', 'Gerbang Hampa', 'Reruntuhan Barat', 'Lembah Kristal Gelap', 'Jurang Selatan'], lakes: ['Retakan Barat', 'Retakan Timur', 'Rongga Barat Daya', 'Rongga Tenggara', 'Pusaran Utara'] },
     { id: 'sakura', name: 'Pulau Sakura', desc: 'Taman hanami, kelopak jatuh di danau yang tenang.', locs: ['sakura'], terr: 'PETAL', zones: ['sakura', 'sakura', 'sakura', 'sakura', 'sakura'], sea: 'sakura',
-      areas: ['Taman Hanami', 'Bukit Sakura', 'Jalan Kelopak', 'Kuil Sakura', 'Tepi Danau'], lakes: ['Danau Sakura Barat', 'Danau Hanami Timur', 'Telaga Kelopak', 'Telaga Bunga', 'Danau Sakura Utara'],
-      cove: { name: 'Kolam Hanami', pos: 'NW', zone: 'sakura', shape: 'flower', lobes: 6, amp: 0.1 } },
+      areas: ['Taman Hanami', 'Bukit Sakura', 'Jalan Kelopak', 'Kuil Sakura', 'Tepi Danau'], lakes: ['Danau Sakura Barat', 'Danau Hanami Timur', 'Telaga Kelopak', 'Telaga Bunga', 'Danau Sakura Utara'] },
   ];
   const MI = {}, LOCMAP = {};
   MAPS.forEach((m) => { MI[m.id] = m; m.locs.forEach((l) => (LOCMAP[l] = m.id)); });
   MAPS.slice(1).forEach((m) => {
     ['c', 'n', 'w', 'e', 's'].forEach((k, i) => AREAS.push({ id: m.id + '_' + k, name: m.areas[i], loc: m.locs[0] }));
     AREAS.push({ id: m.id + '_sea', name: 'Perairan ' + m.name.replace('Pulau ', ''), loc: m.locs[0] });
-    const cv = m.cove, name = cv.name || (PA.D.LI[cv.id] && PA.D.LI[cv.id].name) || 'Spot Rahasia';
-    cv.name = name; cv.id = cv.id || 'sec_' + m.id; cv.real = !!(PA.D.LI[cv.id]);
-    AREAS.push({ id: m.id + '_cove', name, loc: cv.zone, hidden: true, cove: true, fid: cv.id });
   });
+  /* pulau rahasia di tengah laut: daratannya punya nama area sendiri (tersembunyi di peta sampai ditemukan) */
+  (D.ISLES || []).forEach((it) => AREAS.push({ id: 'isle_' + it.id, name: it.name, loc: it.zone, hidden: true, isle: true, fid: it.id }));
   const AI = {}; AREAS.forEach((a, i) => (AI[a.id] = i));
   let curMap = 'pemula'; const store = {};
 
-  let ter, zon, are, sol, dist, objs, inter, spawn, hidden, reach, wnm, wn, taken;
+  let ter, zon, are, sol, dist, objs, inter, spawn, hidden, reach, wnm, wn, taken, harbor, isles;
   const hash2 = (x, y, s) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 2147483647)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const sm = (t) => t * t * (3 - 2 * t);
   function vnoise(x, y, sc, seed) {
@@ -6275,18 +6315,24 @@ PA.World = (function () {
   }
   const idx = (x, y) => y * MW + x;
   const inb = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH;
-  const compass = (x, y) => { const dx = x - 96, dy = y - 64, a = Math.atan2(dy, dx) / Math.PI * 4; const k = ((Math.round(a) % 8) + 8) % 8; return ['Timur', 'Tenggara', 'Selatan', 'Barat Daya', 'Barat', 'Barat Laut', 'Utara', 'Timur Laut'][k]; };
+  const compass = (x, y) => { const dx = x - MW / 2, dy = y - MH / 2, a = Math.atan2(dy, dx) / Math.PI * 4; const k = ((Math.round(a) % 8) + 8) % 8; return ['Timur', 'Tenggara', 'Selatan', 'Barat Daya', 'Barat', 'Barat Laut', 'Utara', 'Timur Laut'][k]; };
 
   /* ---------- pembuatan peta ---------- */
   function load(id) {
     if (!MI[id]) id = 'pemula';
     curMap = id;
+    setDims(WW, WH);
     if (!store[id]) build(id);
     const c = store[id];
-    ter = c.ter; zon = c.zon; are = c.are; sol = c.sol; dist = c.dist; objs = c.objs; inter = c.inter; spawn = c.spawn; hidden = c.hidden; reach = c.reach; wnm = c.wnm; wn = c.wn;
+    ter = c.ter; zon = c.zon; are = c.are; sol = c.sol; dist = c.dist; objs = c.objs; inter = c.inter; spawn = c.spawn; hidden = c.hidden; reach = c.reach; wnm = c.wnm; wn = c.wn; harbor = c.harbor; isles = c.isles;
     return id;
   }
+  /* pulau dibuat di ruang 192×128 (generator tiap pulau), lalu ditanam di tengah dunia 320×224: cincin laut + pelabuhan + pulau rahasia */
   function build(id) {
+    setDims(GW, GH);
+    try { buildIsland(id); } finally { setDims(WW, WH); }
+  }
+  function buildIsland(id) {
     ter = new Uint8Array(N); zon = new Uint8Array(N); are = new Uint8Array(N).fill(AI[id === 'pemula' ? 'laut' : id + '_sea']); sol = new Uint8Array(N); dist = new Uint8Array(N);
     wnm = new Uint8Array(N); wn = []; taken = new Set();
     objs = []; inter = []; hidden = [];
@@ -6332,76 +6378,201 @@ PA.World = (function () {
       road([[x0, y0], [x0 + ux * end, y0 + uy * end]], w);
       if (hit >= 0) pier([[x0 + ux * (hit - 1), y0 + uy * (hit - 1)], [x0 + ux * (hit + len), y0 + uy * (hit + len)]], 1.3);
     };
-    /* spot tersembunyi: tebing menutup petak kecuali satu celah sempit */
-    const cove = (c) => {
-      if (c.shape) c = Object.assign({}, c, { rx: c.rx * 1.35, ry: c.ry * 1.35 }); // cove berbentuk khusus lebih lapang supaya ada pantai di sekeliling danau
-      const mask = new Uint8Array(N), area = AI[c.area];
-      for (let y = Math.max(0, Math.floor(c.cy - c.ry - 3)); y <= Math.min(MH - 1, Math.ceil(c.cy + c.ry + 3)); y++)
-        for (let x = Math.max(0, Math.floor(c.cx - c.rx - 3)); x <= Math.min(MW - 1, Math.ceil(c.cx + c.rx + 3)); x++) {
-          const ux = (x - c.cx) / c.rx, uy = (y - c.cy) / c.ry; let d = ux * ux + uy * uy;
-          if (c.lobes) { const R = 1 + (c.amp || 0.15) * Math.sin(c.lobes * Math.atan2(uy, ux) + (c.ph || 0)); d /= R * R; } // tepi bergerigi/berkelopak
-          d += wob(x, y, 0.3);
-          if (d < 1) { const i = idx(x, y); mask[i] = 1; ter[i] = c.terr; are[i] = area; zon[i] = 0; wnm[i] = 0; }
-        }
-      { /* bentuk danau di dalam cove — beda tiap pulau */
-        const lk = (dx, dy, rx, ry) => lake(c.cx + dx, c.cy + dy, rx, ry, c.zone, 0.2, c.lname, c.sec), a = c.lrx, b = c.lry;
-        const land = (dx, dy, rx, ry) => { const X = c.cx + dx, Y = c.cy + dy; for (let y = Math.floor(Y - ry - 2); y <= Math.ceil(Y + ry + 2); y++) for (let x = Math.floor(X - rx - 2); x <= Math.ceil(X + rx + 2); x++) { if (!inb(x, y)) continue; const d = ((x - X) / rx) ** 2 + ((y - Y) / ry) ** 2 + wob(x, y, 0.25), i = idx(x, y); if (d < 1 && ter[i] === T.WATER) { ter[i] = c.terr; zon[i] = 0; wnm[i] = 0; } } };
-        const sh = c.shape || 'oval';
-        if (sh === 'crescent') { lk(0, 0, a * 1.2, b * 1.25); land(a * 0.55, -b * 0.5, a * 0.78, b * 0.85); }
-        else if (sh === 'dumbbell') { lk(-a * 0.95, 0, a * 0.68, b * 0.95); lk(a * 0.95, 0, a * 0.68, b * 0.95); lk(0, 0, a * 0.55, b * 0.5); }
-        else if (sh === 'cross') { lk(0, 0, a * 1.25, b * 0.6); lk(0, 0, a * 0.55, b * 1.25); }
-        else if (sh === 'ring') { lk(0, 0, a * 1.3, b * 1.3); land(0, 0, a * 0.45, b * 0.5); }
-        else if (sh === 'tri') { for (let k = 0; k < 3; k++) { const an = Math.PI / 2 + k * 2.0944; lk(Math.cos(an) * a * 0.65, Math.sin(an) * b * 0.65, a * 0.55, b * 0.55); } lk(0, 0, a * 0.4, b * 0.4); }
-        else if (sh === 'flower') { for (let k = 0; k < 5; k++) { const an = -Math.PI / 2 + k * 1.2566; lk(Math.cos(an) * a * 0.72, Math.sin(an) * b * 0.7, a * 0.5, b * 0.5); } lk(0, 0, a * 0.5, b * 0.5); }
-        else lk(0, 0, a, b);
-      }
-      const side = c.gate, gate = (x, y) => side === 's' ? (Math.abs(x - c.cx) <= 1.6 && y >= c.cy + c.ry - 4) : side === 'n' ? (Math.abs(x - c.cx) <= 1.6 && y <= c.cy - c.ry + 4) : side === 'e' ? (Math.abs(y - c.cy) <= 1.6 && x >= c.cx + c.rx - 4) : (Math.abs(y - c.cy) <= 1.6 && x <= c.cx - c.rx + 4);
-      const ring = [];
-      for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
-        const i = idx(x, y); if (!mask[i] || ter[i] === T.WATER || gate(x, y)) continue;
-        let out = false;
-        for (let dy = -2; dy <= 2 && !out; dy++) for (let dx = -2; dx <= 2; dx++) { const nx = x + dx, ny = y + dy; if (!inb(nx, ny)) { out = true; break; } if (!mask[idx(nx, ny)]) { out = true; break; } }
-        if (out) ring.push(i);
-      }
-      ring.forEach((i) => { ter[i] = T.CLIFF; });
-      const gx = side === 'e' ? c.cx + c.rx : side === 'w' ? c.cx - c.rx : c.cx, gy = side === 's' ? c.cy + c.ry : side === 'n' ? c.cy - c.ry : c.cy;
-      const inner = [c.cx + (gx - c.cx) * 0.45, c.cy + (gy - c.cy) * 0.45];
-      brushLine([inner, [gx, gy], c.to], 1.4, (x, y) => { const i = idx(x, y), t = ter[i]; if (t === T.WATER) ter[i] = T.WOOD; else if (t === T.CLIFF) { if (gate(x, y)) ter[i] = T.PATH; } else if (t !== T.WOOD && !(mask[i] && t !== T.PATH && gate(x, y) === false && false)) ter[i] = T.PATH; });
-      for (let k = 0; k <= 12; k++) { const t = k / 12, px = Math.round(gx + (c.to[0] - gx) * t), py = Math.round(gy + (c.to[1] - gy) * t); for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) taken.add((py + dy) * MW + px + dx); }
-      for (let y = Math.floor(c.cy - c.ry - 1); y <= Math.ceil(c.cy + c.ry + 1); y++) for (let x = Math.floor(c.cx - c.rx - 1); x <= Math.ceil(c.cx + c.rx + 1); x++) if (inb(x, y) && mask[y * MW + x] && ter[y * MW + x] !== T.CLIFF) taken.add(y * MW + x);
-      hidden.push({ id: c.hid, x: c.cx * TS, y: c.cy * TS, r: (c.rx + 1) * TS, msg: c.msg, name: c.name, sec: !!c.sec });
-    };
-    ctx.blob = blob; ctx.lake = lake; ctx.road = road; ctx.pier = pier; ctx.pathTo = pathTo; ctx.cove = cove; ctx.brushLine = brushLine;
+    ctx.blob = blob; ctx.lake = lake; ctx.road = road; ctx.pier = pier; ctx.pathTo = pathTo; ctx.brushLine = brushLine;
 
-    const zoneOfSea = (fn) => { for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const i = idx(x, y); if (ter[i] === T.WATER && !zon[i]) zon[i] = ZI[fn(x, y)] + 1; } };
+    let ringFn = null;
+    const zoneOfSea = (fn) => { ringFn = fn; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const i = idx(x, y); if (ter[i] === T.WATER && !zon[i]) zon[i] = ZI[fn(x, y)] + 1; } };
     if (id === 'pemula') buildPemula(ctx, zoneOfSea); else buildTemplate(ctx, MI[id], zoneOfSea);
+    const hb = planHarbor(id, ctx);
+    computeDist(); /* jarak ke daratan (bayangan kedalaman air) */
+    placeAll(rnd, id, hb);
+    toWorld(id, hb, ringFn);
+  }
 
-    /* jarak ke daratan (bayangan kedalaman air) */
-    const q = []; dist.fill(255);
+  /* ---------- PELABUHAN, PULAU RAHASIA & CINCIN LAUT ---------- */
+  const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const wobM = (x, y, k) => (vnoise(x, y, 5, 11) - 0.5) * k + (vnoise(x, y, 2.2, 12) - 0.5) * k * 0.5;
+  function brushM(pts, rad, fn) {
+    for (let k = 0; k < pts.length - 1; k++) {
+      const [x0, y0] = pts[k], [x1, y1] = pts[k + 1], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2));
+      for (let s = 0; s <= n; s++) {
+        const t = s / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+        for (let yy = Math.floor(y - rad); yy <= Math.ceil(y + rad); yy++) for (let xx = Math.floor(x - rad); xx <= Math.ceil(x + rad); xx++) if (inb(xx, yy) && (xx - x) ** 2 + (yy - y) ** 2 <= rad * rad) fn(xx, yy);
+      }
+    }
+  }
+  const woodM = (pts, rad, area) => brushM(pts, rad, (x, y) => { const i = idx(x, y); if (ter[i] === T.WATER) { ter[i] = T.WOOD; if (area != null) are[i] = area; } });
+  function computeDist() {
+    dist = new Uint8Array(N); dist.fill(255);
+    const q = [];
     for (let i = 0; i < N; i++) if (ter[i] !== T.WATER) { dist[i] = 0; q.push(i); }
     for (let h = 0; h < q.length; h++) {
       const i = q[h], x = i % MW, y = (i / MW) | 0, d = dist[i];
       if (d >= 9) continue;
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (inb(nx, ny)) { const j = idx(nx, ny); if (dist[j] === 255) { dist[j] = d + 1; q.push(j); } } });
+      for (const [dx, dy] of D4) { const nx = x + dx, ny = y + dy; if (inb(nx, ny)) { const j = idx(nx, ny); if (dist[j] === 255) { dist[j] = d + 1; q.push(j); } } }
     }
-    placeAll(rnd, id);
+  }
+  /* titik tambat kapal: air terbuka di samping dermaga (jarak menyamping & posisi sepanjang dermaga dicoba bergantian) */
+  function berth(sx, sy, dx, dy, L) {
+    const qx = -dy, qy = dx, lats = dx ? [4, 5, 6] : [7, 8, 9];
+    for (const lat of lats) for (const sd of [1, -1]) for (const k of [L - 3, L - 5, L - 1, L - 7]) {
+      const ax = sx + dx * k + qx * lat * sd, ay = sy + dy * k + qy * lat * sd;
+      let ok = true;
+      for (let yy = -1; yy <= 1 && ok; yy++) for (let xx = -4; xx <= 4; xx++) { const tx = ax + xx, ty = ay + yy; if (!inb(tx, ty) || ter[idx(tx, ty)] !== T.WATER) { ok = false; break; } }
+      if (ok) return { x: ax * TS + 4, y: ay * TS + 6 };
+    }
+    return null;
+  }
+  /* pelabuhan: jalan dari plaza ke pantai laut lepas terdekat + dermaga kayu menjorok ke laut (ruang pulau, sebelum ditanam ke dunia) */
+  function planHarbor(id, C) {
+    const pl = PLAZA[id] || [96, 64], px = pl[0], py = pl[1];
+    const outer = new Uint8Array(N), q = [];
+    const seed = (x, y) => { const i = idx(x, y); if (!outer[i] && ter[i] === T.WATER) { outer[i] = 1; q.push(i); } };
+    for (let x = 0; x < MW; x++) { seed(x, 0); seed(x, MH - 1); }
+    for (let y = 0; y < MH; y++) { seed(0, y); seed(MW - 1, y); }
+    for (let h = 0; h < q.length; h++) { const i = q[h], x = i % MW, y = (i / MW) | 0; for (const [dx, dy] of D4) { const nx = x + dx, ny = y + dy; if (!inb(nx, ny)) continue; const j = idx(nx, ny); if (!outer[j] && ter[j] === T.WATER) { outer[j] = 1; q.push(j); } } }
+    /* bangunan plaza: jangan ditembus jalan pelabuhan */
+    const KO = id === 'pemula'
+      ? [[79, 48, 10, 8], [101, 45, 11, 10], [81, 62, 8, 6], [103, 62, 7, 6], [92, 52, 4, 3], [97, 52, 4, 3], [89, 66, 4, 3], [94, 49, 4, 4], [93, 58, 1, 1], [99, 58, 1, 1], [93, 64, 1, 1], [99, 64, 1, 1]]
+      : [[px - 17, py - 9, 10, 8], [px + 10, py - 9, 8, 7], [px - 4, py - 10, 4, 3], [px + 1, py - 10, 4, 3], [px - 7, py + 4, 4, 3], [px + 4, py + 2, 3, 3], [px - 3, py - 6, 1, 1], [px + 3, py - 6, 1, 1], [px - 3, py, 1, 1], [px + 3, py, 1, 1]];
+    const ko = new Uint8Array(N);
+    KO.forEach(([x, y, w, h]) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (inb(xx, yy)) ko[idx(xx, yy)] = 1; });
+    const pass = (x, y) => inb(x, y) && ter[idx(x, y)] !== T.WATER && ter[idx(x, y)] !== T.CLIFF && !ko[idx(x, y)];
+    const wd = new Int16Array(N).fill(-1), par = new Int32Array(N).fill(-1), st = idx(px, py);
+    wd[st] = 0; const bq = [st];
+    for (let h = 0; h < bq.length; h++) {
+      const i = bq[h], x = i % MW, y = (i / MW) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, ny = y + dy; if (!pass(nx, ny)) continue;
+        if (dx && dy && (!pass(x + dx, y) || !pass(x, y + dy))) continue;
+        const j = idx(nx, ny); if (wd[j] >= 0) continue; wd[j] = wd[i] + 1; par[j] = i; bq.push(j);
+      }
+    }
+    let best = null, bs = 1e9;
+    const scan = (run, lat) => {
+      for (let y = 3; y < MH - 3; y++) for (let x = 3; x < MW - 3; x++) {
+        const i = idx(x, y); if (wd[i] < 0 || ter[i] === T.WOOD) continue;
+        for (const [dx, dy] of D4) {
+          let ok = true;
+          for (let k = 1; k <= run && ok; k++) for (let s = -lat; s <= lat; s++) { const nx = x + dx * k + dy * s, ny = y + dy * k + dx * s; if (!inb(nx, ny) || !outer[idx(nx, ny)]) { ok = false; break; } }
+          if (!ok) continue;
+          const sc = wd[i] + (dy ? 14 : 0); if (sc < bs) { bs = sc; best = { sx: x, sy: y, dx, dy }; }
+        }
+      }
+    };
+    scan(11, 3); if (!best) scan(9, 2); if (!best) scan(7, 1);
+    if (!best) return null;
+    /* jalan lurus dari plaza ke pantai (jalur terpendek disederhanakan jadi garis lurus yang tetap di daratan) */
+    const pts = []; for (let c = idx(best.sx, best.sy); c >= 0; c = par[c]) pts.push([c % MW, (c / MW) | 0]); pts.reverse();
+    const los = (a, b) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2)); for (let s = 0; s <= n; s++) { const t = s / n; if (!pass(Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t))) return false; } return true; };
+    const way = [pts[0]]; for (let a = 0; a < pts.length - 1;) { let b = pts.length - 1; while (b > a + 1 && !los(pts[a], pts[b])) b--; way.push(pts[b]); a = b; }
+    C.brushLine(way, 1.5, (x, y) => { const i = idx(x, y); if (ko[i]) return; const t = ter[i]; if (t !== T.WATER && t !== T.CLIFF && t !== T.WOOD) ter[i] = T.PATH; });
+    const { sx, sy, dx, dy } = best, L = 10;
+    C.pier([[sx + dx, sy + dy], [sx + dx * L, sy + dy * L]], 1.4);
+    C.pier([[sx + dx * (L - 1), sy + dy * (L - 1)], [sx + dx * L, sy + dy * L]], 2.2);
+    ter[idx(sx, sy)] = T.PATH;
+    return { sx, sy, dx, dy, L, ex: sx + dx * L, ey: sy + dy * L };
+  }
+
+  /* ---------- pulau rahasia di cincin laut (ruang dunia) ---------- */
+  const AT = { W: [30, 112], E: [290, 112], N: [160, 22], S: [160, 202], NW: [38, 26], NE: [282, 26], SW: [38, 198], SE: [282, 198] };
+  function buildIslet(it) {
+    const [cx, cy] = AT[it.at] || AT.W, terr = T[it.terr], rimT = it.rim ? T[it.rim] : 0, area = AI['isle_' + it.id], real = !!D.LI[it.id];
+    const rx = 12.5, ry = 8.5, L = 7;
+    const vx = WW / 2 - cx, vy = WH / 2 - cy, side = Math.abs(vx) * 0.62 > Math.abs(vy) ? (vx > 0 ? 'E' : 'W') : (vy > 0 ? 'S' : 'N');
+    const dv = { E: [1, 0], W: [-1, 0], S: [0, 1], N: [0, -1] }[side], pv = [-dv[1], dv[0]];
+    const mask = new Uint8Array(N), rimM = new Uint8Array(N);
+    for (let y = Math.floor(cy - ry - 4); y <= Math.ceil(cy + ry + 4); y++) for (let x = Math.floor(cx - rx - 4); x <= Math.ceil(cx + rx + 4); x++) {
+      if (!inb(x, y)) continue;
+      const ux = (x - cx) / rx, uy = (y - cy) / ry; let d = ux * ux + uy * uy;
+      if (it.lobes) { const R = 1 + (it.amp || 0.12) * Math.sin(it.lobes * Math.atan2(uy, ux)); d /= R * R; }
+      d += wobM(x, y, 0.3);
+      if (d < 1) { const i = idx(x, y); mask[i] = 1; ter[i] = terr; zon[i] = 0; wnm[i] = 0; are[i] = area; if (rimT && d > 0.58) rimM[i] = 1; }
+    }
+    /* danau rahasia (bentuk khas tiap pulau) */
+    wn.push({ name: it.name, sec: !real, isle: it.id }); const nm = Math.min(255, wn.length), zi = ZI[it.zone] + 1;
+    const lk = (dx, dy, lrx, lry) => { for (let y = Math.floor(cy + dy - lry - 3); y <= Math.ceil(cy + dy + lry + 3); y++) for (let x = Math.floor(cx + dx - lrx - 3); x <= Math.ceil(cx + dx + lrx + 3); x++) { if (!inb(x, y)) continue; const d = ((x - cx - dx) / lrx) ** 2 + ((y - cy - dy) / lry) ** 2 + wobM(x, y, 0.2); if (d < 1) { const i = idx(x, y); ter[i] = T.WATER; zon[i] = zi; wnm[i] = nm; rimM[i] = 0; } } };
+    const land = (dx, dy, lrx, lry) => { for (let y = Math.floor(cy + dy - lry - 2); y <= Math.ceil(cy + dy + lry + 2); y++) for (let x = Math.floor(cx + dx - lrx - 2); x <= Math.ceil(cx + dx + lrx + 2); x++) { if (!inb(x, y)) continue; const d = ((x - cx - dx) / lrx) ** 2 + ((y - cy - dy) / lry) ** 2 + wobM(x, y, 0.25), i = idx(x, y); if (d < 1 && ter[i] === T.WATER) { ter[i] = terr; zon[i] = 0; wnm[i] = 0; } } };
+    const sh = it.shape || 'oval', a = sh === 'oval' ? 4.8 : 5.6, b = sh === 'oval' ? 3.3 : 3.9;
+    if (sh === 'crescent') { lk(0, 0, a * 1.2, b * 1.25); land(a * 0.55, -b * 0.5, a * 0.78, b * 0.85); }
+    else if (sh === 'dumbbell') { lk(-a * 0.95, 0, a * 0.68, b * 0.95); lk(a * 0.95, 0, a * 0.68, b * 0.95); lk(0, 0, a * 0.55, b * 0.5); }
+    else if (sh === 'cross') { lk(0, 0, a * 1.25, b * 0.6); lk(0, 0, a * 0.55, b * 1.25); }
+    else if (sh === 'ring') { lk(0, 0, a * 1.3, b * 1.3); land(0, 0, a * 0.45, b * 0.5); }
+    else if (sh === 'tri') { for (let k = 0; k < 3; k++) { const an = Math.PI / 2 + k * 2.0944; lk(Math.cos(an) * a * 0.65, Math.sin(an) * b * 0.65, a * 0.55, b * 0.55); } lk(0, 0, a * 0.4, b * 0.4); }
+    else if (sh === 'flower') { for (let k = 0; k < 5; k++) { const an = -Math.PI / 2 + k * 1.2566; lk(Math.cos(an) * a * 0.72, Math.sin(an) * b * 0.7, a * 0.5, b * 0.5); } lk(0, 0, a * 0.5, b * 0.5); }
+    else lk(0, 0, a, b);
+    if (rimT) for (let i = 0; i < N; i++) if (rimM[i] && ter[i] === terr) ter[i] = rimT;
+    /* dermaga: dari pantai terluar searah pulau induk */
+    const px0 = Math.round(cx), py0 = Math.round(cy); let k = 0;
+    while (k < 40 && inb(px0 + dv[0] * (k + 1), py0 + dv[1] * (k + 1)) && mask[idx(px0 + dv[0] * (k + 1), py0 + dv[1] * (k + 1))]) k++;
+    const sx = px0 + dv[0] * k, sy = py0 + dv[1] * k, ex = sx + dv[0] * L, ey = sy + dv[1] * L;
+    woodM([[sx + dv[0], sy + dv[1]], [ex, ey]], 1.4, area); woodM([[sx + dv[0] * (L - 1), sy + dv[1] * (L - 1)], [ex, ey]], 2.2, area);
+    for (let kk = -7; kk <= 1; kk++) for (let s = -2; s <= 2; s++) taken.add(idx(sx + dv[0] * kk + pv[0] * s, sy + dv[1] * kk + pv[1] * s));
+    /* hiasan pulau */
+    for (let y = Math.floor(cy - ry - 3); y <= Math.ceil(cy + ry + 3); y++) for (let x = Math.floor(cx - rx - 3); x <= Math.ceil(cx + rx + 3); x++) {
+      if (!inb(x, y)) continue; const i = idx(x, y); if (!mask[i] || taken.has(i)) continue;
+      const t = ter[i], c = SC[t]; if (!c || t === T.PATH || t === T.WOOD) continue;
+      let p = c[1] * 1.25 * (0.35 + vnoise(x, y, 6, 31) * 1.3);
+      if (c[2] && c[2].shore) { let nw = false; for (let yy = -1; yy <= 1 && !nw; yy++) for (let xx = -1; xx <= 1; xx++) if (inb(x + xx, y + yy) && ter[idx(x + xx, y + yy)] === T.WATER) { nw = true; break; } if (nw) p *= c[2].shore; }
+      if (hash2(x, y, 77) > p) continue;
+      addDecor(c[0][Math.floor(hash2(x, y, 5) * c[0].length)], x, y);
+    }
+    /* perlengkapan dermaga: lampu, papan, kapal tertambat, pintu pulang */
+    const T8 = (tx, ty, ox, oy) => ({ x: tx * TS + (ox == null ? 4 : ox), y: ty * TS + (oy == null ? 6 : oy) });
+    [-2, 2].forEach((s) => { const tx = sx + dv[0] * (L - 1) + pv[0] * s, ty = sy + dv[1] * (L - 1) + pv[1] * s, p = T8(tx, ty, 4, 7); place({ kind: 'lamp', x: p.x, y: p.y, fp: null, onWood: true }); });
+    { const p = T8(sx + dv[0] * 2 + pv[0] * 2, sy + dv[1] * 2 + pv[1] * 2, 4, 8); place({ kind: 'sign', x: p.x, y: p.y, label: 'Dermaga Pulang', fp: null }); }
+    { const bt = berth(sx, sy, dv[0], dv[1], L); if (bt) place({ kind: 'moored', x: bt.x, y: bt.y, water: true, fp: null }); }
+    const ip = T8(ex - dv[0] * 2, ey - dv[1] * 2, 4, 6);
+    inter.push({ id: 'pulang', label: 'Dermaga Pulang', x: ip.x, y: ip.y, r: 26, act: 'pulang', kind: 'dock' });
+    hidden.push({ id: it.id, x: cx * TS, y: cy * TS, r: (rx + L + 3) * TS, msg: it.msg, name: it.name, sec: !real });
+    return { id: it.id, name: it.name, cx, cy, rx, ry, side, sx, sy, ex, ey, arrive: { x: (sx + dv[0] * 3) * TS + 4, y: (sy + dv[1] * 3) * TS + 5 }, face: dv[1] > 0 ? 1 : dv[1] < 0 ? 0 : dv[0] > 0 ? 2 : 3, area };
+  }
+  /* pelampung & karang di laut lepas supaya cincin laut tidak kosong */
+  function ringDecor() {
+    for (let gy = 8; gy < WH - 8; gy += 16) for (let gx = 8; gx < WW - 8; gx += 16) {
+      const x = gx + Math.floor((hash2(gx, gy, 71) - 0.5) * 12), y = gy + Math.floor((hash2(gx, gy, 72) - 0.5) * 12);
+      if (!inb(x, y)) continue; const i = idx(x, y);
+      if (ter[i] !== T.WATER || dist[i] < 6) continue;
+      const r = hash2(x, y, 73);
+      if (r < 0.3) place({ kind: 'buoy', x: x * TS + 4, y: y * TS + 6, v: Math.floor(hash2(x, y, 74) * 3), fp: null, water: true });
+      else if (r < 0.42) place({ kind: r < 0.37 ? 'rock' : 'bigrock', x: x * TS + 4, y: (y + 1) * TS, v: Math.floor(hash2(x, y, 75) * 4), fp: null });
+    }
+  }
+  /* tanam pulau (ruang pembuat 192x128) ke dunia 320x224, tambah pulau rahasia + laut luas, lalu hitung ulang jarak/tabrakan/jangkauan */
+  function toWorld(id, hb, ringFn) {
+    const gter = ter, gzon = zon, gare = are, gwnm = wnm;
+    setDims(WW, WH);
+    ter = new Uint8Array(N); zon = new Uint8Array(N); are = new Uint8Array(N).fill(AI[id === 'pemula' ? 'laut' : id + '_sea']); wnm = new Uint8Array(N); sol = new Uint8Array(N);
+    for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) zon[y * WW + x] = ZI[ringFn(x - OX, y - OY)] + 1;
+    for (let y = 0; y < GH; y++) { const gi = y * GW, wi = (y + OY) * WW + OX; for (let x = 0; x < GW; x++) { ter[wi + x] = gter[gi + x]; zon[wi + x] = gzon[gi + x]; are[wi + x] = gare[gi + x]; wnm[wi + x] = gwnm[gi + x]; } }
+    const dx0 = OX * TS, dy0 = OY * TS;
+    objs.forEach((o) => { o.x += dx0; o.y += dy0; if (o.fp) o.fp = [o.fp[0] + OX, o.fp[1] + OY, o.fp[2], o.fp[3]]; });
+    inter.forEach((o) => { o.x += dx0; o.y += dy0; });
+    taken = new Set(); hidden = [];
+    const fdir = (dx, dy) => (dy > 0 ? 0 : dy < 0 ? 1 : dx < 0 ? 2 : 3); /* arah hadap: 0 bawah, 1 atas, 2 kiri, 3 kanan */
+    harbor = hb ? { sx: hb.sx + OX, sy: hb.sy + OY, dx: hb.dx, dy: hb.dy, ex: hb.ex + OX, ey: hb.ey + OY, x: (hb.sx + hb.dx * 5 + OX) * TS + 4, y: (hb.sy + hb.dy * 5 + OY) * TS + 5, stand: { x: (hb.sx + hb.dx * 6 + OX) * TS + 4, y: (hb.sy + hb.dy * 6 + OY) * TS + 5 }, face: fdir(hb.dx, hb.dy) } : null;
+    isles = [];
+    (D.ISLES || []).filter((it) => it.map === id).forEach((it) => isles.push(buildIslet(it)));
+    computeDist();
+    ringDecor();
+    objs.sort((a, b) => a.y - b.y);
     for (let i = 0; i < N; i++) if (ter[i] === T.WATER || ter[i] === T.CLIFF) sol[i] = 1;
     objs.forEach((o) => { if (o.fp) for (let dy = 0; dy < o.fp[3]; dy++) for (let dx = 0; dx < o.fp[2]; dx++) { const x = o.fp[0] + dx, y = o.fp[1] + dy; if (inb(x, y)) sol[idx(x, y)] = 1; } });
-    const SPW = PLAZA[id] || [96, 64]; spawn = { x: SPW[0] * TS + 4, y: (SPW[1] - 1) * TS };
+    const SPW = PLAZA[id] || [96, 64]; spawn = { x: (SPW[0] + OX) * TS + 4, y: (SPW[1] + OY - 1) * TS };
     for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = Math.round(spawn.x / TS) + dx, y = Math.round(spawn.y / TS) + dy; if (inb(x, y)) sol[idx(x, y)] = 0; }
     computeReach();
-    store[id] = { ter, zon, are, sol, dist, objs, inter, spawn, hidden, reach, wnm, wn };
+    store[id] = { ter, zon, are, sol, dist, objs, inter, spawn, hidden, reach, wnm, wn, harbor, isles };
   }
 
   /* ---------- PULAU PEMULA ---------- */
   function buildPemula(C, seaZones) {
-    const { blob, lake, road, pier, brushLine, cove } = C;
+    const { blob, lake, road, pier, brushLine } = C;
     blob(96, 66, 31, 24, T.GRASS, AI.desa, 0.4);
     blob(96, 34, 41, 18, T.FOREST, AI.hutan, 0.6);
     blob(150, 72, 22, 16, T.SAND, AI.pantai, 0.5);
     blob(46, 68, 22, 18, T.GRASS, AI.padang, 0.5);
     blob(96, 96, 30, 11, T.GRASS, AI.selatan, 0.5);
-    blob(110, 9, 10, 6, T.CAVE, AI.gua, 0.3);
     blob(96, 66, 22, 16, T.GRASS, AI.desa, 0.25);
     /* air tawar: banyak area mancing */
     lake(96, 80, 14, 6.5, 'danau', 0.3, 'Danau Tenang');
@@ -6413,7 +6584,6 @@ PA.World = (function () {
     brushLine([[136, 20], [126, 26], [116, 32], [106, 38], [98, 43], [90, 49], [84, 54]], 2.1, (x, y) => { const i = idx(x, y); ter[i] = T.WATER; zon[i] = ZI.sungai + 1; wnm[i] = 0; });
     const rv = (wn.push({ name: 'Sungai Hutan', sec: false }), wn.length);
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const i = idx(x, y); if (ter[i] === T.WATER && zon[i] === ZI.sungai + 1) wnm[i] = rv; }
-    lake(110, 9, 4, 2.6, 'gua', 0.2, 'Gua Kristal');
     seaZones((x, y) => (((x - 96) / 86) ** 2 + ((y - 64) / 60) ** 2 > 1 ? 'dalam' : 'laut'));
     /* jalan & jembatan */
     brushLine([[96, 60]], 7, (x, y) => { const i = idx(x, y); if (ter[i] !== T.WATER) ter[i] = T.PATH; });
@@ -6439,42 +6609,20 @@ PA.World = (function () {
     pier([[80, 18], [80, 7]], 1.4);
     pier([[77, 62], [77, 66]], 1); pier([[46, 75], [46, 81]], 1); pier([[150, 78], [150, 85]], 1); pier([[72, 38], [70, 40]], 1);
     pier([[110, 92], [110, 96]], 1);
-    /* Gua Kristal (spot rahasia utama): celah sempit di sisi selatan */
-    const seal = (terr, thick, gate, lakeZone) => {
-      const mark = [];
-      for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
-        if (ter[idx(x, y)] !== terr || gate(x, y)) continue;
-        let out = false;
-        for (let dy = -thick; dy <= thick && !out; dy++) for (let dx = -thick; dx <= thick; dx++) {
-          const nx = x + dx, ny = y + dy; if (!inb(nx, ny)) { out = true; break; }
-          const j = idx(nx, ny), t = ter[j];
-          if (t === terr || t === T.CLIFF) continue;
-          if (t === T.WATER && zon[j] === ZI[lakeZone] + 1) continue;
-          out = true; break;
-        }
-        if (out) mark.push(idx(x, y));
-      }
-      mark.forEach((i) => { ter[i] = T.CLIFF; });
-    };
-    seal(T.CAVE, 2, (x, y) => x >= 108 && x <= 111 && y >= 11, 'gua');
-    for (let y = 11; y <= 19; y++) for (let x = 108; x <= 111; x++) { const i = idx(x, y); if (ter[i] === T.WATER || ter[i] === T.CLIFF) ter[i] = y <= 15 ? T.CAVE : T.FOREST; if (y <= 15) are[i] = AI.gua; }
-    hidden.push({ id: 'gua', x: 110 * TS, y: 11 * TS, r: 7 * TS, msg: 'Kamu menemukan GUA KRISTAL! Ikan raksasa mengintai di sini.' });
-    /* Kolam Keramat: spot rahasia bonus di padang barat */
-    cove({ cx: 30, cy: 52, rx: 10, ry: 7, terr: T.GRASS, area: 'keramat', zone: 'danau', lrx: 4, lry: 2.6, lname: 'Kolam Keramat', gate: 's', to: [34, 66], hid: 'sec_pemula', sec: true, name: 'Kolam Keramat', msg: 'Kamu menemukan KOLAM KERAMAT! Ikan di sini jauh lebih besar.' });
   }
 
   /* ---------- PULAU LAIN: tiap pulau punya bentuk & tata letak sendiri ---------- */
   const PLAZA = { teluk: [96, 36], rawa: [96, 64], salju: [96, 65], api: [96, 90], awan: [96, 64], hampa: [62, 64], sakura: [96, 34] };
   const LPFX = { teluk: ['Laguna', 'Terumbu'], rawa: ['Rawa'], salju: ['Danau Beku', 'Danau Es'], api: ['Laguna Magma', 'Kolam Lava'], awan: ['Telaga Awan', 'Danau Langit'], hampa: ['Rongga', 'Retakan'], sakura: ['Danau Sakura', 'Telaga Kelopak'] };
   function buildTemplate(C, M, seaZones) {
-    const { blob, lake, brushLine, pathTo, cove } = C;
+    const { blob, lake, brushLine, pathTo } = C;
     const terr = T[M.terr], cterr = T[M.cterr || M.terr], A = (k) => AI[M.id + '_' + k], pl = PLAZA[M.id], px = pl[0], py = pl[1];
     const ar = (x, y) => { const dx = x - px, dy = y - py; if (Math.hypot(dx, dy) < 18) return A('c'); return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? A('e') : A('w')) : (dy > 0 ? A('s') : A('n')); };
     const B = (x, y, rx, ry, t, k) => blob(x, y, rx, ry, t == null ? terr : t, ar(x, y), k == null ? 0.55 : k);
     let li = 0; const LK = (x, y, rx, ry, zone, name) => { const pf = LPFX[M.id]; lake(x, y, rx, ry, zone, 0.3, name || (pf[li % pf.length] + ' ' + (Math.hypot(x - 96, y - 64) < 12 ? 'Tengah' : compass(x, y)))); li++; };
     const bridge = (a, b2, w) => brushLine([a, b2], (w || 2.4) / 2, (x, y) => { const i = idx(x, y), t = ter[i]; if (t === T.WATER) ter[i] = T.WOOD; else if (t !== T.WOOD && t !== T.CLIFF) ter[i] = T.PATH; });
     const spots = []; // titik jalan dari plaza
-    let cv, sea = () => M.sea;
+    let sea = () => M.sea;
     if (M.id === 'teluk') { /* teluk berbentuk bulan sabit membuka ke selatan, dengan karang di mulut teluk */
       for (let k = 0; k <= 16; k++) { const a = (-0.12 + k / 16 * 1.24) * Math.PI, x = 96 + 50 * Math.cos(a + Math.PI), y = 70 - 38 * Math.sin(a); B(x, y, 13, 10, k % 3 === 1 ? cterr : terr, 0.5); }
       B(96, 34, 24, 12, cterr, 0.5); B(58, 102, 11, 7); B(134, 102, 12, 7); B(96, 112, 9, 5);
@@ -6482,21 +6630,18 @@ PA.World = (function () {
       sea = (x, y) => (((x - 96) / 66) ** 2 + ((y - 64) / 48) ** 2 < 1 ? M.sea : M.sea2);
       bridge([px, py + 4], [78, 74]); bridge([78, 74], [58, 100], 2); bridge([px, py + 4], [114, 74]); bridge([114, 74], [134, 100], 2); bridge([60, 96], [96, 110], 2);
       spots.push([58, 52], [134, 52], [96, 22]);
-      cv = { cx: 168, cy: 52, rx: 10, ry: 7, gate: 'w', to: [150, 56] };
     } else if (M.id === 'rawa') { /* gugusan pulau lumpur kecil dengan jembatan kayu */
       const IS = [[96, 64, 17, 13], [58, 46, 15, 11], [134, 48, 16, 11], [52, 88, 14, 10], [138, 90, 15, 10], [96, 26, 14, 9], [96, 104, 15, 9], [22, 66, 10, 8], [172, 70, 9, 7], [20, 100, 8, 6]];
       IS.forEach((q) => B(q[0], q[1], q[2], q[3], q[0] === 96 && q[1] === 64 ? cterr : terr, 0.8));
       LK(58, 46, 6, 3.4, 'rawa'); LK(134, 48, 7, 3.6, 'rawa'); LK(52, 88, 5, 3, 'rawa'); LK(138, 90, 6, 3.4, 'rawa'); LK(96, 104, 6, 3, 'rawa'); LK(96, 26, 5, 2.6, 'rawa');
       [[58, 46], [134, 48], [52, 88], [138, 90], [96, 26], [96, 104]].forEach((q) => bridge([px, py], q));
       bridge([52, 88], [20, 100], 2); bridge([58, 46], [22, 66], 2); bridge([134, 48], [172, 70], 2);
-      cv = { cx: 170, cy: 108, rx: 10, ry: 7, gate: 'n', to: [146, 94] };
       spots.push([58, 46]);
     } else if (M.id === 'salju') { /* punggung pegunungan memanjang diagonal */
       for (let k = 0; k <= 12; k++) { const t = k / 12; B(36 + 120 * t, 104 - 76 * t, 17 + 3 * Math.sin(k * 1.7), 13 + 2 * Math.cos(k * 1.3), terr, 0.7); }
       B(112, 80, 14, 10); B(70, 52, 14, 9, terr, 0.7); B(96, 65, 20, 15, cterr, 0.45);
       LK(54, 92, 7, 4.5, 'beku'); LK(78, 78, 7, 4, 'beku'); LK(118, 50, 8, 5, 'beku'); LK(140, 36, 6, 3.6, 'beku', 'Danau Aurora'); LK(112, 82, 7, 4, 'beku');
       pathTo(px, py, 54, 92, 3, 4); pathTo(px, py, 118, 50, 3, 4); pathTo(px, py, 112, 82, 3, 4);
-      cv = { cx: 66, cy: 40, rx: 10, ry: 7, gate: 's', to: [76, 58] };
       spots.push([54, 92]);
     } else if (M.id === 'api') { /* gunung berapi bulat dengan kaldera di tengah */
       B(96, 62, 46, 40, terr, 0.6); B(96, 64, 30, 26, terr, 0.4);
@@ -6504,20 +6649,17 @@ PA.World = (function () {
       [[64, 76], [66, 50], [96, 38], [128, 50], [128, 78]].forEach((q, k, arr) => { const n = arr[(k + 1) % arr.length]; });
       road2(C, [[96, 90], [70, 86], [54, 72]], 3); road2(C, [[96, 90], [124, 86], [140, 74]], 3); road2(C, [[54, 72], [48, 52], [64, 34]], 3); road2(C, [[140, 74], [146, 52], [134, 34]], 3); road2(C, [[96, 90], [96, 100]], 3);
       pathTo(px, py, 96, 54, 3, 5); pathTo(px, py, 0, 90, 3, 10); pathTo(px, py, 192, 90, 3, 10);
-      cv = { cx: 40, cy: 104, rx: 10, ry: 7, gate: 'n', to: [64, 86] };
     } else if (M.id === 'awan') { /* pulau-pulau awan simetris, dihubungkan jembatan awan */
       const IS = [[96, 64, 20, 14], [48, 40, 16, 11], [144, 40, 16, 11], [48, 90, 16, 11], [144, 90, 16, 11], [96, 20, 12, 8], [96, 108, 12, 8]];
       IS.forEach((q) => B(q[0], q[1], q[2], q[3], terr, 0.35));
       LK(48, 40, 7, 4, 'langit'); LK(144, 40, 7, 4, 'langit'); LK(48, 90, 7, 4, 'langit'); LK(144, 90, 7, 4, 'langit'); LK(96, 20, 5, 2.6, 'langit', 'Danau Pelangi');
       [[48, 40], [144, 40], [48, 90], [144, 90], [96, 20], [96, 108]].forEach((q) => bridge([px, py], q, 2.6));
-      cv = { cx: 168, cy: 16, rx: 10, ry: 7, gate: 's', to: [150, 34] };
     } else if (M.id === 'hampa') { /* dua dataran dipisah jurang besar */
       B(56, 64, 38, 40, terr, 0.7); B(142, 64, 38, 40, terr, 0.7); B(62, 64, 20, 18, cterr, 0.4);
       lake(98, 64, 6, 52, 'hampa', 0.5, 'Retakan Besar'); li++;
       LK(40, 36, 7, 4, 'hampa'); LK(40, 94, 7, 4, 'hampa'); LK(154, 40, 7, 4, 'hampa'); LK(156, 90, 8, 4, 'hampa'); LK(78, 100, 5, 3, 'hampa');
       bridge([84, 40], [112, 40], 2.4); bridge([84, 64], [112, 64], 2.6); bridge([84, 88], [112, 88], 2.4); bridge([112, 64], [150, 64], 3); bridge([112, 40], [150, 44], 2); bridge([112, 88], [154, 90], 2);
       pathTo(px, py, 40, 36, 3, 4); pathTo(px, py, 40, 94, 3, 4); pathTo(px, py, 78, 100, 3, 4); pathTo(px, py, 0, 64, 3, 11); pathTo(px, py, 192, 20, 3, 6);
-      cv = { cx: 168, cy: 108, rx: 10, ry: 7, gate: 'n', to: [154, 92] };
     } else { /* sakura: cincin taman mengelilingi danau hanami */
       B(96, 64, 50, 38, terr, 0.5); B(96, 36, 26, 12, cterr, 0.4); B(52, 100, 12, 8); B(140, 100, 12, 8);
       lake(96, 66, 20, 12, 'sakura', 0.3, 'Danau Hanami'); li++;
@@ -6525,7 +6667,6 @@ PA.World = (function () {
       road2(C, [[96, 40], [70, 44], [60, 64], [66, 86], [96, 92], [126, 86], [134, 64], [122, 44], [96, 40]], 3);
       pathTo(px, py, 96, 66, 3, 6); pathTo(px, py, 48, 58, 3, 4); pathTo(px, py, 146, 58, 3, 4); pathTo(66, 86, 66, 94, 3, 4); pathTo(126, 86, 126, 94, 3, 4);
       bridge([66, 90], [52, 100], 2); bridge([126, 90], [140, 100], 2);
-      cv = { cx: 36, cy: 30, rx: 10, ry: 7, gate: 's', to: [56, 52] };
     }
     seaZones(sea);
     brushLine([[px, py]], 7, (x, y) => { const i = idx(x, y); if (ter[i] !== T.WATER) ter[i] = T.PATH; });
@@ -6533,15 +6674,34 @@ PA.World = (function () {
     if (M.id === 'teluk') { pathTo(px, py, 96, 0, 3, 8); }
     if (M.id === 'salju') { pathTo(px, py, 0, 120, 3, 10); pathTo(px, py, 192, 20, 3, 10); }
     if (M.id === 'sakura') { pathTo(px, py, 96, 0, 3, 10); }
-    const cvs = M.cove;
-    cove(Object.assign({ terr: cvs.terr ? T[cvs.terr] : terr, area: M.id + '_cove', zone: cvs.zone, lrx: cvs.shape ? 5.6 : 4, lry: cvs.shape ? 3.9 : 2.6, shape: cvs.shape, lobes: cvs.lobes, amp: cvs.amp, lname: cvs.name, hid: cvs.id, sec: !cvs.real, name: cvs.name,
-      msg: cvs.msg || ('Kamu menemukan ' + cvs.name.toUpperCase() + '! Ikan di sini jauh lebih besar.') }, cv));
   }
   function road2(C, pts, w) { C.road(pts, w); }
 
   /* ---------- objek & bangunan ---------- */
   function place(o) { objs.push(o); return o; }
-  function placeAll(rnd, id) {
+  const SOLIDK = { tree: 1, pine: 1, palm: 1, snowpine: 1, swamptree: 1, deadtree: 1, cloudtree: 1, voidcrystal: 1, rock: 1, bigrock: 1, startree: 1, sakuratree: 1, crystal: 1, cactus: 1, lavarock: 1, snowrock: 1, stump: 1, abysscrystal: 1 };
+  function addDecor(kind, x, y) {
+    const o = { kind, x: x * TS + 4 + (hash2(x, y, 9) - 0.5) * 3, y: (y + 1) * TS, v: Math.floor(hash2(x, y, 13) * 4) };
+    if (SOLIDK[kind]) o.fp = [x, y, 1, 1];
+    if (kind === 'bigrock') { o.fp = [x, y, 2, 1]; taken.add(y * MW + x + 1); }
+    taken.add(y * MW + x);
+    place(o);
+  }
+  const SC = {
+    [T.GRASS]: [['tree', 'flower', 'flower', 'bush', 'tuft', 'tuft', 'tuft', 'flower'], 0.1, { shore: 0.5 }],
+    [T.FOREST]: [['pine', 'pine', 'pine', 'tree', 'bush', 'tuft', 'stump', 'mush'], 0.34],
+    [T.SAND]: [['palm', 'shell', 'tuft', 'rock', 'starfish'], 0.06, { shore: 0.4 }],
+    [T.SNOW]: [['snowpine', 'snowpine', 'snowrock', 'tuft', 'snowpine'], 0.2],
+    [T.ASH]: [['lavarock', 'deadtree', 'rock', 'ember', 'lavarock'], 0.17],
+    [T.MUD]: [['swamptree', 'reed', 'reed', 'mush', 'swamptree', 'deadtree'], 0.17, { shore: 2.2 }],
+    [T.CLOUD]: [['cloudtree', 'puff', 'cloudflower', 'puff'], 0.14],
+    [T.VOID]: [['voidcrystal', 'voidshard', 'voidcrystal'], 0.16],
+    [T.CAVE]: [['crystal', 'crystal', 'cavegrass'], 0.18, { shore: 0.5 }],
+    [T.STAR]: [['startree', 'starflower', 'starflower'], 0.15],
+    [T.ABYSS]: [['abysscrystal', 'bigrock'], 0.1],
+    [T.PETAL]: [['sakuratree', 'sakuratree', 'petalflower', 'petalflower', 'bush', 'tuft'], 0.2, { shore: 0.6 }],
+  };
+  function placeAll(rnd, id, hb) {
     const free = (x, y) => inb(x, y) && !sol0(x, y) && ter[idx(x, y)] !== T.PATH && ter[idx(x, y)] !== T.WOOD && ter[idx(x, y)] !== T.WET && !taken.has(y * MW + x);
     const sol0 = (x, y) => ter[idx(x, y)] === T.WATER || ter[idx(x, y)] === T.CLIFF;
     const nearWater = (x, y, d) => { for (let yy = -d; yy <= d; yy++) for (let xx = -d; xx <= d; xx++) if (inb(x + xx, y + yy) && ter[idx(x + xx, y + yy)] === T.WATER) return true; return false; };
@@ -6575,7 +6735,6 @@ PA.World = (function () {
       place({ kind: 'sign', x: 98 * TS, y: 29 * TS, label: 'Hutan Pinus', fp: null });
       place({ kind: 'sign', x: 112 * TS, y: 93 * TS, label: 'Tanjung Selatan ↓', fp: null });
       place({ kind: 'sign', x: 56 * TS, y: 63 * TS, label: 'Padang Barat ⬅', fp: null });
-      reserve(107, 10, 6, 10);
     } else {
       const pl = PLAZA[id], qx = pl[0], qy = pl[1];
       bld('shop', qx - 16, qy - 8, 8, 6, 'Toko', 'toko');
@@ -6588,6 +6747,19 @@ PA.World = (function () {
       if (LM) bld(LM[0], qx + 11, qy - 8, 6, 5, LM[1], LM[2], { isl: true });
       const NP = { teluk: ['Kapten Laut', 0], rawa: ['Mbah Rawa', 1], salju: ['Nenek Salju', 2], api: ['Pak Bara', 0], awan: ['Peri Awan', 2], hampa: ['Penjaga Hampa', 3], sakura: ['Nona Hanami', 3] }[id];
       if (NP) { const nx = qx + 5, ny = qy + 3; const o = place({ kind: 'npc', v: NP[1], x: nx * TS + 4, y: (ny + 1) * TS, fp: [nx, ny, 1, 1], label: NP[0] + ' (Umpan Pulau)', act: 'npcbait' }); reserve(nx - 1, ny - 1, 3, 3); inter.push({ id: 'npcbait', label: 'Bicara: ' + NP[0], x: o.x, y: o.y + 4, r: 16, act: 'npcbait', kind: 'npc', npc: NP[0], isl: true }); }
+    }
+
+    if (hb) { /* pelabuhan kapal: lampu di dek, papan petunjuk, peti, kapal tertambat, titik interaksi */
+      const { sx, sy, dx, dy, L, ex, ey } = hb, qx = -dy, qy = dx;
+      for (let k = -4; k <= L + 1; k++) for (let sd = -4; sd <= 4; sd++) taken.add(idx(sx + dx * k + qx * sd, sy + dy * k + qy * sd));
+      const P8 = (tx, ty, ox, oy) => ({ x: tx * TS + ox, y: ty * TS + oy });
+      [-2, 2].forEach((sd) => { const p = P8(sx + dx * (L - 1) + qx * sd, sy + dy * (L - 1) + qy * sd, 4, 7); place({ kind: 'lamp', x: p.x, y: p.y, fp: null, onWood: true }); });
+      { const p = P8(sx - dx * 2 + qx * 3, sy - dy * 2 + qy * 3, 4, 8); place({ kind: 'sign', x: p.x, y: p.y, label: 'Pelabuhan Kapal ➜', fp: null }); }
+      { const tx = sx - dx * 3 - qx * 3, ty = sy - dy * 3 - qy * 3; if (free(tx, ty)) { const p = P8(tx, ty, 4, 8); place({ kind: 'crate', x: p.x, y: p.y + 0, v: 0, fp: [tx, ty - 0, 1, 1] }); } }
+      { const tx = sx - dx * 3 - qx * 4, ty = sy - dy * 3 - qy * 4; if (free(tx, ty)) { const p = P8(tx, ty, 4, 8); place({ kind: 'crate', x: p.x, y: p.y, v: 1, fp: [tx, ty, 1, 1] }); } }
+      const bt = berth(sx, sy, dx, dy, L); if (bt) place({ kind: 'moored', x: bt.x, y: bt.y, fp: null, water: true });
+      const ip = P8(ex - dx * 2, ey - dy * 2, 4, 6);
+      inter.push({ id: 'pelabuhan', label: 'Pelabuhan Kapal', x: ip.x, y: ip.y, r: 24, act: 'pelabuhan', kind: 'harbor' });
     }
 
     const scatter = (terr, kinds, dens, opt) => {
@@ -6603,28 +6775,6 @@ PA.World = (function () {
         addDecor(kind, x, y);
       }
     };
-    const SOLIDK = { tree: 1, pine: 1, palm: 1, snowpine: 1, swamptree: 1, deadtree: 1, cloudtree: 1, voidcrystal: 1, rock: 1, bigrock: 1, startree: 1, sakuratree: 1, crystal: 1, cactus: 1, lavarock: 1, snowrock: 1, stump: 1, abysscrystal: 1 };
-    function addDecor(kind, x, y) {
-      const o = { kind, x: x * TS + 4 + (hash2(x, y, 9) - 0.5) * 3, y: (y + 1) * TS, v: Math.floor(hash2(x, y, 13) * 4) };
-      if (SOLIDK[kind]) o.fp = [x, y, 1, 1];
-      if (kind === 'bigrock') { o.fp = [x, y, 2, 1]; taken.add(y * MW + x + 1); }
-      taken.add(y * MW + x);
-      place(o);
-    }
-    const SC = {
-      [T.GRASS]: [['tree', 'flower', 'flower', 'bush', 'tuft', 'tuft', 'tuft', 'flower'], 0.1, { shore: 0.5 }],
-      [T.FOREST]: [['pine', 'pine', 'pine', 'tree', 'bush', 'tuft', 'stump', 'mush'], 0.34],
-      [T.SAND]: [['palm', 'shell', 'tuft', 'rock', 'starfish'], 0.06, { shore: 0.4 }],
-      [T.SNOW]: [['snowpine', 'snowpine', 'snowrock', 'tuft', 'snowpine'], 0.2],
-      [T.ASH]: [['lavarock', 'deadtree', 'rock', 'ember', 'lavarock'], 0.17],
-      [T.MUD]: [['swamptree', 'reed', 'reed', 'mush', 'swamptree', 'deadtree'], 0.17, { shore: 2.2 }],
-      [T.CLOUD]: [['cloudtree', 'puff', 'cloudflower', 'puff'], 0.14],
-      [T.VOID]: [['voidcrystal', 'voidshard', 'voidcrystal'], 0.16],
-      [T.CAVE]: [['crystal', 'crystal', 'cavegrass'], 0.18, { shore: 0.5 }],
-      [T.STAR]: [['startree', 'starflower', 'starflower'], 0.15],
-      [T.ABYSS]: [['abysscrystal', 'bigrock'], 0.1],
-      [T.PETAL]: [['sakuratree', 'sakuratree', 'petalflower', 'petalflower', 'bush', 'tuft'], 0.2, { shore: 0.6 }],
-    };
     [T.GRASS, T.FOREST, T.SAND, T.SNOW, T.ASH, T.MUD, T.CLOUD, T.VOID, T.CAVE, T.STAR, T.ABYSS, T.PETAL].forEach((t) => { const c = SC[t]; scatter(t, c[0], c[1], c[2]); });
     const noReed = [T.SAND, T.SNOW, T.CAVE, T.CLOUD, T.VOID, T.ASH, T.ABYSS, T.STAR, T.PETAL];
     for (let y = 2; y < MH - 2; y++) for (let x = 2; x < MW - 2; x++) {
@@ -6636,10 +6786,6 @@ PA.World = (function () {
       const i = idx(x, y); if (ter[i] !== T.WATER || taken.has(y * MW + x)) continue;
       const z = ZN[zon[i] - 1]; if (z !== 'rawa' && z !== 'kolam' && z !== 'danau' && z !== 'sungai') continue;
       if (dist[i] >= 1 && dist[i] <= 3 && hash2(x, y, 55) < (z === 'rawa' ? 0.12 : 0.045)) { place({ kind: 'lily', x: x * TS + 4, y: y * TS + 6, v: Math.floor(hash2(x, y, 3) * 3), fp: null, water: true }); }
-    }
-    if (id === 'pemula') {
-      [[109, 17], [110, 17], [111, 17]].forEach(([x, y], k) => { if (k !== 1) place({ kind: 'bush', x: x * TS + 4, y: (y + 1) * TS, v: k, fp: null }); });
-      place({ kind: 'bush', x: 109 * TS + 4, y: 14 * TS + 8, v: 1, fp: null }); place({ kind: 'bush', x: 111 * TS + 4, y: 14 * TS + 8, v: 2, fp: null });
     }
     objs.sort((a, b) => a.y - b.y);
   }
@@ -6718,13 +6864,20 @@ PA.World = (function () {
     for (const h of hidden) if (Math.hypot(px - h.x, py - h.y) < h.r) return h;
     return null;
   }
+  /* pulau rahasia di titik dunia (danau/daratan pulau kecil itu) → definisi D.ISLES, atau null */
+  function isleAt(px, py) {
+    const i = tileAt(px, py); if (i < 0) return null;
+    if (ter[i] === T.WATER) { const k = wnm[i], w = k ? wn[k - 1] : null; return w && w.isle ? D.IL[w.isle] || null : null; }
+    const a = AREAS[are[i]]; return a && a.isle ? D.IL[a.fid] || null : null;
+  }
   const build0 = () => { load(curMap); };
 
   return {
-    TS, MW, MH, T, ZN, ZI, AREAS, AI, MAPS,
+    TS, MW: WW, MH: WH, WW, WH, OX, OY, IW: GW, IH: GH, T, ZN, ZI, AREAS, AI, MAPS,
     build: build0, load, mapOfLoc: (l) => LOCMAP[l] || 'pemula', mapInfo: (id) => MI[id],
     get cur() { return curMap; },
-    tileAt, zoneAt, areaAt, secretAt, move, castTarget, nearestInter, checkHidden, shoreSpot, boxBlocked,
+    tileAt, zoneAt, areaAt, secretAt, move, castTarget, nearestInter, checkHidden, shoreSpot, boxBlocked, isleAt,
+    get harbor() { return harbor; }, get isles() { return isles; },
     get ter() { return ter; }, get zon() { return zon; }, get are() { return are; }, get sol() { return sol; }, get dist() { return dist; },
     get objs() { return objs; }, get inter() { return inter; }, get spawn() { return spawn; }, get hidden() { return hidden; }, get reach() { return reach; },
     hash2, vnoise,
@@ -6962,10 +7115,153 @@ PA.WorldArt = (function () {
     g.rect(24, 36, 12, 16, V('dr', '#6a3a2a')); g.px(34, 44, lt); g.rect(12, 36, 8, 8, V('w1', '#ffd8e8')); g.rect(40, 36, 8, 8, V('w2', '#ffd8e8'));
   });
 
+
+  /* ---------- kapal (10 tingkat) & perlengkapan pelabuhan ----------
+     semua kapal 72×56, haluan menghadap kanan, garis air di y≈46 (jangkar tengah-bawah) */
+  const WAVEBASE = (g, V) => V('foamb', '#ffffff');
+  kinds.boat_rakit = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const b1 = V('b1', '#d8c070'), b2 = V('b2', '#b89a48'), rope = V('rope', '#7a5230'), pole = V('pole', '#8a6038'), flag = V('flag', '#e8483a'), brl = V('brl', '#8a5a30'), gl = G('gl', '#ffe8a0'), net = V('net', '#e8d8a0'), nd = F('nd', '#7a6228');
+    for (let r = 0; r < 4; r++) { const y = 35 + r * 3; g.poly([[8, y], [63, y], [64, y + 3], [7, y + 3]], r % 2 ? b2 : b1); g.ellipse(7.4, y + 1.5, 1.7, 1.7, r % 2 ? b1 : b2); [14, 26, 38, 50, 59].forEach((x, i) => g.px(x + (r % 2) * 3, y + 1, nd)); }
+    [[19, 35], [45, 35]].forEach(([x]) => g.poly([[x, 35], [x + 3, 35], [x + 3.4, 47], [x + 0.4, 47]], rope));
+    g.rect(34, 11, 2, 25, pole); g.poly([[36, 11], [48, 14.5], [36, 18]], flag); g.line(34.5, 21, 31, 21, rope, 1); g.ellipse(31, 23.6, 1.9, 2.4, gl);
+    g.rect(10, 27, 7, 8, brl); g.rect(10, 29, 7, 1, rope); g.rect(10, 32, 7, 1, rope); g.ellipse(13.5, 27, 3.5, 1.3, V('brl2', '#b88a54'));
+    g.ellipse(50, 33.4, 5.5, 2.4, net); g.line(46, 33, 54, 33, rope, 0.8);
+    g.line(55, 36, 67, 22, pole, 1.2); g.line(67, 22, 68.6, 34, V('ln', '#e8f4ff'), 0.6);
+  });
+  kinds.boat_bebek = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const y1 = V('y1', '#ffd83a'), y2 = V('y2', '#f0b01e'), or = V('or', '#ff8a2a'), or2 = V('or2', '#e8661a'), cap = V('cap', '#e8403a'), cap2 = V('cap2', '#b82a2a'), bl = V('bl', '#58b0f0'), bl2 = V('bl2', '#e8f4ff'), pk = V('pk', '#ff9ab8'), pole = V('pole', '#9a6a3a'), dk = F('dk', '#2a1a20'), wh = F('wh', '#ffffff'), gd = V('gd', '#ffe27a');
+    g.ellipse(36, 37, 27, 10.5, y1);
+    g.poly([[13, 35], [6, 27.5], [5.5, 22], [10, 24], [18, 31]], y1);
+    g.ellipse(52, 29, 9.5, 9, y1);
+    g.ellipse(54, 19, 10.5, 9.8, y1);
+    g.poly([[62.5, 18], [71.5, 21.2], [62.5, 24]], or); g.poly([[62.5, 22.4], [70, 23.2], [62.5, 26]], or2);
+    g.ellipse(31, 37.5, 12.5, 6.4, y2); g.ellipse(30, 35.6, 9, 3.4, y1); g.ellipse(23, 38, 3, 2, y2);
+    g.ellipse(36, 44.8, 26, 3.2, bl); for (let x = 12; x <= 58; x += 6) g.ellipse(x, 44.8, 2.2, 3, bl2);
+    g.ellipse(54, 11.6, 8.6, 4.4, cap); g.poly([[45.5, 13.6], [64, 12.2], [65.5, 15], [44.5, 15.6]], cap2); g.ellipse(54.4, 10.8, 1.5, 1.5, gd);
+    g.ellipse(58.4, 18.4, 1.7, 2.1, dk); g.px(58, 17, wh); g.ellipse(57, 23, 2.2, 1.3, pk);
+    g.rect(8, 9, 1.2, 15, pole); g.poly([[9.2, 9], [18, 11.4], [9.2, 14.4]], pk);
+  });
+  kinds.boat_layar = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const hull = V('hull', '#f4f6fa'), blue = V('blue', '#3a78c8'), wood = V('wood', '#a8743c'), sail = V('sail', '#fffaf0'), sail2 = V('sail2', '#d6e8f8'), flag = V('flag', '#e8483a'), gl = F('gl', '#9ad8f0'), red = V('red', '#e8483a'), wh = V('wh', '#ffffff');
+    g.poly([[5, 37], [66, 37], [71, 33.5], [61, 47], [11, 47]], hull);
+    g.poly([[6.5, 41], [68, 41], [65.6, 44.4], [9, 44.4]], blue);
+    g.rect(8, 35, 56, 2, wood); g.rect(34, 5, 2, 31, wood);
+    g.poly([[33, 7], [33, 34], [8, 34]], sail); g.poly([[37, 10], [66, 34], [37, 34]], sail2);
+    g.line(33, 14, 14, 33, V('sm', '#e4dccb'), 0.7); g.line(33, 22, 20, 33.5, V('sm2', '#e4dccb'), 0.7); g.line(37, 16, 57, 33, V('sm3', '#b8d0ea'), 0.7);
+    g.poly([[35, 1.2], [46, 3.8], [35, 6.4]], flag);
+    [20, 31, 42, 53].forEach((x) => g.ellipse(x, 38.6, 1.4, 1.4, gl));
+    g.ellipse(13, 42, 2.6, 2.6, red); g.ellipse(13, 42, 1.2, 1.2, wh);
+  });
+  kinds.boat_semangka = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const rind = V('rind', '#2f9a3a'), stripe = V('stripe', '#1a6a2a'), pale = V('pale', '#f4f0b8'), flesh = V('flesh', '#ff4a5a'), seed = F('seed', '#2a1a20'), leaf = V('leaf', '#5ac85a'), vein = V('vein', '#a8f0a0'), stem = V('stem', '#6a8a3a'), flag = V('flag', '#ffd24a'), dk = F('dk', '#2a1a20'), pk = V('pk', '#ff9ab8');
+    g.fill(rind, (x, y) => y >= 34 && ((x - 36) / 31) ** 2 + ((y - 34) / 13.5) ** 2 <= 1);
+    [10, 17, 24, 31, 38, 45, 52, 59, 65].forEach((x, i) => { const dx = (x - 36) * 0.14; g.line(x, 36, x + dx, 46.4 - Math.abs(x - 36) * 0.18, stripe, 1.1); });
+    g.ellipse(36, 34, 30.4, 4.6, pale); g.ellipse(36, 34.4, 28, 3.4, flesh);
+    [14, 21, 28, 36, 44, 51, 58].forEach((x, i) => g.ellipse(x, 34.2 + (i % 2) * 0.8, 0.9, 1.2, seed));
+    g.rect(35, 9, 2, 25, stem); g.poly([[37, 9], [58, 14], [62, 22], [54, 30], [37, 32]], leaf); g.line(37, 31, 57, 16, vein, 1); g.line(44, 25, 54, 27, vein, 0.7); g.line(45, 20, 52, 14.6, vein, 0.7);
+    g.poly([[34.6, 3.4], [45, 5.8], [34.6, 8.4]], flag);
+    g.ellipse(51, 40.4, 1.2, 1.7, dk); g.ellipse(58, 40.4, 1.2, 1.7, dk); g.px(50.6, 39.4, V('hl', '#ffffff')); g.px(57.6, 39.4, V('hl2', '#ffffff'));
+    g.px(52.4, 43.6, dk); g.px(53.6, 44.4, dk); g.px(54.6, 44.6, dk); g.px(55.6, 44.4, dk); g.px(56.8, 43.6, dk);
+    g.ellipse(47.4, 43, 2, 1.1, pk); g.ellipse(61.6, 43, 2, 1.1, pk);
+  });
+  kinds.boat_nelayan = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const hull = V('hull', '#2f5f9a'), red = V('red', '#d8483a'), wh = V('wh', '#f2f4f8'), wood = V('wood', '#a8743c'), glass = F('glass', '#9ad8f0'), dk = V('dk', '#3a3a48'), net = V('net', '#d8c890'), gl = G('gl', '#ffe8a0'), ring = V('ring', '#ff7a2a'), rope = V('rope', '#6a4a2a');
+    g.poly([[3, 34], [66, 34], [72, 27.5], [62, 47], [8, 47]], hull);
+    g.poly([[4.6, 37.6], [69, 37.6], [67, 41], [6, 41]], wh); g.poly([[8, 43], [63.6, 43], [62, 47], [8.6, 47]], red);
+    g.rect(12, 15, 28, 3, red); g.rect(14, 18, 24, 16, wh); g.rect(30, 4, 5, 12, dk); g.rect(30, 4, 5, 2, red); g.rect(30, 9, 5, 1.4, red);
+    [17, 24.4, 31.8].forEach((x) => g.rect(x, 21, 5, 5.4, glass)); g.rect(18, 28, 6, 6, V('dr', '#8a5a30')); g.ellipse(26.5, 13.6, 1.4, 1.4, gl);
+    g.rect(52, 10, 2.2, 24, wood); g.line(53, 12, 66, 26, wood, 1.3); g.line(66, 26, 66.6, 32.4, rope, 0.8); g.line(53, 13, 47, 21, rope, 0.7);
+    g.ellipse(46, 32.2, 5.4, 2.7, net); g.line(41.4, 32, 50.6, 32, rope, 0.7);
+    g.ellipse(60, 38.6, 2.4, 2.4, ring); g.ellipse(60, 38.6, 1, 1, wh); g.ellipse(9, 36, 1.5, 1.5, gl);
+  });
+  kinds.boat_speed = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const hull = V('hull', '#e8403a'), wh = V('wh', '#ffffff'), strip = V('strip', '#ffd24a'), glass = F('glass', '#7ad8f8'), fr = V('fr', '#3a3a4a'), eng = V('eng', '#40404e'), gl = G('gl', '#8af0ff'), seat = V('seat', '#2a2a3a'), cy = V('cy', '#2ac8e8'), spr = V('spr', '#e8f8ff');
+    g.poly([[5, 35.4], [28, 34.4], [52, 31], [70.6, 26.6], [66.4, 33.4], [59, 41], [49.6, 46.4], [7, 46.4]], hull);
+    g.poly([[6, 39.4], [60, 38.4], [57, 41.6], [7, 43]], wh); g.poly([[7, 43], [57, 41.6], [51, 45.2], [8, 45.4]], cy);
+    g.poly([[27, 38.4], [34, 38.4], [31.4, 42], [37, 42], [26, 46], [28.6, 42.8], [24, 42.8]], strip);
+    g.poly([[35, 33.2], [43, 22], [47.6, 22.4], [45.4, 33]], glass); g.line(35, 33, 43, 22, fr, 1.3); g.line(45.4, 33, 47.6, 22.4, fr, 1.1);
+    g.rect(19, 29.4, 11, 4.6, seat); g.rect(30, 30, 3, 3, fr);
+    g.rect(0.6, 31, 5.6, 13, eng); g.rect(1.6, 43, 3, 5, eng); g.ellipse(3.4, 28.8, 3, 2.4, eng);
+    g.rect(10, 25, 1, 10, fr); g.poly([[11, 25], [18, 27], [11, 29]], strip); g.ellipse(66, 29.6, 2, 1.2, gl);
+    g.ellipse(0.8, 46.6, 3.4, 1.6, spr); g.ellipse(61, 45.8, 4.6, 1.8, spr); g.ellipse(66, 42.6, 2.6, 1.4, spr);
+  });
+  kinds.boat_neko = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const body = V('body', '#fff0e0'), body2 = V('body2', '#ffb8cc'), pk = V('pk', '#ff8aa8'), dk = F('dk', '#3a2a30'), wh = F('wh', '#ffffff'), gold = V('gold', '#ffd24a'), sail = V('sail', '#8ad0f8'), sail2 = V('sail2', '#d8f0ff'), wood = V('wood', '#a8743c'), red = V('red', '#e8483a'), hr = V('hr', '#ff5a8a');
+    g.brush([[9, 41, 2.6], [3.6, 35, 2.3], [3.6, 28, 2.1], [8, 22.4, 1.9], [13, 22.6, 1.5]], body);
+    g.ellipse(3.8, 31.4, 2.3, 1.05, body2); g.ellipse(5.4, 25.4, 2, 1, body2);
+    g.poly([[5, 38], [57, 36], [62, 41], [57, 47], [11, 47], [4, 44]], body); g.poly([[6, 41.4], [59, 40.4], [57, 43.6], [7, 44.6]], body2);
+    g.rect(24, 8, 2, 29, wood); g.poly([[26, 9], [26, 34], [42, 34]], sail); g.poly([[26, 9], [26, 34], [32, 34], [32, 18]], sail2); g.ellipse(32.4, 27, 1.5, 1.2, pk); [[30.4, 24.6], [32.4, 24.2], [34.4, 24.6]].forEach(([x, y]) => g.ellipse(x, y, 0.6, 0.8, pk)); g.poly([[24.6, 2.6], [32.6, 4.2], [24.6, 7.6]], hr);
+    g.ellipse(58, 29.6, 12.4, 10.6, body);
+    g.poly([[47.6, 24], [49.6, 9.6], [58.8, 19]], body); g.poly([[57.4, 19], [66.4, 9.6], [69.4, 24.4]], body);
+    g.poly([[49.6, 20.6], [50.6, 13], [55.6, 18.2]], pk); g.poly([[61.4, 18.4], [65.6, 13], [66.4, 21.6]], pk);
+    g.ellipse(53.6, 29.4, 1.8, 2.5, dk); g.ellipse(63.4, 29.4, 1.8, 2.5, dk); g.px(53, 28, wh); g.px(62.8, 28, wh);
+    g.ellipse(58.5, 32.4, 1.4, 0.9, pk); g.px(57.2, 34.4, dk); g.px(58.4, 35, dk); g.px(59.8, 34.4, dk);
+    g.line(44.6, 31, 51, 32.4, dk, 0.6); g.line(44.6, 34.4, 51, 34, dk, 0.6); g.line(66, 32.4, 70.6, 31, dk, 0.6); g.line(66, 34, 70.6, 34.4, dk, 0.6);
+    g.ellipse(50.6, 33.6, 2.2, 1.3, pk); g.ellipse(66.6, 33.6, 2.2, 1.3, pk);
+    g.ellipse(58, 39.4, 8.4, 2.1, red); g.ellipse(58, 42.2, 2, 2, gold); g.px(58, 41, V('bh', '#fff2b0'));
+  });
+  kinds.boat_pesiar = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const wh = V('wh', '#f6f8fc'), navy = V('navy', '#1f3a6a'), gold = V('gold', '#e8c04a'), glass = F('glass', '#7ad0f0'), glass2 = F('glass2', '#2a5a88'), dk = V('dk', '#3a4458'), gl = G('gl', '#ffe8a0'), red = V('red', '#d8283a'), trim = V('trim', '#d4dae6');
+    g.poly([[2, 37], [64, 37], [72, 30.6], [63, 47], [8, 47]], wh);
+    g.poly([[5, 41.4], [68, 41.4], [64.6, 47], [8.2, 47]], navy); g.poly([[3.6, 39], [69.6, 39], [68.8, 40.6], [4.2, 40.6]], gold);
+    g.poly([[8, 37], [9, 28], [56, 28], [63, 37]], wh); for (let x = 12; x <= 52; x += 6) g.rect(x, 31, 4, 3.2, glass); g.rect(9, 27, 50, 1.6, trim);
+    g.poly([[14, 28], [15, 20], [48, 20], [54, 28]], wh); for (let x = 19; x <= 43; x += 6) g.rect(x, 22.4, 4, 3, glass); g.rect(14, 19, 36, 1.6, trim);
+    g.poly([[21, 20], [22, 13], [42, 13], [45, 20]], wh); g.rect(24.4, 15, 15.6, 3.4, glass2); g.rect(21, 12, 22, 1.4, gold);
+    g.rect(28, 3.6, 7, 9, navy); g.rect(28, 6.2, 7, 1.8, gold); g.ellipse(31.5, 3.6, 3.5, 1, dk);
+    g.rect(42, 4, 1.2, 9, dk); g.ellipse(42.6, 3.6, 4, 1, dk); g.rect(3.2, 17, 1, 11, dk); g.poly([[4.2, 17], [11, 19], [4.2, 21.4]], red);
+    g.ellipse(61, 35, 1.6, 1.6, gl); g.ellipse(7, 35, 1.4, 1.4, gl);
+  });
+  kinds.boat_galleon = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const hull = V('hull', '#5a3420'), hull2 = V('hull2', '#7a4a2c'), gold = V('gold', '#ffd24a'), sail = V('sail', '#fff4d8'), sail2 = V('sail2', '#f0d8a0'), red = V('red', '#c8283a'), dk = F('dk', '#2a1a14'), mast = V('mast', '#6a4428'), gl = G('gl', '#ffe8a0');
+    g.poly([[2, 21.6], [18, 21.6], [18, 33.4], [60, 33.4], [68.4, 26.4], [71.4, 29.4], [62, 47], [10, 47], [3.4, 40]], hull);
+    g.poly([[2, 21.6], [18, 21.6], [18, 23.8], [2, 23.8]], gold); g.rect(18, 32, 42, 1.6, gold); g.poly([[4, 43], [64, 43], [62.8, 45.4], [5.4, 45.4]], gold);
+    [22, 31, 40, 49].forEach((x) => { g.ellipse(x, 38.4, 2.2, 2.2, gold); g.ellipse(x, 38.4, 1.2, 1.2, dk); });
+    g.rect(3, 26, 13, 6, hull2); g.rect(5, 27, 3, 3, F('w1', '#ffd88a')); g.rect(10, 27, 3, 3, F('w2', '#ffd88a'));
+    g.rect(21, 10, 2, 23, mast); g.rect(39, 2, 2, 31, mast); g.rect(55, 9, 2, 24, mast);
+    const sq = (cx, x0, x1, y0, y1, sg) => g.poly([[cx - x0, y0], [cx + x0, y0], [cx + x1, y1 - 2], [cx, y1 + 0.8], [cx - x1, y1 - 2]], sg);
+    sq(22, 7, 8.4, 16, 29, sail); sq(22, 5.4, 6.6, 9, 15, sail2); sq(40, 9.4, 10.6, 15.6, 30, sail); sq(40, 7, 8.4, 4, 14.4, sail2); sq(56, 6.4, 7.6, 17, 29.4, sail); sq(56, 4.8, 5.8, 10, 15.8, sail2);
+    g.ellipse(40, 23, 3.4, 3.4, gold); g.ellipse(40, 23, 1.8, 1.8, red);
+    g.poly([[39.4, 0], [48, 1.8], [39.4, 4]], gold); g.poly([[21.4, 7.6], [28, 9.2], [21.4, 11]], red); g.poly([[55.4, 6.6], [62, 8.2], [55.4, 10]], gold);
+    g.line(62, 30, 72, 21.6, mast, 1.4); g.poly([[63.4, 29], [71, 22.4], [63.4, 15.4]], sail2);
+    g.ellipse(70.2, 28.4, 2.2, 2.2, gold); g.rect(1.4, 14, 1, 8, mast); g.ellipse(1.9, 13, 2, 2.6, gl);
+  });
+  kinds.boat_naga = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const jade = V('jade', '#2fbf9a'), jade2 = V('jade2', '#8af4d0'), gold = V('gold', '#ffd24a'), red = V('red', '#d8283a'), red2 = V('red2', '#ff6a5a'), wh = F('wh', '#ffffff'), dk = F('dk', '#16303a'), gl = G('gl', '#fff0a0'), pearl = G('pearl', '#fff6c8'), cl = V('cl', '#f4faff'), cl2 = V('cl2', '#c8e4f8');
+    g.ellipse(18, 47.6, 8, 2.6, cl2); g.ellipse(32, 48.6, 11, 3.2, cl); g.ellipse(46, 47.6, 8, 2.8, cl2); g.ellipse(55, 47.4, 5, 2, cl);
+    g.poly([[9, 35.6], [53, 35.6], [57, 33], [54, 46.6], [14, 46.6], [7, 41.4]], jade);
+    g.poly([[9, 38.8], [55, 38.8], [54.4, 41.2], [10, 41.2]], gold); for (let x = 13; x <= 51; x += 4) for (let y = 43.4; y <= 45.4; y += 2) g.px(x + (y > 44 ? 2 : 0), y, jade2);
+    g.brush([[11, 38, 2.4], [5.6, 33.4, 2.1], [4, 27, 1.9], [7, 21.4, 1.6], [12.6, 18.4, 1.3]], jade); g.poly([[12.6, 18.4], [18.6, 12.6], [17.4, 20.4]], red2); g.poly([[9.4, 18], [10, 11.6], [14.4, 17]], red);
+    g.brush([[51, 38, 3.4], [58, 34, 3.2], [61.4, 28, 2.8]], jade); g.ellipse(63, 22.6, 6, 5, jade); g.poly([[64, 19.6], [69, 20], [69, 25.4], [63.4, 27.4]], jade);
+    g.poly([[60.6, 18.4], [55.4, 9.8], [64.4, 16.6]], gold); g.poly([[57.6, 21.6], [50.6, 16.6], [55.6, 25.8]], red); g.poly([[55.6, 25.8], [49, 23.4], [53.4, 29.6]], red2);
+    g.poly([[63.6, 25.6], [69, 25], [69, 28.4], [63.6, 28.4]], dk); g.px(66, 25.6, wh); g.px(68, 25.6, wh); g.ellipse(63.6, 21, 1.5, 1.5, gl);
+    g.line(67, 28, 69, 33.4, gold, 0.8); g.line(64, 28.4, 65, 33, gold, 0.8);
+    g.rect(31, 3, 2, 33, V('mast', '#7a4a2c')); g.poly([[33, 4], [52, 8.6], [50, 31], [33, 34]], red);
+    [10, 16, 22, 28].forEach((y) => g.line(33, y, 51.2, y + (y < 20 ? 0.7 : -0.4), gold, 0.9)); g.ellipse(41.6, 19, 4, 4, gold); g.ellipse(41.6, 19, 2.4, 2.4, red2);
+    g.poly([[31, 11], [31, 31], [15, 29.6], [17, 12.6]], V('sail2', '#7ad8e8')); [16, 22].forEach((y) => g.line(31, y, 16.6, y - 0.2, V('bat', '#2a9ab8'), 0.8));
+    [[22, 37.2], [33, 37.2], [44, 37.2]].forEach(([x, y]) => g.ellipse(x, y, 1.5, 1.5, pearl));
+  });
+  kinds.moored = () => kinds.boat_rakit();
+  kinds.buoy = (v) => make(12, 20, 6, 16, (g, V, F, G) => {
+    const c = V('c', ['#e8403a', '#ffd24a', '#3aa8e8', '#58c868'][v % 4]), w = V('w', '#ffffff'), dk = V('dk', '#3a3a4a'), gl = G('gl', ['#ffb0a8', '#fff0a0', '#a8e0ff', '#c0ffc8'][v % 4]);
+    g.poly([[2.4, 15.4], [9.6, 15.4], [8, 6.6], [4, 6.6]], c); g.poly([[3.1, 11.6], [8.9, 11.6], [8.4, 9.4], [3.6, 9.4]], w); g.ellipse(6, 15.4, 3.8, 1.6, dk);
+    g.rect(5.4, 2.4, 1.2, 4.4, dk); g.ellipse(6, 2.2, 1.7, 1.7, gl);
+  });
+  kinds.crate = (v) => make(18, 16, 9, 15, (g, V) => {
+    if (v % 2) {
+      const b = V('b', '#8a5a30'), b2 = V('b2', '#b88a54'), band = V('band', '#4a4a58'), rope = V('rope', '#c8b070');
+      g.ellipse(5.4, 9.6, 4.2, 5.2, b); g.rect(1.4, 5.6, 8, 1.2, band); g.rect(1.4, 11.2, 8, 1.2, band); g.ellipse(5.4, 5.2, 3.8, 1.4, b2);
+      g.ellipse(13.4, 12, 3.6, 3.6, rope); g.ellipse(13.4, 12, 1.6, 1.6, V('ropei', '#9a8450'));
+    } else {
+      const c = V('c', '#b88a54'), c2 = V('c2', '#d8aa70'), dk = V('dk', '#7a5230');
+      g.rect(1, 6, 9, 9, c); g.rect(1, 6, 9, 1.4, c2); g.line(1.6, 6.6, 9.4, 14.6, dk, 0.8); g.line(9.4, 6.6, 1.6, 14.6, dk, 0.8);
+      g.rect(8, 1, 8, 8, c2); g.rect(8, 1, 8, 1.2, V('c3', '#f0cc90')); g.line(8.6, 1.6, 15.4, 8.4, dk, 0.8);
+    }
+  });
+
   /* ---------- API ---------- */
   function get(kind, v) {
     v = v || 0; const key = kind + ':' + (v % 4);
-    if (!cache[key]) { const f = kinds[kind]; cache[key] = f ? f(v % 4) : null; }
+    if (!(key in cache)) { const f = kinds[kind]; let r = null; try { r = f ? f(v % 4) : null; } catch (e) { if (window.console) console.error('worldart ' + kind, e); } cache[key] = r; }
     return cache[key];
   }
   return { get, kinds };
@@ -6985,7 +7281,7 @@ PA.Play = (function () {
   const P = { x: 0, y: 0, dir: 0, aim: Math.PI / 2, moving: false, wt: 0, step: 0, area: null, aimShow: 0 };
   const pet = { x: 0, y: 0, dir: 3, wt: 0, moving: false, hop: 0 };
   const inp = { mx: 0, my: 0, aimOn: false, ax: 0, ay: 0 };
-  const Play = { P, pet, inp, mode: 'world', near: null, fade: null, inited: false, speed: 54 };
+  const Play = { P, pet, inp, mode: 'world', near: null, fade: null, sail: null, inited: false, speed: 54 };
   let areaT = 0, hidT = 0, saveT = 0, trail = [];
   const sceneOf = () => (Play.mode === 'aq' && PA.Aqua ? PA.Aqua : Wd);
 
@@ -6995,6 +7291,9 @@ PA.Play = (function () {
 
   Play.init = function () {
     const s = S();
+    /* dunia diperluas (pulau kini di tengah laut 320×224): geser posisi simpanan lama sekali saja */
+    if ((s.wv | 0) < 2) { if (s.pos && typeof s.pos.x === 'number' && typeof s.pos.y === 'number') s.pos = { x: s.pos.x + Wd.OX * TS, y: s.pos.y + Wd.OY * TS }; s.wv = 2; }
+    Play.sail = null;
     Wd.load(s.map || 'pemula'); if (PA.Render && PA.Render.reloadWorld) PA.Render.reloadWorld();
     let px = Wd.spawn.x, py = Wd.spawn.y;
     if (s.pos && typeof s.pos.x === 'number' && typeof s.pos.y === 'number' && !Wd.boxBlocked(s.pos.x, s.pos.y)) { px = s.pos.x; py = s.pos.y; }
@@ -7023,7 +7322,7 @@ PA.Play = (function () {
       else if (f.dir < 0 && f.a <= 0) Play.fade = null;
     }
     let mx = inp.mx, my = inp.my, mag = Math.hypot(mx, my);
-    const free = canMove && fs.st === 'idle' && !Play.fade;
+    const free = canMove && fs.st === 'idle' && !Play.fade && !Play.sail;
     P.moving = false;
     if (free && mag > 0.02) {
       if (mag > 1) { mx /= mag; my /= mag; mag = 1; }
@@ -7053,8 +7352,8 @@ PA.Play = (function () {
         if (P.area && P.area.id !== 'aq') { P.area = G.area = { id: 'aq', name: 'Rumah Akuarium', loc: 'danau' }; G.emit('area', P.area); }
       }
     }
-    if (hidT > 0.3 && Play.mode === 'world') { hidT = 0; checkHidden(); }
-    if (saveT > 4 && Play.mode === 'world' && fs.st === 'idle') { saveT = 0; S().pos = { x: Math.round(P.x), y: Math.round(P.y) }; }
+    if (hidT > 0.3 && Play.mode === 'world' && !Play.sail) { hidT = 0; checkHidden(); }
+    if (saveT > 4 && Play.mode === 'world' && fs.st === 'idle' && !Play.sail) { saveT = 0; S().pos = { x: Math.round(P.x), y: Math.round(P.y) }; }
   };
   function updatePet(dt) {
     const sh = PA.petSheet && PA.petSheet(S().pet);
@@ -7087,6 +7386,9 @@ PA.Play = (function () {
     G.emit('found', h);
     G.save();
   }
+  Play.scanHidden = checkHidden;
+  /* pulau rahasia: butuh level yang cukup untuk memancing di perairannya (juga bila level turun karena Bangkit) */
+  const isleGate = (x, y) => { const it = Wd.isleAt ? Wd.isleAt(x, y) : null; return it && S().lvl < it.lvl ? it : null; };
 
   /* ---------- melempar ke air ---------- */
   const reach = (power) => 20 + power * 78;
@@ -7114,6 +7416,7 @@ PA.Play = (function () {
     const tg = Play.target(fs.power);
     const fail = (m, kind) => { G.setState('idle'); if (!silent && m) U().toast(m, kind || 'bad'); return false; };
     if (!tg.ok) return fail(tg.msg);
+    const ig = isleGate(tg.x, tg.y); if (ig) return fail('Butuh Lv ' + ig.lvl + ' untuk memancing di ' + ig.name + '.', 'warn');
     const cz = Play.canFishZone(tg.zone);
     if (!cz.ok) {
       if (cz.locked) {
@@ -7138,9 +7441,10 @@ PA.Play = (function () {
   };
   /* auto-mancing: lempar sendiri ke arah bidik terakhir */
   Play.autoCast = function () {
-    if (Play.mode !== 'world' || G.fs.st !== 'idle' || Play.fade) return 0;
+    if (Play.mode !== 'world' || G.fs.st !== 'idle' || Play.fade || Play.sail) return 0;
     const tg = Play.target(0.86);
     if (!tg.ok) return -1;
+    if (isleGate(tg.x, tg.y)) return -2;
     const cz = Play.canFishZone(tg.zone);
     if (!cz.ok) return -2;
     if (!G.beginCharge()) return 0;
@@ -7150,10 +7454,11 @@ PA.Play = (function () {
 
   /* ---------- interaksi ---------- */
   Play.interact = function () {
-    const n = Play.near; if (!n || Play.fade || G.fs.st !== 'idle') return false;
+    const n = Play.near; if (!n || Play.fade || Play.sail || G.fs.st !== 'idle') return false;
     const act = n.act;
     if (act === 'akuarium_room') { Play.enterAq(); return true; }
     if (act === 'aq_exit') { Play.exitAq(); return true; }
+    if (act === 'pulang') { if (PA.Sail) PA.Sail.askReturn(); return true; }
     const vz = PA.Aqua && PA.Aqua.visiting();
     if (act === 'aq_tank') { if (vz) U().toast(PA.Aqua.labelFor(n.slot), ''); else U().open('akuarium', { sub: 'tank' }); return true; }
     if (act === 'aq_deco') { if (vz) U().toast('Konsol milik ' + vz.n, ''); else U().open('akuarium', { sub: 'tema' }); return true; }
@@ -7197,7 +7502,8 @@ PA.Play = (function () {
     P.area = null; trail = []; G.emit('mapchange', mid);
   };
   Play.teleportTo = function (loc) {
-    if (G.fs.st !== 'idle') return false;
+    if (G.fs.st !== 'idle' || Play.sail) return false;
+    if (D.IL && D.IL[loc]) { if (PA.Sail) PA.Sail.openFor(loc); return true; } /* pulau rahasia di laut: hanya lewat kapal */
     const mid = Wd.mapOfLoc(loc);
     const go = () => {
       if (Wd.cur !== mid) Play.setMap(mid);
@@ -7215,6 +7521,14 @@ PA.Play = (function () {
   };
   Play.teleportMapXY = function (mid, x, y) { const go = () => { if (Wd.cur !== mid) Play.setMap(mid); Play.teleportXY(x, y); S().pos = { x: Math.round(x), y: Math.round(y) }; }; if (Play.mode === 'aq') { Play.mode = 'world'; go(); return; } Play.startFade(go); };
   Play.teleportXY = function (x, y) { P.x = x; P.y = y; pet.x = x; pet.y = y + 8; Play.near = null; };
+  /* tempatkan pemain (dipakai kapal): posisi + hadap + label area + cek tempat rahasia + simpan posisi */
+  Play.placeAt = function (x, y, dir) {
+    const AIMS = [Math.PI / 2, -Math.PI / 2, Math.PI, 0];
+    Play.mode = 'world'; Play.teleportXY(x, y);
+    P.dir = AIMS[dir] != null ? dir : 0; P.aim = AIMS[P.dir]; P.aimShow = 2;
+    P.area = null; areaT = 1; hidT = 1; trail = [];
+    S().pos = { x: Math.round(x), y: Math.round(y) };
+  };
 
   return Play;
 })();
@@ -8325,10 +8639,22 @@ PA.Render = (function () {
     const c = document.createElement('canvas'); c.width = c.height = CH; const x = c.getContext('2d'); x.fillStyle = '#1f66a8'; x.fillRect(0, 0, CH, CH);
     return (fbChunk = { c, foam: null, h1: null, h2: null, sp: [], water: false });
   }
+  /* dunia 320×224 = 1120 chunk: simpan paling banyak CHUNK_CAP, buang yang terjauh dari kamera supaya memori tetap ringan */
+  const CHUNK_CAP = 400; let chunkN = 0;
+  function clearChunks() { chunks.fill(undefined); chunkN = 0; }
+  function evictChunks(cx, cy) {
+    const arr = [];
+    for (let i = 0; i < chunks.length; i++) if (chunks[i] && chunks[i] !== fbChunk) arr.push([((i % CX) - cx) ** 2 + (((i / CX) | 0) - cy) ** 2, i]);
+    arr.sort((a, b) => b[0] - a[0]);
+    const drop = arr.length - Math.floor(CHUNK_CAP * 0.78);
+    for (let k = 0; k < drop; k++) { chunks[arr[k][1]] = undefined; chunkN--; }
+  }
   function chunkAt(cx, cy) {
     const i = cy * CX + cx; let ch = chunks[i]; if (ch) return ch;
     try { ch = bake(cx, cy); } catch (e) { if (window.console) console.error('bake chunk ' + cx + ',' + cy, e); ch = fallbackChunk(); }
-    return (chunks[i] = ch);
+    chunks[i] = ch;
+    if (ch !== fbChunk && ++chunkN > CHUNK_CAP) evictChunks(cx, cy);
+    return ch;
   }
 
   /* ============================================================
@@ -8521,7 +8847,15 @@ PA.Render = (function () {
     ctx.globalAlpha = day ? 1 : 0.4; ctx.imageSmoothingEnabled = true; ctx.drawImage(shTex, cx - w / 2, Math.round(y) - h / 2, w, h); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
   }
   const objVis = [];
+  const MOOR_S = 0.74;
   function drawObj(o) {
+    if (o.kind === 'moored') { /* kapal tertambat di dermaga: tampil kapal yang sedang dipakai pemain */
+      const a = PA.WorldArt.get('boat_' + (PA.Sail ? PA.Sail.mooredId() : 'rakit'), 0); if (!a) return;
+      const mx = Math.round(o.x - cam.x), my = Math.round(o.y - cam.y), bob = Math.round(Math.sin(TT * 1.3 + o.x) * 0.8);
+      ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(mx, my + 1, 26, 3.4, 0, 0, 6.2832); ctx.fill(); ctx.restore();
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'medium';
+      ctx.drawImage(a.c, mx - a.ox * MOOR_S, my - a.oy * MOOR_S + bob, a.w * MOOR_S, a.h * MOOR_S); ctx.imageSmoothingEnabled = false; return;
+    }
     const art = PA.WorldArt.get(o.kind, o.v || 0); if (!art) return;
     const sx = Math.round(o.x - cam.x), sy = Math.round(o.y - cam.y), dx = sx - art.ox, dy = sy - art.oy;
     if (SHAD[o.kind] && !o.water) shadow(sx, sy - 1, SHAD[o.kind]);
@@ -9034,7 +9368,7 @@ PA.Render = (function () {
   const clampZ = (z) => { const r = zoomRange(); return z < r[0] ? r[0] : z > r[1] ? r[1] : z; };
   function snapZoom(z) { const b = baseScale(), d = dprNow(), c = clampZ(z); if (b * c < 1) return c; return clampZ(Math.max(1, Math.round(b * c * d) / d) / b); } // pas ke piksel perangkat → piksel tetap tajam
   function applyScale(force) {
-    const gu = GUV(); if (gu !== curGU) { curGU = gu; chunks.fill(undefined); } // layar/tingkat berubah: tanah dipanggang ulang pada resolusi yang cocok
+    const gu = GUV(); if (gu !== curGU) { curGU = gu; clearChunks(); } // layar/tingkat berubah: tanah dipanggang ulang pada resolusi yang cocok
     const vw = window.innerWidth, vh = window.innerHeight, S = baseScale() * (zoomC = clampZ(zoomC));
     const nW = Math.ceil(vw / S), nH = Math.ceil(vh / S);
     const LVp = PA.Perf ? PA.Perf.lv() : { cap: 1900000, qMax: 3, hdDpr: 1.5, hd: true };
@@ -9273,7 +9607,7 @@ PA.Render = (function () {
   const API = {
     init, frame, emit, FX, burst, splash, ghostPop, clearGhosts, resize, ring,
     fishHD: (fr) => fishHD(fr),
-    reloadWorld() { chunks.fill(undefined); try { prepWater(); } catch (e) { if (window.console) console.error(e); } try { snapCam(); } catch (e) {} },
+    reloadWorld() { clearChunks(); try { prepWater(); } catch (e) { if (window.console) console.error(e); } try { snapCam(); } catch (e) {} },
     get L() { return {}; }, get W() { return W; }, get H() { return H; }, get SC() { return SC; }, get cam() { return cam; },
     opetCount: () => OPETS.size, zoomLive, zoomEnd, zoomRange, get zoom() { return zoomC; }, get zoomTarget() { return zoomT; },
     toScreen(wx, wy) { const r = cv.getBoundingClientRect(), k = r.width / W; return { x: r.left + (wx - cam.x) * k, y: r.top + (wy - cam.y) * k }; },
@@ -9289,7 +9623,7 @@ PA.Render = (function () {
     snap: snapCam,
     bakeChunk: chunkAt,
     chunkW() { const k = chunks.find((c) => c); return k ? k.c.width : 0; },
-    applyQuality() { hdMap = new WeakMap(); hdMap2 = hdMap; cosCache.clear(); if (curGU !== GUV()) { curGU = GUV(); chunks.fill(undefined); } applyScale(true); },
+    applyQuality() { hdMap = new WeakMap(); hdMap2 = hdMap; cosCache.clear(); if (curGU !== GUV()) { curGU = GUV(); clearChunks(); } applyScale(true); },
     get Q() { return Q; },
   };
   return API;
@@ -9401,6 +9735,7 @@ PA.UI = (function () {
     $('mtitle').textContent = t.n;
     const tabs = $('mtabs'); tabs.innerHTML = '';
     TABS.forEach((x) => {
+      if (x.hid && x.id !== cur) return; /* tab tersembunyi (mis. Pelabuhan) hanya tampil saat dibuka */
       const bd = badgeOf(x);
       tabs.appendChild(h('button', { class: 'tab' + (x.id === cur ? ' on' : ''), onclick: () => { if (x.id !== cur) open(x.id); } }, h('img', { src: PA.iconURL(x.i), alt: '' }), x.n, bd && h('em', null, bd)));
     });
@@ -9609,13 +9944,14 @@ PA.UI = (function () {
     const Wd = PA.World, sc = 3, s = S(), key = Wd.cur + '|' + Object.keys(s.found || {}).sort().join(',');
     if (MM.key !== key || !MM.c) {
       const c = document.createElement('canvas'); c.width = Wd.MW * sc; c.height = Wd.MH * sc; const x = c.getContext('2d');
+      const seaC = MMZ[(Wd.mapInfo(Wd.cur) || {}).sea] || '#2a6fa8', isSecret = (k) => { const ar = Wd.AREAS[Wd.are[k]]; return !!(ar && ar.hidden && !(s.found || {})[ar.fid]); };
       for (let j = 0; j < Wd.MH; j++) for (let i = 0; i < Wd.MW; i++) {
-        const k = j * Wd.MW + i, t = Wd.ter[k], ar = Wd.AREAS[Wd.are[k]], secret = ar && ar.hidden && !(s.found || {})[ar.fid];
-        x.fillStyle = secret ? '#10161e' : t === 0 ? (MMZ[Wd.ZN[Wd.zon[k] - 1]] || '#2a6fa8') : (MMCOL[t] || '#6ab04a');
+        const k = j * Wd.MW + i, t = Wd.ter[k], secret = isSecret(k);
+        x.fillStyle = secret ? seaC : t === 0 ? (MMZ[Wd.ZN[Wd.zon[k] - 1]] || '#2a6fa8') : (MMCOL[t] || '#6ab04a'); /* pulau rahasia yang belum ditemukan tampak seperti laut biasa */
         x.fillRect(i * sc, j * sc, sc, sc);
         if (!secret && Wd.sol[k] && t !== 0 && t !== 14) { x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(i * sc + 1, j * sc + 1, sc - 1, sc - 1); }
       }
-      Wd.inter.forEach((o) => { const px = Math.round(o.x / 8 * sc), py = Math.round(o.y / 8 * sc); x.fillStyle = '#000'; x.fillRect(px - 3, py - 3, 7, 7); x.fillStyle = MMI[o.act] || '#fff'; x.fillRect(px - 2, py - 2, 5, 5); });
+      Wd.inter.forEach((o) => { if (isSecret(Math.floor(o.y / 8) * Wd.MW + Math.floor(o.x / 8))) return; const px = Math.round(o.x / 8 * sc), py = Math.round(o.y / 8 * sc); x.fillStyle = '#000'; x.fillRect(px - 3, py - 3, 7, 7); x.fillStyle = MMI[o.act] || '#fff'; x.fillRect(px - 2, py - 2, 5, 5); });
       MM.key = key; MM.c = c;
     }
     return MM.c;
@@ -9635,17 +9971,24 @@ PA.UI = (function () {
     b.appendChild(cvs);
     b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0 .6rem' }, 'Kamu di ' + Wd.mapInfo(Wd.cur).name + '. Tanda merah = posisimu, titik hijau = pemain lain. Kotak berwarna = bangunan (kuning Toko, biru Akuarium, merah muda Salon, ungu Skill, oranye Misi). Ketuk "Ke sana" untuk langsung berpindah ke tepi perairan.'));
     const list = h('div', { class: 'list' }); b.appendChild(list);
+    if (D.ISLES && PA.Sail) {
+      const nf = D.ISLES.filter((i) => s.found && s.found[i.id]).length;
+      list.appendChild(h('div', { class: 'item' }, h('div', { class: 'ic' }, ico('boat', 'big')),
+        h('div', { class: 'grow' }, h('h4', null, 'Pelabuhan Kapal'), h('p', null, 'Beli kapal, lalu berlayar ke pulau rahasia di tengah laut. Pulau rahasia ditemukan: ' + nf + '/' + D.ISLES.length + '.')),
+        h('div', { class: 'act' }, h('button', { class: 'btn sm cta', onclick: () => open('pelabuhan') }, 'Buka'))));
+    }
     D.LOCS.forEach((l) => {
       const hid = !!l.hidden, found = !hid || (s.found && s.found[l.id]), own = s.locs.includes(l.id), lock = !own && s.lvl < l.lvl;
       if (!found) {
         list.appendChild(h('div', { class: 'item lock' }, h('div', { class: 'ic' }, ico('lock', 'big')),
-          h('div', { class: 'grow' }, h('h4', null, '??? Spot Tersembunyi'), h('p', null, HINT[l.id] || 'Jelajahi ujung-ujung dunia.'), h('p', { class: 'gold' }, 'Ikan di sini bisa jauh melampaui Eternal!'))));
+          h('div', { class: 'grow' }, h('h4', null, '??? Spot Tersembunyi'), h('p', null, (D.IL && D.IL[l.id] && D.IL[l.id].clue) || HINT[l.id] || 'Jelajahi ujung-ujung dunia.'), h('p', { class: 'gold' }, 'Ikan di sini bisa jauh melampaui Eternal!'))));
         return;
       }
       const n = D.FISH.filter((f) => f.locs.includes(l.id)).length;
       const go = () => { if (G.fs.st !== 'idle') { toast('Selesaikan memancing dulu', 'warn'); return; } close(); Pl.teleportTo(l.id); };
       let btn;
-      if (own) btn = h('button', { class: 'btn sm ok', onclick: go }, 'Ke sana');
+      if (own && D.IL && D.IL[l.id]) btn = h('button', { class: 'btn sm cta', onclick: () => { if (G.fs.st !== 'idle') { toast('Selesaikan memancing dulu', 'warn'); return; } if (PA.Sail) PA.Sail.openFor(l.id); } }, 'Naik Kapal');
+      else if (own) btn = h('button', { class: 'btn sm ok', onclick: go }, 'Ke sana');
       else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + l.lvl);
       else btn = h('button', { class: 'btn sm cta', disabled: s.coins < l.cost, onclick: () => { const r = G.unlockLoc(l.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); if (r === 'ok') { toast(l.name + ' terbuka!', 'good'); refresh(); } } }, 'Buka ', coin(l.cost));
       list.appendChild(h('div', { class: 'item' + (lock ? ' lock' : '') },
@@ -11215,6 +11558,574 @@ PA.Cloud = (function () {
 })();
 
 ;
+/* js/sail.js */
+'use strict';
+/* ============================================================
+   RADELWISH MANIA — KAPAL (v4.8)
+   Beli kapal, menu Pelabuhan, animasi naik kapal & berlayar ke pulau rahasia di tengah laut.
+   Dunia/dermaga/pulau ada di world.js, data di data.js; file ini = logika + layar animasi + menu.
+   ============================================================ */
+PA.Sail = (function () {
+  const G = PA.G, D = PA.D, Wd = PA.World, Pl = PA.Play;
+  const S = () => G.state;
+  const fmtFull = (n) => (PA.fmtFull || PA.fmt)(n);
+  const play = (n) => { try { PA.Audio.play(n); } catch (e) { /* abaikan */ } };
+  const toast = (m, k) => { try { PA.UI.toast(m, k); } catch (e) { /* abaikan */ } };
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => t * t * (3 - 2 * t);
+  const rng = (seed) => { let s = (seed | 0) || 1; return () => ((s = (s * 1664525 + 1013904223) | 0) >>> 0) / 4294967296; };
+  const mapName = (id) => { try { return Wd.mapInfo(id).name; } catch (e) { return String(id); } };
+  const mapTerr = (id) => { try { return Wd.mapInfo(id).terr || 'GRASS'; } catch (e) { return 'GRASS'; } };
+  const seaZone = (id) => { try { return Wd.mapInfo(id).sea || 'laut'; } catch (e) { return 'laut'; } };
+
+  /* ============================================================
+     KEPEMILIKAN, PEMBELIAN, SYARAT
+     ============================================================ */
+  const owned = (id) => !!(S().boats && S().boats.includes(id));
+  function current() { const s = S(); return s.boat && owned(s.boat) && D.BOI[s.boat] ? D.BOI[s.boat] : null; }
+  const mooredId = () => { const b = current(); return b ? b.id : 'rakit'; };
+
+  function buyBoat(id) {
+    const s = S(), b = D.BOI[id]; if (!b) return 'none';
+    if (!Array.isArray(s.boats)) s.boats = [];
+    if (s.boats.includes(id)) return 'own';
+    if (s.lvl < b.lvl) return 'lvl';
+    if (s.coins < b.price) return 'coin';
+    s.coins -= b.price; s.boats.push(id);
+    const cur = current(); if (!cur || b.tier >= cur.tier) s.boat = id; /* kapal lebih lemah tidak menggantikan yang terbaik */
+    try { G.checkAch(); } catch (e) { /* abaikan */ }
+    G.save(); return 'ok';
+  }
+  function equipBoat(id) { const s = S(); if (!owned(id)) return false; s.boat = id; G.save(); return true; }
+
+  /* syarat berlayar: level → punya kapal → tier kapal → koin tiket */
+  function check(it) {
+    const s = S(), bt = current(), secs = D.sailSecs(it, bt || D.BOI.rakit);
+    if (s.lvl < it.lvl) return { ok: false, code: 'lvl', msg: 'Butuh Lv ' + it.lvl, secs };
+    if (!bt) return { ok: false, code: 'boat', msg: 'Beli kapal dulu', secs };
+    if (bt.tier < it.tier) return { ok: false, code: 'tier', msg: 'Butuh kapal Tier ' + it.tier + '+', secs };
+    if (s.coins < it.fee) return { ok: false, code: 'coin', msg: 'Koin kurang', secs };
+    return { ok: true, code: 'ok', msg: '', secs };
+  }
+
+  const urlCache = {};
+  function boatURL(id) {
+    if (urlCache[id]) return urlCache[id];
+    let u = '';
+    try { const a = PA.WorldArt.get('boat_' + id); if (a && a.c) u = a.c.toDataURL('image/png'); } catch (e) { /* abaikan */ }
+    return (urlCache[id] = u);
+  }
+
+  /* ============================================================
+     PELABUHAN: posisi & pindah ke dermaga
+     ============================================================ */
+  const harborSpot = () => { const hb = Wd.harbor; return hb ? (hb.stand || hb) : null; };
+  function atHarbor() {
+    const st = harborSpot(), P = Pl.P;
+    return !!st && Pl.mode === 'world' && Math.hypot(P.x - st.x, P.y - st.y) <= 110;
+  }
+  /* pindah gratis ke dermaga Pelabuhan sebuah pulau (lalu, opsional, jalankan `then` setelah layar terang) */
+  function toHarbor(mid, then) {
+    if (V || Pl.sail || Pl.fade || G.fs.st !== 'idle') return false;
+    const tgt = mid || Wd.cur;
+    Pl.startFade(() => {
+      try {
+        if (Pl.mode === 'aq' && PA.Aqua) PA.Aqua.setVisit(null);
+        if (Wd.cur !== tgt) Pl.setMap(tgt);
+        const hb = Wd.harbor, st = harborSpot();
+        if (st) Pl.placeAt(st.x, st.y, hb.face);
+        PA.Render.reset(); PA.Render.warm();
+      } catch (e) { if (window.console) console.error(e); }
+      if (then) { let n = 0; const wait = () => { if (Pl.fade && n++ < 60) setTimeout(wait, 80); else { try { then(); } catch (e) { /* abaikan */ } } }; setTimeout(wait, 120); }
+    });
+    play('click'); return true;
+  }
+
+  /* ============================================================
+     PELAYARAN (animasi layar penuh)
+     ============================================================ */
+  let V = null, root = null, cvs = null, g = null, raf = 0, wd = 0, lastT = 0, TSC = 1;
+  const BS = 1.5, T_IN = 0.4, T_BOARD = 2.4, T_ARR = 2.0, T_OUT = 0.45, PIER_O = 112, PIER_D = 84;
+
+  /* titik kaki penumpang di dek & tinggi avatar (satuan piksel seni kapal 72×56, jangkar (36,46)) */
+  const DECK = { rakit: [44, 35, 28], bebek: [34, 29, 26], layar: [44, 35, 24], semangka: [30, 34, 26], nelayan: [45, 34, 22], speed: [24, 30, 22], neko: [36, 37, 26], pesiar: [56, 27, 14], galleon: [30, 33, 16], naga: [44, 35.6, 20] };
+
+  const TERR = {
+    GRASS: { land: '#4f9a48', top: '#7ccc5c', a: '#2f7a3c', b: '#4fae52', deco: 'tree' },
+    MUD: { land: '#5a5a38', top: '#7a7a48', a: '#3a6a3a', b: '#5a8a50', deco: 'tree' },
+    SAND: { land: '#d8c488', top: '#f2e2a8', a: '#3f9a4a', b: '#6cc060', deco: 'palm' },
+    PETAL: { land: '#d89ab8', top: '#f6c8dc', a: '#f08cb4', b: '#ffc0d8', deco: 'sakura' },
+    SNOW: { land: '#dce8f4', top: '#ffffff', a: '#4a8a78', b: '#7ab8a0', deco: 'pine' },
+    CAVE: { land: '#43377e', top: '#6a5cb4', a: '#5ee0ff', b: '#ff8ae0', deco: 'crystal' },
+    ASH: { land: '#3a2a2a', top: '#5c3c34', a: '#ff6a2a', b: '#ffb04a', deco: 'volcano' },
+    STAR: { land: '#24205c', top: '#4a3c98', a: '#6a58c8', b: '#ffe58a', deco: 'pine' },
+    CLOUD: { land: '#e8e0fa', top: '#ffffff', a: '#ffffff', b: '#dcd0f8', deco: 'puff' },
+    ABYSS: { land: '#12303c', top: '#245462', a: '#3ad0c8', b: '#0e4a58', deco: 'rock' },
+    VOID: { land: '#241448', top: '#4a2a88', a: '#b46cff', b: '#6ce0ff', deco: 'shard' },
+  };
+
+  const hx = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+  const mixA = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const rgb = (c, al) => 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + (al == null ? 1 : al) + ')';
+  function zpal(z) {
+    const l = D.LI[z] || D.LI.laut || D.LI.danau;
+    return { sky: l.sky.map(hx), water: l.water.map(hx), far: hx(l.far || '#7fb0a0') };
+  }
+  function palette(k) {
+    const a = V.pF, b = V.pT, m = (x, y) => mixA(x, y, k);
+    const sky = [m(a.sky[0], b.sky[0]), m(a.sky[1], b.sky[1]), m(a.sky[2], b.sky[2])];
+    const water = [m(a.water[0], b.water[0]), m(a.water[1], b.water[1]), m(a.water[2], b.water[2])];
+    const lum = (sky[0][0] * 0.3 + sky[0][1] * 0.59 + sky[0][2] * 0.11) / 255;
+    return { sky, water, far: m(a.far, b.far), lum, dark: clamp((0.32 - lum) / 0.22, 0, 1) };
+  }
+
+  const circ = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill(); };
+  const poly = (c, pts) => { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); c.fill(); };
+  function cloud(c, x, y, s) {
+    c.beginPath(); c.ellipse(x, y + 4 * s, 17 * s, 5 * s, 0, 0, 6.2832); c.fill();
+    circ(c, x - 7 * s, y + 1 * s, 6 * s); circ(c, x + 2 * s, y - 3 * s, 8 * s); circ(c, x + 10 * s, y + 1 * s, 5.5 * s);
+  }
+
+  /* hiasan daratan menurut jenis medan */
+  const DECO = {
+    tree(c, x, y, s, T) { c.fillStyle = '#6b4a2a'; c.fillRect(x - 1.4 * s, y - 8 * s, 2.8 * s, 8 * s); c.fillStyle = T.a; circ(c, x, y - 12 * s, 6.5 * s); c.fillStyle = T.b; circ(c, x - 2 * s, y - 14 * s, 3.6 * s); },
+    palm(c, x, y, s, T, t) {
+      c.strokeStyle = '#8a6a3a'; c.lineWidth = 2.2 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 3 * s, y - 9 * s, x + s, y - 17 * s); c.stroke();
+      c.strokeStyle = T.a; c.lineWidth = 2.4 * s; const sw = Math.sin(t * 1.6 + x) * 1.2 * s;
+      for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(x + s, y - 17 * s); c.quadraticCurveTo(x + i * 6 * s + sw, y - 24 * s + Math.abs(i) * 2 * s, x + i * 10 * s + sw, y - 15 * s + Math.abs(i) * 4 * s); c.stroke(); }
+    },
+    sakura(c, x, y, s, T) { c.fillStyle = '#7a4a3a'; c.fillRect(x - 1.4 * s, y - 8 * s, 2.8 * s, 8 * s); c.fillStyle = T.a; circ(c, x, y - 13 * s, 7.5 * s); circ(c, x - 5 * s, y - 10 * s, 5 * s); circ(c, x + 5 * s, y - 10 * s, 5 * s); c.fillStyle = T.b; circ(c, x - 2 * s, y - 15 * s, 3 * s); circ(c, x + 3 * s, y - 12 * s, 2.4 * s); },
+    pine(c, x, y, s, T) { c.fillStyle = '#5a4a3a'; c.fillRect(x - 1.2 * s, y - 5 * s, 2.4 * s, 5 * s); c.fillStyle = T.a; poly(c, [x - 7 * s, y - 4 * s, x, y - 15 * s, x + 7 * s, y - 4 * s]); poly(c, [x - 5.5 * s, y - 10 * s, x, y - 20 * s, x + 5.5 * s, y - 10 * s]); c.fillStyle = T.b; circ(c, x, y - 20.5 * s, 1.3 * s); },
+    puff(c, x, y, s, T) { c.fillStyle = T.b; c.beginPath(); c.ellipse(x, y - 2 * s, 11 * s, 4 * s, 0, 0, 6.2832); c.fill(); c.fillStyle = T.a; circ(c, x - 4 * s, y - 6 * s, 5 * s); circ(c, x + 3 * s, y - 8 * s, 6.5 * s); circ(c, x + 8 * s, y - 5 * s, 4 * s); },
+    crystal(c, x, y, s, T, t) {
+      c.globalAlpha = 0.2 + 0.1 * Math.sin(t * 2 + x); c.fillStyle = T.a; circ(c, x, y - 9 * s, 11 * s); c.globalAlpha = 1;
+      c.fillStyle = T.a; poly(c, [x - 4 * s, y, x - 2 * s, y - 18 * s, x + 2 * s, y - 7 * s, x + 3 * s, y]); c.fillStyle = T.b; poly(c, [x + 1 * s, y, x + 5 * s, y - 12 * s, x + 8 * s, y]);
+    },
+    volcano(c, x, y, s, T, t) {
+      c.fillStyle = '#3a2422'; poly(c, [x - 22 * s, y, x - 5 * s, y - 24 * s, x + 5 * s, y - 24 * s, x + 22 * s, y]);
+      c.fillStyle = T.a; poly(c, [x - 5 * s, y - 24 * s, x + 5 * s, y - 24 * s, x + 2 * s, y - 20 * s, x - 2 * s, y - 21 * s]);
+      c.globalAlpha = 0.25 + 0.1 * Math.sin(t * 3); c.fillStyle = T.b; circ(c, x, y - 26 * s, 8 * s); c.globalAlpha = 0.35; c.fillStyle = '#6a5a5a'; circ(c, x + 3 * s + Math.sin(t) * 2 * s, y - 33 * s, 5 * s); circ(c, x + 7 * s, y - 40 * s, 4 * s); c.globalAlpha = 1;
+    },
+    rock(c, x, y, s, T, t) { c.fillStyle = T.b; poly(c, [x - 9 * s, y, x - 6 * s, y - 10 * s, x - 1 * s, y - 15 * s, x + 5 * s, y - 9 * s, x + 9 * s, y]); c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 2.4 + x); c.fillStyle = T.a; circ(c, x - 1 * s, y - 8 * s, 1.8 * s); c.globalAlpha = 1; },
+    shard(c, x, y, s, T, t) { for (let i = 0; i < 3; i++) { const yy = y - (9 + i * 6) * s + Math.sin(t * 1.5 + i + x) * 2 * s, xx = x + (i - 1) * 7 * s; c.fillStyle = i % 2 ? T.a : T.b; poly(c, [xx, yy - 6 * s, xx + 3.5 * s, yy, xx, yy + 6 * s, xx - 3.5 * s, yy]); } },
+  };
+
+  /* daratan di tepi layar: x = garis pantai, dir +1 = daratan di kanan, -1 = di kiri */
+  function drawLand(x, dir, terr, seed) {
+    const T = TERR[terr] || TERR.GRASS, WY = V.WY, ly = WY - 25, W = V.LW, far = dir > 0 ? W + 40 : -40;
+    if ((dir > 0 && x > W + 60) || (dir < 0 && x < -60)) return;
+    g.fillStyle = T.land; g.beginPath(); g.moveTo(x, WY + 4); g.lineTo(x, WY - 3);
+    g.quadraticCurveTo(x + dir * 14, WY - 5, x + dir * 30, ly + 2); g.lineTo(far, ly); g.lineTo(far, WY + 4); g.closePath(); g.fill();
+    g.fillStyle = T.top; g.beginPath(); g.moveTo(x + dir * 30, ly + 2); g.lineTo(far, ly); g.lineTo(far, ly + 5); g.lineTo(x + dir * 30, ly + 7); g.closePath(); g.fill();
+    const f = DECO[T.deco] || DECO.tree, r = rng(seed);
+    for (let i = 0; i < 9; i++) {
+      const dx = 40 + i * 34 + r() * 14, sc = 0.9 + r() * 0.5, px = x + dir * dx;
+      if (px < -40 || px > W + 40) continue;
+      f(g, px, ly + 3, sc, T, V.t);
+    }
+  }
+  /* dermaga kayu: xEnd = ujung bebas, dir -1 = badan ke kiri, +1 = ke kanan */
+  function drawPier(xEnd, dir, len) {
+    const WY = V.WY, top = WY - 13, x0 = dir < 0 ? xEnd - len : xEnd;
+    if (x0 > V.LW + 12 || x0 + len < -12) return;
+    g.fillStyle = '#6a4626'; for (let k = 0; k * 26 <= len - 4; k++) g.fillRect(x0 + 3 + k * 26 - 1.5, top + 4, 3, 22); g.fillRect(x0 + len - 4.5, top + 4, 3, 22);
+    g.fillStyle = '#c0925a'; g.fillRect(x0, top, len, 4); g.fillStyle = '#8a6238'; g.fillRect(x0, top + 4, len, 3);
+    g.fillStyle = 'rgba(70,40,15,.45)'; for (let k = 0; k * 9 < len; k++) g.fillRect(x0 + k * 9, top, 0.7, 4);
+    const lx = dir < 0 ? xEnd - 6 : xEnd + 6;
+    g.fillStyle = '#4a3220'; g.fillRect(lx - 1, top - 20, 2, 20);
+    g.fillStyle = '#ffd877'; circ(g, lx, top - 22, 2.6); g.globalAlpha = 0.16 + 0.05 * Math.sin(V.t * 3); circ(g, lx, top - 22, 11); g.globalAlpha = 1;
+  }
+
+  /* ---------- avatar pemain ---------- */
+  function upscale(c, n) { const r = document.createElement('canvas'); r.width = c.width * n; r.height = c.height * n; const x = r.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, r.width, r.height); return r; }
+  const crispMap = new WeakMap();
+  function crisp(c, n) { let r = crispMap.get(c); if (!r) { r = upscale(c, n); crispMap.set(c, r); } return r; }
+  function buildAvatar() {
+    const s = S(); let cs = null;
+    try { cs = PA.Cosm && PA.Cosm.self ? PA.Cosm.self() : null; } catch (e) { cs = null; }
+    const sh = PA.charSheet(s.char, cs), frs = sh.right || sh.down, MX = 30, MT = 40, MB = 16, W = sh.w + MX * 2, H = sh.h + MT + MB, N = 4;
+    const mk = (fr) => {
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+      try { if (cs && PA.Cosm && PA.Cosm.draw) PA.Cosm.draw(x, cs, MX, MT, sh, 3, 0, 0); } catch (e) { /* abaikan */ }
+      x.drawImage(frs[fr % frs.length], MX, MT);
+      try { if (cs && PA.Cosm && PA.Cosm.draw) PA.Cosm.draw(x, cs, MX, MT, sh, 3, 0, 1); } catch (e) { /* abaikan */ }
+      return upscale(c, N);
+    };
+    const walk = [0, 1, 2, 3].map(mk);
+    return { walk, idle: walk[0], k: N, cx: (MX + sh.w / 2) * N, fy: (MT + sh.feetY) * N, sh: sh.h };
+  }
+  /* kaki di (x,y), tinggi badan h (satuan layar) */
+  function drawAv(x, y, h, fr, bob) {
+    const A = V.av; if (!A) return;
+    const c = fr < 0 ? A.idle : A.walk[fr & 3], q = h / (A.sh * A.k); /* kanvas sudah diperbesar A.k kali */
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(c, x - A.cx * q, y - A.fy * q + (bob || 0), c.width * q, c.height * q);
+  }
+
+  /* ---------- gerak ---------- */
+  function dist(u) {
+    const ta = V.ta, td = V.td, v = V.v;
+    if (u <= 0) return 0;
+    if (u < ta) return 0.5 * v * u * u / ta;
+    if (u < V.secs - td) return 0.5 * v * ta + v * (u - ta);
+    const r = V.secs - Math.min(u, V.secs); return V.D - 0.5 * v * r * r / td;
+  }
+  function motion(dt) {
+    const u = V.t - V.tB; let vel = 0;
+    if (u > 0 && u < V.secs) { const r = V.secs - u; vel = u < V.ta ? V.v * u / V.ta : r < V.td ? V.v * r / V.td : V.v; }
+    V.scroll = u <= 0 ? 0 : u >= V.secs ? V.D : dist(u); V.vel = vel; V.velN = vel / V.v;
+    const acc = u > 0 && u < V.ta ? 1 : 0, brk = u > V.secs - V.td && u < V.secs ? 1 : 0;
+    const want = -0.03 * acc + 0.02 * brk - 0.02 * V.spdN * V.velN;
+    V.trim = lerp(V.trim, want, 1 - Math.exp(-4 * dt));
+    if (vel > 3) {
+      V.sprayAcc += dt * (12 + 46 * V.spdN) * V.velN;
+      while (V.sprayAcc >= 1) { V.sprayAcc -= 1; if (V.parts.length < 70) V.parts.push({ x: V.bx + V.bw * 0.46, y: V.WY - 3, vx: 6 + Math.random() * 16, vy: -(16 + Math.random() * 36), age: 0, life: 0.5 + Math.random() * 0.4, r: 0.8 + Math.random() * 1.3 }); }
+      V.foamAcc += dt * (16 + 30 * V.spdN) * V.velN;
+      while (V.foamAcc >= 1) { V.foamAcc -= 1; if (V.foam.length < 60) V.foam.push({ x: V.bx - V.bw * 0.42 + Math.random() * 8, y: V.WY + Math.random() * 6, w: 3 + Math.random() * (4 + 5 * V.spdN), age: 0, life: 1.1 + Math.random() * 0.8 }); }
+    }
+    for (let i = V.parts.length - 1; i >= 0; i--) { const p = V.parts[i]; p.age += dt; if (p.age > p.life) { V.parts.splice(i, 1); continue; } p.vy += 130 * dt; p.x += (p.vx - vel * 0.55) * dt; p.y += p.vy * dt; }
+    for (let i = V.foam.length - 1; i >= 0; i--) { const f = V.foam[i]; f.age += dt; if (f.age > f.life) { V.foam.splice(i, 1); continue; } f.x -= vel * dt; }
+    V.flash = Math.max(0, V.flash - dt * 3);
+  }
+
+  /* posisi penumpang menurut waktu */
+  function avState() {
+    const b = V.t - T_IN, bw = V.bw, bx = V.bx, WY = V.WY, top = WY - 13, dk = V.deck, deckX = bx + dk.x, deckY = WY + dk.y;
+    const pe = bx - bw * 0.5 - 8, start = pe - 130;
+    if (V.t < V.tB) {
+      if (b < 1.45) return { x: lerp(start, pe, clamp(b / 1.45, 0, 1)), y: top, fr: Math.floor(Math.max(0, b) * 9) & 3, on: false };
+      if (b < 1.9) { const k = (b - 1.45) / 0.45; return { x: lerp(pe, deckX, ease(k)), y: lerp(top, deckY, k) - Math.sin(k * Math.PI) * 14, fr: 1, on: false, hop: true }; }
+      return { on: true, fr: -1 };
+    }
+    if (V.t < V.tS) return { on: true, fr: -1 };
+    const a = V.t - V.tS, pd = bx + bw * 0.5 + 20;
+    if (a < 0.4) return { on: true, fr: -1 };
+    if (a < 0.85) { const k = (a - 0.4) / 0.45; return { x: lerp(deckX, pd, ease(k)), y: lerp(deckY, top, k) - Math.sin(k * Math.PI) * 14, fr: 1, on: false, hop: true }; }
+    return { x: pd + (a - 0.85) * 70, y: top, fr: Math.floor(a * 9) & 3, on: false };
+  }
+
+  /* ---------- gambar adegan ---------- */
+  function scene() {
+    const LW = V.LW, LH = V.LH, HY = V.HY, WY = V.WY, bx = V.bx, t = V.t, ph = V.scroll;
+    g.setTransform(V.u, 0, 0, V.u, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    const p = clamp(ph / V.D, 0, 1), pl = palette(ease(clamp((p - 0.35) / 0.5, 0, 1)));
+    /* langit */
+    let gr = g.createLinearGradient(0, 0, 0, HY); gr.addColorStop(0, rgb(pl.sky[0])); gr.addColorStop(0.55, rgb(pl.sky[1])); gr.addColorStop(1, rgb(pl.sky[2]));
+    g.fillStyle = gr; g.fillRect(0, 0, LW, HY + 1);
+    if (pl.dark > 0.02) { const r = rng(77); for (let i = 0; i < 36; i++) { const sx = r() * LW, sy = r() * HY * 0.85, sz = 0.6 + r() * 0.8; g.globalAlpha = pl.dark * (0.45 + 0.55 * Math.sin(t * 2 + i * 1.3) * 0.5 + 0.25); g.fillStyle = '#fff'; g.fillRect(sx, sy, sz, sz); } g.globalAlpha = 1; }
+    if (pl.lum > 0.5) { const sx = LW * 0.8, sy = HY * 0.42, sg = g.createRadialGradient(sx, sy, 0, sx, sy, 38); sg.addColorStop(0, 'rgba(255,250,225,.95)'); sg.addColorStop(0.25, 'rgba(255,246,210,.55)'); sg.addColorStop(1, 'rgba(255,246,210,0)'); g.fillStyle = sg; g.fillRect(sx - 40, sy - 40, 80, 80); g.fillStyle = '#fffbe8'; circ(g, sx, sy, 8.5); }
+    /* awan */
+    g.fillStyle = pl.dark > 0.5 ? 'rgba(140,130,190,.4)' : 'rgba(255,255,255,.6)';
+    for (let i = 0; i < 6; i++) { const span = LW + 120, cx = (((i * 97 + 40 - ph * 0.05 - t * 2.5) % span) + span) % span - 60, cy = HY * (0.12 + 0.5 * (((i * 53) % 100) / 100)); cloud(g, cx, cy, 0.8 + (i % 3) * 0.35); }
+    /* bukit jauh di cakrawala */
+    g.fillStyle = rgb(pl.far, 0.75);
+    [[0.18, 80, 9], [0.52, 120, 13], [0.88, 70, 8]].forEach((h, i) => { const span = LW + 200, x = (((h[0] * LW - ph * 0.12) % span) + span) % span - 100; g.beginPath(); g.moveTo(x - h[1] / 2, HY + 1); g.quadraticCurveTo(x, HY - h[2] * 2, x + h[1] / 2, HY + 1); g.closePath(); g.fill(); });
+    /* pulau tujuan muncul di cakrawala */
+    { const T = TERR[V.tT] || TERR.GRASS, e = ease(p), s = lerp(0.35, 1.25, e), cx = lerp(LW + 70, LW * 0.8, e);
+      if (cx - 80 * s < LW) { g.fillStyle = rgb(mixA(pl.far, hx(T.land), 0.55)); g.beginPath(); g.moveTo(cx - 78 * s, HY + 2); g.quadraticCurveTo(cx - 40 * s, HY - 30 * s, cx, HY - 34 * s); g.quadraticCurveTo(cx + 44 * s, HY - 30 * s, cx + 78 * s, HY + 2); g.closePath(); g.fill();
+        const f = DECO[T.deco] || DECO.tree; g.globalAlpha = 0.9; f(g, cx - 18 * s, HY - 20 * s, 0.7 * s, T, t); f(g, cx + 14 * s, HY - 24 * s, 0.8 * s, T, t); g.globalAlpha = 1; } }
+    /* laut */
+    gr = g.createLinearGradient(0, HY, 0, LH); gr.addColorStop(0, rgb(mixA(pl.water[0], pl.sky[2], 0.35))); gr.addColorStop(0.2, rgb(pl.water[0])); gr.addColorStop(0.62, rgb(pl.water[1])); gr.addColorStop(1, rgb(pl.water[2]));
+    g.fillStyle = gr; g.fillRect(0, HY, LW, LH - HY);
+    const seaGr = gr;
+    waves(ph, t, 12, 0);
+    /* daratan & dermaga asal (kiri) dan tujuan (kanan) */
+    const xEndO = bx - V.bw * 0.5 - 4 - ph, xEndD = bx + V.bw * 0.5 + 6 + (V.D - ph);
+    drawLand(xEndO - PIER_O, -1, V.tF, V.seed + 3); drawPier(xEndO, -1, PIER_O);
+    drawLand(xEndD + PIER_D, 1, V.tT, V.seed + 9); drawPier(xEndD, 1, PIER_D);
+    /* tali tambat */
+    const top = WY - 13, rb = WY - 12 * BS * 0.55;
+    if (V.t < V.tB - 0.35) { const k = clamp((V.t - T_IN - (T_BOARD - 0.8)) / 0.45, 0, 1); rope(bx - V.bw * 0.36, rb, xEndO - 4, top + 2, 3 + 9 * ease(k)); }
+    else if (V.t > V.tS + 0.2) rope(bx + V.bw * 0.36, rb, xEndD + 4, top + 2, 3);
+    /* kapal + penumpang */
+    const st = avState(), bob = Math.sin(t * 2.1) * (1.1 + 0.9 * V.spdN), roll = Math.sin(t * 1.55 + 1) * 0.016 + V.trim;
+    g.save(); g.translate(bx, WY + bob); g.rotate(roll);
+    const a = V.art;
+    if (a) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(V.boatImg, -a.ox * BS, -a.oy * BS, a.w * BS, a.h * BS); } else fallbackBoat();
+    if (st.on) drawAv(V.deck.x, V.deck.y, V.deck.ah, -1, 0);
+    g.restore();
+    if (!st.on) drawAv(st.x, st.y, V.deck.ah, st.fr, 0);
+    /* lapisan air di depan lambung */
+    const fy = WY + bob * 0.3 - 1;
+    g.fillStyle = seaGr; g.beginPath(); g.moveTo(bx - V.bw, fy + 1);
+    for (let x = bx - V.bw; x <= bx + V.bw; x += 6) g.lineTo(x, fy + Math.sin((x + ph * 1.0) * 0.12 + t * 2.2) * 0.9 + 1);
+    g.lineTo(bx + V.bw, WY + 30); g.lineTo(bx - V.bw, WY + 30); g.closePath(); g.fill();
+    waves(ph, t, 12, 1);
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.1; g.beginPath();
+    for (let x = bx - V.bw * 0.62; x <= bx + V.bw * 0.62; x += 5) { const yy = fy + 1 + Math.sin((x + ph) * 0.12 + t * 2.2) * 0.9; if (x === bx - V.bw * 0.62) g.moveTo(x, yy); else g.lineTo(x, yy); }
+    g.stroke();
+    /* jejak busa, percikan, garis kecepatan */
+    g.fillStyle = '#fff';
+    V.foam.forEach((f) => { g.globalAlpha = 0.55 * (1 - f.age / f.life); g.beginPath(); g.ellipse(f.x, f.y, f.w * (0.6 + f.age * 0.5), 1.4, 0, 0, 6.2832); g.fill(); });
+    V.parts.forEach((q) => { g.globalAlpha = 0.85 * (1 - q.age / q.life); circ(g, q.x, q.y, q.r); });
+    g.globalAlpha = 1;
+    if (V.boat.spd >= 2.9 && V.velN > 0.45) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.8; const r = rng(Math.floor(t * 14)); g.beginPath(); for (let i = 0; i < 9; i++) { const x = r() * LW, y = HY + 8 + r() * (LH - HY - 10), l = 20 + r() * 50 * V.velN; g.moveTo(x, y); g.lineTo(x - l, y); } g.stroke(); }
+    /* ombak depan */
+    g.fillStyle = rgb(pl.water[2], 0.85); g.beginPath(); g.moveTo(0, LH);
+    for (let x = 0; x <= LW + 8; x += 8) g.lineTo(x, LH - 9 + Math.sin((x + ph * 1.4) * 0.045 + t * 1.8) * 3.2);
+    g.lineTo(LW + 8, LH); g.closePath(); g.fill();
+    if (V.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + (V.flash * 0.9).toFixed(3) + ')'; g.fillRect(0, 0, LW, LH); }
+  }
+  function waves(ph, t, N, near) { /* near=0: baris di belakang kapal; near=1: baris di depan lambung */
+    const HY = V.HY, LH = V.LH, LW = V.LW, WY = V.WY;
+    for (let i = 0; i < N; i++) {
+      const d = i / (N - 1), y = HY + 4 + (LH - HY - 6) * Math.pow(d, 1.7), par = 0.15 + 0.85 * d, amp = 0.5 + d * 2.2, fr = 0.05 - d * 0.03, off = ph * par + t * (4 + 14 * d);
+      if ((y >= WY - 1) !== !!near) continue;
+      g.strokeStyle = 'rgba(255,255,255,' + (0.1 + 0.12 * d).toFixed(3) + ')'; g.lineWidth = 0.6 + d * 1.2; g.beginPath();
+      for (let x = -4; x <= LW + 6; x += 7) { const yy = y + Math.sin((x + off) * fr + i * 1.7) * amp; if (x < 0) g.moveTo(x, yy); else g.lineTo(x, yy); }
+      g.stroke();
+    }
+  }
+  function rope(x1, y1, x2, y2, slack) { g.strokeStyle = '#e0cb94'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo((x1 + x2) / 2, Math.max(y1, y2) + slack, x2, y2); g.stroke(); }
+  function fallbackBoat() { g.fillStyle = '#8a5a30'; poly(g, [-40, -6, 40, -6, 30, 12, -30, 12]); g.fillStyle = '#f4efe4'; g.fillRect(-1.5, -40, 3, 34); poly(g, [2, -38, 28, -10, 2, -10]); }
+
+  /* ---------- bilah atas/bawah & kendali ---------- */
+  function bars() {
+    const e = V.el; if (!e) return;
+    let p, txt;
+    if (V.t < V.tB) { p = 0; txt = 'Naik kapal…'; }
+    else if (V.t < V.tS) { p = clamp(V.scroll / V.D, 0, 1); txt = Math.max(0, Math.ceil(V.tS - V.t)) + ' dtk'; }
+    else { p = 1; txt = 'Tiba!'; }
+    e.prog.style.width = (p * 100).toFixed(1) + '%'; if (e.eta.textContent !== txt) e.eta.textContent = txt;
+    const can = V.t >= V.tB + Math.max(3, V.secs * 0.35) && V.t < V.tS - 2.5;
+    if (can !== V.canSkip) { V.canSkip = can; e.skip.style.display = can ? '' : 'none'; }
+  }
+  function skipNow() {
+    if (!V || V.done || !V.canSkip) return;
+    V.t = Math.max(V.t, V.tS - 1.2); V.flash = 1; V.parts.length = 0; V.foam.length = 0; V.canSkip = false; if (V.el) V.el.skip.style.display = 'none'; play('click');
+  }
+  function onKey(e) { if (V && V.canSkip && (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape')) { e.preventDefault(); e.stopPropagation(); skipNow(); } }
+
+  /* ---------- siklus hidup ---------- */
+  function injectCss() {
+    if (document.getElementById('sail-css')) return;
+    const st = document.createElement('style'); st.id = 'sail-css';
+    st.textContent = [
+      '.sail{position:fixed;inset:0;z-index:9500;background:#06121c;touch-action:none;opacity:0;user-select:none;-webkit-user-select:none}',
+      '.sail .sl-cv{position:absolute;inset:0;width:100%;height:100%;display:block}',
+      '.sail .sl-top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:.6rem;padding:calc(env(safe-area-inset-top,0px) + .55rem) calc(env(safe-area-inset-right,0px) + .8rem) .7rem calc(env(safe-area-inset-left,0px) + .8rem);background:linear-gradient(rgba(5,15,30,.55),rgba(5,15,30,0));color:#fff;pointer-events:none}',
+      '.sail .sl-route{display:flex;flex-direction:column;min-width:0;text-shadow:0 2px 0 rgba(0,0,0,.45)}',
+      '.sail .sl-route b{font-size:1.05rem;font-weight:900}',
+      '.sail small{font-size:.78rem;font-weight:800;opacity:.88}',
+      '.sail .sl-boat{display:flex;align-items:center;gap:.4rem;font-weight:900;font-size:.92rem;text-shadow:0 2px 0 rgba(0,0,0,.45);text-align:right}',
+      '.sail .sl-boat span{display:flex;flex-direction:column;align-items:flex-end}',
+      '.sail .sl-bimg{height:2.3rem;width:auto}',
+      '.sail .sl-bot{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:.7rem;padding:.9rem calc(env(safe-area-inset-right,0px) + .8rem) calc(env(safe-area-inset-bottom,0px) + .6rem) calc(env(safe-area-inset-left,0px) + .8rem);background:linear-gradient(rgba(5,15,30,0),rgba(5,15,30,.55));color:#fff}',
+      '.sail .sl-prog{flex:0 1 26rem;height:.7rem;border-radius:99px;background:rgba(255,255,255,.28);border:2px solid #fff;overflow:hidden}',
+      '.sail .sl-prog i{display:block;height:100%;width:0;background:linear-gradient(#ffe38a,#ffb52e)}',
+      '.sail .sl-eta{font-weight:900;font-size:.9rem;min-width:4.4rem;text-shadow:0 2px 0 rgba(0,0,0,.45);font-variant-numeric:tabular-nums}',
+      '.sail .sl-skip{pointer-events:auto}',
+      /* menu Pelabuhan */
+      '.bimg{width:5.6rem;height:4.3rem;flex:none;display:grid;place-items:center;background:linear-gradient(#bfe6fa 0 58%,#3f8fc0 58%,#2d6fa3);border:2px solid var(--line);border-radius:12px;overflow:hidden}',
+      '.bimg img{max-width:96%;max-height:96%}',
+      '.chips{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.3rem}.chips .tag{margin:0}',
+      '.tag.okc{color:#16824a;border-color:#7fd8a8;background:#eafcf2}.tag.badc{color:#c0392b;border-color:#f2a49a;background:#fff1ef}',
+      '.item.focus{animation:slfocus 1.1s ease 2}@keyframes slfocus{50%{box-shadow:0 0 0 4px #ffd263,0 2px 0 rgba(39,80,138,.18)}}',
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+  function resize() {
+    if (!V || !cvs) return;
+    const cw = window.innerWidth || 800, ch = window.innerHeight || 400;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2); if (cw * ch * dpr * dpr > 2.1e6) dpr = Math.sqrt(2.1e6 / (cw * ch));
+    cvs.width = Math.max(2, Math.round(cw * dpr)); cvs.height = Math.max(2, Math.round(ch * dpr));
+    const u = Math.min(cvs.height / 200, cvs.width / 250);
+    V.u = u; V.LW = cvs.width / u; V.LH = cvs.height / u; V.HY = V.LH * 0.5; V.WY = V.LH * 0.74; V.bx = V.LW * 0.46;
+  }
+  function mount() {
+    injectCss();
+    const h = PA.UI.h, b = V.boat;
+    cvs = h('canvas', { class: 'sl-cv' });
+    const prog = h('i'), eta = h('span', { class: 'sl-eta' }), skip = h('button', { class: 'btn sm sl-skip', style: 'display:none', onclick: skipNow }, 'Lewati ▸▸');
+    root = h('div', { id: 'sail', class: 'sail' }, cvs,
+      h('div', { class: 'sl-top' }, h('div', { class: 'sl-route' }, h('b', null, V.title), h('small', null, V.sub)),
+        h('div', { class: 'sl-boat' }, h('img', { class: 'sl-bimg', src: boatURL(b.id), alt: '' }), h('span', null, b.name, h('small', null, 'Tier ' + b.tier + ' · ×' + b.spd.toFixed(1))))),
+      h('div', { class: 'sl-bot' }, h('div', { class: 'sl-prog' }, prog), eta, skip));
+    V.el = { prog, eta, skip }; document.body.appendChild(root);
+    g = cvs.getContext('2d'); resize();
+    window.addEventListener('resize', resize); window.addEventListener('keydown', onKey, true);
+  }
+  function doTeleport() {
+    if (!V || V.tp) return; V.tp = true;
+    try { const d = V.dest; Pl.placeAt(d.x, d.y, d.dir); PA.Render.reset(); PA.Render.warm(); } catch (e) { if (window.console) console.error(e); }
+    try { G.save(); } catch (e) { /* abaikan */ }
+  }
+  function frame(dt) {
+    V.t += dt; const t = V.t;
+    if (!V.tp && t >= T_IN) { doTeleport(); V.cover = true; } /* dunia sudah di tujuan, tertutup layar animasi */
+    if (!V.out && t >= V.tA) { V.out = true; V.cover = false; try { Pl.scanHidden(); } catch (e) { /* abaikan */ } }
+    if (t >= V.tE) { finish(); return; }
+    const sf = V.sfx;
+    if (!sf.cast && t >= T_IN + T_BOARD - 0.5) { sf.cast = true; play('cast'); }
+    if (!sf.hop && t >= T_IN + 1.45) { sf.hop = true; play('splash'); }
+    if (!sf.dock && t >= V.tS) { sf.dock = true; play('unlock'); }
+    root.style.opacity = clamp(t < T_IN ? t / T_IN : t > V.tA ? 1 - (t - V.tA) / T_OUT : 1, 0, 1).toFixed(3);
+    motion(dt); scene(); bars();
+  }
+  function loop(now) {
+    if (!V) return;
+    raf = requestAnimationFrame(loop);
+    const cap = PA.Perf && PA.Perf.fpsCap ? PA.Perf.fpsCap() : 60;
+    if (cap < 90 && now - lastT < 1000 / cap - 3) return;
+    const dt = clamp((now - lastT) / 1000, 0, 0.05) * TSC; lastT = now;
+    try { frame(dt); } catch (e) { if (window.console) console.error(e); if (V && ++V.errs > 3) finish(); }
+  }
+  function finish() {
+    const v = V; if (!v || v.done) return; v.done = true;
+    clearTimeout(wd); cancelAnimationFrame(raf);
+    try { if (!v.tp) doTeleport(); } catch (e) { /* abaikan */ }
+    v.cover = false;
+    try { window.removeEventListener('resize', resize); window.removeEventListener('keydown', onKey, true); } catch (e) { /* abaikan */ }
+    try { if (root && root.parentNode) root.parentNode.removeChild(root); } catch (e) { /* abaikan */ }
+    root = cvs = g = null; V = null; Pl.sail = null;
+    try { Pl.scanHidden(); } catch (e) { /* abaikan */ }
+    try { PA.Render.snap(); } catch (e) { /* abaikan */ }
+    try { G.save(); } catch (e) { /* abaikan */ }
+  }
+  function startVoyage(o) {
+    const bt = o.boat, spd = bt.spd || 1, ta = Math.min(1.4, o.secs * 0.3), td = ta, v = 38 * spd;
+    const art = (() => { try { return PA.WorldArt.get('boat_' + bt.id); } catch (e) { return null; } })();
+    const dk = DECK[bt.id] || [40, 34, 22], ox = art ? art.ox : 36, oy = art ? art.oy : 46;
+    const tB = T_IN + T_BOARD, tS = tB + o.secs, tA = tS + T_ARR;
+    V = {
+      kind: o.kind, it: o.it, boat: bt, secs: o.secs, dest: o.dest, title: o.title, sub: o.sub,
+      pF: zpal(o.zFrom), pT: zpal(o.zTo), tF: o.tFrom || 'GRASS', tT: o.tTo || 'GRASS', seed: o.seed | 0,
+      t: 0, cover: false, tp: false, done: false, out: false, flash: 0, errs: 0, canSkip: false,
+      v, ta, td, D: v * (o.secs - (ta + td) / 2), scroll: 0, vel: 0, velN: 0, trim: 0, spdN: Math.min(1, spd / 6), sprayAcc: 0, foamAcc: 0,
+      tB, tS, tA, tE: tA + T_OUT, parts: [], foam: [], u: 1, LW: 400, LH: 200, HY: 100, WY: 148, bx: 184,
+      art, bw: (art ? art.w : 72) * BS, deck: { x: (dk[0] - ox) * BS, y: (dk[1] - oy) * BS, ah: dk[2] * BS },
+      sfx: { cast: false, hop: false, dock: false }, boatImg: art ? crisp(art.c, 2) : null, av: null, el: null,
+    };
+    Pl.sail = V;
+    try { V.av = buildAvatar(); } catch (e) { V.av = null; if (window.console) console.error(e); }
+    try { mount(); lastT = performance.now(); raf = requestAnimationFrame(loop); } catch (e) { if (window.console) console.error(e); finish(); return false; }
+    wd = setTimeout(finish, (V.tE + 10) * 1000);
+    play('click');
+    return true;
+  }
+
+  /* ---------- naik kapal / pulang ---------- */
+  function go(id) {
+    const it = D.IL[id]; if (!it) return false;
+    if (V || Pl.sail || Pl.fade) return false;
+    if (G.fs.st !== 'idle') { toast('Selesaikan memancing dulu', 'warn'); return false; }
+    if (Wd.cur !== it.map) { toast('Tujuan itu ada di ' + mapName(it.map) + '.', 'warn'); return false; }
+    if (!atHarbor()) { toast('Naik kapal dari dermaga Pelabuhan.', 'warn'); return false; }
+    const ck = check(it); if (!ck.ok) { toast(ck.msg, 'warn'); play('error'); return false; }
+    const isl = (Wd.isles || []).find((x) => x.id === id); if (!isl) { toast('Pulau tidak ditemukan.', 'bad'); return false; }
+    const s = S(), found = !!(s.found && s.found[id]), bt = current();
+    s.coins -= it.fee; s.sailed = (s.sailed | 0) + 1; G.save();
+    const ok = startVoyage({
+      kind: 'go', it, boat: bt, secs: ck.secs, dest: { x: isl.arrive.x, y: isl.arrive.y, dir: isl.face },
+      title: found ? mapName(it.map) + '  ➜  ' + it.name : 'Menuju pulau rahasia…', sub: found ? 'Tiket ' + fmtFull(it.fee) + ' koin' : 'Tiket ' + fmtFull(it.fee) + ' koin · tujuan belum ditemukan',
+      zFrom: seaZone(it.map), zTo: it.zone, tFrom: mapTerr(it.map), tTo: it.terr, seed: id.length * 7 + it.lvl,
+    });
+    if (!ok) { s.coins += it.fee; s.sailed = Math.max(0, (s.sailed | 0) - 1); G.save(); }
+    return ok;
+  }
+  function back(it) {
+    if (V || Pl.sail || Pl.fade || !it) return false;
+    const hb = Wd.harbor, st = harborSpot(); if (!st) return false;
+    const bt = current() || D.BOI.rakit;
+    return startVoyage({
+      kind: 'back', it, boat: bt, secs: D.sailSecs(it, bt), dest: { x: st.x, y: st.y, dir: hb.face },
+      title: it.name + '  ➜  Pelabuhan ' + mapName(it.map), sub: 'Pulang gratis',
+      zFrom: it.zone, zTo: seaZone(it.map), tFrom: it.terr, tTo: mapTerr(it.map), seed: id7(it.id) + 5,
+    });
+  }
+  const id7 = (s) => { let n = 0; for (let i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) | 0; return Math.abs(n) % 997; };
+  function nearestIsle() {
+    const P = Pl.P, TS = Wd.TS; let best = null, bd = 1e9;
+    (Wd.isles || []).forEach((i) => { const d = Math.hypot(P.x - i.cx * TS, P.y - i.cy * TS); if (d < bd) { bd = d; best = i; } });
+    return best && D.IL[best.id] ? D.IL[best.id] : null;
+  }
+  function askReturn() {
+    if (V || Pl.sail || Pl.fade) return;
+    if (G.fs.st !== 'idle') { toast('Selesaikan memancing dulu', 'warn'); return; }
+    const it = nearestIsle(); if (!it) return;
+    const secs = D.sailSecs(it, current() || D.BOI.rakit);
+    PA.UI.ask('Pulang ke Pelabuhan ' + mapName(it.map) + '? Gratis, perjalanan sekitar ' + secs + ' detik.', () => { back(it); });
+  }
+
+  /* ============================================================
+     MENU PELABUHAN
+     ============================================================ */
+  let subTab = 'berlayar', focusId = null;
+  function openFor(locId) {
+    const it = D.IL[locId]; if (!it) return;
+    focusId = locId; subTab = 'berlayar';
+    PA.UI.open('pelabuhan');
+  }
+  function tabPort(b) {
+    const U = PA.UI, h = U.h, ico = U.ico, coin = U.coin, s = S(), bt = current();
+    const bar = h('div', { class: 'sub' }, [['berlayar', 'Berlayar'], ['kapal', 'Kapal']].map(([k, n]) => h('button', { class: 'btn sm' + (subTab === k ? ' on' : ''), onclick: () => { subTab = k; play('tab'); U.refresh(); } }, n)));
+    b.appendChild(bar);
+    if (subTab === 'kapal') return tabBoats(b);
+    /* kartu kapal yang dipakai */
+    b.appendChild(h('div', { class: 'item' + (bt ? ' eq' : '') },
+      h('div', { class: 'bimg' }, bt && h('img', { src: boatURL(bt.id), alt: '' }), !bt && ico('boat', 'big')),
+      h('div', { class: 'grow' },
+        h('h4', null, bt ? bt.name : 'Belum punya kapal', bt && h('span', { class: 'tag' }, 'Tier ' + bt.tier)),
+        h('p', null, bt ? 'Kecepatan ×' + bt.spd.toFixed(1) + ' · makin cepat, makin singkat perjalanannya.' : 'Kapal termurah: Rakit Bambu, ' + fmtFull(D.BOI.rakit.price) + ' koin (Lv ' + D.BOI.rakit.lvl + ').')),
+      h('div', { class: 'act' }, h('button', { class: 'btn sm' + (bt ? '' : ' cta'), onclick: () => { subTab = 'kapal'; play('tab'); U.refresh(); } }, bt ? 'Ganti Kapal' : 'Beli Kapal'))));
+    const dock = atHarbor();
+    b.appendChild(h('p', { class: 'small dim', style: 'margin:.45rem 0 .2rem' }, dock ? 'Kamu di dermaga. Pilih tujuan, lalu ketuk Berlayar. Pulang dari pulau rahasia gratis.' : 'Naik kapal hanya dari dermaga Pelabuhan di tiap pulau. Ketuk "Ke Pelabuhan" (gratis).'));
+    const list = h('div', { class: 'list' }); b.appendChild(list);
+    let lastMap = null;
+    D.ISLES.forEach((it) => {
+      if (it.map !== lastMap) { lastMap = it.map; list.appendChild(h('div', { class: 'sect' }, mapName(it.map) + (it.map === Wd.cur ? ' (kamu di sini)' : ''))); }
+      const found = !!(s.found && s.found[it.id]), ck = check(it), here = Wd.cur === it.map, ready = here && dock;
+      const lz = D.LI[it.zone] || D.LI.danau;
+      const chip = (okc, txt) => h('span', { class: 'tag ' + (okc ? 'okc' : 'badc') }, txt);
+      let btn;
+      if (!ready) btn = h('button', { class: 'btn sm', onclick: () => { focusId = it.id; if (toHarbor(it.map, () => PA.UI.open('pelabuhan'))) U.close(); else toast('Selesaikan memancing dulu', 'warn'); } }, 'Ke Pelabuhan');
+      else if (!ck.ok) btn = h('button', { class: 'btn sm', disabled: true }, ck.code === 'tier' ? 'Kapal kurang' : ck.msg);
+      else btn = h('button', { class: 'btn sm cta', onclick: () => U.ask('Berlayar ke ' + (found ? it.name : 'pulau rahasia') + '? Tiket ' + fmtFull(it.fee) + ' koin, perjalanan sekitar ' + ck.secs + ' detik.', () => { U.close(); go(it.id); }) }, 'Berlayar');
+      const row = h('div', { class: 'item' + (focusId === it.id ? ' focus' : ''), 'data-isle': it.id },
+        h('div', { class: 'ic', style: found ? `background:linear-gradient(${lz.sky[0]} 0 45%, ${lz.water[0]} 45% 70%, ${lz.water[2]} 70%);width:4rem` : 'width:4rem' }, !found && ico('lock', 'big')),
+        h('div', { class: 'grow' },
+          h('h4', null, found ? it.name : '??? Pulau Rahasia', found && h('span', { class: 'tag', style: 'color:#b8860b' }, 'Ditemukan')),
+          h('p', null, found ? 'Pulang dari sana gratis lewat dermaga pulau.' : it.clue),
+          h('div', { class: 'chips' }, chip(s.lvl >= it.lvl, 'Lv ' + it.lvl), chip(!!bt && bt.tier >= it.tier, 'Kapal T' + it.tier + '+'), chip(s.coins >= it.fee, 'Tiket ' + fmtFull(it.fee)), h('span', { class: 'tag' }, '⏱ ' + ck.secs + ' dtk'))),
+        h('div', { class: 'act' }, btn));
+      list.appendChild(row);
+    });
+    if (focusId) { const id = focusId; focusId = null; setTimeout(() => { const el = b.querySelector('[data-isle="' + id + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }, 40); }
+  }
+  function tabBoats(b) {
+    const U = PA.UI, h = U.h, ico = U.ico, coin = U.coin, s = S(), list = h('div', { class: 'list' });
+    b.appendChild(h('p', { class: 'small dim', style: 'margin:.1rem 0 .4rem' }, 'Kapal lebih mahal = lebih cepat sampai. Tujuan jauh butuh Tier kapal yang cukup.'));
+    b.appendChild(list);
+    D.BOATS.slice().sort((a, c) => a.tier - c.tier).forEach((bt) => {
+      const own = owned(bt.id), eq = own && s.boat === bt.id, lock = !own && s.lvl < bt.lvl;
+      let btn;
+      if (eq) btn = h('button', { class: 'btn sm', disabled: true }, 'Dipakai');
+      else if (own) btn = h('button', { class: 'btn sm ok', onclick: () => { equipBoat(bt.id); play('tab'); toast(bt.name + ' dipakai', 'good'); U.refresh(); } }, 'Pakai');
+      else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + bt.lvl);
+      else btn = h('button', { class: 'btn sm cta', disabled: s.coins < bt.price, onclick: () => U.ask('Beli ' + bt.name + ' seharga ' + fmtFull(bt.price) + ' koin?', () => { const r = buyBoat(bt.id); play(r === 'ok' ? 'buy' : 'error'); if (r === 'ok') toast(bt.name + ' dibeli!', 'good'); U.refresh(); }) }, 'Beli ', coin(bt.price));
+      list.appendChild(h('div', { class: 'item' + (eq ? ' eq' : '') + (lock ? ' lock' : '') },
+        h('div', { class: 'bimg' }, h('img', { src: boatURL(bt.id), alt: bt.name })),
+        h('div', { class: 'grow' },
+          h('h4', null, bt.name, h('span', { class: 'tag' }, 'Tier ' + bt.tier), bt.tag && h('span', { class: 'tag', style: 'color:#b8860b' }, bt.tag)),
+          h('p', null, bt.desc),
+          h('div', { class: 'chips' }, h('span', { class: 'tag' }, '⚡ ×' + bt.spd.toFixed(1) + ' cepat'), h('span', { class: 'tag ' + (s.lvl >= bt.lvl ? 'okc' : 'badc') }, 'Lv ' + bt.lvl), !own && h('span', { class: 'tag ' + (s.coins >= bt.price ? 'okc' : 'badc') }, fmtFull(bt.price) + ' koin'))),
+        h('div', { class: 'act' }, btn)));
+    });
+  }
+
+  try { injectCss(); } catch (e) { /* abaikan */ }
+  /* petunjuk saat level pertama kapal tercapai */
+  try { G.on('level', (lv) => { if (lv === D.BOI.rakit.lvl) toast('Kapal pertama bisa dibeli di Pelabuhan (dermaga kayu) tiap pulau!', 'good'); }); } catch (e) { /* abaikan */ }
+  try { if (PA.UI && PA.UI.registerTab && !PA.UI.TABS.find((t) => t.id === 'pelabuhan')) PA.UI.registerTab({ id: 'pelabuhan', n: 'Pelabuhan', i: 'boat', fn: tabPort, hid: true }); } catch (e) { if (window.console) console.error(e); }
+
+  return {
+    owned, boat: current, mooredId, buyBoat, equipBoat, check, boatURL, atHarbor, toHarbor, go, back, askReturn, openFor,
+    get active() { return V; }, setTimeScale(k) { TSC = k > 0 ? k : 1; },
+  };
+})();
+
+;
 /* js/voice.js */
 /* RaDelWish MANIA — Voice room (WebRTC mesh, sinyal lewat presence Firebase) + pemutar musik YouTube/Spotify
    dengan "pulau dinamis" di tengah atas layar. */
@@ -12379,7 +13290,7 @@ PA.Cloud = (function () {
 
   const closeMenu = () => PA.Hud.closePops();
 
-  const NEAR_VERB = { toko: 'Masuk Toko', akuarium_room: 'Masuk Akuarium', karakter: 'Salon Karakter', skill: 'Kuil Skill', misi: 'Papan Misi', peta: 'Peta Dunia', tas: 'Statistik & Tas', aq_exit: 'Keluar', aq_tank: 'Atur Ikan Pajangan', aq_deco: 'Ganti Tema' };
+  const NEAR_VERB = { toko: 'Masuk Toko', akuarium_room: 'Masuk Akuarium', karakter: 'Salon Karakter', skill: 'Kuil Skill', misi: 'Papan Misi', peta: 'Peta Dunia', tas: 'Statistik & Tas', aq_exit: 'Keluar', aq_tank: 'Atur Ikan Pajangan', aq_deco: 'Ganti Tema', pelabuhan: 'Naik Kapal', pulang: 'Pulang Naik Kapal' };
   function hud(force) {
     const s = S(), fs = G.fs, rod = G.rodOf(), bait = G.baitOf();
     if (force) for (const k in cache) delete cache[k];
@@ -12418,7 +13329,7 @@ PA.Cloud = (function () {
     if (!Hd.editing) pw.style.display = showP ? 'block' : 'none';
     if (showP) { pw.querySelector('.fill').style.width = (fs.power * 100).toFixed(1) + '%'; pw.querySelector('.mark').style.left = `calc(${(fs.power * 100).toFixed(1)}% - 2px)`; }
     // tombol interaksi
-    const n = Play.near, ib = $('inter'), show = !!n && st === 'idle' && !Play.fade && !fs.auto;
+    const n = Play.near, ib = $('inter'), show = !!n && st === 'idle' && !Play.fade && !Play.sail && !fs.auto;
     if (!Hd.editing) ib.hidden = !show;
     if (show) { const t = (n.isl && n.label) || NEAR_VERB[n.act] || n.label; if (cache.inter !== t) { cache.inter = t; ib.querySelector('span').textContent = t; } }
     $('actcap').textContent = inRoom ? '' : sel ? (Hd.isHeld() ? 'LEPAS IKAN' : 'PEGANG IKAN') : st === 'idle' ? 'LEMPAR PANCING' : st === 'reel' ? 'TARIK IKAN' : st === 'bite' ? 'ANGKAT!' : 'TOMBOL PANCING';
@@ -12426,7 +13337,7 @@ PA.Cloud = (function () {
   U.hud = hud;
 
   /* ---------- aksi memancing ---------- */
-  const blocked = () => PA.Hud.editing || U.isOpen() || cardOpen || !$('dlg').hidden || !$('tut').hidden || !$('help').hidden || $('splash') || Play.fade;
+  const blocked = () => PA.Hud.editing || U.isOpen() || cardOpen || !$('dlg').hidden || !$('tut').hidden || !$('help').hidden || $('splash') || Play.fade || Play.sail;
   function press() {
     PA.Audio.init(); PA.Audio.resume(); startMusicOnce();
     if (blocked()) return;
@@ -12587,7 +13498,8 @@ PA.Cloud = (function () {
         h('div', { class: 'hgrid' },
           row('', 'Toko, Rumah Akuarium, Salon Karakter, Kuil Skill, Papan Misi: berjalan ke depan bangunan lalu tekan AKSI.'),
           row('', 'Perairan baru terkunci sampai kamu membukanya (level + koin). Arahkan lemparan ke air untuk membukanya.'),
-          row('', 'Ada 3 spot tersembunyi dengan ikan di atas Eternal. Jelajahi tebing, gua, dan ujung pulau.'),
+          row('KAPAL', 'Di Pelabuhan (dermaga kayu) tiap pulau kamu bisa membeli kapal dan berlayar ke pulau rahasia di tengah laut. Kapal lebih mahal = lebih cepat sampai. Syarat: level, Tier kapal, dan tiket koin. Pulang gratis lewat Dermaga Pulang.'),
+          row('', 'Ada 9 pulau rahasia dengan ikan di atas Eternal. Petunjuknya ada di Peta (kartu Pelabuhan Kapal). Memancing di sana butuh level yang cukup.'),
           row('', 'Ikan bisa Mungil, Giant, Ultra Giant, Kolosal, atau Gigantic. Makin besar makin mahal.'))),
       h('div', { class: 'btns', style: 'padding:.5rem' }, h('button', { class: 'btn cta', style: 'flex:1', onclick: closeHelp }, 'Mengerti'))));
     PA.Audio.play('tab');
@@ -12764,7 +13676,7 @@ PA.Cloud = (function () {
     }
     updateInput();
     Play.update(dt, !blocked() && !modal);
-    PA.Render.frame(dt);
+    if (!(Play.sail && Play.sail.cover)) PA.Render.frame(dt); /* layar penuh animasi kapal menutup dunia: hemat tenaga */
     hudT += dt; saveT += dt;
     if (hudT > 0.09) { hudT = 0; hud(false); }
     if (saveT > 10) { saveT = 0; savePos(); G.save(); }

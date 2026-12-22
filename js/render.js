@@ -331,10 +331,22 @@ PA.Render = (function () {
     const c = document.createElement('canvas'); c.width = c.height = CH; const x = c.getContext('2d'); x.fillStyle = '#1f66a8'; x.fillRect(0, 0, CH, CH);
     return (fbChunk = { c, foam: null, h1: null, h2: null, sp: [], water: false });
   }
+  /* dunia 320×224 = 1120 chunk: simpan paling banyak CHUNK_CAP, buang yang terjauh dari kamera supaya memori tetap ringan */
+  const CHUNK_CAP = 400; let chunkN = 0;
+  function clearChunks() { chunks.fill(undefined); chunkN = 0; }
+  function evictChunks(cx, cy) {
+    const arr = [];
+    for (let i = 0; i < chunks.length; i++) if (chunks[i] && chunks[i] !== fbChunk) arr.push([((i % CX) - cx) ** 2 + (((i / CX) | 0) - cy) ** 2, i]);
+    arr.sort((a, b) => b[0] - a[0]);
+    const drop = arr.length - Math.floor(CHUNK_CAP * 0.78);
+    for (let k = 0; k < drop; k++) { chunks[arr[k][1]] = undefined; chunkN--; }
+  }
   function chunkAt(cx, cy) {
     const i = cy * CX + cx; let ch = chunks[i]; if (ch) return ch;
     try { ch = bake(cx, cy); } catch (e) { if (window.console) console.error('bake chunk ' + cx + ',' + cy, e); ch = fallbackChunk(); }
-    return (chunks[i] = ch);
+    chunks[i] = ch;
+    if (ch !== fbChunk && ++chunkN > CHUNK_CAP) evictChunks(cx, cy);
+    return ch;
   }
 
   /* ============================================================
@@ -527,7 +539,15 @@ PA.Render = (function () {
     ctx.globalAlpha = day ? 1 : 0.4; ctx.imageSmoothingEnabled = true; ctx.drawImage(shTex, cx - w / 2, Math.round(y) - h / 2, w, h); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
   }
   const objVis = [];
+  const MOOR_S = 0.74;
   function drawObj(o) {
+    if (o.kind === 'moored') { /* kapal tertambat di dermaga: tampil kapal yang sedang dipakai pemain */
+      const a = PA.WorldArt.get('boat_' + (PA.Sail ? PA.Sail.mooredId() : 'rakit'), 0); if (!a) return;
+      const mx = Math.round(o.x - cam.x), my = Math.round(o.y - cam.y), bob = Math.round(Math.sin(TT * 1.3 + o.x) * 0.8);
+      ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(mx, my + 1, 26, 3.4, 0, 0, 6.2832); ctx.fill(); ctx.restore();
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'medium';
+      ctx.drawImage(a.c, mx - a.ox * MOOR_S, my - a.oy * MOOR_S + bob, a.w * MOOR_S, a.h * MOOR_S); ctx.imageSmoothingEnabled = false; return;
+    }
     const art = PA.WorldArt.get(o.kind, o.v || 0); if (!art) return;
     const sx = Math.round(o.x - cam.x), sy = Math.round(o.y - cam.y), dx = sx - art.ox, dy = sy - art.oy;
     if (SHAD[o.kind] && !o.water) shadow(sx, sy - 1, SHAD[o.kind]);
@@ -1040,7 +1060,7 @@ PA.Render = (function () {
   const clampZ = (z) => { const r = zoomRange(); return z < r[0] ? r[0] : z > r[1] ? r[1] : z; };
   function snapZoom(z) { const b = baseScale(), d = dprNow(), c = clampZ(z); if (b * c < 1) return c; return clampZ(Math.max(1, Math.round(b * c * d) / d) / b); } // pas ke piksel perangkat → piksel tetap tajam
   function applyScale(force) {
-    const gu = GUV(); if (gu !== curGU) { curGU = gu; chunks.fill(undefined); } // layar/tingkat berubah: tanah dipanggang ulang pada resolusi yang cocok
+    const gu = GUV(); if (gu !== curGU) { curGU = gu; clearChunks(); } // layar/tingkat berubah: tanah dipanggang ulang pada resolusi yang cocok
     const vw = window.innerWidth, vh = window.innerHeight, S = baseScale() * (zoomC = clampZ(zoomC));
     const nW = Math.ceil(vw / S), nH = Math.ceil(vh / S);
     const LVp = PA.Perf ? PA.Perf.lv() : { cap: 1900000, qMax: 3, hdDpr: 1.5, hd: true };
@@ -1279,7 +1299,7 @@ PA.Render = (function () {
   const API = {
     init, frame, emit, FX, burst, splash, ghostPop, clearGhosts, resize, ring,
     fishHD: (fr) => fishHD(fr),
-    reloadWorld() { chunks.fill(undefined); try { prepWater(); } catch (e) { if (window.console) console.error(e); } try { snapCam(); } catch (e) {} },
+    reloadWorld() { clearChunks(); try { prepWater(); } catch (e) { if (window.console) console.error(e); } try { snapCam(); } catch (e) {} },
     get L() { return {}; }, get W() { return W; }, get H() { return H; }, get SC() { return SC; }, get cam() { return cam; },
     opetCount: () => OPETS.size, zoomLive, zoomEnd, zoomRange, get zoom() { return zoomC; }, get zoomTarget() { return zoomT; },
     toScreen(wx, wy) { const r = cv.getBoundingClientRect(), k = r.width / W; return { x: r.left + (wx - cam.x) * k, y: r.top + (wy - cam.y) * k }; },
@@ -1295,7 +1315,7 @@ PA.Render = (function () {
     snap: snapCam,
     bakeChunk: chunkAt,
     chunkW() { const k = chunks.find((c) => c); return k ? k.c.width : 0; },
-    applyQuality() { hdMap = new WeakMap(); hdMap2 = hdMap; cosCache.clear(); if (curGU !== GUV()) { curGU = GUV(); chunks.fill(undefined); } applyScale(true); },
+    applyQuality() { hdMap = new WeakMap(); hdMap2 = hdMap; cosCache.clear(); if (curGU !== GUV()) { curGU = GUV(); clearChunks(); } applyScale(true); },
     get Q() { return Q; },
   };
   return API;

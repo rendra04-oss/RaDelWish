@@ -10,7 +10,7 @@ PA.Play = (function () {
   const P = { x: 0, y: 0, dir: 0, aim: Math.PI / 2, moving: false, wt: 0, step: 0, area: null, aimShow: 0 };
   const pet = { x: 0, y: 0, dir: 3, wt: 0, moving: false, hop: 0 };
   const inp = { mx: 0, my: 0, aimOn: false, ax: 0, ay: 0 };
-  const Play = { P, pet, inp, mode: 'world', near: null, fade: null, inited: false, speed: 54 };
+  const Play = { P, pet, inp, mode: 'world', near: null, fade: null, sail: null, inited: false, speed: 54 };
   let areaT = 0, hidT = 0, saveT = 0, trail = [];
   const sceneOf = () => (Play.mode === 'aq' && PA.Aqua ? PA.Aqua : Wd);
 
@@ -20,6 +20,9 @@ PA.Play = (function () {
 
   Play.init = function () {
     const s = S();
+    /* dunia diperluas (pulau kini di tengah laut 320×224): geser posisi simpanan lama sekali saja */
+    if ((s.wv | 0) < 2) { if (s.pos && typeof s.pos.x === 'number' && typeof s.pos.y === 'number') s.pos = { x: s.pos.x + Wd.OX * TS, y: s.pos.y + Wd.OY * TS }; s.wv = 2; }
+    Play.sail = null;
     Wd.load(s.map || 'pemula'); if (PA.Render && PA.Render.reloadWorld) PA.Render.reloadWorld();
     let px = Wd.spawn.x, py = Wd.spawn.y;
     if (s.pos && typeof s.pos.x === 'number' && typeof s.pos.y === 'number' && !Wd.boxBlocked(s.pos.x, s.pos.y)) { px = s.pos.x; py = s.pos.y; }
@@ -48,7 +51,7 @@ PA.Play = (function () {
       else if (f.dir < 0 && f.a <= 0) Play.fade = null;
     }
     let mx = inp.mx, my = inp.my, mag = Math.hypot(mx, my);
-    const free = canMove && fs.st === 'idle' && !Play.fade;
+    const free = canMove && fs.st === 'idle' && !Play.fade && !Play.sail;
     P.moving = false;
     if (free && mag > 0.02) {
       if (mag > 1) { mx /= mag; my /= mag; mag = 1; }
@@ -78,8 +81,8 @@ PA.Play = (function () {
         if (P.area && P.area.id !== 'aq') { P.area = G.area = { id: 'aq', name: 'Rumah Akuarium', loc: 'danau' }; G.emit('area', P.area); }
       }
     }
-    if (hidT > 0.3 && Play.mode === 'world') { hidT = 0; checkHidden(); }
-    if (saveT > 4 && Play.mode === 'world' && fs.st === 'idle') { saveT = 0; S().pos = { x: Math.round(P.x), y: Math.round(P.y) }; }
+    if (hidT > 0.3 && Play.mode === 'world' && !Play.sail) { hidT = 0; checkHidden(); }
+    if (saveT > 4 && Play.mode === 'world' && fs.st === 'idle' && !Play.sail) { saveT = 0; S().pos = { x: Math.round(P.x), y: Math.round(P.y) }; }
   };
   function updatePet(dt) {
     const sh = PA.petSheet && PA.petSheet(S().pet);
@@ -112,6 +115,9 @@ PA.Play = (function () {
     G.emit('found', h);
     G.save();
   }
+  Play.scanHidden = checkHidden;
+  /* pulau rahasia: butuh level yang cukup untuk memancing di perairannya (juga bila level turun karena Bangkit) */
+  const isleGate = (x, y) => { const it = Wd.isleAt ? Wd.isleAt(x, y) : null; return it && S().lvl < it.lvl ? it : null; };
 
   /* ---------- melempar ke air ---------- */
   const reach = (power) => 20 + power * 78;
@@ -139,6 +145,7 @@ PA.Play = (function () {
     const tg = Play.target(fs.power);
     const fail = (m, kind) => { G.setState('idle'); if (!silent && m) U().toast(m, kind || 'bad'); return false; };
     if (!tg.ok) return fail(tg.msg);
+    const ig = isleGate(tg.x, tg.y); if (ig) return fail('Butuh Lv ' + ig.lvl + ' untuk memancing di ' + ig.name + '.', 'warn');
     const cz = Play.canFishZone(tg.zone);
     if (!cz.ok) {
       if (cz.locked) {
@@ -163,9 +170,10 @@ PA.Play = (function () {
   };
   /* auto-mancing: lempar sendiri ke arah bidik terakhir */
   Play.autoCast = function () {
-    if (Play.mode !== 'world' || G.fs.st !== 'idle' || Play.fade) return 0;
+    if (Play.mode !== 'world' || G.fs.st !== 'idle' || Play.fade || Play.sail) return 0;
     const tg = Play.target(0.86);
     if (!tg.ok) return -1;
+    if (isleGate(tg.x, tg.y)) return -2;
     const cz = Play.canFishZone(tg.zone);
     if (!cz.ok) return -2;
     if (!G.beginCharge()) return 0;
@@ -175,10 +183,11 @@ PA.Play = (function () {
 
   /* ---------- interaksi ---------- */
   Play.interact = function () {
-    const n = Play.near; if (!n || Play.fade || G.fs.st !== 'idle') return false;
+    const n = Play.near; if (!n || Play.fade || Play.sail || G.fs.st !== 'idle') return false;
     const act = n.act;
     if (act === 'akuarium_room') { Play.enterAq(); return true; }
     if (act === 'aq_exit') { Play.exitAq(); return true; }
+    if (act === 'pulang') { if (PA.Sail) PA.Sail.askReturn(); return true; }
     const vz = PA.Aqua && PA.Aqua.visiting();
     if (act === 'aq_tank') { if (vz) U().toast(PA.Aqua.labelFor(n.slot), ''); else U().open('akuarium', { sub: 'tank' }); return true; }
     if (act === 'aq_deco') { if (vz) U().toast('Konsol milik ' + vz.n, ''); else U().open('akuarium', { sub: 'tema' }); return true; }
@@ -222,7 +231,8 @@ PA.Play = (function () {
     P.area = null; trail = []; G.emit('mapchange', mid);
   };
   Play.teleportTo = function (loc) {
-    if (G.fs.st !== 'idle') return false;
+    if (G.fs.st !== 'idle' || Play.sail) return false;
+    if (D.IL && D.IL[loc]) { if (PA.Sail) PA.Sail.openFor(loc); return true; } /* pulau rahasia di laut: hanya lewat kapal */
     const mid = Wd.mapOfLoc(loc);
     const go = () => {
       if (Wd.cur !== mid) Play.setMap(mid);
@@ -240,6 +250,14 @@ PA.Play = (function () {
   };
   Play.teleportMapXY = function (mid, x, y) { const go = () => { if (Wd.cur !== mid) Play.setMap(mid); Play.teleportXY(x, y); S().pos = { x: Math.round(x), y: Math.round(y) }; }; if (Play.mode === 'aq') { Play.mode = 'world'; go(); return; } Play.startFade(go); };
   Play.teleportXY = function (x, y) { P.x = x; P.y = y; pet.x = x; pet.y = y + 8; Play.near = null; };
+  /* tempatkan pemain (dipakai kapal): posisi + hadap + label area + cek tempat rahasia + simpan posisi */
+  Play.placeAt = function (x, y, dir) {
+    const AIMS = [Math.PI / 2, -Math.PI / 2, Math.PI, 0];
+    Play.mode = 'world'; Play.teleportXY(x, y);
+    P.dir = AIMS[dir] != null ? dir : 0; P.aim = AIMS[P.dir]; P.aimShow = 2;
+    P.area = null; areaT = 1; hidT = 1; trail = [];
+    S().pos = { x: Math.round(x), y: Math.round(y) };
+  };
 
   return Play;
 })();

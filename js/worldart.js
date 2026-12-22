@@ -227,10 +227,153 @@ PA.WorldArt = (function () {
     g.rect(24, 36, 12, 16, V('dr', '#6a3a2a')); g.px(34, 44, lt); g.rect(12, 36, 8, 8, V('w1', '#ffd8e8')); g.rect(40, 36, 8, 8, V('w2', '#ffd8e8'));
   });
 
+
+  /* ---------- kapal (10 tingkat) & perlengkapan pelabuhan ----------
+     semua kapal 72×56, haluan menghadap kanan, garis air di y≈46 (jangkar tengah-bawah) */
+  const WAVEBASE = (g, V) => V('foamb', '#ffffff');
+  kinds.boat_rakit = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const b1 = V('b1', '#d8c070'), b2 = V('b2', '#b89a48'), rope = V('rope', '#7a5230'), pole = V('pole', '#8a6038'), flag = V('flag', '#e8483a'), brl = V('brl', '#8a5a30'), gl = G('gl', '#ffe8a0'), net = V('net', '#e8d8a0'), nd = F('nd', '#7a6228');
+    for (let r = 0; r < 4; r++) { const y = 35 + r * 3; g.poly([[8, y], [63, y], [64, y + 3], [7, y + 3]], r % 2 ? b2 : b1); g.ellipse(7.4, y + 1.5, 1.7, 1.7, r % 2 ? b1 : b2); [14, 26, 38, 50, 59].forEach((x, i) => g.px(x + (r % 2) * 3, y + 1, nd)); }
+    [[19, 35], [45, 35]].forEach(([x]) => g.poly([[x, 35], [x + 3, 35], [x + 3.4, 47], [x + 0.4, 47]], rope));
+    g.rect(34, 11, 2, 25, pole); g.poly([[36, 11], [48, 14.5], [36, 18]], flag); g.line(34.5, 21, 31, 21, rope, 1); g.ellipse(31, 23.6, 1.9, 2.4, gl);
+    g.rect(10, 27, 7, 8, brl); g.rect(10, 29, 7, 1, rope); g.rect(10, 32, 7, 1, rope); g.ellipse(13.5, 27, 3.5, 1.3, V('brl2', '#b88a54'));
+    g.ellipse(50, 33.4, 5.5, 2.4, net); g.line(46, 33, 54, 33, rope, 0.8);
+    g.line(55, 36, 67, 22, pole, 1.2); g.line(67, 22, 68.6, 34, V('ln', '#e8f4ff'), 0.6);
+  });
+  kinds.boat_bebek = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const y1 = V('y1', '#ffd83a'), y2 = V('y2', '#f0b01e'), or = V('or', '#ff8a2a'), or2 = V('or2', '#e8661a'), cap = V('cap', '#e8403a'), cap2 = V('cap2', '#b82a2a'), bl = V('bl', '#58b0f0'), bl2 = V('bl2', '#e8f4ff'), pk = V('pk', '#ff9ab8'), pole = V('pole', '#9a6a3a'), dk = F('dk', '#2a1a20'), wh = F('wh', '#ffffff'), gd = V('gd', '#ffe27a');
+    g.ellipse(36, 37, 27, 10.5, y1);
+    g.poly([[13, 35], [6, 27.5], [5.5, 22], [10, 24], [18, 31]], y1);
+    g.ellipse(52, 29, 9.5, 9, y1);
+    g.ellipse(54, 19, 10.5, 9.8, y1);
+    g.poly([[62.5, 18], [71.5, 21.2], [62.5, 24]], or); g.poly([[62.5, 22.4], [70, 23.2], [62.5, 26]], or2);
+    g.ellipse(31, 37.5, 12.5, 6.4, y2); g.ellipse(30, 35.6, 9, 3.4, y1); g.ellipse(23, 38, 3, 2, y2);
+    g.ellipse(36, 44.8, 26, 3.2, bl); for (let x = 12; x <= 58; x += 6) g.ellipse(x, 44.8, 2.2, 3, bl2);
+    g.ellipse(54, 11.6, 8.6, 4.4, cap); g.poly([[45.5, 13.6], [64, 12.2], [65.5, 15], [44.5, 15.6]], cap2); g.ellipse(54.4, 10.8, 1.5, 1.5, gd);
+    g.ellipse(58.4, 18.4, 1.7, 2.1, dk); g.px(58, 17, wh); g.ellipse(57, 23, 2.2, 1.3, pk);
+    g.rect(8, 9, 1.2, 15, pole); g.poly([[9.2, 9], [18, 11.4], [9.2, 14.4]], pk);
+  });
+  kinds.boat_layar = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const hull = V('hull', '#f4f6fa'), blue = V('blue', '#3a78c8'), wood = V('wood', '#a8743c'), sail = V('sail', '#fffaf0'), sail2 = V('sail2', '#d6e8f8'), flag = V('flag', '#e8483a'), gl = F('gl', '#9ad8f0'), red = V('red', '#e8483a'), wh = V('wh', '#ffffff');
+    g.poly([[5, 37], [66, 37], [71, 33.5], [61, 47], [11, 47]], hull);
+    g.poly([[6.5, 41], [68, 41], [65.6, 44.4], [9, 44.4]], blue);
+    g.rect(8, 35, 56, 2, wood); g.rect(34, 5, 2, 31, wood);
+    g.poly([[33, 7], [33, 34], [8, 34]], sail); g.poly([[37, 10], [66, 34], [37, 34]], sail2);
+    g.line(33, 14, 14, 33, V('sm', '#e4dccb'), 0.7); g.line(33, 22, 20, 33.5, V('sm2', '#e4dccb'), 0.7); g.line(37, 16, 57, 33, V('sm3', '#b8d0ea'), 0.7);
+    g.poly([[35, 1.2], [46, 3.8], [35, 6.4]], flag);
+    [20, 31, 42, 53].forEach((x) => g.ellipse(x, 38.6, 1.4, 1.4, gl));
+    g.ellipse(13, 42, 2.6, 2.6, red); g.ellipse(13, 42, 1.2, 1.2, wh);
+  });
+  kinds.boat_semangka = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const rind = V('rind', '#2f9a3a'), stripe = V('stripe', '#1a6a2a'), pale = V('pale', '#f4f0b8'), flesh = V('flesh', '#ff4a5a'), seed = F('seed', '#2a1a20'), leaf = V('leaf', '#5ac85a'), vein = V('vein', '#a8f0a0'), stem = V('stem', '#6a8a3a'), flag = V('flag', '#ffd24a'), dk = F('dk', '#2a1a20'), pk = V('pk', '#ff9ab8');
+    g.fill(rind, (x, y) => y >= 34 && ((x - 36) / 31) ** 2 + ((y - 34) / 13.5) ** 2 <= 1);
+    [10, 17, 24, 31, 38, 45, 52, 59, 65].forEach((x, i) => { const dx = (x - 36) * 0.14; g.line(x, 36, x + dx, 46.4 - Math.abs(x - 36) * 0.18, stripe, 1.1); });
+    g.ellipse(36, 34, 30.4, 4.6, pale); g.ellipse(36, 34.4, 28, 3.4, flesh);
+    [14, 21, 28, 36, 44, 51, 58].forEach((x, i) => g.ellipse(x, 34.2 + (i % 2) * 0.8, 0.9, 1.2, seed));
+    g.rect(35, 9, 2, 25, stem); g.poly([[37, 9], [58, 14], [62, 22], [54, 30], [37, 32]], leaf); g.line(37, 31, 57, 16, vein, 1); g.line(44, 25, 54, 27, vein, 0.7); g.line(45, 20, 52, 14.6, vein, 0.7);
+    g.poly([[34.6, 3.4], [45, 5.8], [34.6, 8.4]], flag);
+    g.ellipse(51, 40.4, 1.2, 1.7, dk); g.ellipse(58, 40.4, 1.2, 1.7, dk); g.px(50.6, 39.4, V('hl', '#ffffff')); g.px(57.6, 39.4, V('hl2', '#ffffff'));
+    g.px(52.4, 43.6, dk); g.px(53.6, 44.4, dk); g.px(54.6, 44.6, dk); g.px(55.6, 44.4, dk); g.px(56.8, 43.6, dk);
+    g.ellipse(47.4, 43, 2, 1.1, pk); g.ellipse(61.6, 43, 2, 1.1, pk);
+  });
+  kinds.boat_nelayan = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const hull = V('hull', '#2f5f9a'), red = V('red', '#d8483a'), wh = V('wh', '#f2f4f8'), wood = V('wood', '#a8743c'), glass = F('glass', '#9ad8f0'), dk = V('dk', '#3a3a48'), net = V('net', '#d8c890'), gl = G('gl', '#ffe8a0'), ring = V('ring', '#ff7a2a'), rope = V('rope', '#6a4a2a');
+    g.poly([[3, 34], [66, 34], [72, 27.5], [62, 47], [8, 47]], hull);
+    g.poly([[4.6, 37.6], [69, 37.6], [67, 41], [6, 41]], wh); g.poly([[8, 43], [63.6, 43], [62, 47], [8.6, 47]], red);
+    g.rect(12, 15, 28, 3, red); g.rect(14, 18, 24, 16, wh); g.rect(30, 4, 5, 12, dk); g.rect(30, 4, 5, 2, red); g.rect(30, 9, 5, 1.4, red);
+    [17, 24.4, 31.8].forEach((x) => g.rect(x, 21, 5, 5.4, glass)); g.rect(18, 28, 6, 6, V('dr', '#8a5a30')); g.ellipse(26.5, 13.6, 1.4, 1.4, gl);
+    g.rect(52, 10, 2.2, 24, wood); g.line(53, 12, 66, 26, wood, 1.3); g.line(66, 26, 66.6, 32.4, rope, 0.8); g.line(53, 13, 47, 21, rope, 0.7);
+    g.ellipse(46, 32.2, 5.4, 2.7, net); g.line(41.4, 32, 50.6, 32, rope, 0.7);
+    g.ellipse(60, 38.6, 2.4, 2.4, ring); g.ellipse(60, 38.6, 1, 1, wh); g.ellipse(9, 36, 1.5, 1.5, gl);
+  });
+  kinds.boat_speed = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const hull = V('hull', '#e8403a'), wh = V('wh', '#ffffff'), strip = V('strip', '#ffd24a'), glass = F('glass', '#7ad8f8'), fr = V('fr', '#3a3a4a'), eng = V('eng', '#40404e'), gl = G('gl', '#8af0ff'), seat = V('seat', '#2a2a3a'), cy = V('cy', '#2ac8e8'), spr = V('spr', '#e8f8ff');
+    g.poly([[5, 35.4], [28, 34.4], [52, 31], [70.6, 26.6], [66.4, 33.4], [59, 41], [49.6, 46.4], [7, 46.4]], hull);
+    g.poly([[6, 39.4], [60, 38.4], [57, 41.6], [7, 43]], wh); g.poly([[7, 43], [57, 41.6], [51, 45.2], [8, 45.4]], cy);
+    g.poly([[27, 38.4], [34, 38.4], [31.4, 42], [37, 42], [26, 46], [28.6, 42.8], [24, 42.8]], strip);
+    g.poly([[35, 33.2], [43, 22], [47.6, 22.4], [45.4, 33]], glass); g.line(35, 33, 43, 22, fr, 1.3); g.line(45.4, 33, 47.6, 22.4, fr, 1.1);
+    g.rect(19, 29.4, 11, 4.6, seat); g.rect(30, 30, 3, 3, fr);
+    g.rect(0.6, 31, 5.6, 13, eng); g.rect(1.6, 43, 3, 5, eng); g.ellipse(3.4, 28.8, 3, 2.4, eng);
+    g.rect(10, 25, 1, 10, fr); g.poly([[11, 25], [18, 27], [11, 29]], strip); g.ellipse(66, 29.6, 2, 1.2, gl);
+    g.ellipse(0.8, 46.6, 3.4, 1.6, spr); g.ellipse(61, 45.8, 4.6, 1.8, spr); g.ellipse(66, 42.6, 2.6, 1.4, spr);
+  });
+  kinds.boat_neko = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const body = V('body', '#fff0e0'), body2 = V('body2', '#ffb8cc'), pk = V('pk', '#ff8aa8'), dk = F('dk', '#3a2a30'), wh = F('wh', '#ffffff'), gold = V('gold', '#ffd24a'), sail = V('sail', '#8ad0f8'), sail2 = V('sail2', '#d8f0ff'), wood = V('wood', '#a8743c'), red = V('red', '#e8483a'), hr = V('hr', '#ff5a8a');
+    g.brush([[9, 41, 2.6], [3.6, 35, 2.3], [3.6, 28, 2.1], [8, 22.4, 1.9], [13, 22.6, 1.5]], body);
+    g.ellipse(3.8, 31.4, 2.3, 1.05, body2); g.ellipse(5.4, 25.4, 2, 1, body2);
+    g.poly([[5, 38], [57, 36], [62, 41], [57, 47], [11, 47], [4, 44]], body); g.poly([[6, 41.4], [59, 40.4], [57, 43.6], [7, 44.6]], body2);
+    g.rect(24, 8, 2, 29, wood); g.poly([[26, 9], [26, 34], [42, 34]], sail); g.poly([[26, 9], [26, 34], [32, 34], [32, 18]], sail2); g.ellipse(32.4, 27, 1.5, 1.2, pk); [[30.4, 24.6], [32.4, 24.2], [34.4, 24.6]].forEach(([x, y]) => g.ellipse(x, y, 0.6, 0.8, pk)); g.poly([[24.6, 2.6], [32.6, 4.2], [24.6, 7.6]], hr);
+    g.ellipse(58, 29.6, 12.4, 10.6, body);
+    g.poly([[47.6, 24], [49.6, 9.6], [58.8, 19]], body); g.poly([[57.4, 19], [66.4, 9.6], [69.4, 24.4]], body);
+    g.poly([[49.6, 20.6], [50.6, 13], [55.6, 18.2]], pk); g.poly([[61.4, 18.4], [65.6, 13], [66.4, 21.6]], pk);
+    g.ellipse(53.6, 29.4, 1.8, 2.5, dk); g.ellipse(63.4, 29.4, 1.8, 2.5, dk); g.px(53, 28, wh); g.px(62.8, 28, wh);
+    g.ellipse(58.5, 32.4, 1.4, 0.9, pk); g.px(57.2, 34.4, dk); g.px(58.4, 35, dk); g.px(59.8, 34.4, dk);
+    g.line(44.6, 31, 51, 32.4, dk, 0.6); g.line(44.6, 34.4, 51, 34, dk, 0.6); g.line(66, 32.4, 70.6, 31, dk, 0.6); g.line(66, 34, 70.6, 34.4, dk, 0.6);
+    g.ellipse(50.6, 33.6, 2.2, 1.3, pk); g.ellipse(66.6, 33.6, 2.2, 1.3, pk);
+    g.ellipse(58, 39.4, 8.4, 2.1, red); g.ellipse(58, 42.2, 2, 2, gold); g.px(58, 41, V('bh', '#fff2b0'));
+  });
+  kinds.boat_pesiar = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const wh = V('wh', '#f6f8fc'), navy = V('navy', '#1f3a6a'), gold = V('gold', '#e8c04a'), glass = F('glass', '#7ad0f0'), glass2 = F('glass2', '#2a5a88'), dk = V('dk', '#3a4458'), gl = G('gl', '#ffe8a0'), red = V('red', '#d8283a'), trim = V('trim', '#d4dae6');
+    g.poly([[2, 37], [64, 37], [72, 30.6], [63, 47], [8, 47]], wh);
+    g.poly([[5, 41.4], [68, 41.4], [64.6, 47], [8.2, 47]], navy); g.poly([[3.6, 39], [69.6, 39], [68.8, 40.6], [4.2, 40.6]], gold);
+    g.poly([[8, 37], [9, 28], [56, 28], [63, 37]], wh); for (let x = 12; x <= 52; x += 6) g.rect(x, 31, 4, 3.2, glass); g.rect(9, 27, 50, 1.6, trim);
+    g.poly([[14, 28], [15, 20], [48, 20], [54, 28]], wh); for (let x = 19; x <= 43; x += 6) g.rect(x, 22.4, 4, 3, glass); g.rect(14, 19, 36, 1.6, trim);
+    g.poly([[21, 20], [22, 13], [42, 13], [45, 20]], wh); g.rect(24.4, 15, 15.6, 3.4, glass2); g.rect(21, 12, 22, 1.4, gold);
+    g.rect(28, 3.6, 7, 9, navy); g.rect(28, 6.2, 7, 1.8, gold); g.ellipse(31.5, 3.6, 3.5, 1, dk);
+    g.rect(42, 4, 1.2, 9, dk); g.ellipse(42.6, 3.6, 4, 1, dk); g.rect(3.2, 17, 1, 11, dk); g.poly([[4.2, 17], [11, 19], [4.2, 21.4]], red);
+    g.ellipse(61, 35, 1.6, 1.6, gl); g.ellipse(7, 35, 1.4, 1.4, gl);
+  });
+  kinds.boat_galleon = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const hull = V('hull', '#5a3420'), hull2 = V('hull2', '#7a4a2c'), gold = V('gold', '#ffd24a'), sail = V('sail', '#fff4d8'), sail2 = V('sail2', '#f0d8a0'), red = V('red', '#c8283a'), dk = F('dk', '#2a1a14'), mast = V('mast', '#6a4428'), gl = G('gl', '#ffe8a0');
+    g.poly([[2, 21.6], [18, 21.6], [18, 33.4], [60, 33.4], [68.4, 26.4], [71.4, 29.4], [62, 47], [10, 47], [3.4, 40]], hull);
+    g.poly([[2, 21.6], [18, 21.6], [18, 23.8], [2, 23.8]], gold); g.rect(18, 32, 42, 1.6, gold); g.poly([[4, 43], [64, 43], [62.8, 45.4], [5.4, 45.4]], gold);
+    [22, 31, 40, 49].forEach((x) => { g.ellipse(x, 38.4, 2.2, 2.2, gold); g.ellipse(x, 38.4, 1.2, 1.2, dk); });
+    g.rect(3, 26, 13, 6, hull2); g.rect(5, 27, 3, 3, F('w1', '#ffd88a')); g.rect(10, 27, 3, 3, F('w2', '#ffd88a'));
+    g.rect(21, 10, 2, 23, mast); g.rect(39, 2, 2, 31, mast); g.rect(55, 9, 2, 24, mast);
+    const sq = (cx, x0, x1, y0, y1, sg) => g.poly([[cx - x0, y0], [cx + x0, y0], [cx + x1, y1 - 2], [cx, y1 + 0.8], [cx - x1, y1 - 2]], sg);
+    sq(22, 7, 8.4, 16, 29, sail); sq(22, 5.4, 6.6, 9, 15, sail2); sq(40, 9.4, 10.6, 15.6, 30, sail); sq(40, 7, 8.4, 4, 14.4, sail2); sq(56, 6.4, 7.6, 17, 29.4, sail); sq(56, 4.8, 5.8, 10, 15.8, sail2);
+    g.ellipse(40, 23, 3.4, 3.4, gold); g.ellipse(40, 23, 1.8, 1.8, red);
+    g.poly([[39.4, 0], [48, 1.8], [39.4, 4]], gold); g.poly([[21.4, 7.6], [28, 9.2], [21.4, 11]], red); g.poly([[55.4, 6.6], [62, 8.2], [55.4, 10]], gold);
+    g.line(62, 30, 72, 21.6, mast, 1.4); g.poly([[63.4, 29], [71, 22.4], [63.4, 15.4]], sail2);
+    g.ellipse(70.2, 28.4, 2.2, 2.2, gold); g.rect(1.4, 14, 1, 8, mast); g.ellipse(1.9, 13, 2, 2.6, gl);
+  });
+  kinds.boat_naga = () => make(72, 56, 36, 46, (g, V, F, G) => {
+    const jade = V('jade', '#2fbf9a'), jade2 = V('jade2', '#8af4d0'), gold = V('gold', '#ffd24a'), red = V('red', '#d8283a'), red2 = V('red2', '#ff6a5a'), wh = F('wh', '#ffffff'), dk = F('dk', '#16303a'), gl = G('gl', '#fff0a0'), pearl = G('pearl', '#fff6c8'), cl = V('cl', '#f4faff'), cl2 = V('cl2', '#c8e4f8');
+    g.ellipse(18, 47.6, 8, 2.6, cl2); g.ellipse(32, 48.6, 11, 3.2, cl); g.ellipse(46, 47.6, 8, 2.8, cl2); g.ellipse(55, 47.4, 5, 2, cl);
+    g.poly([[9, 35.6], [53, 35.6], [57, 33], [54, 46.6], [14, 46.6], [7, 41.4]], jade);
+    g.poly([[9, 38.8], [55, 38.8], [54.4, 41.2], [10, 41.2]], gold); for (let x = 13; x <= 51; x += 4) for (let y = 43.4; y <= 45.4; y += 2) g.px(x + (y > 44 ? 2 : 0), y, jade2);
+    g.brush([[11, 38, 2.4], [5.6, 33.4, 2.1], [4, 27, 1.9], [7, 21.4, 1.6], [12.6, 18.4, 1.3]], jade); g.poly([[12.6, 18.4], [18.6, 12.6], [17.4, 20.4]], red2); g.poly([[9.4, 18], [10, 11.6], [14.4, 17]], red);
+    g.brush([[51, 38, 3.4], [58, 34, 3.2], [61.4, 28, 2.8]], jade); g.ellipse(63, 22.6, 6, 5, jade); g.poly([[64, 19.6], [69, 20], [69, 25.4], [63.4, 27.4]], jade);
+    g.poly([[60.6, 18.4], [55.4, 9.8], [64.4, 16.6]], gold); g.poly([[57.6, 21.6], [50.6, 16.6], [55.6, 25.8]], red); g.poly([[55.6, 25.8], [49, 23.4], [53.4, 29.6]], red2);
+    g.poly([[63.6, 25.6], [69, 25], [69, 28.4], [63.6, 28.4]], dk); g.px(66, 25.6, wh); g.px(68, 25.6, wh); g.ellipse(63.6, 21, 1.5, 1.5, gl);
+    g.line(67, 28, 69, 33.4, gold, 0.8); g.line(64, 28.4, 65, 33, gold, 0.8);
+    g.rect(31, 3, 2, 33, V('mast', '#7a4a2c')); g.poly([[33, 4], [52, 8.6], [50, 31], [33, 34]], red);
+    [10, 16, 22, 28].forEach((y) => g.line(33, y, 51.2, y + (y < 20 ? 0.7 : -0.4), gold, 0.9)); g.ellipse(41.6, 19, 4, 4, gold); g.ellipse(41.6, 19, 2.4, 2.4, red2);
+    g.poly([[31, 11], [31, 31], [15, 29.6], [17, 12.6]], V('sail2', '#7ad8e8')); [16, 22].forEach((y) => g.line(31, y, 16.6, y - 0.2, V('bat', '#2a9ab8'), 0.8));
+    [[22, 37.2], [33, 37.2], [44, 37.2]].forEach(([x, y]) => g.ellipse(x, y, 1.5, 1.5, pearl));
+  });
+  kinds.moored = () => kinds.boat_rakit();
+  kinds.buoy = (v) => make(12, 20, 6, 16, (g, V, F, G) => {
+    const c = V('c', ['#e8403a', '#ffd24a', '#3aa8e8', '#58c868'][v % 4]), w = V('w', '#ffffff'), dk = V('dk', '#3a3a4a'), gl = G('gl', ['#ffb0a8', '#fff0a0', '#a8e0ff', '#c0ffc8'][v % 4]);
+    g.poly([[2.4, 15.4], [9.6, 15.4], [8, 6.6], [4, 6.6]], c); g.poly([[3.1, 11.6], [8.9, 11.6], [8.4, 9.4], [3.6, 9.4]], w); g.ellipse(6, 15.4, 3.8, 1.6, dk);
+    g.rect(5.4, 2.4, 1.2, 4.4, dk); g.ellipse(6, 2.2, 1.7, 1.7, gl);
+  });
+  kinds.crate = (v) => make(18, 16, 9, 15, (g, V) => {
+    if (v % 2) {
+      const b = V('b', '#8a5a30'), b2 = V('b2', '#b88a54'), band = V('band', '#4a4a58'), rope = V('rope', '#c8b070');
+      g.ellipse(5.4, 9.6, 4.2, 5.2, b); g.rect(1.4, 5.6, 8, 1.2, band); g.rect(1.4, 11.2, 8, 1.2, band); g.ellipse(5.4, 5.2, 3.8, 1.4, b2);
+      g.ellipse(13.4, 12, 3.6, 3.6, rope); g.ellipse(13.4, 12, 1.6, 1.6, V('ropei', '#9a8450'));
+    } else {
+      const c = V('c', '#b88a54'), c2 = V('c2', '#d8aa70'), dk = V('dk', '#7a5230');
+      g.rect(1, 6, 9, 9, c); g.rect(1, 6, 9, 1.4, c2); g.line(1.6, 6.6, 9.4, 14.6, dk, 0.8); g.line(9.4, 6.6, 1.6, 14.6, dk, 0.8);
+      g.rect(8, 1, 8, 8, c2); g.rect(8, 1, 8, 1.2, V('c3', '#f0cc90')); g.line(8.6, 1.6, 15.4, 8.4, dk, 0.8);
+    }
+  });
+
   /* ---------- API ---------- */
   function get(kind, v) {
     v = v || 0; const key = kind + ':' + (v % 4);
-    if (!cache[key]) { const f = kinds[kind]; cache[key] = f ? f(v % 4) : null; }
+    if (!(key in cache)) { const f = kinds[kind]; let r = null; try { r = f ? f(v % 4) : null; } catch (e) { if (window.console) console.error('worldart ' + kind, e); } cache[key] = r; }
     return cache[key];
   }
   return { get, kinds };

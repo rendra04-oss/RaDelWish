@@ -102,6 +102,7 @@ PA.UI = (function () {
     $('mtitle').textContent = t.n;
     const tabs = $('mtabs'); tabs.innerHTML = '';
     TABS.forEach((x) => {
+      if (x.hid && x.id !== cur) return; /* tab tersembunyi (mis. Pelabuhan) hanya tampil saat dibuka */
       const bd = badgeOf(x);
       tabs.appendChild(h('button', { class: 'tab' + (x.id === cur ? ' on' : ''), onclick: () => { if (x.id !== cur) open(x.id); } }, h('img', { src: PA.iconURL(x.i), alt: '' }), x.n, bd && h('em', null, bd)));
     });
@@ -310,13 +311,14 @@ PA.UI = (function () {
     const Wd = PA.World, sc = 3, s = S(), key = Wd.cur + '|' + Object.keys(s.found || {}).sort().join(',');
     if (MM.key !== key || !MM.c) {
       const c = document.createElement('canvas'); c.width = Wd.MW * sc; c.height = Wd.MH * sc; const x = c.getContext('2d');
+      const seaC = MMZ[(Wd.mapInfo(Wd.cur) || {}).sea] || '#2a6fa8', isSecret = (k) => { const ar = Wd.AREAS[Wd.are[k]]; return !!(ar && ar.hidden && !(s.found || {})[ar.fid]); };
       for (let j = 0; j < Wd.MH; j++) for (let i = 0; i < Wd.MW; i++) {
-        const k = j * Wd.MW + i, t = Wd.ter[k], ar = Wd.AREAS[Wd.are[k]], secret = ar && ar.hidden && !(s.found || {})[ar.fid];
-        x.fillStyle = secret ? '#10161e' : t === 0 ? (MMZ[Wd.ZN[Wd.zon[k] - 1]] || '#2a6fa8') : (MMCOL[t] || '#6ab04a');
+        const k = j * Wd.MW + i, t = Wd.ter[k], secret = isSecret(k);
+        x.fillStyle = secret ? seaC : t === 0 ? (MMZ[Wd.ZN[Wd.zon[k] - 1]] || '#2a6fa8') : (MMCOL[t] || '#6ab04a'); /* pulau rahasia yang belum ditemukan tampak seperti laut biasa */
         x.fillRect(i * sc, j * sc, sc, sc);
         if (!secret && Wd.sol[k] && t !== 0 && t !== 14) { x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(i * sc + 1, j * sc + 1, sc - 1, sc - 1); }
       }
-      Wd.inter.forEach((o) => { const px = Math.round(o.x / 8 * sc), py = Math.round(o.y / 8 * sc); x.fillStyle = '#000'; x.fillRect(px - 3, py - 3, 7, 7); x.fillStyle = MMI[o.act] || '#fff'; x.fillRect(px - 2, py - 2, 5, 5); });
+      Wd.inter.forEach((o) => { if (isSecret(Math.floor(o.y / 8) * Wd.MW + Math.floor(o.x / 8))) return; const px = Math.round(o.x / 8 * sc), py = Math.round(o.y / 8 * sc); x.fillStyle = '#000'; x.fillRect(px - 3, py - 3, 7, 7); x.fillStyle = MMI[o.act] || '#fff'; x.fillRect(px - 2, py - 2, 5, 5); });
       MM.key = key; MM.c = c;
     }
     return MM.c;
@@ -336,17 +338,24 @@ PA.UI = (function () {
     b.appendChild(cvs);
     b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0 .6rem' }, 'Kamu di ' + Wd.mapInfo(Wd.cur).name + '. Tanda merah = posisimu, titik hijau = pemain lain. Kotak berwarna = bangunan (kuning Toko, biru Akuarium, merah muda Salon, ungu Skill, oranye Misi). Ketuk "Ke sana" untuk langsung berpindah ke tepi perairan.'));
     const list = h('div', { class: 'list' }); b.appendChild(list);
+    if (D.ISLES && PA.Sail) {
+      const nf = D.ISLES.filter((i) => s.found && s.found[i.id]).length;
+      list.appendChild(h('div', { class: 'item' }, h('div', { class: 'ic' }, ico('boat', 'big')),
+        h('div', { class: 'grow' }, h('h4', null, 'Pelabuhan Kapal'), h('p', null, 'Beli kapal, lalu berlayar ke pulau rahasia di tengah laut. Pulau rahasia ditemukan: ' + nf + '/' + D.ISLES.length + '.')),
+        h('div', { class: 'act' }, h('button', { class: 'btn sm cta', onclick: () => open('pelabuhan') }, 'Buka'))));
+    }
     D.LOCS.forEach((l) => {
       const hid = !!l.hidden, found = !hid || (s.found && s.found[l.id]), own = s.locs.includes(l.id), lock = !own && s.lvl < l.lvl;
       if (!found) {
         list.appendChild(h('div', { class: 'item lock' }, h('div', { class: 'ic' }, ico('lock', 'big')),
-          h('div', { class: 'grow' }, h('h4', null, '??? Spot Tersembunyi'), h('p', null, HINT[l.id] || 'Jelajahi ujung-ujung dunia.'), h('p', { class: 'gold' }, 'Ikan di sini bisa jauh melampaui Eternal!'))));
+          h('div', { class: 'grow' }, h('h4', null, '??? Spot Tersembunyi'), h('p', null, (D.IL && D.IL[l.id] && D.IL[l.id].clue) || HINT[l.id] || 'Jelajahi ujung-ujung dunia.'), h('p', { class: 'gold' }, 'Ikan di sini bisa jauh melampaui Eternal!'))));
         return;
       }
       const n = D.FISH.filter((f) => f.locs.includes(l.id)).length;
       const go = () => { if (G.fs.st !== 'idle') { toast('Selesaikan memancing dulu', 'warn'); return; } close(); Pl.teleportTo(l.id); };
       let btn;
-      if (own) btn = h('button', { class: 'btn sm ok', onclick: go }, 'Ke sana');
+      if (own && D.IL && D.IL[l.id]) btn = h('button', { class: 'btn sm cta', onclick: () => { if (G.fs.st !== 'idle') { toast('Selesaikan memancing dulu', 'warn'); return; } if (PA.Sail) PA.Sail.openFor(l.id); } }, 'Naik Kapal');
+      else if (own) btn = h('button', { class: 'btn sm ok', onclick: go }, 'Ke sana');
       else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + l.lvl);
       else btn = h('button', { class: 'btn sm cta', disabled: s.coins < l.cost, onclick: () => { const r = G.unlockLoc(l.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); if (r === 'ok') { toast(l.name + ' terbuka!', 'good'); refresh(); } } }, 'Buka ', coin(l.cost));
       list.appendChild(h('div', { class: 'item' + (lock ? ' lock' : '') },
