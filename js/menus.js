@@ -67,7 +67,7 @@ PA.UI = (function () {
     { id: 'peta', n: 'Peta', i: 'map', fn: tabMap },
     { id: 'misi', n: 'Misi', i: 'scroll', fn: tabQuests, badge: () => claimable() },
     { id: 'akuarium', n: 'Akuarium', i: 'tank', fn: tabAq, badge: () => (G.aqPending() > 0 ? '$' : 0) },
-    { id: 'karakter', n: 'Karakter', i: 'heart', fn: tabChar },
+    { id: 'karakter', n: 'Pet', i: 'heart', fn: tabChar },
     { id: 'stat', n: 'Statistik', i: 'target', fn: tabStats },
     { id: 'atur', n: 'Atur', i: 'gear', fn: tabSettings },
   ];
@@ -306,7 +306,7 @@ PA.UI = (function () {
   const MM = { key: '', c: null };
   const MMCOL = { 1: '#6ab04a', 2: '#3a7a3a', 3: '#e8d49a', 4: '#f0f6fa', 5: '#5a4a4a', 6: '#5a6a3a', 7: '#d8d0f0', 8: '#5a3a8a', 9: '#7a6ac0', 10: '#2a2a70', 11: '#1a4a5a', 12: '#b89a6a', 13: '#8a5a2a', 14: '#666', 15: '#c8b88a', 16: '#e8a0c0' };
   const MMZ = { danau: '#3a9ad8', kolam: '#58c8e0', sungai: '#2a8ac0', rawa: '#2a5a3a', teluk: '#3ac0d0', karang: '#20a8b0', laut: '#2a6fa8', dalam: '#12407a', beku: '#7ac8e8', magma: '#e8501a', langit: '#c0b0f0', hampa: '#401a70', gua: '#58e0f0', bintang: '#6a6ae8', palung: '#0a3a4a', sakura: '#58b8d0' };
-  const MMI = { toko: '#ffd24a', akuarium_room: '#4ad8f0', karakter: '#ff7ac0', skill: '#a070ff', misi: '#ffb040', peta: '#ffffff', tas: '#c0a070' };
+  const MMI = { toko: '#ffd24a', akuarium_room: '#4ad8f0', karakter: '#ff7ac0', gaya: '#ff7ac0', skill: '#a070ff', misi: '#ffb040', peta: '#ffffff', tas: '#c0a070' };
   function miniMap() {
     const Wd = PA.World, sc = 3, s = S(), key = Wd.cur + '|' + Object.keys(s.found || {}).sort().join(',');
     if (MM.key !== key || !MM.c) {
@@ -439,31 +439,7 @@ PA.UI = (function () {
      KARAKTER & PET
      ============================================================ */
   function tabChar(b) {
-    const s = S(), mode = sub.karakter || 'char';
-    b.appendChild(subBar('karakter', [['char', 'Karakter (' + D.CHARS.length + ')'], ['pet', 'Pet Pendamping (' + D.PETS.length + ')']], 'char'));
-    if (mode === 'char') {
-      b.appendChild(h('p', { class: 'small dim', style: 'margin:0 0 .4rem' }, 'Pilih penampilan pemancingmu. Gratis dan bisa diganti kapan saja. Pemain lain melihat karaktermu.'));
-      [['dasar', 'Avatar Dasar (bisa dikustomisasi)'], ['lucu', 'Lucu & Imut'], ['kece', 'Kece & Keren']].forEach(([tp, nm]) => {
-        b.appendChild(h('div', { class: 'sect' }, nm));
-        const grid = h('div', { class: 'grid' }); b.appendChild(grid);
-        D.CHARS.filter((c) => c.type === tp).forEach((c) => grid.appendChild(h('button', { class: 'cell' + (s.char === c.id ? ' on' : ''), onclick: () => { G.charUse(c.id); PA.Audio.play('unlock'); refresh(); } },
-          h('div', { class: 'im', style: 'height:5.2rem' }, h('img', { src: PA.portraitURL(c.id), alt: c.n, style: 'height:4.8rem;max-height:4.8rem;image-rendering:pixelated' })),
-          h('div', { class: 'nm' }, c.n), s.char === c.id && h('div', { class: 'gold' }, 'Dipakai'))));
-      });
-      const c = D.CI[s.char] || D.CHARS[0];
-      b.appendChild(h('div', { class: 'item', style: 'margin-top:.6rem' }, h('div', { class: 'ic', style: 'width:4rem;height:4.4rem' }, h('img', { src: PA.charURL(c.id, PA.Cosm && PA.Cosm.self()), alt: '', style: 'height:3.8rem;image-rendering:pixelated' })), h('div', { class: 'grow' }, h('h4', null, c.n, h('span', { class: 'tag' }, c.type === 'lucu' ? 'Lucu' : 'Kece')), h('p', null, c.d))));
-      if (c.custom) {
-        const L = D.LOOK, lk = s.look || (s.look = { skin: 0, style: 0, hair: 0, eye: 0 });
-        const row = (title, key, arr, isCol, names) => {
-          b.appendChild(h('div', { class: 'sect' }, title));
-          const w = h('div', { class: 'lookrow' }); b.appendChild(w);
-          arr.forEach((v, i) => w.appendChild(h('button', { class: 'lk' + ((lk[key] | 0) === i ? ' on' : '') + (isCol ? '' : ' tx'), title: names ? names[i] : '', style: isCol ? 'background:' + v : '', onclick: () => { lk[key] = i; G.save(); G.emit('cos'); PA.Audio.play('click'); refresh(); } }, isCol ? '' : (names ? names[i] : v))));
-        };
-        row('Warna kulit', 'skin', L.skin, true); row('Gaya rambut', 'style', L.style, false, L.styleN); row('Warna rambut', 'hair', L.hair, true); row('Warna mata', 'eye', L.eye, true);
-        b.appendChild(h('p', { class: 'small dim', style: 'margin:.4rem 0' }, 'Baju, celana, dan sepatu dipilih di tab Gaya, jadi bisa dipadukan bebas.'));
-      }
-      return;
-    }
+    const s = S();
     b.appendChild(h('p', { class: 'small dim', style: 'margin:0 0 .4rem' }, 'Pet mengikutimu berkeliling dan memberi bonus pasif selama dipakai. Pet yang dibeli menjadi milikmu selamanya.'));
     const list = h('div', { class: 'list' }); b.appendChild(list);
     D.PETS.forEach((p) => {
@@ -543,7 +519,7 @@ PA.UI = (function () {
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Hapus semua progres', h('small', null, 'Tidak bisa dibatalkan.')), h('button', { class: 'btn sm bad', onclick: () => ask('Hapus SEMUA progres dan mulai dari awal?', () => { G.reset(); PA.UI.afterReset && PA.UI.afterReset(); close(); toast('Mulai dari awal', 'warn'); }, { cls: 'bad', yes: 'Hapus' }) }, 'Reset')));
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Lihat tutorial lagi'), h('button', { class: 'btn sm', onclick: () => { close(); PA.UI.tutorial && PA.UI.tutorial(); } }, 'Tampilkan')));
     b.appendChild(h('div', { class: 'sect' }, 'Tentang'));
-    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4' }, 'RaDelWish MANIA v' + (window.PA_VERSION || '3') + ' · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.CHARS.length + ' karakter, ' + D.PETS.length + ' pet.'));
+    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4' }, 'RaDelWish MANIA v' + (window.PA_VERSION || '3') + ' · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.COSM.length + ' item gaya, ' + D.PETS.length + ' pet.'));
   }
 
   return { registerTab, setHelpers, settingsData, sellOne, h, $, ico, toast, ask, open, close, refresh, rarBadge, rarName, fishImg, mutTags, coin, oddsText, claimable, TABS, isOpen: () => !$('modal').hidden };

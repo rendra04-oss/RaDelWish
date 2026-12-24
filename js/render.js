@@ -671,11 +671,17 @@ PA.Render = (function () {
   }
   PA.hdSprite = (c) => fishHD(c);
   /* aksesoris tebal & HD: kontur gelap tebal (efek stiker) + cahaya lembut di sekeliling, dibuat sekali lalu di-cache */
-  function cosBold(c, glowOnly) {
+  function cosBold(c, glowOnly, soft) {
     const P = 6, W = c.width + P * 2, H = c.height + P * 2, o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
     try {
       const t = document.createElement('canvas'); t.width = W; t.height = H; const tg = t.getContext('2d');
-      tg.drawImage(c, P, P); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = glowOnly ? '#ffffff' : '#101428'; tg.fillRect(0, 0, W, H);
+      tg.drawImage(c, P, P);
+      if (!glowOnly && soft) { // piksel pudar (cahaya lembut di belakang sayap/aura) jangan ikut jadi bayangan gelap besar: hanya bagian padat yang diberi kontur
+        const im = tg.getImageData(0, 0, W, H), d = im.data;
+        for (let i = 3; i < d.length; i += 4) d[i] = d[i] >= 128 ? 255 : 0;
+        tg.putImageData(im, 0, 0);
+      }
+      tg.globalCompositeOperation = 'source-in'; tg.fillStyle = glowOnly ? '#ffffff' : '#101428'; tg.fillRect(0, 0, W, H);
       g.filter = 'blur(' + (glowOnly ? 5 : 3) + 'px)'; g.globalAlpha = glowOnly ? 0.9 : 0.28; g.drawImage(t, 0, 0); g.drawImage(t, 0, 0); g.filter = 'none'; g.globalAlpha = 1;
       if (!glowOnly) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.drawImage(t, Math.round(Math.cos(a) * 2), Math.round(Math.sin(a) * 2)); }
       g.drawImage(c, P, P);
@@ -685,13 +691,18 @@ PA.Render = (function () {
   }
   const cosCache = new Map();
   function cosHD(cs, dx, dy, sh, dir, ph) {
-    if (!cs || (ph === 0 ? !(cs.aura || (cs.back && dir !== 1)) : !(cs.hat || cs.face || (cs.back && dir === 1)))) return;
-    const key = (sh.key || sh.id || '') + '|' + cs.hat + cs.back + cs.aura + (cs.face || '') + '|' + dir + ph + '|' + Math.floor(TT * (PA.Perf ? PA.Perf.cosFps() : 9));
+    if (!cs) return;
+    const ti = !cs.hat && cs.top && PA.D.COI[cs.top], hood = ti && ti.o && ti.o.hood ? cs.top : ''; // tudung kigurumi (tampil bila tidak memakai topi)
+    if (ph === 0 ? !(cs.aura || (cs.back && dir !== 1)) : !(cs.hat || cs.face || hood || (cs.back && dir === 1))) return;
+    const key = (sh.key || sh.id || '') + '|' + cs.hat + cs.back + cs.aura + (cs.face || '') + hood + '|' + dir + ph + '|' + Math.floor(TT * (PA.Perf ? PA.Perf.cosFps() : 9));
     let c = cosCache.get(key); const MX = 30, MT = 40, MB = 16;
     if (!c) {
       const o = document.createElement('canvas'); o.width = sh.w + MX * 2; o.height = sh.h + MT + MB; const g = o.getContext('2d'); g.imageSmoothingEnabled = false;
       PA.Cosm.draw(g, cs, MX, MT, sh, dir, TT, ph); c = epxN() === 0 ? o : epx(o);
-      if (PA.Perf && PA.Perf.level() > 0) c = cosBold(c, ph === 0 && !!cs.aura && !cs.back);      cosCache.set(key, c); if (cosCache.size > 220) cosCache.delete(cosCache.keys().next().value);
+      if (PA.Perf && PA.Perf.level() > 0) {
+        const wingsOn = !!(cs.back && PA.Cosm.int && PA.Cosm.int.WINGS && PA.Cosm.int.WINGS[cs.back]); // sayap & aura punya cahaya lembut di belakangnya
+        c = cosBold(c, ph === 0 && !!cs.aura && !cs.back, ph === 0 ? !!(cs.aura || wingsOn) : (dir === 1 && wingsOn));
+      }      cosCache.set(key, c); if (cosCache.size > 220) cosCache.delete(cosCache.keys().next().value);
     }
     const e0 = epxN() === 0, pd = c._pad || 0, k0 = e0 ? 1 : 0.5; ctx.imageSmoothingEnabled = !e0; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(c, Math.round((dx - MX - pd * k0) * Q) / Q, Math.round((dy - MT - pd * k0) * Q) / Q, c.width * k0, c.height * k0); ctx.imageSmoothingEnabled = false;
@@ -1164,7 +1175,7 @@ PA.Render = (function () {
       drawRings();
     }
     // entitas
-    const chId = s.char || 'mimi';
+    const chId = s.char || 'cewek';
     HOLDS.clear();
     const Hd = PA.Hud, hs = !inRoom ? Hd.holdSelf() : null, rodSt = PA.G.skinOf();
     let aura = null;
@@ -1249,7 +1260,7 @@ PA.Render = (function () {
         if (o.bx != null && !idle) { const bx = o.bx - cam.x, by = o.by - cam.y; lineTo(tip.x, tip.y, bx, by - 1, o.st === 'wait' ? 4 : 1, '#e6eef0', 0.8); bobberDraw(bx, by, o.st === 'bite' ? 2 : 0, rodo); if (o.st === 'wait' && Math.random() < 0.02) ring(o.bx, o.by, 8, 1, '#ffffff'); if (o.st === 'bite') { R(bx - 3, by - 20, 6, 10, '#ffe27a'); R(bx - 1, by - 19, 3, 5, '#d83a2a'); } if (PARTS() && Math.random() < dt60() * 10) emit('p', o.bx + (Math.random() - 0.5) * 8, o.by, { vy: -6, life: 0.8, max: 0.8, col: ac || '#ffffff', sz: 1 }); }
       };
     }
-    drawChar(o.ch || 'mimi', e, o.x, o.y, hs);
+    drawChar(o.ch || 'cewek', e, o.x, o.y, hs);
   }
   const dt60 = () => 1 / 60;
   function charTags(key, name, cls, x, y, ti, uid) {

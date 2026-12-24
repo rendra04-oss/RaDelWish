@@ -470,7 +470,7 @@ PA.World = (function () {
     if (id === 'pemula') {
       bld('shop', 80, 49, 8, 6, 'Toko', 'toko');
       bld('aq', 102, 46, 9, 8, 'Rumah Akuarium', 'akuarium_room');
-      bld('salon', 82, 63, 6, 4, 'Salon Karakter & Pet', 'karakter');
+      bld('salon', 82, 63, 6, 4, 'Salon & Lemari Gaya', 'gaya');
       bld('shrine', 104, 63, 5, 4, 'Kuil Skill', 'skill');
       board('board', 94, 54, 'Papan Misi', 'misi');
       board('sign', 99, 54, 'Peta Dunia', 'peta');
@@ -491,7 +491,7 @@ PA.World = (function () {
       board('sign', qx - 5, qy + 6, 'Statistik & Tas', 'tas');
       [[qx - 3, qy - 5], [qx + 3, qy - 5], [qx - 3, qy + 1], [qx + 3, qy + 1]].forEach(([x, y]) => { place({ kind: 'lamp', x: x * TS, y: y * TS, fp: [x, y - 1, 1, 1] }); reserve(x, y - 1, 1, 1); });
       place({ kind: 'sign', x: (qx + 9) * TS, y: (qy - 1) * TS, label: M.name, fp: null }); reserve(qx + 8, qy - 2, 2, 2);
-      const LM = { teluk: ['lighthouse', 'Mercusuar Pelaut (Indeks Ikan)', 'indeks'], rawa: ['dukun', 'Gubuk Dukun Rawa (Skill)', 'skill'], salju: ['igloo', 'Igloo Penjahit (Gaya)', 'karakter'], api: ['forge', 'Pandai Besi Api (Toko)', 'toko'], awan: ['skytower', 'Menara Langit (Misi)', 'misi'], hampa: ['altar', 'Altar Hampa (Skill)', 'skill'], sakura: ['pavilion', 'Paviliun Teh (Gaya)', 'karakter'] }[id];
+      const LM = { teluk: ['lighthouse', 'Mercusuar Pelaut (Indeks Ikan)', 'indeks'], rawa: ['dukun', 'Gubuk Dukun Rawa (Skill)', 'skill'], salju: ['igloo', 'Igloo Penjahit (Lemari)', 'gaya'], api: ['forge', 'Pandai Besi Api (Toko)', 'toko'], awan: ['skytower', 'Menara Langit (Misi)', 'misi'], hampa: ['altar', 'Altar Hampa (Skill)', 'skill'], sakura: ['pavilion', 'Paviliun Teh (Lemari)', 'gaya'] }[id];
       if (LM) bld(LM[0], qx + 11, qy - 8, 6, 5, LM[1], LM[2], { isl: true });
       const NP = { teluk: ['Kapten Laut', 0], rawa: ['Mbah Rawa', 1], salju: ['Nenek Salju', 2], api: ['Pak Bara', 0], awan: ['Peri Awan', 2], hampa: ['Penjaga Hampa', 3], sakura: ['Nona Hanami', 3] }[id];
       if (NP) { const nx = qx + 5, ny = qy + 3; const o = place({ kind: 'npc', v: NP[1], x: nx * TS + 4, y: (ny + 1) * TS, fp: [nx, ny, 1, 1], label: NP[0] + ' (Umpan Pulau)', act: 'npcbait' }); reserve(nx - 1, ny - 1, 3, 3); inter.push({ id: 'npcbait', label: 'Bicara: ' + NP[0], x: o.x, y: o.y + 4, r: 16, act: 'npcbait', kind: 'npc', npc: NP[0], isl: true }); }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=56;window.PA_BUILD=BUILD;window.PA_VERSION='4.8.0';
+(function(){var BUILD=57;window.PA_BUILD=BUILD;window.PA_VERSION='4.9.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -526,19 +526,44 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
 .ti-neon { color: #7af8ff; -webkit-text-fill-color: #7af8ff; text-shadow: 0 0 4px #1ae8ff, 0 0 10px #1ae8ff; animation: tipulse 1.6s ease-in-out infinite; }
 .ti-glitch { color: #6affc8; animation: tiglitch 2.2s steps(1) infinite; }
 #prof { position: fixed; inset: 0; z-index: 70; background: rgba(8, 16, 34, .55); display: flex; align-items: center; justify-content: center; padding: 1rem; backdrop-filter: blur(3px); }
-#prof .pcard { width: min(22rem, 100%); background: linear-gradient(#fffaf0, #eaf4ff); border: 3px solid #fff; border-radius: 1.2rem; box-shadow: 0 .6rem 2rem rgba(10, 30, 80, .45); padding: 1rem; color: #1a2c50; }
-#prof .phead { display: flex; gap: .8rem; align-items: center; }
-#prof .phead img { width: 3.6rem; height: 3.6rem; image-rendering: pixelated; background: linear-gradient(#9fd2ff, #5da6f0); border-radius: 50%; border: 3px solid #fff; padding: .2rem; }
-#prof h3 { margin: 0 0 .15rem; font-size: 1.05rem; }
-#prof .pcos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: .8rem 0; }
-#prof .pslot { text-align: center; background: rgba(40, 90, 170, .1); border: 2px dashed rgba(40, 90, 170, .25); border-radius: .7rem; padding: .3rem .1rem; min-height: 3.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-#prof .pslot.on { border-style: solid; background: #fff; }
-#prof .pslot img { width: 2.1rem; height: 2.1rem; image-rendering: pixelated; }
-#prof .pslot small { font-size: .55rem; opacity: .75; line-height: 1.05; }
-#prof .pgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; }
-#prof .pfc { background: #fff; border-radius: .7rem; padding: .35rem .1rem; text-align: center; border: 2px solid rgba(40, 90, 170, .15); }
-#prof .pfc b { display: block; font-size: .8rem; } #prof .pfc small { font-size: .5rem; opacity: .7; }
-#prof .pbtn { display: flex; gap: .5rem; justify-content: center; margin-top: .8rem; }
+#prof .pc2 { width: min(24rem, 100%); max-height: 100%; overflow-x: hidden; overflow-y: auto; padding: 0; display: flex; flex-direction: column; background: linear-gradient(#fffdf6, #e9f2ff); color: var(--txt); border: 3px solid #fff; border-radius: 1.3rem; box-shadow: 0 .6rem 2rem rgba(10, 30, 80, .5); scrollbar-width: thin; animation: wpop .18s ease-out; overscroll-behavior: contain; }
+#prof .pbn { position: relative; flex: none; display: flex; justify-content: center; align-items: flex-end; height: 10.4rem; overflow: hidden; border-bottom: 3px solid #fff; background: radial-gradient(ellipse at 50% 100%, rgba(255, 255, 255, .85) 0, rgba(255, 255, 255, 0) 62%), repeating-linear-gradient(45deg, rgba(255, 255, 255, .08) 0 14px, rgba(255, 255, 255, 0) 14px 28px), linear-gradient(165deg, #8fd3ff 0%, #5b9cf0 55%, #8a7ae8 100%); }
+#prof .pcv { position: relative; display: block; width: 270px; height: 168px; flex: none; margin-bottom: .1rem; image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer; }
+#prof .pclose { position: absolute; top: .5rem; right: .5rem; width: 2rem; height: 2rem; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; background: rgba(20, 40, 90, .55); color: #fff; font-size: .95rem; font-weight: 900; line-height: 1; }
+#prof .pclose:active { background: rgba(20, 40, 90, .8); }
+#prof .pmain { padding: .5rem .9rem .1rem; display: flex; flex-direction: column; align-items: center; gap: .3rem; text-align: center; }
+#prof .pmain h3 { margin: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .35rem; font-size: 1.15rem; line-height: 1.2; overflow-wrap: anywhere; }
+#prof .pidr { display: flex; align-items: center; gap: .4rem; padding: .12rem .25rem .12rem .65rem; background: #fff; border: 2px dashed rgba(40, 90, 170, .35); border-radius: 999px; max-width: 100%; }
+#prof .pidr small { font-size: .6rem; color: var(--mut); font-weight: 900; letter-spacing: .08em; }
+#prof .pidr b { font-family: ui-monospace, Menlo, monospace; font-size: .85rem; letter-spacing: .05em; user-select: all; -webkit-user-select: all; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#prof .pgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; padding: .55rem .9rem 0; }
+#prof .pfc { min-width: 0; background: #fff; border: 2px solid var(--line); border-radius: .8rem; padding: .35rem .15rem .3rem; text-align: center; box-shadow: 0 2px 0 rgba(39, 80, 138, .14); }
+#prof .pfc b { display: block; font-size: .92rem; line-height: 1.15; overflow-wrap: anywhere; }
+#prof .pfc small { display: block; margin-top: .1rem; font-size: .54rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
+#prof .pchips { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; padding: .5rem .9rem 0; }
+#prof .pchips:empty { display: none; }
+#prof .pchip { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .6rem; background: #fff; border: 2px solid var(--line); border-radius: 999px; font-size: .72rem; font-weight: 900; }
+#prof .pchip small { font-size: .56rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: var(--mut); }
+#prof .pc2 > .sect { padding: 0 .9rem; margin: .65rem 0 .3rem; }
+#prof .pgear { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; padding: 0 .9rem; }
+#prof .pslot { min-width: 0; min-height: 3.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; padding: .25rem .1rem; text-align: center; background: rgba(40, 90, 170, .08); border: 2px dashed rgba(40, 90, 170, .25); border-radius: .8rem; }
+#prof .pslot.on { border-style: solid; border-color: var(--line); background: #fff; box-shadow: 0 2px 0 rgba(39, 80, 138, .14); }
+#prof .pslot img { width: 2.3rem; height: 2.3rem; }
+#prof .pslot .pe { height: 2.3rem; display: grid; place-items: center; font-size: 1.3rem; color: var(--dim); }
+#prof .pslot small { max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .54rem; font-weight: 900; line-height: 1.1; color: var(--mut); }
+#prof .pbtn { position: sticky; bottom: 0; z-index: 3; margin-top: auto; display: flex; justify-content: center; gap: .5rem; padding: .7rem .9rem .8rem; background: linear-gradient(rgba(233, 242, 255, 0), #e9f2ff 28%); }
+#prof .pbtn .btn { flex: 1; max-width: 9rem; }
+@media (max-height: 520px) and (min-width: 540px) {
+  #prof { padding: calc(var(--st) + 6px) calc(var(--sr) + 6px) calc(var(--sb) + 6px) calc(var(--sl) + 6px); }
+  #prof .pc2 { width: min(42rem, 100%); display: grid; grid-template-columns: 14rem minmax(0, 1fr); grid-auto-rows: min-content; align-content: start; }
+  #prof .pc2 > * { grid-column: 2; }
+  #prof .pc2 > .pbn { grid-column: 1; grid-row: 1 / span 12; height: auto; min-height: 100%; align-items: center; border-bottom: 0; border-right: 3px solid #fff; }
+  #prof .pmain { padding-top: .5rem; }
+  #prof .pgear { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
+  #prof .pslot { min-height: 3.5rem; } #prof .pslot img, #prof .pslot .pe { width: 2rem; height: 2rem; }
+  #prof .pslot small { font-size: .5rem; }
+  #prof .pbtn { padding-top: .6rem; padding-bottom: .7rem; }
+}
 
 .tw { display: inline-block; background: #0e1a3a; border-radius: 1rem; padding: .08rem .6rem; border: 2px solid rgba(255,255,255,.5); line-height: 1.25; }
 .tw .stl.big { font-size: .85rem; }
@@ -612,6 +637,70 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
 .lookrow .lk { min-width: 2.4rem; height: 2.4rem; border-radius: .7rem; border: 3px solid rgba(30, 60, 120, .25); padding: 0 .5rem; font: inherit; font-size: .8rem; cursor: pointer; background: #fff; color: #234; }
 .lookrow .lk.on { border-color: #ffb020; box-shadow: 0 0 0 2px #fff inset, 0 0 8px rgba(255, 176, 32, .8); }
 
+/* ============================================================
+   LEMARI (4.9.0): pratinjau avatar, kisi item, outfit tersimpan
+   ============================================================ */
+.lm { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: .7rem; align-items: start; }
+.lmv { position: sticky; top: -.65rem; z-index: 2; display: flex; flex-direction: column; gap: .45rem; padding: .5rem; background: linear-gradient(#fffdf4, #eaf3ff); border: 3px solid var(--edge); border-radius: 16px; box-shadow: inset 0 2px 0 #fff, 0 3px 0 rgba(20, 40, 80, .3); }
+.lmstage { position: relative; width: max-content; max-width: 100%; margin: 0 auto; overflow: hidden; border-radius: 12px; border: 2px solid var(--line); background: radial-gradient(ellipse at 50% 80%, #fff7dc 0, #d7ecff 52%, #a8cff6 100%); }
+.lmcv { display: block; width: 162px; height: 168px; image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer; }
+.lmturn { position: absolute; top: 50%; margin-top: -.9rem; width: 1.8rem; height: 1.8rem; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--edge); background: rgba(255, 255, 255, .88); color: var(--blue-d); font-size: 1.15rem; font-weight: 900; line-height: 1; box-shadow: 0 2px 0 #8ea6cf; }
+.lmturn.l { left: .25rem; } .lmturn.r { right: .25rem; }
+.lmturn:active { transform: translateY(1px); box-shadow: 0 1px 0 #8ea6cf; }
+.lminfo { display: flex; flex-direction: column; align-items: center; gap: .2rem; min-width: 0; text-align: center; }
+.lmnm { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .3rem; max-width: 100%; font-size: .95rem; }
+.lmnm b { max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lmbonus { margin: .1rem 0 0; font-size: .7rem; line-height: 1.3; font-weight: 900; color: var(--gold); }
+.lmbtns { display: flex; gap: .3rem; } .lmbtns .btn { flex: 1; padding: .12rem .3rem; }
+.lmm { min-width: 0; }
+.lmhint { margin: 0 0 .5rem; line-height: 1.3; }
+.lmrowh { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .7rem; }
+.lmgender { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.lmgc { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .45rem .3rem; background: linear-gradient(#fff, #eef4fd); border: 3px solid var(--line); border-radius: 16px; box-shadow: 0 3px 0 rgba(39, 80, 138, .18); }
+.lmgc img { width: 4.6rem; height: 4.2rem; padding: .2rem; border-radius: 12px; border: 2px solid #fff; background: linear-gradient(#bfe0ff, #8fc2f5); }
+.lmgc b { font-size: 1rem; } .lmgc em { font-style: normal; font-size: .7rem; color: var(--mut); }
+.lmgc.on { border-color: var(--cta); box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px var(--cta), 0 3px 0 var(--cta-d); } .lmgc.on em { color: var(--ok-d); font-weight: 900; }
+.lmhsg { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.3rem, 1fr)); gap: .35rem; }
+.lmhs { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .25rem .1rem; background: #fff; border: 2px solid var(--line); border-radius: 12px; box-shadow: 0 2px 0 rgba(39, 80, 138, .15); }
+.lmhs span { font-size: .6rem; font-weight: 900; line-height: 1.1; color: var(--mut); }
+.lmhd { display: block; width: 48px; height: 44px; image-rendering: pixelated; border-radius: 8px; background: linear-gradient(#cfe6ff, #a9d0f7); }
+.lmhs.on { border-color: var(--cta); box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px var(--cta); } .lmhs.on span { color: var(--cta-d); }
+.lmchips { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .5rem; } .lmchips .btn.sm { border-radius: 999px; }
+.item.lmd { margin-bottom: .5rem; padding: .4rem .5rem; } .lmd .ic { width: 3rem; height: 3rem; } .lmd .ic img { width: 2.6rem; height: 2.6rem; } .lmd .act { min-width: 5.6rem; }
+.lmg { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.8rem, 1fr)); gap: .4rem; }
+.lmc { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .3rem .15rem .25rem; text-align: center; background: linear-gradient(#fff, #eef4fd); border: 2px solid var(--line); border-radius: 12px; box-shadow: 0 2px 0 rgba(39, 80, 138, .18); }
+.lmc > img { width: 2.8rem; height: 2.8rem; flex: none; }
+.lmc .st img { width: .75rem; height: .75rem; }
+.lmc .x { width: 2.8rem; height: 2.8rem; display: grid; place-items: center; font-size: 1.5rem; font-weight: 900; color: var(--dim); }
+.lmc .nm { max-width: 100%; min-height: 2.2em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; font-size: .62rem; font-weight: 900; line-height: 1.1; }
+.lmc .st { display: inline-flex; align-items: center; gap: .15rem; padding: .12rem .35rem; border-radius: 999px; background: var(--well); color: var(--mut); font-size: .58rem; font-style: normal; font-weight: 900; line-height: 1; white-space: nowrap; }
+.lmc .st.on { background: var(--ok); color: #fff; } .lmc .st.pr { background: #fff3d2; color: var(--cta-t); } .lmc .st.lk { background: #e4e8f2; color: var(--dim); }
+.lmc.on { border-color: var(--ok); box-shadow: inset 0 0 0 2px var(--ok), 0 2px 0 rgba(39, 80, 138, .18); }
+.lmc.try { border-style: dashed; border-color: var(--purple); box-shadow: inset 0 0 0 2px rgba(138, 79, 224, .35), 0 2px 0 rgba(39, 80, 138, .18); }
+.lmc.sel { outline: 3px solid var(--blue); outline-offset: 1px; }
+.lmc.lock { opacity: .55; } .lmc.lock > img { filter: grayscale(.7); }
+.lmo { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.4rem, 1fr)); gap: .5rem; }
+.lmoc { display: flex; flex-direction: column; gap: .35rem; padding: .45rem; background: linear-gradient(#fff, #f1f6fd); border: 2px dashed var(--line); border-radius: 14px; }
+.lmoc.has { border-style: solid; box-shadow: 0 2px 0 rgba(39, 80, 138, .18); }
+.lmoh { display: flex; align-items: baseline; justify-content: space-between; gap: .3rem; min-width: 0; }
+.lmoh b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; } .lmoh small { flex: none; font-size: .62rem; color: var(--mut); }
+.lmocv { display: block; width: 108px; height: 112px; margin: 0 auto; image-rendering: pixelated; image-rendering: crisp-edges; border-radius: 10px; border: 2px solid var(--line); background: radial-gradient(ellipse at 50% 85%, #fff7dc 0, #d7ecff 55%, #a8cff6 100%); }
+.lmob { display: flex; flex-wrap: wrap; gap: .25rem; } .lmob .btn { flex: 1 1 auto; padding: .1rem .3rem; }
+@media (max-height: 470px) and (min-width: 561px) {
+  .lm { grid-template-columns: 9.6rem minmax(0, 1fr); }
+  .lmcv { width: 108px; height: 112px; }
+  .lmv { padding: .35rem; gap: .3rem; }
+  .lmnm { font-size: .85rem; } .lmbonus { margin: 0; font-size: .62rem; }
+}
+@media (max-width: 560px) {
+  .lm { display: block; }
+  .lmv { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: .3rem .5rem; margin-bottom: .5rem; padding: .4rem; }
+  .lmstage { grid-row: 1 / span 2; margin: 0; align-self: center; }
+  .lmcv { width: 108px; height: 112px; }
+  .lminfo { align-items: flex-start; text-align: left; } .lmnm { justify-content: flex-start; }
+  .lmg { grid-template-columns: repeat(auto-fill, minmax(4.3rem, 1fr)); }
+}
+
 .pfid { margin: .35rem 0 0; text-align: center; font-weight: 900; font-size: .8rem; letter-spacing: .08em; color: #3a5a9a; user-select: all; }
 
 .wtag.talk { box-shadow: 0 0 0 3px #3ddc84, 0 0 .8rem rgba(61, 220, 132, .9) !important; }
@@ -626,7 +715,7 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
 <div id="wtags"></div>
 <div id="hud">
   <div id="tl" class="hu" data-hl="Profil">
-    <button id="pface" class="pface" aria-label="Karakter"><canvas width="22" height="20"></canvas></button>
+    <button id="pface" class="pface" aria-label="Profil"><canvas width="22" height="20"></canvas></button>
     <div class="pinfo"><div class="nrow"><span id="title" class="ttl">Pemula</span><b id="pname">Pemancing</b></div><div class="xpbar"><i id="xpfill"></i><span id="xptxt"></span></div></div>
     <div class="lvbox"><small>LV</small><b id="lv">1</b></div>
   </div>
@@ -5106,7 +5195,7 @@ PA.Net = (function () {
       stats: { casts: 0, catches: 0, muts: 0, earned: 0, byRar: {}, perfect: 0, sinceAdmin: 0, escapes: 0, play: 0, best: 0, bestFish: null },
       quests: { day: '', list: [] },
       aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
-      char: 'mimi', pet: 'oren', pets: ['oren'], found: {}, pos: null, boats: [], boat: '', wv: 0, sailed: 0,
+      char: 'cewek', look: null, outfits: [], pet: 'oren', pets: ['oren'], found: {}, pos: null, boats: [], boat: '', wv: 0, sailed: 0,
       set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, scale: 0, zoom: 1, autoHot: true, gfx: 'auto', fps: 60, parts: true, wanim: true, chatShow: true },
       hud: {}, daily: { day: '', got: 0 }, cos: { hat: '', back: '', aura: '' }, cosOwn: [], title: 'pemula',
       seenTut: false,
@@ -5118,6 +5207,7 @@ PA.Net = (function () {
     try {
       const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_SAVE_KEY);
       if (raw) G.state = merge(newState(), JSON.parse(raw));
+      if (PA.fixAvatar) PA.fixAvatar(G.state); /* avatar anime lama -> cowok/cewek + hadiah item imut */
       if (G.state.set) { delete G.state.set.dev; if (!G.state.set.gfxMig) { G.state.set.gfxMig = 1; if (G.state.set.gfx === 'med') G.state.set.gfx = 'auto'; } }
     } catch (e) { console.warn('save rusak', e); }
     return G.state;
@@ -5135,7 +5225,7 @@ PA.Net = (function () {
   G.exportSave = () => btoa(unescape(encodeURIComponent(JSON.stringify(G.state))));
   G.importState = function (obj) {
     if (!obj || typeof obj !== 'object' || obj.v !== 1 || !Array.isArray(obj.rods)) return false;
-    G.state = merge(newState(), obj); G.save(); return true;
+    G.state = merge(newState(), obj); if (PA.fixAvatar) PA.fixAvatar(G.state); G.save(); return true;
   };
   G.importSave = function (str) {
     try { return G.importState(JSON.parse(decodeURIComponent(escape(atob(str.trim()))))); } catch (e) { return false; }
@@ -5467,7 +5557,7 @@ PA.Net = (function () {
   G.ascend = function () {
     const s = G.state; if (!G.canAscend()) return false;
     s.stars += G.ascendGain();
-    const keep = { dex: s.dex, ach: s.ach, stats: s.stats, set: s.set, stars: s.stars, name: s.name, uid: s.uid, aq: s.aq, aqSlots: s.aqSlots, aqLast: s.aqLast, aqTheme: s.aqTheme, aqThemes: s.aqThemes, char: s.char, pet: s.pet, pets: s.pets };
+    const keep = { dex: s.dex, ach: s.ach, stats: s.stats, set: s.set, stars: s.stars, name: s.name, uid: s.uid, aq: s.aq, aqSlots: s.aqSlots, aqLast: s.aqLast, aqTheme: s.aqTheme, aqThemes: s.aqThemes, char: s.char, look: s.look, cos: s.cos, cosOwn: s.cosOwn, outfits: s.outfits, pet: s.pet, pets: s.pets };
     G.state = Object.assign(newState(), keep, { seenTut: true });
     G.save(); G.emit('reset'); return true;
   };
@@ -5792,8 +5882,8 @@ PA.Net = (function () {
 /* js/chars.js */
 'use strict';
 /* ============================================================
-   RADELWISH MANIA — karakter anime (12) & pet (14)
-   Sprite chibi dibuat prosedural: gaya rambut, warna, baju, aksesori.
+   RADELWISH MANIA — avatar cowok/cewek (atur di Lemari) & pet (14)
+   Sprite chibi dibuat prosedural: gaya rambut, warna, baju, motif, aksesori.
    4 arah (kanan = cermin kiri) x 4 frame jalan.
    ============================================================ */
 (function () {
@@ -5801,36 +5891,62 @@ PA.Net = (function () {
   const D = PA.D;
 
   /* ---------- DATA KARAKTER ---------- */
-  // type: 'lucu' | 'kece'
+  /* Hanya dua avatar dasar: Cowok & Cewek. Kulit, rambut, mata diatur di Lemari; baju & aksesori dari item kosmetik.
+     Avatar anime lama sudah dihapus. Id lamanya dipetakan ke cowok/cewek (D.LEGACY) supaya save lama dan pemain
+     yang belum update tetap tampil wajar. es = gaya mata (0 tajam, 1 imut). */
   D.CHARS = [
-    { id: 'mimi', n: 'Mimi', type: 'lucu', d: 'Gadis ceria berkuncir dua dengan pita besar. Suka mancing sambil bernyanyi.', skin: '#ffe3d0', hair: '#ff9ec8', hair2: '#ffd0e4', eye: '#e0508c', style: 'twin', top: '#ff7aa8', top2: '#ffffff', bottom: '#ff7aa8', shoes: '#fff4f8', outfit: 'dress', accent: '#ff4a8a', acc: ['bow'], blush: true },
-    { id: 'nami', n: 'Nami', type: 'lucu', d: 'Anak sekolah berambut biru muda. Seragam pelautnya selalu rapi.', skin: '#ffe6d4', hair: '#7ac8f4', hair2: '#c8ecff', eye: '#3a78d8', style: 'bob', top: '#f4f8ff', top2: '#3a6ac8', bottom: '#3a6ac8', shoes: '#f4f8ff', outfit: 'sailor', accent: '#e8484a', acc: ['ribbon'], blush: true },
-    { id: 'yuzu', n: 'Yuzu', type: 'lucu', d: 'Gadis rubah berekor lebat. Konon ikannya selalu datang sendiri.', skin: '#ffe2cc', hair: '#ffb840', hair2: '#ffe08a', eye: '#d86a1a', style: 'long', top: '#fff4e0', top2: '#e8502a', bottom: '#e8502a', shoes: '#8a4a28', outfit: 'kimono', accent: '#ffb840', acc: ['foxears', 'tail'], blush: true },
-    { id: 'luna', n: 'Luna', type: 'lucu', d: 'Gadis kucing malas berhoodie ungu. Tidur siang dulu, mancing kemudian.', skin: '#fde4d6', hair: '#b8a0f0', hair2: '#e4d8ff', eye: '#7a4ad8', style: 'bob', top: '#9a7ae0', top2: '#e4d8ff', bottom: '#5a4a9a', shoes: '#f4eaff', outfit: 'hoodie', accent: '#ffe27a', acc: ['catears', 'star', 'tail'], blush: true },
-    { id: 'momo', n: 'Momo', type: 'lucu', d: 'Pemalu tapi imut. Topi beruangnya tidak pernah dilepas.', skin: '#ffe4d2', hair: '#8ad8b8', hair2: '#c8f4e0', eye: '#2a9a78', style: 'short', top: '#f8d89a', top2: '#c8884a', bottom: '#c8884a', shoes: '#c8884a', outfit: 'hoodie', accent: '#c8884a', acc: ['bearhood'], blush: true },
-    { id: 'tobi', n: 'Tobi', type: 'lucu', d: 'Anak laki-laki penuh semangat. Jas hujan kuning, topi ember, dan selalu belepotan.', skin: '#f2c8a0', hair: '#8a5a38', hair2: '#b88458', eye: '#4a3020', style: 'messy', top: '#ffd23a', top2: '#c89a10', bottom: '#4a8a5a', shoes: '#5a3a28', outfit: 'overall', accent: '#ffd23a', acc: ['bucket'], blush: true },
-    { id: 'ren', n: 'Ren', type: 'kece', d: 'Pemuda pendiam berambut hitam runcing. Syal merahnya berkibar ditiup angin.', skin: '#f0cfb0', hair: '#26242e', hair2: '#5a5870', eye: '#e04048', style: 'spiky', top: '#34364a', top2: '#e84048', bottom: '#22222c', shoes: '#14141c', outfit: 'jacket', accent: '#e84048', acc: ['scarf'], blush: false },
-    { id: 'kaito', n: 'Kaito', type: 'kece', d: 'Ahli strategi berambut perak. Mantel panjangnya berlapis biru malam.', skin: '#f4d8be', hair: '#d8dce8', hair2: '#ffffff', eye: '#4a8ae8', style: 'ponytail', top: '#1c2034', top2: '#3a6ad8', bottom: '#1c2034', shoes: '#10121c', outfit: 'coat', accent: '#3a6ad8', acc: ['headphones'], blush: false },
-    { id: 'akira', n: 'Akira', type: 'kece', d: 'Petualang berjaket oranye dengan kacamata pelindung. Tak kenal takut ombak.', skin: '#e8b890', hair: '#e8402a', hair2: '#ff8a5a', eye: '#2a2a3a', style: 'spiky', top: '#ff8a24', top2: '#3a3a4a', bottom: '#3a4258', shoes: '#2a2a34', outfit: 'jacket', accent: '#3ad0e8', acc: ['goggles'], blush: false },
-    { id: 'rin', n: 'Rin', type: 'kece', d: 'Gadis misterius berambut panjang kelam. Matanya ungu, langkahnya tanpa suara.', skin: '#f6e0d2', hair: '#1c1428', hair2: '#8a4ad8', eye: '#b04af0', style: 'long', top: '#241c34', top2: '#8a4ad8', bottom: '#241c34', shoes: '#14101c', outfit: 'cape', accent: '#8a4ad8', acc: ['clip'], blush: false },
-    { id: 'shiro', n: 'Shiro', type: 'kece', d: 'Berambut putih bermata merah. Hoodie hitamnya menutup separuh wajah.', skin: '#fbe8dc', hair: '#f4f6fc', hair2: '#ffffff', eye: '#e8283c', style: 'messy', top: '#2c2c3a', top2: '#e8283c', bottom: '#2c2c3a', shoes: '#f4f6fc', outfit: 'hoodie', accent: '#e8283c', acc: ['mask'], blush: false },
-    { id: 'hana', n: 'Hana', type: 'kece', d: 'Kunoichi berkuncir tinggi. Gesit, tajam, dan jago melempar kail.', skin: '#f2d2b6', hair: '#3ac878', hair2: '#9af0b8', eye: '#1a8a50', style: 'ponytail', top: '#2a4a3a', top2: '#3ac878', bottom: '#243a30', shoes: '#1a2a22', outfit: 'ninja', accent: '#f2f2f2', acc: ['headband'], blush: false },
+    { id: 'cowok', n: 'Cowok', type: 'dasar', custom: true, g: 'm', es: 0, d: 'Avatar cowok. Atur kulit, rambut, dan mata di Lemari, lalu padukan baju, celana, sepatu, dan aksesori sesukamu.', skin: '#f0cfb0', hair: '#2a2420', hair2: '#5a4a40', eye: '#4a3020', style: 'short', top: '#e8ecf4', top2: '#c8d0e0', bottom: '#3a4258', shoes: '#4a3a30', legs: 'long', accent: '#5a8ae8', acc: [] },
+    { id: 'cewek', n: 'Cewek', type: 'dasar', custom: true, g: 'f', es: 1, d: 'Avatar cewek. Atur kulit, rambut, dan mata di Lemari, lalu padukan baju, rok atau celana, sepatu, dan aksesori sesukamu.', skin: '#ffe3d0', hair: '#5a3a2a', hair2: '#8a6448', eye: '#3a78d8', style: 'long', top: '#f8dcea', top2: '#ffffff', bottom: '#6a7ac0', shoes: '#8a5a4a', legs: 'skirt', accent: '#ff7aa8', acc: [], blush: true },
   ];
-  /* karakter dasar yang bisa dikustomisasi (bukan satu set penuh): cowok & cewek */
-  D.CHARS.unshift(
-    { id: 'cowok', n: 'Cowok', type: 'dasar', custom: true, g: 'm', d: 'Avatar dasar cowok. Atur kulit, rambut, mata, lalu pakai baju, celana, dan sepatu sesukamu.', skin: '#f0cfb0', hair: '#2a2420', hair2: '#5a4a40', eye: '#4a3020', style: 'short', top: '#e8ecf4', top2: '#c8d0e0', bottom: '#3a4258', shoes: '#4a3a30', legs: 'long', accent: '#5a8ae8', acc: [] },
-    { id: 'cewek', n: 'Cewek', type: 'dasar', custom: true, g: 'f', d: 'Avatar dasar cewek. Atur kulit, rambut, mata, lalu pakai baju, rok atau celana, dan sepatu sesukamu.', skin: '#ffe3d0', hair: '#5a3a2a', hair2: '#8a6448', eye: '#3a78d8', style: 'long', top: '#f8dcea', top2: '#ffffff', bottom: '#6a7ac0', shoes: '#8a5a4a', legs: 'skirt', accent: '#ff7aa8', acc: [], blush: true });
+  D.LEGACY = {
+    mimi: { g: 'cewek', skin: '#ffe3d0', hair: '#ff9ec8', eye: '#e0508c', style: 'twin', es: 1 },
+    nami: { g: 'cewek', skin: '#ffe6d4', hair: '#7ac8f4', eye: '#3a78d8', style: 'bob', es: 1 },
+    yuzu: { g: 'cewek', skin: '#ffe2cc', hair: '#ffb840', eye: '#d86a1a', style: 'long', es: 1 },
+    luna: { g: 'cewek', skin: '#fde4d6', hair: '#b8a0f0', eye: '#7a4ad8', style: 'bob', es: 1 },
+    momo: { g: 'cewek', skin: '#ffe4d2', hair: '#8ad8b8', eye: '#2a9a78', style: 'short', es: 1 },
+    tobi: { g: 'cowok', skin: '#f2c8a0', hair: '#8a5a38', eye: '#4a3020', style: 'messy', es: 1 },
+    ren: { g: 'cowok', skin: '#f0cfb0', hair: '#26242e', eye: '#e04048', style: 'spiky', es: 0 },
+    kaito: { g: 'cowok', skin: '#f4d8be', hair: '#d8dce8', eye: '#4a8ae8', style: 'ponytail', es: 0 },
+    akira: { g: 'cowok', skin: '#e8b890', hair: '#e8402a', eye: '#2a2a3a', style: 'spiky', es: 0 },
+    rin: { g: 'cewek', skin: '#f6e0d2', hair: '#1c1428', eye: '#b04af0', style: 'long', es: 0 },
+    shiro: { g: 'cowok', skin: '#fbe8dc', hair: '#f4f6fc', eye: '#e8283c', style: 'messy', es: 0 },
+    hana: { g: 'cewek', skin: '#f2d2b6', hair: '#3ac878', eye: '#1a8a50', style: 'ponytail', es: 0 },
+  };
+  /* Indeks warna LAMA tidak boleh bergeser (dipakai save & pemain lain). Warna baru selalu ditambah di belakang. */
   D.LOOK = {
-    skin: ['#ffe3d0', '#f6d2b0', '#e8b890', '#c8946a', '#9a6a46', '#6a4430'],
-    hair: ['#2a2420', '#5a3a2a', '#8a5a38', '#c89a58', '#f0d070', '#e8402a', '#ff9ec8', '#7ac8f4', '#8ad8b8', '#b8a0f0', '#f4f6fc', '#3ac878'],
-    eye: ['#4a3020', '#3a78d8', '#2a9a78', '#b04af0', '#e04048', '#d8a020'],
-    style: ['short', 'spiky', 'messy', 'ponytail', 'long', 'bob', 'twin'],
-    styleN: ['Pendek', 'Runcing', 'Acak', 'Kuncir', 'Panjang', 'Bob', 'Kuncir Dua'],
+    skin: ['#ffe3d0', '#f6d2b0', '#e8b890', '#c8946a', '#9a6a46', '#6a4430', '#ffeee2', '#d4a070'],
+    hair: ['#2a2420', '#5a3a2a', '#8a5a38', '#c89a58', '#f0d070', '#e8402a', '#ff9ec8', '#7ac8f4', '#8ad8b8', '#b8a0f0', '#f4f6fc', '#3ac878', '#1a1a2e', '#7a3a22', '#ffb840', '#d8a8f0', '#ffb88a', '#a8f0e8', '#ff6a8a', '#4a6ae8'],
+    eye: ['#4a3020', '#3a78d8', '#2a9a78', '#b04af0', '#e04048', '#d8a020', '#e0508c', '#6ac8ff', '#303040', '#ff8a3a', '#9a9aa8', '#3a6a3a'],
+    style: ['short', 'spiky', 'messy', 'ponytail', 'long', 'bob', 'twin', 'bun', 'twinbun', 'braid', 'curly', 'buzz'],
+    styleN: ['Pendek', 'Runcing', 'Acak', 'Kuncir', 'Panjang', 'Bob', 'Kuncir Dua', 'Cepol', 'Cepol Dua', 'Kepang', 'Keriting', 'Cepak'],
+    eyeN: ['Tajam', 'Imut'],
   };
   const b36 = (n) => n.toString(36);
-  PA.lookCode = (l) => { l = l || {}; return b36(l.skin | 0) + b36(l.style | 0) + b36(l.hair | 0) + b36(l.eye | 0); };
-  PA.lookParse = (c) => { c = String(c || ''); if (!/^[0-9a-z]{4}$/.test(c)) return null; const L = D.LOOK, v = (i, a) => { const n = parseInt(c[i], 36); return n < a.length ? n : 0; }; return { skin: v(0, L.skin), style: v(1, L.style), hair: v(2, L.hair), eye: v(3, L.eye) }; };
+  /* kode penampilan 4 karakter: kulit, gaya rambut, warna rambut, (warna mata + 12 bila mata imut) */
+  PA.lookCode = (l) => { l = l || {}; return b36(l.skin | 0) + b36(l.style | 0) + b36(l.hair | 0) + b36((l.eye | 0) + (l.es | 0 ? 12 : 0)); };
+  PA.lookParse = (c) => { c = String(c || ''); if (!/^[0-9a-z]{4}$/.test(c)) return null; const L = D.LOOK, v = (i, a) => { const n = parseInt(c[i], 36); return n < a.length ? n : 0; }, e = parseInt(c[3], 36), ei = e % 12; return { skin: v(0, L.skin), style: v(1, L.style), hair: v(2, L.hair), eye: ei < L.eye.length ? ei : 0, es: e >= 12 ? 1 : 0 }; };
   D.CI = {}; D.CHARS.forEach((c) => (D.CI[c.id] = c));
+  Object.keys(D.LEGACY).forEach((k) => (D.CI[k] = D.CI[D.LEGACY[k].g]));
+  /* id apa pun (termasuk id anime lama / tak dikenal) → 'cowok' atau 'cewek' */
+  PA.charId = (id) => (D.CI[id] ? D.CI[id].id : 'cewek');
+  const nearIdx = (arr, hex) => { const t = PA.hex2rgb(hex); let bi = 0, bd = 1e9; arr.forEach((c, i) => { const q = PA.hex2rgb(c), d = (q[0] - t[0]) ** 2 + (q[1] - t[1]) ** 2 + (q[2] - t[2]) ** 2; if (d < bd) { bd = d; bi = i; } }); return bi; };
+  /* penampilan avatar anime lama → pengaturan kulit/rambut/mata terdekat */
+  PA.legacyLook = (id) => { const o = D.LEGACY[id]; if (!o) return null; const L = D.LOOK; return { skin: nearIdx(L.skin, o.skin), style: Math.max(0, L.style.indexOf(o.style)), hair: nearIdx(L.hair, o.hair), eye: nearIdx(L.eye, o.eye), es: o.es | 0 }; };
+  /* penampilan bawaan cowok/cewek dalam indeks palet (titik awal kustomisasi di Lemari) */
+  PA.baseLook = (id) => { const c = D.CI[id] || D.CI.cewek, L = D.LOOK; return { skin: nearIdx(L.skin, c.skin), style: Math.max(0, L.style.indexOf(c.style)), hair: nearIdx(L.hair, c.hair), eye: nearIdx(L.eye, c.eye), es: c.es | 0 }; };
+  /* migrasi save: avatar anime → cowok/cewek bertampilan serupa + 4 item imut sebagai hadiah. true bila ada perubahan */
+  PA.fixAvatar = function (s) {
+    if (!s) return false;
+    const lg = D.LEGACY[s.char];
+    if (lg) {
+      s.look = PA.legacyLook(s.char); s.char = lg.g; s.avMig = 1;
+      if (!Array.isArray(s.cosOwn)) s.cosOwn = [];
+      ['pita_besar', 'kaos_stroberi', 'rok_polkadot', 'sepatu_pita'].forEach((id) => { if (D.COI && D.COI[id] && !s.cosOwn.includes(id)) s.cosOwn.push(id); });
+      return true;
+    }
+    if (s.char !== 'cowok' && s.char !== 'cewek') { s.char = 'cewek'; return true; }
+    return false;
+  };
 
   /* ---------- DATA PET ---------- */
   // perk: luck, speed, mut, val, trash, admin, xp, ctrl (bonus tambahan)
@@ -5857,7 +5973,7 @@ PA.Net = (function () {
   D.PI = {}; D.PETS.forEach((p) => (D.PI[p.id] = p));
   PA.G.petPerk = function () { const p = D.PI[PA.G.state.pet]; return (p && PA.G.state.pets.includes(p.id) && p.perk) || {}; };
   /* ganti karakter / beli & pakai pet */
-  PA.G.charUse = function (id) { if (!D.CI[id]) return false; PA.G.state.char = id; PA.G.emit('char', id); PA.G.save(); return true; };
+  PA.G.charUse = function (id) { if (!D.CI[id]) return false; id = D.CI[id].id; PA.G.state.char = id; PA.G.emit('char', id); PA.G.save(); return true; };
   PA.G.petUse = function (id) { const s = PA.G.state; if (!D.PI[id] || !s.pets.includes(id)) return false; s.pet = id; PA.G.emit('pet', id); PA.G.save(); return true; };
   PA.G.petBuy = function (id) {
     const s = PA.G.state, p = D.PI[id]; if (!p) return 'none';
@@ -5872,6 +5988,7 @@ PA.Net = (function () {
      GENERATOR KARAKTER
      ============================================================ */
   const GW = 26, GH = 34, CX = 13, HY = 11;
+  const DRESSES = ['dress', 'sailor', 'kimono', 'maid', 'lolita', 'daster'], SAMESK = ['dress', 'maid', 'lolita', 'daster'];
   PA.shadeHex = (hex, k) => shade(hex, k);
   function shade(hex, k) { const c = PA.hex2rgb(hex).map((v) => clamp(Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k), 0, 255)); return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join(''); }
   const hash = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + (s || 0) * 2147483647) | 0; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967295; };
@@ -5881,7 +5998,7 @@ PA.Net = (function () {
     const V = (n, hex) => g.part(n, makeRamp(hex), 'vol', { top: 'light' });
     const I = {
       skin: V('skin', S.skin), hair: V('hair', S.hair), hair2: V('hair2', S.hair2 || S.hair), top: V('top', S.top), top2: V('top2', S.top2 || S.top),
-      bot: V('bot', S.bottom), shoe: V('shoe', S.shoes), acc: V('acc', S.accent), eyeW: g.flat('eyeW', '#ffffff'), eyeI: g.flat('eyeI', S.eye), eyeD: g.flat('eyeD', shade(S.eye, 0.55)), eyeL: g.flat('eyeL', shade(S.eye, 1.45)),
+      bot: V('bot', S.bottom), shoe: V('shoe', S.shoes), acc: V('acc', S.accent), bib: V('bib', S.bib || S.bottom), p1: g.flat('p1', S.top2 || S.top), p2: g.flat('p2', S.pat2 || S.accent || '#ffd84a'), q1: g.flat('q1', S.bottom2 || S.top2 || '#ffffff'), eyeW: g.flat('eyeW', '#ffffff'), eyeI: g.flat('eyeI', S.eye), eyeD: g.flat('eyeD', shade(S.eye, 0.55)), eyeL: g.flat('eyeL', shade(S.eye, 1.45)),
       pup: g.flat('pup', '#1a1024'), blush: g.flat('blush', '#ff8fa4'), mouth: g.flat('mouth', '#a8504c'), lash: g.flat('lash', '#2a1a2e'),
     };
     const side = dir === 'left', back = dir === 'up', front = dir === 'down';
@@ -5890,7 +6007,7 @@ PA.Net = (function () {
     const cx = side ? CX - 0.5 : CX;
     const hy = HY + by, ty = 18 + by;                  // kepala & atas badan
     const longOutfit = ['coat', 'cape', 'kimono'].includes(S.outfit);
-    const dress = ['dress', 'sailor', 'kimono'].includes(S.outfit);
+    const dress = DRESSES.includes(S.outfit);
 
     /* ---- rambut belakang ---- */
     hairBack(g, S, I, dir, cx, hy, by);
@@ -5909,6 +6026,7 @@ PA.Net = (function () {
         if (sst === 'boot') g.rect(x0, 26 - l, 3, 4, shoeP);
         else if (sst === 'sneaker') { g.rect(x0, 28 - l, 3, 1, shoeP); g.rect(x0, 29 - l, 3, 1, I.eyeW); }
         else if (sst === 'sandal') { g.rect(x0, 28 - l, 3, 1, I.skin); g.rect(x0, 29 - l, 3, 1, shoeP); }
+        else if (sst === 'tall') { g.rect(x0, 24 - l, 3, 6 + l, shoeP); g.rect(x0, 24 - l, 3, 1, I.eyeW); }
         else g.rect(x0 - 0, 28 - l, 3, 2, shoeP);
         if (S.outfit === 'ninja') g.rect(x0, 26 - l, 3, 1, I.top2);
       });
@@ -5921,12 +6039,13 @@ PA.Net = (function () {
         if (sst === 'boot') g.rect(i ? x0 : xs + 1, 26, 3, 4, shoeP);
         else if (sst === 'sneaker') { g.rect(i ? x0 - 1 : xs, 28, 4, 1, shoeP); g.rect(i ? x0 - 1 : xs, 29, 4, 1, I.eyeW); }
         else if (sst === 'sandal') { g.rect(i ? x0 - 1 : xs, 28, 4, 1, I.skin); g.rect(i ? x0 - 1 : xs, 29, 4, 1, shoeP); }
+        else if (sst === 'tall') { g.rect(i ? x0 : xs + 1, 24, 3, 6, shoeP); g.rect(i ? x0 - 1 : xs, 28, 4, 2, shoeP); g.rect(i ? x0 : xs + 1, 24, 3, 1, I.eyeW); }
         else g.rect(i ? x0 - 0 : xs, 28, 4, 2, shoeP);
       });
     }
     /* ---- badan ---- */
     body(g, S, I, dir, cx, ty, by, step, dress, longOutfit);
-    if (S.legs === 'skirt' && !dress && !longOutfit) { g.poly([[cx - 4.5, ty + 6], [cx + 4.5, ty + 6], [cx + 7, ty + 11], [cx - 7, ty + 11]], I.bot); g.rect(Math.round(cx - 7), ty + 10, 14, 1, I.top2); }
+    if (S.legs === 'skirt' && !dress && !longOutfit) skirt(g, S, I, dir, cx, ty);
     /* ---- kepala ---- */
     g.ellipse(cx, hy, 8, 7.2, I.skin, (x, y) => { const d = ((x - cx) / 8) * 0.45 + ((y - hy) / 7.2) * 0.75; return d > 0.9 ? 1 : d > 0.3 ? 2 : 3; });
     if (side) { g.rect(Math.round(cx - 8), hy + 1, 1, 3, I.skin, 3); } // pipi
@@ -5957,6 +6076,16 @@ PA.Net = (function () {
       else { g.poly([[cx + 5, hy - 6], [cx + 10, hy - 4], [cx + 11, hy + 6], [cx + 9, hy + 9], [cx + 8, hy + 2], [cx + 5, hy - 2]], h); }
     } else if (st === 'messy') {
       g.ellipse(cx, hy - 1, 9, 8, h);
+    } else if (st === 'braid') { // kepang: ruas bergantian hair/hair2 + karet
+      g.ellipse(cx + (dir === 'left' ? 1.5 : 0), hy + 1, 9, 8.2, h);
+      const seg = (x, n) => { for (let i = 0; i < n; i++) g.ellipse(x, hy + 4 + i * 2, 1.9, 1.5 + (i % 2) * 0.4, i % 2 ? I.hair2 : h); };
+      if (dir === 'left') { seg(cx + 7.5, 5); g.rect(Math.round(cx + 7), hy + 14, 2, 1, I.acc); }
+      else [-1, 1].forEach((s) => { seg(cx + s * 8.6, 5); g.rect(Math.round(cx + s * 8.6) - 1, hy + 14, 2, 1, I.acc); });
+    } else if (st === 'curly') { // keriting mengembang: bola-bola kecil di tepi
+      const ox = dir === 'left' ? 1.5 : 0;
+      g.ellipse(cx + ox, hy - 0.8, 9.6, 8.6, h);
+      for (let k = 0; k < 11; k++) { const a = Math.PI * (-0.12 + 1.24 * (k / 10)); g.ellipse(cx + ox + Math.cos(a) * 9.3, hy - 1 - Math.sin(a) * 8.1 + 1.5, 2.3, 2.1, k % 2 ? I.hair2 : h); }
+      if (dir === 'up') g.rect(Math.round(cx - 9), hy, 19, 6, h);
     }
   }
 
@@ -5964,26 +6093,30 @@ PA.Net = (function () {
     const st = S.style, h = I.hair, h2 = I.hair2;
     const rx = 8.8, ry = 7.9, cy = hy - 0.7;
     const cap = (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
-    const spiky = st === 'spiky', messy = st === 'messy';
+    const spiky = st === 'spiky', messy = st === 'messy', buzz = st === 'buzz';
     let hl = null; // batas poni
     if (dir === 'up') {
       g.fill(h, (x, y) => cap(x, y) || (y > hy && y < hy + 5 && Math.abs(x - cx) < 8));
       if (spiky || messy) tufts(g, h, cx, hy, st, 'up');
     } else if (dir === 'down') {
-      hl = (x) => hy - 3 + (spiky ? (Math.floor(x) % 3 === 0 ? 2 : Math.floor(x) % 3 === 1 ? 1 : 0) : messy ? Math.round(hash(Math.floor(x), 1, 3) * 3) : Math.abs(x - cx) > 5 ? 3 : Math.abs(x - cx) < 1 ? 1 : 0);
+      hl = (x) => hy - 3 + (buzz ? -1 : spiky ? (Math.floor(x) % 3 === 0 ? 2 : Math.floor(x) % 3 === 1 ? 1 : 0) : messy ? Math.round(hash(Math.floor(x), 1, 3) * 3) : Math.abs(x - cx) > 5 ? 3 : Math.abs(x - cx) < 1 ? 1 : 0);
       g.fill(h, (x, y) => cap(x, y) && y < hl(x));
       // poni tengah / belahan
-      if (!spiky) { g.px(cx - 1, hy - 4, h2, 3); g.px(cx, hy - 4, h2, 3); }
-      if (['twin', 'bob', 'long'].includes(st)) { g.rect(Math.round(cx - 8), hy - 2, 2, 8, h); g.rect(Math.round(cx + 6), hy - 2, 2, 8, h); }
-      if (st === 'ponytail' || st === 'short' || spiky || messy) { g.rect(Math.round(cx - 8), hy - 2, 1, 4, h); g.rect(Math.round(cx + 7), hy - 2, 1, 4, h); }
+      if (!spiky && !buzz) { g.px(cx - 1, hy - 4, h2, 3); g.px(cx, hy - 4, h2, 3); }
+      if (['twin', 'bob', 'long', 'braid'].includes(st)) { g.rect(Math.round(cx - 8), hy - 2, 2, 8, h); g.rect(Math.round(cx + 6), hy - 2, 2, 8, h); }
+      if (st === 'ponytail' || st === 'short' || st === 'bun' || st === 'twinbun' || st === 'curly' || spiky || messy) { g.rect(Math.round(cx - 8), hy - 2, 1, 4, h); g.rect(Math.round(cx + 7), hy - 2, 1, 4, h); }
       if (spiky || messy) tufts(g, h, cx, hy, st, 'down');
     } else { // samping (hadap kiri)
       hl = (x) => hy - 2 + (x < cx - 4 ? 2 : 0);
       g.fill(h, (x, y) => cap(x, y) && (y < hl(x) || x > cx + 0.5));
       g.fill(h, (x, y) => cap(x, y) && x > cx - 1 && y < hy + 6);
-      if (['long', 'bob', 'twin'].includes(st)) g.fill(h, (x, y) => x > cx + 1 && x < cx + 8 && y >= hy && y < hy + 7 && ((x - cx) / 7.6) ** 2 + ((y - hy) / 8) ** 2 <= 1);
+      if (['long', 'bob', 'twin', 'braid'].includes(st)) g.fill(h, (x, y) => x > cx + 1 && x < cx + 8 && y >= hy && y < hy + 7 && ((x - cx) / 7.6) ** 2 + ((y - hy) / 8) ** 2 <= 1);
       if (spiky || messy) tufts(g, h, cx, hy, st, 'left');
     }
+    // cepol / poni keriting (digambar di atas tudung rambut)
+    if (st === 'bun') { const bx = dir === 'left' ? cx + 2.5 : cx; g.ellipse(bx, hy - 8.4, 3.2, 2.7, h); g.rect(Math.round(bx - 2), hy - 7, 5, 1, h2, 3); }
+    else if (st === 'twinbun') { if (dir === 'left') g.ellipse(cx + 3.2, hy - 7.8, 2.7, 2.6, h); else [-1, 1].forEach((s) => g.ellipse(cx + s * 6.3, hy - 7.6, 2.7, 2.6, h)); }
+    else if (st === 'curly' && dir === 'down') { for (let i = -3; i <= 3; i++) g.ellipse(cx + i * 2.3, hy - 4.3 + (Math.abs(i) > 1 ? 1 : 0), 1.9, 1.6, i % 2 ? h2 : h); }
     // kilau rambut (cincin anime)
     for (let x = Math.round(cx - 5); x <= Math.round(cx + 3); x++) { const y = hy - 5; if (g.get(x, y) === h) g.tov[y * g.w + x] = 5; }
     if (dir !== 'up') for (let x = Math.round(cx - 4); x <= Math.round(cx + 1); x++) { const y = hy - 6; if (g.get(x, y) === h) g.tov[y * g.w + x] = 4; }
@@ -6012,7 +6145,7 @@ PA.Net = (function () {
     g.px(k ? x + 2 : x, y, I.eyeW);
   }
   function face(g, S, I, cx, hy) {
-    const cute = S.type === 'lucu';
+    const cute = !!S.cute;
     const ex = [Math.round(cx - 5), Math.round(cx + 2)], ey = hy + 1;
     ex.forEach((x, k) => (cute ? eyeCute(g, I, x, ey, k) : eyeCool(g, I, x, ey, k)));
     if (S.blush) { g.px(cx - 6, hy + 4, I.blush); g.px(cx - 5, hy + 4, I.blush); g.px(cx + 5, hy + 4, I.blush); g.px(cx + 6, hy + 4, I.blush); }
@@ -6021,7 +6154,7 @@ PA.Net = (function () {
     else { g.px(cx - 1, hy + 5, I.mouth); g.px(cx, hy + 5, I.mouth); }
   }
   function faceSide(g, S, I, cx, hy) {
-    const cute = S.type === 'lucu', x = Math.round(cx - 6), ey = hy + 1;
+    const cute = !!S.cute, x = Math.round(cx - 6), ey = hy + 1;
     if (cute) { g.rect(x, ey - 1, 3, 1, I.lash); g.px(x, ey, I.eyeD); g.px(x + 1, ey, I.eyeD); g.px(x + 2, ey, I.eyeW); g.px(x, ey + 1, I.pup); g.px(x + 1, ey + 1, I.eyeI); g.px(x + 2, ey + 1, I.eyeI); g.px(x, ey + 2, I.eyeI); g.px(x + 1, ey + 2, I.eyeL); g.px(x + 2, ey + 2, I.eyeL); }
     else { g.rect(x - 1, ey - 1, 4, 1, I.lash); g.px(x, ey, I.eyeD); g.px(x + 1, ey, I.eyeD); g.px(x + 2, ey, I.eyeW); g.px(x, ey + 1, I.pup); g.px(x + 1, ey + 1, I.eyeI); g.px(x + 2, ey + 1, I.eyeI); g.px(x, ey + 2, I.eyeL); g.px(x + 1, ey + 2, I.eyeI); }
     g.px(cx - 8, hy + 3, I.skin, 1);
@@ -6046,17 +6179,30 @@ PA.Net = (function () {
       if (o === 'cape' && dir === 'up') g.poly([[cx - 6, ty - 1], [cx + 6, ty - 1], [cx + 7.5, ty + 9], [cx - 7.5, ty + 9]], top);
     } else if (dress) {
       g.poly([[cx - 4.5, ty], [cx + 4.5, ty], [cx + 5, ty + 4], [cx - 5, ty + 4]], top);
-      g.poly([[cx - 4.5, ty + 3], [cx + 4.5, ty + 3], [cx + 7, ty + 8], [cx - 7, ty + 8]], o === 'dress' ? top : I.bot);
+      const sb = o === 'daster' ? 10 : 8, sw = o === 'daster' ? 7.6 : 7; g.poly([[cx - 4.5, ty + 3], [cx + 4.5, ty + 3], [cx + sw, ty + sb], [cx - sw, ty + sb]], SAMESK.includes(o) ? top : I.bot);
       if (o === 'sailor') { g.rect(Math.round(cx - 3), ty, 7, 1, top2); if (dir === 'down') { g.px(cx - 3, ty + 1, top2); g.px(cx + 3, ty + 1, top2); g.px(cx - 2, ty + 2, top2); g.px(cx + 2, ty + 2, top2); g.px(cx, ty + 2, I.acc); g.px(cx, ty + 3, I.acc); } }
       if (o === 'dress') { g.rect(Math.round(cx - 7), ty + 7, 15, 1, I.top2); if (dir === 'down') g.rect(Math.round(cx - 0.5), ty + 3, 1, 1, I.acc); }
+      else if (o === 'maid') { // celemek putih + renda
+        g.rect(Math.round(cx - 3), ty + 1, 7, 7, top2); g.rect(Math.round(cx - 3), ty, 1, 2, top2); g.rect(Math.round(cx + 3), ty, 1, 2, top2);
+        if (dir === 'down') { g.px(cx - 1, ty + 3, top); g.px(cx + 1, ty + 3, top); g.px(cx, ty + 4, I.acc); }
+        g.rect(Math.round(cx - 7), ty + 7, 15, 1, top2);
+      } else if (o === 'lolita') { // dua lapis renda + pita
+        g.rect(Math.round(cx - 6), ty + 5, 13, 1, top2); g.rect(Math.round(cx - 7), ty + 7, 15, 1, top2);
+        for (let x = -7; x <= 7; x += 2) g.px(cx + x, ty + 8, top2);
+        if (dir === 'down') { g.rect(Math.round(cx - 2), ty + 1, 5, 2, I.acc); g.px(cx, ty + 2, top2); }
+      } else if (o === 'daster') { // daster longgar: kerah + tepi bawah
+        g.rect(Math.round(cx - 8), ty + 9, 17, 1, top2);
+        if (dir === 'down') g.rect(Math.round(cx - 2), ty, 5, 1, top2);
+      }
     } else {
       const wd = o === 'ninja' ? 4.5 : 5;
       g.poly([[cx - wd, ty], [cx + wd, ty], [cx + wd + 0.5, ty + 7], [cx - wd - 0.5, ty + 7]], top);
-      if (o === 'overall') { g.rect(Math.round(cx - 4), ty + 3, 9, 5, I.bot); g.rect(Math.round(cx - 3), ty, 1, 4, I.bot); g.rect(Math.round(cx + 3), ty, 1, 4, I.bot); if (dir === 'down') { g.px(cx - 3, ty + 3, I.acc); g.px(cx + 3, ty + 3, I.acc); } }
+      if (o === 'overall') { g.rect(Math.round(cx - 4), ty + 3, 9, 5, I.bib); g.rect(Math.round(cx - 3), ty, 1, 4, I.bib); g.rect(Math.round(cx + 3), ty, 1, 4, I.bib); if (dir === 'down') { g.px(cx - 3, ty + 3, I.acc); g.px(cx + 3, ty + 3, I.acc); } }
       else if (o === 'jacket') { if (dir === 'down') { g.rect(Math.round(cx - 0.5), ty, 1, 7, top2); } g.rect(Math.round(cx - 5), ty + 6, 11, 1, top2); g.rect(Math.round(cx - 4), ty + 7, 9, 2, I.bot); }
       else if (o === 'hoodie') { if (dir === 'up') g.poly([[cx - 5, ty - 1], [cx + 5, ty - 1], [cx + 4, ty + 3], [cx - 4, ty + 3]], top2); if (dir === 'down') { g.rect(Math.round(cx - 3), ty, 7, 1, top2); g.px(cx - 1, ty + 1, top2); g.px(cx + 1, ty + 1, top2); g.rect(Math.round(cx - 3), ty + 5, 7, 2, top2, 1); } g.rect(Math.round(cx - 4), ty + 7, 9, 2, I.bot); }
       else if (o === 'ninja') { g.rect(Math.round(cx - 5), ty + 5, 11, 1, top2); g.rect(Math.round(cx - 4), ty + 6, 9, 3, I.bot); if (dir === 'down') g.rect(Math.round(cx - 0.5), ty, 1, 5, top2); }
     }
+    if (S.pat) decor(g, S.pat, Math.round(cx) - 4, ty + 1, 9, o === 'daster' ? 8 : 6, I.p1, I.p2, dir === 'down');
     // syal / aksen leher
     if (S.acc.includes('scarf')) { g.rect(Math.round(cx - 5), ty - 1, 11, 3, I.acc); if (dir === 'down') g.rect(Math.round(cx + 2), ty + 2, 3, 6, I.acc); else if (side) g.rect(Math.round(cx + 4), ty, 3, 7, I.acc); else g.rect(Math.round(cx - 5), ty + 2, 3, 5, I.acc); }
     if (S.acc.includes('ribbon') && dir === 'down') { g.rect(Math.round(cx - 2), ty + 1, 5, 2, I.acc); g.px(cx, ty + 2, I.top2); }
@@ -6065,8 +6211,41 @@ PA.Net = (function () {
       const a = step;
       [[-1, 1], [1, -1]].forEach(([s, k]) => { const x = Math.round(cx + s * 6 - (s < 0 ? 1 : 0)); const dy = step === k ? 1 : step === -k ? -1 : 0; g.rect(x, ty + 1 + dy, 2, 5, o === 'kimono' || o === 'coat' || o === 'cape' || o === 'ninja' || o === 'jacket' || o === 'hoodie' ? top : I.skin); g.rect(x, ty + 6 + dy, 2, 1, I.skin); });
     } else {
-      g.rect(Math.round(cx - 1 + step * 2), ty + 1, 3, 6, o === 'dress' || o === 'sailor' ? I.skin : top); g.rect(Math.round(cx - 1 + step * 2), ty + 6, 3, 1, I.skin);
+      g.rect(Math.round(cx - 1 + step * 2), ty + 1, 3, 6, dress && o !== 'kimono' ? I.skin : top); g.rect(Math.round(cx - 1 + step * 2), ty + 6, 3, 1, I.skin);
     }
+  }
+
+  /* rok: mini (bawaan), tutu mengembang, panjang; motif dari item celana */
+  function skirt(g, S, I, dir, cx, ty) {
+    const k = S.skirt, c = Math.round(cx);
+    if (k === 'tutu') {
+      g.poly([[cx - 4.5, ty + 6], [cx + 4.5, ty + 6], [cx + 8.5, ty + 10], [cx - 8.5, ty + 10]], I.bot);
+      g.poly([[cx - 6, ty + 8], [cx + 6, ty + 8], [cx + 9.5, ty + 11], [cx - 9.5, ty + 11]], I.bot);
+      for (let x = -9; x <= 9; x += 2) g.px(c + x, ty + 11, I.bot);
+      g.rect(c - 5, ty + 6, 11, 1, I.top2);
+      if (S.skPat) decor(g, S.skPat, c - 5, ty + 7, 11, 3, I.q1, I.q1, dir === 'down');
+    } else if (k === 'long') {
+      g.poly([[cx - 4.5, ty + 6], [cx + 4.5, ty + 6], [cx + 6.8, ty + 10], [cx - 6.8, ty + 10]], I.bot);
+      g.rect(Math.round(cx - 6.5), ty + 9, 13, 1, I.top2);
+      if (S.skPat) decor(g, S.skPat, c - 4, ty + 7, 9, 2, I.q1, I.q1, dir === 'down');
+    } else {
+      g.poly([[cx - 4.5, ty + 6], [cx + 4.5, ty + 6], [cx + 7, ty + 11], [cx - 7, ty + 11]], I.bot);
+      g.rect(Math.round(cx - 7), ty + 10, 14, 1, I.top2);
+      if (S.skPat) decor(g, S.skPat, c - 4, ty + 7, 9, 3, I.q1, I.q1, dir === 'down');
+    }
+  }
+  /* motif kain kecil di dalam kotak (x0,y0,w,h): titik, garis, kotak-kotak, bintang, hati, kucing, bunga, batik */
+  function decor(g, kind, x0, y0, w, h, c1, c2, front) {
+    const P = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) g.px(x0 + x, y0 + y, c); };
+    if (kind === 'dots') { for (let y = 0; y < h; y += 2) for (let x = ((y >> 1) % 2) * 1; x < w; x += 3) P(x, y, c1); }
+    else if (kind === 'stripe') { for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x++) P(x, y, c1); }
+    else if (kind === 'check') { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (((x >> 1) + (y >> 1)) % 2 === 0) P(x, y, c1); }
+    else if (kind === 'star') { for (let y = 0, r = 0; y < h; y += 3, r++) for (let x = r % 2 ? 4 : 1; x < w; x += 5) { P(x, y, c1); P(x - 1, y + 1, c1); P(x, y + 1, c2); P(x + 1, y + 1, c1); P(x, y + 2, c1); } }
+    else if (kind === 'floral') { for (let y = 0, r = 0; y < h; y += 4, r++) for (let x = r % 2 ? 5 : 1; x < w; x += 6) { P(x, y, c1); P(x - 1, y + 1, c1); P(x, y + 1, c2); P(x + 1, y + 1, c1); P(x, y + 2, c1); } }
+    else if (kind === 'batik') { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = (x + y) & 3, b = (x - y + 64) & 3; if (a === 0 || b === 0) P(x, y, c1); else if (a === 2 && b === 2) P(x, y, c2); } }
+    else if (front && kind === 'heart') { const ox = (w >> 1) - 2, oy = Math.max(0, (h - 4) >> 1); [[1, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [2, 2], [3, 2], [2, 3]].forEach(([x, y]) => P(ox + x, oy + y, c1)); }
+    else if (front && kind === 'cat') { const ox = (w >> 1) - 2, oy = Math.max(0, (h - 4) >> 1); [[0, 0], [4, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [0, 2], [2, 2], [4, 2], [1, 3], [2, 3], [3, 3]].forEach(([x, y]) => P(ox + x, oy + y, c1)); P(ox + 1, oy + 2, c2); P(ox + 3, oy + 2, c2); }
+    else if (!front && (kind === 'heart' || kind === 'cat')) { for (let y = 0; y < h; y += 3) for (let x = 1; x < w; x += 4) P(x, y, c1); }
   }
 
   function accessories(g, S, I, dir, cx, hy, ty, by) {
@@ -6131,18 +6310,20 @@ PA.Net = (function () {
   const SPECC = new Map();
   /* spec akhir = karakter dasar + tampilan (kulit/rambut/mata) + pakaian (baju/celana/sepatu) */
   PA.charSpec = function (id, cs) {
-    const base = D.CI[id] || D.CHARS[0], S = Object.assign({}, base);
+    const base = D.CI[id] || D.CI.cewek, S = Object.assign({}, base);
+    S.cute = !!base.es;
     if (base.custom && cs && cs.look) {
       const L = D.LOOK, k = cs.look;
       S.skin = L.skin[k.skin] || S.skin; S.style = L.style[k.style] || S.style; S.hair = L.hair[k.hair] || S.hair; S.eye = L.eye[k.eye] || S.eye;
       S.hair2 = (PA.shadeHex || ((x) => x))(S.hair, 1.35);
+      S.cute = (k.es | 0) === 1;
     }
     if (cs) {
       const t = cs.top && D.COI[cs.top], p = cs.pants && D.COI[cs.pants], sh = cs.shoes && D.COI[cs.shoes];
-      if (t && t.o) { S.outfit = t.o.outfit || undefined; S.top = t.o.c; S.top2 = t.o.c2 || t.o.c; if (t.o.acc) S.acc = (S.acc || []).concat(t.o.acc); }
-      if (p && p.o) { S.legs = p.o.legs; S.bottom = p.o.c; if (!t && S.outfit && ['dress', 'sailor', 'kimono'].includes(S.outfit) && p.o.legs !== 'skirt') S.outfit = undefined; }
+      if (t && t.o) { S.outfit = t.o.outfit || undefined; S.top = t.o.c; S.top2 = t.o.c2 || t.o.c; S.pat = t.o.pat; S.pat2 = t.o.c3; S.bib = t.o.bib; if (t.o.acc) S.acc = (S.acc || []).concat(t.o.acc); }
+      if (p && p.o) { S.legs = p.o.legs; S.bottom = p.o.c; S.bottom2 = p.o.c2; S.skirt = p.o.sk; S.skPat = p.o.pat; if (!t && S.outfit && DRESSES.includes(S.outfit) && p.o.legs !== 'skirt') S.outfit = undefined; }
       if (sh && sh.o) { S.shoeStyle = sh.o.st; S.shoes = sh.o.c; }
-      if (t && t.o && ['dress', 'kimono', 'sailor'].includes(t.o.outfit) && p && p.o) { S.legs = p.o.legs; }
+      if (t && t.o && DRESSES.includes(t.o.outfit) && p && p.o) { S.legs = p.o.legs; }
     }
     return S;
   };
@@ -6165,6 +6346,19 @@ PA.Net = (function () {
     sh.id = id; sh.key = key; sheetCache[key] = sh;
     const ks = Object.keys(sheetCache); if (ks.length > 90) { for (const k of ks) { if (!D.CI[k]) { delete sheetCache[k]; if (Object.keys(sheetCache).length <= 70) break; } } }
     return sh;
+  };
+  /* satu bingkai saja (ikon & pratinjau kecil): jauh lebih murah daripada charSheet penuh */
+  const frameCache = {}; let frameN = 0;
+  PA.charFrame = function (id, cs, dir) {
+    dir = dir || 'down';
+    const key = PA.charKey(id, cs) + '#' + dir;
+    if (frameCache[key]) return frameCache[key];
+    const S = PA.charSpec(id, cs);
+    const res = PA.renderGrid(drawChar(S, dir === 'right' ? 'left' : dir, 0), { olColor: olOf(S) });
+    let cv = PA.toCanvas(res.rgba, res.w, res.h);
+    if (dir === 'right') cv = flip(cv);
+    if (frameN++ > 260) { for (const k in frameCache) delete frameCache[k]; frameN = 0; }
+    return (frameCache[key] = cv);
   };
   /* potret wajah untuk HUD */
   const portCache = {};
@@ -6722,7 +6916,7 @@ PA.World = (function () {
     if (id === 'pemula') {
       bld('shop', 80, 49, 8, 6, 'Toko', 'toko');
       bld('aq', 102, 46, 9, 8, 'Rumah Akuarium', 'akuarium_room');
-      bld('salon', 82, 63, 6, 4, 'Salon Karakter & Pet', 'karakter');
+      bld('salon', 82, 63, 6, 4, 'Salon & Lemari Gaya', 'gaya');
       bld('shrine', 104, 63, 5, 4, 'Kuil Skill', 'skill');
       board('board', 94, 54, 'Papan Misi', 'misi');
       board('sign', 99, 54, 'Peta Dunia', 'peta');
@@ -6743,7 +6937,7 @@ PA.World = (function () {
       board('sign', qx - 5, qy + 6, 'Statistik & Tas', 'tas');
       [[qx - 3, qy - 5], [qx + 3, qy - 5], [qx - 3, qy + 1], [qx + 3, qy + 1]].forEach(([x, y]) => { place({ kind: 'lamp', x: x * TS, y: y * TS, fp: [x, y - 1, 1, 1] }); reserve(x, y - 1, 1, 1); });
       place({ kind: 'sign', x: (qx + 9) * TS, y: (qy - 1) * TS, label: M.name, fp: null }); reserve(qx + 8, qy - 2, 2, 2);
-      const LM = { teluk: ['lighthouse', 'Mercusuar Pelaut (Indeks Ikan)', 'indeks'], rawa: ['dukun', 'Gubuk Dukun Rawa (Skill)', 'skill'], salju: ['igloo', 'Igloo Penjahit (Gaya)', 'karakter'], api: ['forge', 'Pandai Besi Api (Toko)', 'toko'], awan: ['skytower', 'Menara Langit (Misi)', 'misi'], hampa: ['altar', 'Altar Hampa (Skill)', 'skill'], sakura: ['pavilion', 'Paviliun Teh (Gaya)', 'karakter'] }[id];
+      const LM = { teluk: ['lighthouse', 'Mercusuar Pelaut (Indeks Ikan)', 'indeks'], rawa: ['dukun', 'Gubuk Dukun Rawa (Skill)', 'skill'], salju: ['igloo', 'Igloo Penjahit (Lemari)', 'gaya'], api: ['forge', 'Pandai Besi Api (Toko)', 'toko'], awan: ['skytower', 'Menara Langit (Misi)', 'misi'], hampa: ['altar', 'Altar Hampa (Skill)', 'skill'], sakura: ['pavilion', 'Paviliun Teh (Lemari)', 'gaya'] }[id];
       if (LM) bld(LM[0], qx + 11, qy - 8, 6, 5, LM[1], LM[2], { isl: true });
       const NP = { teluk: ['Kapten Laut', 0], rawa: ['Mbah Rawa', 1], salju: ['Nenek Salju', 2], api: ['Pak Bara', 0], awan: ['Peri Awan', 2], hampa: ['Penjaga Hampa', 3], sakura: ['Nona Hanami', 3] }[id];
       if (NP) { const nx = qx + 5, ny = qy + 3; const o = place({ kind: 'npc', v: NP[1], x: nx * TS + 4, y: (ny + 1) * TS, fp: [nx, ny, 1, 1], label: NP[0] + ' (Umpan Pulau)', act: 'npcbait' }); reserve(nx - 1, ny - 1, 3, 3); inter.push({ id: 'npcbait', label: 'Bicara: ' + NP[0], x: o.x, y: o.y + 4, r: 16, act: 'npcbait', kind: 'npc', npc: NP[0], isl: true }); }
@@ -8979,11 +9173,17 @@ PA.Render = (function () {
   }
   PA.hdSprite = (c) => fishHD(c);
   /* aksesoris tebal & HD: kontur gelap tebal (efek stiker) + cahaya lembut di sekeliling, dibuat sekali lalu di-cache */
-  function cosBold(c, glowOnly) {
+  function cosBold(c, glowOnly, soft) {
     const P = 6, W = c.width + P * 2, H = c.height + P * 2, o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
     try {
       const t = document.createElement('canvas'); t.width = W; t.height = H; const tg = t.getContext('2d');
-      tg.drawImage(c, P, P); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = glowOnly ? '#ffffff' : '#101428'; tg.fillRect(0, 0, W, H);
+      tg.drawImage(c, P, P);
+      if (!glowOnly && soft) { // piksel pudar (cahaya lembut di belakang sayap/aura) jangan ikut jadi bayangan gelap besar: hanya bagian padat yang diberi kontur
+        const im = tg.getImageData(0, 0, W, H), d = im.data;
+        for (let i = 3; i < d.length; i += 4) d[i] = d[i] >= 128 ? 255 : 0;
+        tg.putImageData(im, 0, 0);
+      }
+      tg.globalCompositeOperation = 'source-in'; tg.fillStyle = glowOnly ? '#ffffff' : '#101428'; tg.fillRect(0, 0, W, H);
       g.filter = 'blur(' + (glowOnly ? 5 : 3) + 'px)'; g.globalAlpha = glowOnly ? 0.9 : 0.28; g.drawImage(t, 0, 0); g.drawImage(t, 0, 0); g.filter = 'none'; g.globalAlpha = 1;
       if (!glowOnly) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.drawImage(t, Math.round(Math.cos(a) * 2), Math.round(Math.sin(a) * 2)); }
       g.drawImage(c, P, P);
@@ -8993,13 +9193,18 @@ PA.Render = (function () {
   }
   const cosCache = new Map();
   function cosHD(cs, dx, dy, sh, dir, ph) {
-    if (!cs || (ph === 0 ? !(cs.aura || (cs.back && dir !== 1)) : !(cs.hat || cs.face || (cs.back && dir === 1)))) return;
-    const key = (sh.key || sh.id || '') + '|' + cs.hat + cs.back + cs.aura + (cs.face || '') + '|' + dir + ph + '|' + Math.floor(TT * (PA.Perf ? PA.Perf.cosFps() : 9));
+    if (!cs) return;
+    const ti = !cs.hat && cs.top && PA.D.COI[cs.top], hood = ti && ti.o && ti.o.hood ? cs.top : ''; // tudung kigurumi (tampil bila tidak memakai topi)
+    if (ph === 0 ? !(cs.aura || (cs.back && dir !== 1)) : !(cs.hat || cs.face || hood || (cs.back && dir === 1))) return;
+    const key = (sh.key || sh.id || '') + '|' + cs.hat + cs.back + cs.aura + (cs.face || '') + hood + '|' + dir + ph + '|' + Math.floor(TT * (PA.Perf ? PA.Perf.cosFps() : 9));
     let c = cosCache.get(key); const MX = 30, MT = 40, MB = 16;
     if (!c) {
       const o = document.createElement('canvas'); o.width = sh.w + MX * 2; o.height = sh.h + MT + MB; const g = o.getContext('2d'); g.imageSmoothingEnabled = false;
       PA.Cosm.draw(g, cs, MX, MT, sh, dir, TT, ph); c = epxN() === 0 ? o : epx(o);
-      if (PA.Perf && PA.Perf.level() > 0) c = cosBold(c, ph === 0 && !!cs.aura && !cs.back);      cosCache.set(key, c); if (cosCache.size > 220) cosCache.delete(cosCache.keys().next().value);
+      if (PA.Perf && PA.Perf.level() > 0) {
+        const wingsOn = !!(cs.back && PA.Cosm.int && PA.Cosm.int.WINGS && PA.Cosm.int.WINGS[cs.back]); // sayap & aura punya cahaya lembut di belakangnya
+        c = cosBold(c, ph === 0 && !!cs.aura && !cs.back, ph === 0 ? !!(cs.aura || wingsOn) : (dir === 1 && wingsOn));
+      }      cosCache.set(key, c); if (cosCache.size > 220) cosCache.delete(cosCache.keys().next().value);
     }
     const e0 = epxN() === 0, pd = c._pad || 0, k0 = e0 ? 1 : 0.5; ctx.imageSmoothingEnabled = !e0; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(c, Math.round((dx - MX - pd * k0) * Q) / Q, Math.round((dy - MT - pd * k0) * Q) / Q, c.width * k0, c.height * k0); ctx.imageSmoothingEnabled = false;
@@ -9472,7 +9677,7 @@ PA.Render = (function () {
       drawRings();
     }
     // entitas
-    const chId = s.char || 'mimi';
+    const chId = s.char || 'cewek';
     HOLDS.clear();
     const Hd = PA.Hud, hs = !inRoom ? Hd.holdSelf() : null, rodSt = PA.G.skinOf();
     let aura = null;
@@ -9557,7 +9762,7 @@ PA.Render = (function () {
         if (o.bx != null && !idle) { const bx = o.bx - cam.x, by = o.by - cam.y; lineTo(tip.x, tip.y, bx, by - 1, o.st === 'wait' ? 4 : 1, '#e6eef0', 0.8); bobberDraw(bx, by, o.st === 'bite' ? 2 : 0, rodo); if (o.st === 'wait' && Math.random() < 0.02) ring(o.bx, o.by, 8, 1, '#ffffff'); if (o.st === 'bite') { R(bx - 3, by - 20, 6, 10, '#ffe27a'); R(bx - 1, by - 19, 3, 5, '#d83a2a'); } if (PARTS() && Math.random() < dt60() * 10) emit('p', o.bx + (Math.random() - 0.5) * 8, o.by, { vy: -6, life: 0.8, max: 0.8, col: ac || '#ffffff', sz: 1 }); }
       };
     }
-    drawChar(o.ch || 'mimi', e, o.x, o.y, hs);
+    drawChar(o.ch || 'cewek', e, o.x, o.y, hs);
   }
   const dt60 = () => 1 / 60;
   function charTags(key, name, cls, x, y, ti, uid) {
@@ -9700,7 +9905,7 @@ PA.UI = (function () {
     { id: 'peta', n: 'Peta', i: 'map', fn: tabMap },
     { id: 'misi', n: 'Misi', i: 'scroll', fn: tabQuests, badge: () => claimable() },
     { id: 'akuarium', n: 'Akuarium', i: 'tank', fn: tabAq, badge: () => (G.aqPending() > 0 ? '$' : 0) },
-    { id: 'karakter', n: 'Karakter', i: 'heart', fn: tabChar },
+    { id: 'karakter', n: 'Pet', i: 'heart', fn: tabChar },
     { id: 'stat', n: 'Statistik', i: 'target', fn: tabStats },
     { id: 'atur', n: 'Atur', i: 'gear', fn: tabSettings },
   ];
@@ -9939,7 +10144,7 @@ PA.UI = (function () {
   const MM = { key: '', c: null };
   const MMCOL = { 1: '#6ab04a', 2: '#3a7a3a', 3: '#e8d49a', 4: '#f0f6fa', 5: '#5a4a4a', 6: '#5a6a3a', 7: '#d8d0f0', 8: '#5a3a8a', 9: '#7a6ac0', 10: '#2a2a70', 11: '#1a4a5a', 12: '#b89a6a', 13: '#8a5a2a', 14: '#666', 15: '#c8b88a', 16: '#e8a0c0' };
   const MMZ = { danau: '#3a9ad8', kolam: '#58c8e0', sungai: '#2a8ac0', rawa: '#2a5a3a', teluk: '#3ac0d0', karang: '#20a8b0', laut: '#2a6fa8', dalam: '#12407a', beku: '#7ac8e8', magma: '#e8501a', langit: '#c0b0f0', hampa: '#401a70', gua: '#58e0f0', bintang: '#6a6ae8', palung: '#0a3a4a', sakura: '#58b8d0' };
-  const MMI = { toko: '#ffd24a', akuarium_room: '#4ad8f0', karakter: '#ff7ac0', skill: '#a070ff', misi: '#ffb040', peta: '#ffffff', tas: '#c0a070' };
+  const MMI = { toko: '#ffd24a', akuarium_room: '#4ad8f0', karakter: '#ff7ac0', gaya: '#ff7ac0', skill: '#a070ff', misi: '#ffb040', peta: '#ffffff', tas: '#c0a070' };
   function miniMap() {
     const Wd = PA.World, sc = 3, s = S(), key = Wd.cur + '|' + Object.keys(s.found || {}).sort().join(',');
     if (MM.key !== key || !MM.c) {
@@ -10072,31 +10277,7 @@ PA.UI = (function () {
      KARAKTER & PET
      ============================================================ */
   function tabChar(b) {
-    const s = S(), mode = sub.karakter || 'char';
-    b.appendChild(subBar('karakter', [['char', 'Karakter (' + D.CHARS.length + ')'], ['pet', 'Pet Pendamping (' + D.PETS.length + ')']], 'char'));
-    if (mode === 'char') {
-      b.appendChild(h('p', { class: 'small dim', style: 'margin:0 0 .4rem' }, 'Pilih penampilan pemancingmu. Gratis dan bisa diganti kapan saja. Pemain lain melihat karaktermu.'));
-      [['dasar', 'Avatar Dasar (bisa dikustomisasi)'], ['lucu', 'Lucu & Imut'], ['kece', 'Kece & Keren']].forEach(([tp, nm]) => {
-        b.appendChild(h('div', { class: 'sect' }, nm));
-        const grid = h('div', { class: 'grid' }); b.appendChild(grid);
-        D.CHARS.filter((c) => c.type === tp).forEach((c) => grid.appendChild(h('button', { class: 'cell' + (s.char === c.id ? ' on' : ''), onclick: () => { G.charUse(c.id); PA.Audio.play('unlock'); refresh(); } },
-          h('div', { class: 'im', style: 'height:5.2rem' }, h('img', { src: PA.portraitURL(c.id), alt: c.n, style: 'height:4.8rem;max-height:4.8rem;image-rendering:pixelated' })),
-          h('div', { class: 'nm' }, c.n), s.char === c.id && h('div', { class: 'gold' }, 'Dipakai'))));
-      });
-      const c = D.CI[s.char] || D.CHARS[0];
-      b.appendChild(h('div', { class: 'item', style: 'margin-top:.6rem' }, h('div', { class: 'ic', style: 'width:4rem;height:4.4rem' }, h('img', { src: PA.charURL(c.id, PA.Cosm && PA.Cosm.self()), alt: '', style: 'height:3.8rem;image-rendering:pixelated' })), h('div', { class: 'grow' }, h('h4', null, c.n, h('span', { class: 'tag' }, c.type === 'lucu' ? 'Lucu' : 'Kece')), h('p', null, c.d))));
-      if (c.custom) {
-        const L = D.LOOK, lk = s.look || (s.look = { skin: 0, style: 0, hair: 0, eye: 0 });
-        const row = (title, key, arr, isCol, names) => {
-          b.appendChild(h('div', { class: 'sect' }, title));
-          const w = h('div', { class: 'lookrow' }); b.appendChild(w);
-          arr.forEach((v, i) => w.appendChild(h('button', { class: 'lk' + ((lk[key] | 0) === i ? ' on' : '') + (isCol ? '' : ' tx'), title: names ? names[i] : '', style: isCol ? 'background:' + v : '', onclick: () => { lk[key] = i; G.save(); G.emit('cos'); PA.Audio.play('click'); refresh(); } }, isCol ? '' : (names ? names[i] : v))));
-        };
-        row('Warna kulit', 'skin', L.skin, true); row('Gaya rambut', 'style', L.style, false, L.styleN); row('Warna rambut', 'hair', L.hair, true); row('Warna mata', 'eye', L.eye, true);
-        b.appendChild(h('p', { class: 'small dim', style: 'margin:.4rem 0' }, 'Baju, celana, dan sepatu dipilih di tab Gaya, jadi bisa dipadukan bebas.'));
-      }
-      return;
-    }
+    const s = S();
     b.appendChild(h('p', { class: 'small dim', style: 'margin:0 0 .4rem' }, 'Pet mengikutimu berkeliling dan memberi bonus pasif selama dipakai. Pet yang dibeli menjadi milikmu selamanya.'));
     const list = h('div', { class: 'list' }); b.appendChild(list);
     D.PETS.forEach((p) => {
@@ -10176,7 +10357,7 @@ PA.UI = (function () {
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Hapus semua progres', h('small', null, 'Tidak bisa dibatalkan.')), h('button', { class: 'btn sm bad', onclick: () => ask('Hapus SEMUA progres dan mulai dari awal?', () => { G.reset(); PA.UI.afterReset && PA.UI.afterReset(); close(); toast('Mulai dari awal', 'warn'); }, { cls: 'bad', yes: 'Hapus' }) }, 'Reset')));
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Lihat tutorial lagi'), h('button', { class: 'btn sm', onclick: () => { close(); PA.UI.tutorial && PA.UI.tutorial(); } }, 'Tampilkan')));
     b.appendChild(h('div', { class: 'sect' }, 'Tentang'));
-    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4' }, 'RaDelWish MANIA v' + (window.PA_VERSION || '3') + ' · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.CHARS.length + ' karakter, ' + D.PETS.length + ' pet.'));
+    b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4' }, 'RaDelWish MANIA v' + (window.PA_VERSION || '3') + ' · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.COSM.length + ' item gaya, ' + D.PETS.length + ' pet.'));
   }
 
   return { registerTab, setHelpers, settingsData, sellOne, h, $, ico, toast, ask, open, close, refresh, rarBadge, rarName, fishImg, mutTags, coin, oddsText, claimable, TABS, isOpen: () => !$('modal').hidden };
@@ -10217,7 +10398,7 @@ PA.MP = (function () {
   const stOf = () => { const s = G.fs.st; return s === 'cast' || s === 'wait' ? 'wait' : s === 'bite' ? 'bite' : s === 'reel' ? 'reel' : 'idle'; };
   function syncMe() {
     const s = S(), Pl = PA.Play, P = Pl && Pl.P, st = stOf();
-    const cur = { n: N.cleanName(s.name), lv: s.lvl, loc: s.loc, rod: s.rod, rs: G.skinOf().id === s.rod ? '' : G.skinOf().id, st, ch: s.char || 'mimi', pt: s.pet || '', md: Pl && Pl.mode === 'aq' ? 'a' : 'w', mp: PA.World ? PA.World.cur : 'pemula' };
+    const cur = { n: N.cleanName(s.name), lv: s.lvl, loc: s.loc, rod: s.rod, rs: G.skinOf().id === s.rod ? '' : G.skinOf().id, st, ch: s.char || 'cewek', pt: s.pet || '', md: Pl && Pl.mode === 'aq' ? 'a' : 'w', mp: PA.World ? PA.World.cur : 'pemula' };
     if (cur.md === 'a') cur.ao = PA.Aqua && PA.Aqua.visiting() ? PA.Aqua.visiting().uid : N.uid;
     if (P) {
       cur.x = Math.round(P.x); cur.y = Math.round(P.y); cur.d = P.dir | 0; cur.aim = Math.round((P.aim || 0) * 100) / 100;
@@ -10287,7 +10468,7 @@ PA.MP = (function () {
       v.mv = dist > 1.2 && !still;
       if (v.mv) v.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); else v.dir = leg ? 0 : p.d;
       if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1) return;
-      const ch = p.ch || ((D.CHARS.filter((c) => !c.custom))[hash(p.uid) % (D.CHARS.length - 2)] || { id: 'mimi' }).id;
+      const ch = p.ch || (hash(p.uid) % 2 ? 'cowok' : 'cewek');
       out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch, mv: v.mv, st: leg ? 'idle' : p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed, rs: p.rs || '', hd: p.hd || '', em: p.em || '', cs: p.cs || '', ti: p.ti || '', pt: p.pt || '' });
     });
     for (const u in vis) if (!seen[u]) delete vis[u];
@@ -11097,6 +11278,7 @@ PA.Cloud = (function () {
   const PA = (window.PA = window.PA || {});
   const D = PA.D, G = PA.G;
   const C = (PA.Cosm = {});
+  C.ext = { hat: {}, face: {}, back: {}, aura: {}, hood: null }; // kait untuk cosm2.js (item imut)
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   /* ---------- data ---------- */
@@ -11258,7 +11440,8 @@ PA.Cloud = (function () {
   const px = (g, x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const star = (g, x, y, col) => { px(g, x, y - 1, 1, 3, col); px(g, x - 1, y, 3, 1, col); };
 
-  function drawHat(g, id, hx, ty, hw, t) {
+  function drawHat(g, id, hx, ty, hw, t, dir) {
+    if (C.ext.hat[id]) return C.ext.hat[id](g, id, hx, ty, hw, t, dir);
     const R = (x, y, w, h, c) => px(g, hx + x, ty + y, w, h, c);
     if (id === 'jerami') { R(-hw - 2, 2, hw * 2 + 4, 2, '#8a6a2a'); R(-hw - 2, 1, hw * 2 + 4, 1, '#e8c870'); R(-hw + 1, -3, hw * 2 - 2, 4, '#f0d888'); R(-hw + 1, -3, hw * 2 - 2, 1, '#fff0b0'); R(-hw + 1, 0, hw * 2 - 2, 1, '#c8302a'); }
     else if (id === 'nelayan') { R(-hw - 2, 2, hw * 2 + 4, 2, '#2a4a3a'); R(-hw - 1, 1, hw * 2 + 2, 1, '#6a9a78'); R(-hw + 1, -3, hw * 2 - 2, 4, '#5a8a68'); R(-hw + 1, -3, hw * 2 - 2, 1, '#8ac098'); R(-hw + 1, 0, hw * 2 - 2, 1, '#e8d878'); R(hw - 3, -1, 2, 2, '#fff'); }
@@ -11296,6 +11479,7 @@ PA.Cloud = (function () {
   }
   function drawFace(g, id, cx, ey, dir, t) {
     if (dir === 1) return;
+    if (C.ext.face[id]) return C.ext.face[id](g, id, cx, ey, dir, t);
     const front = dir === 0, sx = dir === 2 ? cx - 8 : cx + 3;
     const P = (x, y, w, h, c) => px(g, x, y, w, h, c);
     if (id === 'kacamata') {
@@ -11323,6 +11507,7 @@ PA.Cloud = (function () {
     }
   }
   function drawBack(g, id, cx, cy, dir, t, hh) {
+    if (C.ext.back[id]) return C.ext.back[id](g, id, cx, cy, dir, t);
     const side = dir === 2 || dir === 3, fl = (Math.sin(t * 3.4) + 1) * 1.6, off = side ? (dir === 2 ? 2 : -2) : 0;
     if (id === 'ransel') { // ransel besar: kantong utama, tutup, kantong samping, gulungan tikar, tali (mencuat melewati badan supaya terlihat)
       const wd = side ? 14 : 25, x0 = cx - Math.floor(wd / 2) + off;
@@ -11406,7 +11591,7 @@ PA.Cloud = (function () {
     else { draw1(-1, -4); draw1(1, 4); }
     if (W.halo) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,240,170,.12)'; g.beginPath(); g.ellipse(cx, cy + 6, 20, 16, 0, 0, 6.2832); g.fill(); g.restore(); }
   }
-  function drawAura(g, id, gx, gy, t) { // aura tebal: cincin berpendar (pita), partikel besar, efek khas per jenis
+  function drawAura(g, id, gx, gy, t) { if (C.ext.aura[id]) return C.ext.aura[id](g, id, gx, gy, t); // aura tebal: cincin berpendar (pita), partikel besar, efek khas per jenis
     const n = 30, spin = t * (id === 'petir' ? 5 : 2);
     const col = { sakura: ['#ffb0cc', '#ff7aa8'], air: ['#a8e8ff', '#4ab8f0'], petir: ['#fff27a', '#ffffff'], galaksi: ['#c8b8ff', '#7a58e8'], pelangi: null, hampa: ['#ff3b4e', '#5a2a9a'] }[id];
     const base = col ? col[1] : '#ffffff', rim = col ? col[0] : '#ffffff';
@@ -11441,120 +11626,852 @@ PA.Cloud = (function () {
       if (cs.back && dir !== 1 && (!only || only === 'back')) drawBack(g, cs.back, dx + sh.w / 2, shy, dir, t);
     } else {
       if (cs.back && dir === 1 && (!only || only === 'back')) drawBack(g, cs.back, dx + sh.w / 2, shy, dir, t);
-      if (cs.face && (!only || only === 'face')) drawFace(g, cs.face, Math.round(dir === 2 ? cx - 1 : dir === 3 ? cx + 1 : cx), dy + hd.top + 12, dir, t);
-      if (cs.hat && (!only || only === 'hat')) drawHat(g, cs.hat, Math.round(dir === 2 ? cx - 1 : dir === 3 ? cx + 1 : cx), dy + hd.top, Math.max(4, Math.round(hd.hw * 0.8)), t);
+      const hx = Math.round(dir === 2 ? cx - 1 : dir === 3 ? cx + 1 : cx), hw2 = Math.max(4, Math.round(hd.hw * 0.8));
+      if (cs.face && (!only || only === 'face')) drawFace(g, cs.face, hx, dy + hd.top + 12, dir, t);
+      if (cs.hat && (!only || only === 'hat')) drawHat(g, cs.hat, hx, dy + hd.top, hw2, t, dir);
+      else if (!cs.hat && !only && cs.top && C.ext.hood) { const ti = D.COI[cs.top]; if (ti && ti.o && ti.o.hood) C.ext.hood(g, ti.o.hood, ti.o, hx, dy + hd.top, hw2, t, dir); } // kerudung kigurumi
     }
   };
-  const iconC = {};
+  C.int = { px, star, headOf, WINGS, SLOTS4, SLOTN };
+  const iconC = {}, iconU = {};
+  const DRESSY = ['dress', 'sailor', 'kimono', 'maid', 'lolita', 'daster'];
   C.icon = function (id, size) {
-    const k = id + ':' + (size || 36); if (iconC[k]) return iconC[k];
-    const c = D.COI[id]; const cv = document.createElement('canvas'); cv.width = cv.height = size || 36; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    size = size || 36;
+    const k = id + ':' + size; if (iconC[k]) return iconC[k];
+    const c = D.COI[id]; const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
     if (c.slot === 'top' || c.slot === 'pants' || c.slot === 'shoes') {
-      const sk = c.slot === 'pants' && c.o.legs === 'skirt' || id === 'gaun_putri' || id === 'kimono_sakura' || id === 'seragam' ? 'cewek' : 'cowok', cs = {}; cs[c.slot] = id;
+      const o = c.o || {};
+      const sk = (c.slot === 'pants' && o.legs === 'skirt') || DRESSY.includes(o.outfit) || o.hood || id === 'gaun_putri' || id === 'kimono_sakura' || id === 'seragam' ? 'cewek' : 'cowok', cs = { look: { skin: 0, style: 11, hair: 0, eye: 0, es: 1 } }; cs[c.slot] = id;
       if (c.slot === 'top' && ['gaun_putri', 'kimono_sakura', 'seragam'].includes(id)) cs.pants = 'rok_sekolah';
-      const sh = PA.charSheet(sk, cs), src = sh.down[0], y0 = c.slot === 'top' ? 15 : c.slot === 'pants' ? 22 : 27, hh = c.slot === 'top' ? 11 : c.slot === 'pants' ? 8 : 5, ww = Math.min(src.width, c.slot === 'top' ? 28 : 16);
-      const sc = Math.min(cv.width / ww, cv.height / hh) * 0.95, dw = ww * sc, dh = hh * sc;
-      g.drawImage(src, Math.round((src.width - ww) / 2), y0, ww, hh, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+      const src = PA.charFrame(sk, cs, 'down');
+      if (c.slot === 'top' && o.hood) { // kigurumi: kepala berkerudung hewan + badan
+        const sh0 = { w: src.width, h: src.height, feetY: 31, down: [src] }, sc = cv.height / 42;
+        g.save(); g.scale(sc, sc); g.translate((cv.width / sc - src.width) / 2, 13); g.drawImage(src, 0, 0); C.draw(g, { top: id }, 0, 0, sh0, 0, 0.6, 1); g.restore();
+        return (iconC[k] = cv);
+      }
+      const W = c.slot === 'top' ? 22 : c.slot === 'pants' ? 18 : 14, y0 = c.slot === 'top' ? 17 : c.slot === 'pants' ? 23 : 27, hh = c.slot === 'top' ? 14 : c.slot === 'pants' ? 9 : 6;
+      const sc = Math.min(size / W, size / hh) * 0.94, dw = W * sc, dh = hh * sc;
+      g.drawImage(src, Math.round((src.width - W) / 2), y0, W, hh, (size - dw) / 2, (size - dh) / 2, dw, dh);
       return (iconC[k] = cv);
     }
-    const sh = { w: 36, h: 36, feetY: 28, head: { top: c.slot === 'hat' ? 24 : 12, cx: 18, hw: 6 } };
-    g.save(); const sc = (size || 36) / 36; g.scale(sc, sc); g.translate(18, 20); g.scale(1.55, 1.55); g.translate(-18, -20);
-    if (c.slot === 'hat') C.draw(g, { hat: id }, 0, 0, sh, 0, 0.6, 1, 'hat');
-    else if (c.slot === 'face') { sh.head.top = 7; C.draw(g, { face: id }, 0, 0, sh, 0, 0.6, 1, 'face'); }
-    else if (c.slot === 'back') { C.draw(g, { back: id }, 0, 0, sh, 0, 0.6, 0, 'back'); }
-    else C.draw(g, { aura: id }, 0, 0, sh, 0, 0.6, 0, 'aura');
-    g.restore(); return (iconC[k] = cv);
+    if (c.slot === 'face') {
+      const sh = { w: 36, h: 36, feetY: 28, head: { top: 7, cx: 18, hw: 6 } };
+      g.save(); const sc = size / 36, ics = c.ics || 1.55; g.scale(sc, sc); g.translate(18, 20 + (c.icy || 0)); g.scale(ics, ics); g.translate(-18, -20);
+      g.fillStyle = '#ffe3d0'; g.beginPath(); g.ellipse(18, 19, 11, 10, 0, 0, 6.2832); g.fill(); px(g, 13, 18, 3, 3, '#2a2030'); px(g, 20, 18, 3, 3, '#2a2030'); px(g, 13, 18, 1, 1, '#fff'); px(g, 20, 18, 1, 1, '#fff');
+      C.draw(g, { face: id }, 0, 0, sh, 0, 0.6, 1, 'face'); g.restore(); return (iconC[k] = cv);
+    }
+    // topi / punggung / aura: gambar di kanvas besar lalu pas-kan otomatis ke ikon
+    const T = 96, tmp = document.createElement('canvas'); tmp.width = tmp.height = T; const tg = tmp.getContext('2d'); tg.imageSmoothingEnabled = false;
+    const sh = { w: 28, h: 36, feetY: 60, head: { top: 50, cx: 48, hw: c.cute ? 8.75 : 6 } };
+    let x0 = 0, y0 = 0, x1 = T, y1 = T;
+    if (c.slot === 'aura') {
+      tg.fillStyle = 'rgba(28,36,66,.92)'; tg.beginPath(); tg.ellipse(48, 59, 18, 7.5, 0, 0, 6.2832); tg.fill();
+      sh.w = 96; C.draw(tg, { aura: id }, 0, 0, sh, 0, 0.6, 0, 'aura'); x0 = 28; x1 = 68; y0 = 27; y1 = 67;
+    } else {
+      sh.w = 96; if (c.slot === 'hat') C.draw(tg, { hat: id }, 0, 0, sh, 0, 0.6, 1, 'hat'); else C.draw(tg, { back: id }, 0, 34, sh, 1, 0.6, 1, 'back');
+      const d = tg.getImageData(0, 0, T, T).data; let mnx = T, mny = T, mxx = -1, mxy = -1, sum = 0, cnt = 0;
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const q = (y * T + x) * 4; if (d[q + 3] > 100) { if (x < mnx) mnx = x; if (x > mxx) mxx = x; if (y < mny) mny = y; if (y > mxy) mxy = y; sum += d[q] * 0.3 + d[q + 1] * 0.59 + d[q + 2] * 0.11; cnt++; } }
+      if (mxx >= 0) { x0 = mnx; x1 = mxx + 1; y0 = mny; y1 = mxy + 1; }
+      if (cnt && sum / cnt > 190) { g.fillStyle = 'rgba(86,104,156,.92)'; g.beginPath(); g.arc(size / 2, size / 2, size * 0.48, 0, 6.2832); g.fill(); } // item pucat: beri alas gelap
+    }
+    const bw = x1 - x0, bh = y1 - y0, sc = Math.min(size * 0.88 / bw, size * 0.88 / bh, 5), dw = bw * sc, dh = bh * sc;
+    g.drawImage(tmp, x0, y0, bw, bh, (size - dw) / 2, (size - dh) / 2, dw, dh);
+    return (iconC[k] = cv);
   };
-  C.iconURL = (id) => C.icon(id, 72).toDataURL();
+  C.iconURL = (id) => iconU[id] || (iconU[id] = C.icon(id, 72).toDataURL());
 
-  /* ---------- UI: tab Gaya ---------- */
+  /* ---------- UI: pembantu (tab Lemari & profil ada di lemari.js) ---------- */
   const U = () => PA.UI;
-  let mode = 'cos';
   function titleEl(id, big) { const t = C.titleOf(id); const w = document.createElement('span'); w.className = 'tw'; const e = document.createElement('span'); e.className = 'stl ti-' + t.anim + (big ? ' big' : ''); e.textContent = t.n; w.appendChild(e); return w; }
   C.titleEl = titleEl;
-  function tabGaya(b) {
-    const u = U(), h = u.h, s = S();
-    b.appendChild(h('div', { class: 'sub' }, [['cos', 'Kosmetik'], ['rod', 'Skin Joran'], ['ti', 'Title']].map(([id, n]) => h('button', { class: 'btn sm' + (mode === id ? ' on' : ''), onclick: () => { mode = id; PA.Audio.play('tab'); u.refresh(); } }, n))));
-    if (mode === 'ti') {
-      b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0' }, 'Title tampil di atas namamu dan terlihat semua pemain. Buka dengan mencapai syaratnya.'));
-      const list = h('div', { class: 'list' }); b.appendChild(list);
-      D.STITLES.forEach((t) => {
-        const ok = t.test(s), on = s.title === t.id;
-        list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') + (ok ? '' : ' lock') },
-          h('div', { class: 'grow' }, h('h4', null, titleEl(t.id, true)), h('p', null, h('b', { class: 'gold' }, '[' + (t.tier || '?') + '] '), ok ? 'Terbuka · ' + t.need : 'Syarat: ' + t.need)),
-          h('div', { class: 'act' }, on ? h('button', { class: 'btn sm', disabled: true }, 'Dipakai') : h('button', { class: 'btn sm ' + (ok ? 'ok' : ''), disabled: !ok, onclick: () => { G.titleUse(t.id); PA.Audio.play('unlock'); u.refresh(); } }, ok ? 'Pakai' : 'Terkunci'))));
-      });
-      return;
-    }
-    if (mode === 'rod') {
-      b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0' }, 'Skin hanya mengubah tampilan joran, efek, dan warna pelampung. Statistik tetap dari joran yang kamu pegang. Joran yang kamu miliki gratis dipakai sebagai skin.'));
-      const list = h('div', { class: 'list' }); b.appendChild(list);
-      const cur = G.skinOf().id;
-      D.RODS.forEach((r) => {
-        const ok = G.skinOk(r.id), on = cur === r.id;
-        let btn;
-        if (ok) btn = h('button', { class: 'btn sm ' + (on ? '' : 'ok'), disabled: on, onclick: () => { G.skinUse(r.id); PA.Audio.play('unlock'); u.refresh(); } }, on ? 'Dipakai' : 'Pakai');
-        else btn = h('button', { class: 'btn sm cta', disabled: s.coins < G.skinPrice(r.id), onclick: () => { const x = G.skinBuy(r.id); PA.Audio.play(x === 'ok' ? 'unlock' : 'error'); u.refresh(); } }, u.coin ? u.coin(G.skinPrice(r.id)) : '$' + G.skinPrice(r.id));
-        list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') },
-          h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), alt: r.name, style: 'image-rendering:auto;max-width:92%;max-height:92%' })),
-          h('div', { class: 'grow' }, h('h4', null, r.name), h('p', null, 'Efek: ' + r.eff)), h('div', { class: 'act' }, btn)));
-      });
-      return;
-    }
-    const cb = G.cosBonus();
-    b.appendChild(h('div', { class: 'item me', style: 'margin:.3rem 0' }, h('div', { class: 'grow' }, h('h4', null, 'Bonus kosmetik aktif'), h('p', { class: 'gold' }, Object.values(cb).some((v) => v) ? C.bonusText(Object.fromEntries(Object.entries(cb).filter(([, v]) => v))) : 'Belum ada yang dipakai'))));
-    SLOTS4.forEach((slot) => {
-      b.appendChild(h('div', { class: 'sect' }, SLOTN[slot]));
-      const list = h('div', { class: 'list' }); b.appendChild(list);
-      D.COSM.filter((c) => c.slot === slot).forEach((c) => {
-        const own = s.cosOwn.includes(c.id), on = s.cos[slot] === c.id, lock = !own && s.lvl < c.lvl;
-        let btn;
-        if (own) btn = h('button', { class: 'btn sm ' + (on ? '' : 'ok'), onclick: () => { G.cosUse(c.id); PA.Audio.play(on ? 'click' : 'unlock'); u.refresh(); } }, on ? 'Lepas' : 'Pakai');
-        else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + c.lvl);
-        else btn = h('button', { class: 'btn sm cta', disabled: s.coins < c.price, onclick: () => { const r = G.cosBuy(c.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); if (r === 'ok') u.toast('Memakai ' + c.n, 'good'); u.refresh(); } }, u.coin ? u.coin(c.price) : '$' + c.price);
-        list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') + (lock ? ' lock' : '') },
-          h('div', { class: 'ic' }, h('img', { src: C.iconURL(c.id), alt: c.n, style: 'image-rendering:pixelated;max-width:92%;max-height:92%' })),
-          h('div', { class: 'grow' }, h('h4', null, c.n), h('p', null, c.d), h('p', { class: 'gold' }, C.bonusText(c.b))),
-          h('div', { class: 'act' }, btn)));
-      });
-    });
-  }
-  const tabIdx = () => U().TABS.findIndex((t) => t.id === 'gaya');
-  if (U() && tabIdx() < 0) U().registerTab({ id: 'gaya', n: 'Gaya', i: 'star', fn: tabGaya }, 'karakter');
-
   /* ---------- profil pemain ---------- */
-  let ov = null;
   const wt = (m) => (m >= 60 ? Math.floor(m / 60) + ' jam ' + (m % 60) + ' mnt' : m + ' mnt');
   C.visitAq = async function (uid, name) {
     const r = await PA.MP.visitAq(uid), M = { ok: '', off: 'Online belum aktif', aq: 'Keluar dari akuarium dulu', busy: 'Selesaikan memancing dulu', none: (name || 'Pemain ini') + ' belum membagikan akuarium', err: 'Gagal memuat akuarium, coba lagi' };
     if (r === 'ok') { try { U().close(); } catch (e) { /* abaikan */ } U().toast('Mengunjungi akuarium ' + (name || ''), 'good'); } else U().toast(M[r] || 'Tidak bisa berkunjung', 'warn');
   };
+  C.wt = wt;
+})();
+
+;
+/* js/cosm2.js */
+/* RaDelWish MANIA — kosmetik imut (tahap 2): 60+ item baru (telinga hewan, pita, kigurumi, rok, sepatu, aura) dan gambarnya.
+   Memakai kait C.ext dari cosm.js; semua gambar statis di-cache per ukuran kepala & arah supaya ringan. */
+(function () {
+  'use strict';
+  const PA = window.PA, D = PA && PA.D, C = PA && PA.Cosm;
+  if (!D || !C || !C.ext || !C.int) return;
+  const { px, star, WINGS } = C.int;
+  const OL = '#3a2434';
+
+  /* ---------- data item baru ---------- */
+  const bonus = (price, ex) => {
+    const L = price < 3000 ? 0.01 : price < 7000 ? 0.015 : price < 13000 ? 0.02 : price < 25000 ? 0.03 : price < 40000 ? 0.04 : price < 60000 ? 0.055 : 0.07;
+    return Object.assign({ luck: L }, ex || {});
+  };
+  function add(slot, id, n, price, lvl, d, o, ex, more) {
+    if (D.COI[id]) return;
+    const it = { id, slot, n, price, lvl, b: bonus(price, ex), d, cute: 1 };
+    if (o) it.o = o;
+    if (more) Object.assign(it, more);
+    D.COSM.push(it); D.COI[id] = it;
+  }
+  // topi
+  add('hat', 'telinga_kucing', 'Telinga Kucing', 4000, 2, 'Telinga kucing abu-abu yang menggemaskan.');
+  add('hat', 'telinga_kelinci', 'Telinga Kelinci', 6000, 3, 'Telinga panjang berbulu putih.', null, { xp: 0.01 }, { ics: 1.12, icy: 5 });
+  add('hat', 'telinga_beruang', 'Telinga Beruang', 6000, 3, 'Telinga bulat cokelat yang lembut.');
+  add('hat', 'pita_besar', 'Pita Besar', 5000, 2, 'Pita merah muda raksasa di atas kepala.');
+  add('hat', 'mahkota_bunga', 'Mahkota Bunga', 12000, 5, 'Rangkaian bunga warna-warni.', null, { xp: 0.015 });
+  add('hat', 'topi_stroberi', 'Topi Stroberi', 9000, 4, 'Manis, merah, dan berbiji.');
+  add('hat', 'topi_jamur', 'Topi Jamur', 11000, 5, 'Tudung jamur merah berbintik putih.');
+  add('hat', 'topi_bebek', 'Topi Bebek', 14000, 6, 'Bebek kuning kecil duduk di kepalamu.');
+  add('hat', 'topi_koki', 'Topi Koki', 16000, 7, 'Putih mengembang, siap masak ikan.', null, { val: 0.01 }, { ics: 1.3, icy: 3 });
+  add('hat', 'topi_tidur', 'Topi Tidur', 8000, 4, 'Topi tidur biru dengan pompom putih.');
+  add('hat', 'baret', 'Baret Merah', 10000, 5, 'Gaya seniman di tepi danau.');
+  // wajah
+  add('face', 'pipi', 'Pipi Merona', 1500, 1, 'Rona merah muda di kedua pipi.');
+  add('face', 'kumis_kucing', 'Kumis Kucing', 3500, 2, 'Tiga helai kumis di tiap pipi.');
+  add('face', 'kacamata_bulat', 'Kacamata Bulat', 5000, 3, 'Bingkai emas bulat yang manis.', null, { xp: 0.01 });
+  add('face', 'plester', 'Plester Imut', 2000, 1, 'Plester kecil di pipi, tanda pemberani.');
+  add('face', 'bintang_pipi', 'Bintang Pipi', 3000, 2, 'Stiker bintang kuning di pipi.');
+  // punggung
+  add('back', 'ransel_beruang', 'Ransel Beruang', 12000, 6, 'Ransel beruang dengan telinga bulat.');
+  add('back', 'ransel_kelinci', 'Ransel Kelinci', 12000, 6, 'Ransel kelinci bertelinga panjang.');
+  add('back', 'sayap_mungil', 'Sayap Mungil', 35000, 10, 'Sayap pastel kecil yang mengepak pelan.', null, { speed: 0.02 });
+  add('back', 'balon_hati', 'Balon Hati', 18000, 8, 'Balon hati yang melayang di belakangmu.');
+  add('back', 'ekor_kucing', 'Ekor Kucing', 8000, 4, 'Ekor yang bergoyang-goyang.');
+  // aura
+  add('aura', 'cinta', 'Cincin Cinta', 15000, 7, 'Hati-hati kecil mengitari kakimu.');
+  add('aura', 'gelembung', 'Cincin Gelembung', 12000, 5, 'Gelembung sabun naik perlahan.');
+  add('aura', 'bunga', 'Cincin Bunga', 18000, 8, 'Bunga-bunga mekar di sekelilingmu.');
+  add('aura', 'bintang_kecil', 'Bintang Kecil', 30000, 12, 'Bintang mungil berputar dan berkelip.');
+  add('aura', 'kupu_aura', 'Kupu-kupu Menari', 55000, 16, 'Kupu-kupu pastel beterbangan.');
+  // baju
+  add('top', 'kaos_stroberi', 'Kaos Stroberi', 1800, 1, 'Putih krem dengan bintik stroberi.', { c: '#fff2f6', c2: '#ff5a7a', pat: 'dots', c3: '#ffc0d0' });
+  add('top', 'kaos_garis', 'Kaos Garis Biru', 2200, 1, 'Garis-garis biru ala pelaut.', { c: '#ffffff', c2: '#4a7ad8', pat: 'stripe' });
+  add('top', 'kaos_kucing', 'Kaos Kucing', 2800, 2, 'Ada gambar kepala kucing di dada.', { c: '#ffe6a8', c2: '#7a4a28', pat: 'cat' });
+  add('top', 'kaos_hati', 'Kaos Hati', 3200, 2, 'Hati merah muda kecil di depan.', { c: '#ffc8dc', c2: '#ff4a7a', pat: 'heart' });
+  add('top', 'daster', 'Daster Bunga', 6000, 3, 'Daster adem bermotif bunga.', { outfit: 'daster', c: '#ffd8e4', c2: '#ff7aa0', pat: 'floral', c3: '#ffffff' });
+  add('top', 'sweater_krem', 'Sweater Krem', 7000, 4, 'Rajutan hangat warna susu.', { c: '#f4e4c8', c2: '#c8a070', pat: 'stripe' });
+  add('top', 'piyama_bintang', 'Piyama Bintang', 9000, 5, 'Biru malam bertabur bintang.', { c: '#6a7ae0', c2: '#ffe27a', pat: 'star', c3: '#ffffff' });
+  add('top', 'overall_denim', 'Overall Denim', 10000, 5, 'Kaos kuning dengan overall biru.', { outfit: 'overall', c: '#ffe27a', c2: '#fff4b0', bib: '#4a72b8' });
+  add('top', 'batik', 'Kemeja Batik', 14000, 8, 'Motif batik cokelat keemasan.', { c: '#8a5a2a', c2: '#f0d090', pat: 'batik', c3: '#3a2414' }, { val: 0.01 });
+  add('top', 'koko', 'Baju Koko', 12000, 7, 'Putih bersih, rapi, dan sopan.', { outfit: 'jacket', c: '#f4f4ec', c2: '#c8c0a0' });
+  add('top', 'jas_hujan', 'Jas Hujan Kuning', 11000, 6, 'Anti basah saat gerimis di danau.', { outfit: 'hoodie', c: '#ffd23a', c2: '#fff0a0' });
+  add('top', 'jaket_ojol', 'Jaket Hijau', 18000, 9, 'Jaket hijau tebal yang gagah.', { outfit: 'jacket', c: '#2aa84a', c2: '#0a5a2a' }, { speed: 0.01 });
+  add('top', 'maid', 'Seragam Maid', 22000, 10, 'Hitam putih dengan pita manis.', { outfit: 'maid', c: '#2a2a3a', c2: '#ffffff', acc: ['ribbon'] });
+  add('top', 'lolita', 'Gaun Lolita', 26000, 12, 'Gaun mengembang warna permen.', { outfit: 'lolita', c: '#ffc8e4', c2: '#ffffff', acc: ['ribbon'] });
+  add('top', 'kebaya', 'Kebaya Pink', 30000, 13, 'Kebaya anggun dengan sulam bunga.', { outfit: 'kimono', c: '#ffa8c8', c2: '#f0c040', pat: 'floral', c3: '#ffffff' }, { xp: 0.02 });
+  const KG = [
+    ['beruang', 'Kigurumi Beruang', 20000, 6, '#a8703c', '#f4e0b8', 'Hangat dan empuk seperti beruang madu.'],
+    ['kucing', 'Kigurumi Kucing', 20000, 6, '#f0a040', '#ffffff', 'Berkerudung kucing oranye bergaris.'],
+    ['kelinci', 'Kigurumi Kelinci', 24000, 7, '#fff0f4', '#ffb0c8', 'Telinga panjang yang berayun-ayun.'],
+    ['bebek', 'Kigurumi Bebek', 26000, 8, '#ffd84a', '#ff9a2a', 'Kwek kwek! Lengkap dengan paruh.'],
+    ['panda', 'Kigurumi Panda', 32000, 9, '#f4f4f8', '#2a2a38', 'Hitam putih, bulat, dan lucu.'],
+    ['katak', 'Kigurumi Katak', 36000, 10, '#8ad048', '#f4fcc8', 'Dua mata besar menonjol di atas.'],
+    ['dino', 'Kigurumi Dino', 48000, 12, '#58c878', '#f0c850', 'Duri-duri kecil di sepanjang kepala.'],
+    ['hiu', 'Kigurumi Hiu', 70000, 16, '#6a8ab8', '#f0f4fa', 'Sirip di atas kepala dan gigi mungil.'],
+  ];
+  KG.forEach(([k, n, p, l, c, c2, d]) => add('top', 'kigu_' + k, n, p, l, d, { outfit: 'hoodie', c, c2, hood: k }, k === 'hiu' ? { mut: 0.01 } : null));
+  // celana & rok
+  add('pants', 'rok_tutu', 'Rok Tutu', 8000, 4, 'Rok balet berlapis seperti permen kapas.', { legs: 'skirt', sk: 'tutu', c: '#ffb0d8', c2: '#ffffff' });
+  add('pants', 'rok_polkadot', 'Rok Polkadot', 5000, 3, 'Titik-titik putih di atas merah muda.', { legs: 'skirt', c: '#ff6a8a', c2: '#ffffff', pat: 'dots' });
+  add('pants', 'rok_kotak', 'Rok Kotak-kotak', 6500, 3, 'Kotak-kotak ala seragam.', { legs: 'skirt', c: '#d04a5a', c2: '#ffd0d8', pat: 'check' });
+  add('pants', 'rok_panjang', 'Rok Panjang', 9000, 5, 'Jatuh anggun sampai ke betis.', { legs: 'skirt', sk: 'long', c: '#8a7ae0', c2: '#e8e0ff' });
+  add('pants', 'celana_piyama', 'Celana Piyama', 4500, 2, 'Longgar dan nyaman untuk tidur.', { legs: 'long', c: '#8a9af0' });
+  add('pants', 'pendek_mint', 'Celana Pendek Mint', 2500, 1, 'Segar seperti es krim mint.', { legs: 'short', c: '#7ae8c0' });
+  add('pants', 'jeans_pink', 'Jeans Pink', 5500, 3, 'Denim merah muda yang ceria.', { legs: 'long', c: '#ff8ab8' });
+  add('pants', 'celana_batik', 'Celana Batik', 12000, 7, 'Kain batik cokelat tua.', { legs: 'long', c: '#7a4a28' });
+  // sepatu
+  add('shoes', 'sepatu_pita', 'Sepatu Pita', 3500, 1, 'Sepatu merah muda yang manis.', { st: 'plain', c: '#ff9ac0' });
+  add('shoes', 'boots_hujan', 'Boots Hujan', 8000, 4, 'Kuning tinggi, aman dari genangan.', { st: 'tall', c: '#ffd23a' });
+  add('shoes', 'sandal_bunga', 'Sandal Bunga', 2800, 1, 'Sandal ringan berwarna permen.', { st: 'sandal', c: '#ff8ab8' });
+  add('shoes', 'sepatu_mint', 'Sneaker Mint', 4500, 2, 'Hijau mint yang segar.', { st: 'sneaker', c: '#7ae8c0' });
+  add('shoes', 'sepatu_lavender', 'Sneaker Lavender', 4500, 2, 'Ungu muda yang lembut.', { st: 'sneaker', c: '#b898f0' });
+  add('shoes', 'boots_bulu', 'Boots Bulu', 22000, 9, 'Berbulu krem, empuk di setiap langkah.', { st: 'boot', c: '#e8cfa8' });
+
+  /* ---------- alat gambar ---------- */
+  const sc = {}; // cache gambar statis
+  function stat(g, key, hx, ty, hw, dir, fn) {
+    const k = key + ':' + hw + ':' + dir; let cv = sc[k];
+    if (!cv) { cv = sc[k] = document.createElement('canvas'); cv.width = 48; cv.height = 48; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; fn(c, 24, 24, hw, dir); }
+    g.drawImage(cv, Math.round(hx) - 24, Math.round(ty) - 24);
+  }
+  const side = (d) => d === 2 || d === 3;
+  const mx = (x, w, d) => (d === 3 ? -x - w : x); // cermin posisi saat menghadap kanan
+  function put(c, X, Y, rows, pal, flip) { // sprite ASCII; '.' = kosong
+    const w = rows[0].length;
+    rows.forEach((r, j) => { for (let i = 0; i < w; i++) { const ch = r[flip ? w - 1 - i : i], col = pal[ch]; if (col && ch !== '.') { c.fillStyle = col; c.fillRect(X + i, Y + j, 1, 1); } } });
+  }
+  function pe(c, cx, cy, rx, ry, col) { // elips piksel
+    c.fillStyle = col;
+    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+      const dy = (y + 0.5 - cy) / ry; if (dy * dy > 1) continue;
+      const dx = rx * Math.sqrt(1 - dy * dy), x0 = Math.round(cx - dx), x1 = Math.round(cx + dx);
+      if (x1 > x0) c.fillRect(x0, y, x1 - x0, 1);
+    }
+  }
+  const peo = (c, cx, cy, rx, ry, col, ol) => { pe(c, cx, cy, rx + 1, ry + 1, ol); pe(c, cx, cy, rx, ry, col); };
+  function blob(c, ox, oy, rows, col, hi, ol, dk) { // bentuk dari baris [y,x0,x1) + garis tepi otomatis
+    const set = {};
+    rows.forEach(([y, a, b]) => { for (let x = a; x < b; x++) set[y + ',' + x] = 1; });
+    const has = (x, y) => set[y + ',' + x];
+    rows.forEach(([y, a, b]) => {
+      for (let x = a; x < b; x++) {
+        let col2 = col;
+        if (!has(x - 1, y) || !has(x + 1, y) || !has(x, y - 1) || !has(x, y + 1)) col2 = ol;
+        else if (hi && !has(x, y - 2)) col2 = hi;
+        else if (dk && !has(x, y + 2)) col2 = dk;
+        px(c, ox + x, oy + y, 1, 1, col2);
+      }
+    });
+  }
+  const mir = (rows) => rows.map(([y, a, b]) => [y, -b, -a]); // cermin bentuk blob
+  function line(c, pts, col, th) { // garis tebal dari titik-titik
+    pts.forEach(([x, y]) => px(c, x - (th >> 1), y - (th >> 1), th, th, col));
+  }
+
+  /* ---------- topi ---------- */
+  const H = C.ext.hat;
+  function earPair(id, rows, pal, farPal, top, inset) {
+    const w = rows[0].length;
+    H[id] = (g, _id, hx, ty, hw, t, dir) => stat(g, id, hx, ty, hw, dir, (c, ox, oy, h2, d) => {
+      const k = Math.max(h2, 7), y = oy + top;
+      if (!side(d)) { put(c, ox - (k + 1 - inset), y, rows, pal); put(c, ox + (k + 1 - inset) - w, y, rows, pal, true); }
+      else { put(c, ox + mx(0, w, d), y, rows, farPal); put(c, ox + mx(-4, w, d), y, rows, pal); }
+    });
+  }
+  earPair('telinga_kucing', ['...o...', '..oao..', '.oapao.', '.oapao.', 'oaaaaao', 'ooooooo'],
+    { o: OL, a: '#dcdce8', p: '#ffb0c4' }, { o: OL, a: '#b4b4c8', p: '#e890a8' }, -2, 0);
+  earPair('telinga_beruang', ['.oooo.', 'oaaaao', 'oappao', 'oappao', 'oooooo'],
+    { o: OL, a: '#b8814e', p: '#f6d6b0' }, { o: OL, a: '#946334', p: '#d8b890' }, -1, 1);
+  earPair('telinga_kelinci', ['.ooo.', 'oaaao', 'oapao', 'oapao', 'oapao', 'oapao', 'oaaao', 'oaaao', 'ooooo'],
+    { o: OL, a: '#fbf6fc', p: '#ffb6cc' }, { o: OL, a: '#d8d0e0', p: '#e898b0' }, -5, 2);
+
+  H.pita_besar = (g, id, hx, ty, hw, t, dir) => stat(g, id, hx, ty, hw, dir, (c, ox, oy, h2, d) => {
+    const A = '#ff6aa8', B = '#ffb0d0', Dk = '#c8407c', sd = side(d), rx = sd ? 2.6 : 3.7, off = sd ? 3.4 : 5.4, cy = oy - 2, ry = 3.2;
+    peo(c, ox - off, cy, rx, ry, A, OL); peo(c, ox + off, cy, rx, ry, A, OL);
+    px(c, ox - off - 1, cy - 2, 2, 1, B); px(c, ox + off - 1, cy - 2, 2, 1, B);
+    px(c, ox - off + 1, cy + 1, 1, 1, Dk); px(c, ox + off - 2, cy + 1, 1, 1, Dk);
+    px(c, ox - 2, cy - 2, 4, 5, OL); px(c, ox - 1, cy - 1, 2, 3, Dk); px(c, ox - 1, cy - 1, 1, 1, A);
+    if (!sd) { px(c, ox - 3, cy + 3, 2, 3, OL); px(c, ox - 2, cy + 3, 1, 2, A); px(c, ox + 1, cy + 3, 2, 3, OL); px(c, ox + 1, cy + 3, 1, 2, A); }
+  });
+
+  H.mahkota_bunga = (g, id, hx, ty, hw, t, dir) => stat(g, id, hx, ty, hw, dir, (c, ox, oy, h2, d) => {
+    const sd = side(d), FL = [['#ff7aa8', '#a8325e'], ['#ffffff', '#8a90b0'], ['#ffd84a', '#b8800c'], ['#c8a0ff', '#6a48a8'], ['#ff9a6a', '#b04a20']];
+    const FR = ['..o..', '.oao.', 'oayao', '.oao.', '..o..'];
+    const pts = [];
+    for (let i = -2; i <= 2; i++) pts.push([Math.round(sd ? i * 3.2 + (d === 2 ? 2 : -2) : i * 4.6), Math.round(oy + 1.5 + i * i * (sd ? 0.5 : 0.7))]);
+    for (let i = -3; i <= 3; i++) { const x = Math.round(sd ? i * 2.2 + (d === 2 ? 2 : -2) : i * 3.4 - 1), y = Math.round(oy + 3 + (i * i) * (sd ? 0.3 : 0.45)); if (i % 2) { px(c, ox + x - 1, y, 3, 2, '#2a6a30'); px(c, ox + x - 1, y, 3, 1, '#4ab85a'); } }
+    pts.forEach(([x, y], i) => {
+      const [col, dk] = FL[i], mid = col === '#ffd84a' ? '#ff8a1a' : '#ffd84a';
+      put(c, ox + x - 2, y - 2, FR, { o: dk, a: col, y: mid });
+    });
+  });
+
+  H.topi_stroberi = (g, id, hx, ty, hw, t, dir) => stat(g, id, hx, ty, hw, dir, (c, ox, oy, h2) => {
+    const K = Math.max(h2, 7);
+    blob(c, ox, oy, [[-3, -3, 3], [-2, -5, 5], [-1, -7, 7], [0, -K, K], [1, -K - 1, K + 1], [2, -K - 1, K + 1], [3, -K, K]], '#f04458', '#ff7a88', '#6a1a2a', '#c02a40');
+    [[-5, 0], [-1, -1], [3, 0], [6, 1], [-3, 2], [1, 2], [-7, 2], [4, 3]].forEach(([x, y]) => { px(c, ox + x, oy + y, 1, 1, '#ffe27a'); });
+    blob(c, ox, oy, [[-6, -5, -3], [-6, -1, 1], [-6, 3, 5], [-5, -5, 5], [-4, -5, 5], [-3, -4, 4]], '#4ab85a', '#7ae088', '#1a4a2a', '#2a8a3a');
+  });
+
+  H.topi_jamur = (g, id, hx, ty, hw, t, dir) => stat(g, id, hx, ty, hw, dir, (c, ox, oy, h2) => {
+    const K = Math.max(h2, 7);
+    blob(c, ox, oy, [[-5, -3, 3], [-4, -6, 6], [-3, -8, 8], [-2, -K - 1, K + 1], [-1, -K - 2, K + 2], [0, -K - 2, K + 2], [1, -K - 2, K + 2]], '#e84a3c', '#ff7a6a', '#5a1818', '#b02a2a');
+    blob(c, ox, oy, [[2, -K - 1, K + 1], [3, -K, K]], '#f4e0c0', null, '#5a1818', '#c8a888');
+    pe(c, ox - 5, oy - 2.5, 2.2, 1.7, '#ffffff'); pe(c, ox + 2, oy - 3.5, 2.4, 1.8, '#ffffff'); pe(c, ox + 7, oy - 0.5, 1.8, 1.4, '#ffffff'); pe(c, ox - 1, oy - 0.2, 1.6, 1.2, '#ffffff'); pe(c, ox - 8, oy + 0.2, 1.3, 1, '#ffffff');
+  });
+
+  H.topi_bebek = (g, id, hx, ty, hw, t, dir) => stat(g, id, hx, ty, hw, dir, (c, ox, oy, h2, d) => {
+    const K = Math.max(h2, 7) - 1, sd = side(d), fs = d === 2 ? -1 : 1;
+    blob(c, ox, oy, [[-4, -3, 3], [-3, -5, 5], [-2, -7, 7], [-1, -K, K], [0, -K - 1, K + 1], [1, -K - 1, K + 1], [2, -K - 1, K + 1], [3, -K, K]], '#ffd84a', '#fff098', '#8a6a10', '#e0b028');
+    if (d === 0) {
+      px(c, ox - 4, oy - 1, 1, 2, '#2a2030'); px(c, ox + 3, oy - 1, 1, 2, '#2a2030'); px(c, ox - 4, oy - 1, 1, 1, '#ffffff'); px(c, ox + 3, oy - 1, 1, 1, '#ffffff');
+      blob(c, ox, oy, [[3, -4, 4], [4, -4, 4], [5, -3, 3]], '#ff9a2a', '#ffc06a', '#8a4a10', '#d87010');
+    } else if (sd) {
+      px(c, ox + fs * 3 - (fs < 0 ? 0 : 0), oy - 1, 1, 2, '#2a2030');
+      const rows = fs < 0 ? [[1, -12, -6], [2, -12, -6], [3, -11, -7]] : [[1, 6, 12], [2, 6, 12], [3, 7, 11]];
+      blob(c, ox, oy, rows, '#ff9a2a', '#ffc06a', '#8a4a10', '#d87010');
+    } else { px(c, ox - 1, oy - 6, 2, 2, '#ffd84a'); px(c, ox, oy - 7, 1, 1, '#ffd84a'); }
+  });
+
+  H.topi_koki = (g, id, hx, ty, hw, t, dir) => stat(g, id, hx, ty, hw, dir, (c, ox, oy, h2) => {
+    const K = Math.max(h2, 7) - 1;
+    blob(c, ox, oy, [[-9, -4, 4], [-8, -6, 6], [-7, -8, 8], [-6, -9, 9], [-5, -9, 9], [-4, -9, 9], [-3, -9, 9], [-2, -8, 8], [-1, -K, K], [0, -K, K], [1, -K, K], [2, -K, K], [3, -K, K]], '#ffffff', null, '#4a4a6a', '#e4eaf6');
+    [-4, 0, 4].forEach((x) => px(c, ox + x, oy + 0, 1, 3, '#dfe6f4'));
+    px(c, ox - 3, oy - 9, 1, 3, '#c8d0e4'); px(c, ox + 3, oy - 9, 1, 3, '#c8d0e4');
+    px(c, ox - 7, oy - 5, 2, 1, '#e4eaf6'); px(c, ox + 5, oy - 5, 2, 1, '#e4eaf6');
+  });
+
+  H.topi_tidur = (g, id, hx, ty, hw, t, dir) => stat(g, id, hx, ty, hw, dir, (c, ox, oy, h2, d) => {
+    const K = Math.max(h2, 7), sd = side(d), sg = d === 3 ? -1 : d === 2 ? 1 : (d === 1 ? -1 : 1);
+    const tail = [[2, -4], [4, -5], [6, -5], [8, -4], [9, -2], [10, 1], [10, 4], [10, 6]];
+    tail.forEach(([x, y]) => { const X = sd ? sg * (x * 0.75 + 1) : x * sg; px(c, ox + X - 2, oy + y - 2, 5, 5, '#2a3a78'); });
+    tail.forEach(([x, y]) => { const X = sd ? sg * (x * 0.75 + 1) : x * sg; px(c, ox + X - 1, oy + y - 1, 3, 3, '#7a9af0'); });
+    tail.forEach(([x, y]) => { const X = sd ? sg * (x * 0.75 + 1) : x * sg; px(c, ox + X - 1, oy + y - 1, 1, 1, '#a8c0ff'); });
+    const ex = sd ? sg * (10 * 0.75 + 1) : 10 * sg;
+    peo(c, ox + ex, oy + 8, 2.6, 2.6, '#ffffff', '#2a3a78');
+    blob(c, ox, oy, [[-2, -4, 4], [-1, -6, 6], [0, -K, K], [1, -K, K], [2, -K - 1, K + 1], [3, -K - 1, K + 1]], '#7a9af0', '#a8c0ff', '#2a3a78', '#5a78d8');
+    blob(c, ox, oy, [[2, -K - 1, K + 1], [3, -K - 1, K + 1]], '#ffffff', null, '#2a3a78', '#dfe6f4');
+    [[-3, 0], [2, -1], [5, 1], [-6, 1]].forEach(([x, y]) => px(c, ox + x, oy + y, 1, 1, '#ffe27a'));
+  });
+
+  H.baret = (g, id, hx, ty, hw, t, dir) => stat(g, id, hx, ty, hw, dir, (c, ox, oy, h2, d) => {
+    const sd = side(d), rx = sd ? 7 : 9, cxo = sd ? (d === 2 ? 2 : -2) : 1;
+    peo(c, ox + cxo, oy - 1, rx, 3.4, '#d84a5a', '#5a1020');
+    px(c, ox + cxo - rx + 1, oy + 1, rx * 2 - 1, 1, '#a02a3a');
+    px(c, ox + cxo - rx + 3, oy - 3, rx - 1, 1, '#ff7a88');
+    px(c, ox + cxo, oy - 6, 2, 2, '#a02a3a'); px(c, ox + cxo, oy - 6, 1, 1, '#ff7a88');
+  });
+
+  /* ---------- wajah ---------- */
+  const F = C.ext.face;
+  const P = (g, x, y, w, h, c) => px(g, x, y, w, h, c);
+  F.pipi = (g, id, cx, ey, dir, t) => {
+    const blush = (x, y) => { P(g, x + 1, y, 2, 1, '#ffa0bc'); P(g, x, y + 1, 4, 1, '#ff7a9c'); P(g, x + 1, y + 2, 2, 1, '#ff9ab4'); };
+    if (dir === 0) { blush(cx - 7, ey + 2); blush(cx + 3, ey + 2); } else blush(dir === 2 ? cx - 8 : cx + 4, ey + 2);
+  };
+  F.kumis_kucing = (g, id, cx, ey, dir, t) => {
+    const col = '#5a4658', W = (x, y, w) => P(g, x, y, w, 1, col);
+    if (dir === 0) { W(cx - 9, ey + 1, 3); W(cx - 10, ey + 3, 4); W(cx - 9, ey + 5, 3); W(cx + 6, ey + 1, 3); W(cx + 6, ey + 3, 4); W(cx + 6, ey + 5, 3); }
+    else { const x = dir === 2 ? cx - 10 : cx + 7; W(x, ey + 1, 3); W(x - (dir === 2 ? 1 : -1), ey + 3, 4); W(x, ey + 5, 3); }
+  };
+  F.kacamata_bulat = (g, id, cx, ey, dir, t) => {
+    const ring = (x, y) => {
+      const rows = ['.oooo.', 'o....o', 'o....o', 'o....o', 'o....o', '.oooo.'];
+      rows.forEach((r, j) => { for (let i = 0; i < 6; i++) if (r[i] === 'o') P(g, x + i, y + j, 1, 1, '#d8a030'); });
+      P(g, x + 1, y + 1, 1, 1, '#fff0a0'); P(g, x + 2, y, 1, 1, '#fff0a0');
+      g.save(); g.globalAlpha = 0.18; P(g, x + 1, y + 1, 4, 4, '#a8d8ff'); g.restore();
+    };
+    if (dir === 0) { ring(cx - 7, ey - 2); ring(cx + 1, ey - 2); P(g, cx - 1, ey, 2, 1, '#d8a030'); P(g, cx - 8, ey, 1, 1, '#d8a030'); P(g, cx + 7, ey, 1, 1, '#d8a030'); }
+    else { const sx = dir === 2 ? cx - 8 : cx + 3; ring(dir === 2 ? sx - 1 : sx, ey - 2); P(g, dir === 2 ? sx + 5 : sx - 4, ey, 4, 1, '#d8a030'); }
+  };
+  F.plester = (g, id, cx, ey, dir, t) => {
+    const x = dir === 0 ? cx + 2 : dir === 2 ? cx - 8 : cx + 3, y = ey + 2;
+    P(g, x, y, 6, 3, '#f6d6a8'); P(g, x, y, 6, 1, '#fff0d0'); P(g, x + 2, y, 2, 3, '#e8b878'); P(g, x + 2, y + 1, 1, 1, '#c89858'); P(g, x, y + 2, 6, 1, '#e8c090');
+  };
+  F.bintang_pipi = (g, id, cx, ey, dir, t) => {
+    const x = dir === 0 ? cx + 5 : dir === 2 ? cx - 7 : cx + 5, y = ey + 3;
+    P(g, x, y - 2, 1, 1, '#ffd84a'); P(g, x - 1, y - 1, 3, 1, '#ffd84a'); P(g, x - 2, y, 5, 1, '#ffd84a'); P(g, x - 1, y + 1, 3, 1, '#ffd84a'); P(g, x - 2, y + 2, 1, 1, '#ffd84a'); P(g, x + 2, y + 2, 1, 1, '#ffd84a');
+    P(g, x, y, 1, 1, '#fff6b0'); if (Math.sin(t * 5) > 0.6) P(g, x + 3, y - 3, 1, 1, '#ffffff');
+  };
+
+  /* ---------- punggung ---------- */
+  const B = C.ext.back;
+  function packBody(c, ox, oy, d, col, hi, dk, ol) { // badan ransel: depan/belakang lebar, samping sempit
+    if (side(d)) {
+      const rows = [[4, 3, 9], [5, 2, 11], [6, 2, 12], [7, 2, 12], [8, 2, 12], [9, 2, 12], [10, 2, 12], [11, 2, 12], [12, 2, 12], [13, 2, 12], [14, 2, 12], [15, 2, 11], [16, 3, 10], [17, 4, 9]];
+      blob(c, ox, oy, d === 2 ? rows : mir(rows), col, hi, ol, dk);
+    } else {
+      const rows = [[4, -6, 6], [5, -8, 8], [6, -9, 9], [7, -9, 9], [8, -9, 9], [9, -9, 9], [10, -9, 9], [11, -9, 9], [12, -9, 9], [13, -9, 9], [14, -9, 9], [15, -8, 8], [16, -7, 7], [17, -5, 5]];
+      blob(c, ox, oy, rows, col, hi, ol, dk);
+    }
+  }
+  B.ransel_beruang = (g, id, cx, cy, dir, t) => stat(g, id, cx, cy, 0, dir, (c, ox, oy, h2, d) => {
+    const sd = side(d), eo = sd ? (d === 2 ? 7 : -7) : 0;
+    const ear = (x) => { peo(c, ox + x, oy + 4.5, 2.6, 2.4, '#b07a48', '#3a2010'); pe(c, ox + x, oy + 5, 1.2, 1, '#f6d6b0'); };
+    if (sd) ear(eo + (d === 2 ? 2 : -2)); else { ear(-7.5); ear(7.5); }
+    packBody(c, ox, oy, d, '#b07a48', '#d09a64', '#8a5a30', '#3a2010');
+    if (d === 1) {
+      px(c, ox - 4, oy + 8, 2, 2, '#2a2030'); px(c, ox + 2, oy + 8, 2, 2, '#2a2030'); px(c, ox - 4, oy + 8, 1, 1, '#ffffff'); px(c, ox + 2, oy + 8, 1, 1, '#ffffff');
+      pe(c, ox, oy + 11.5, 3.4, 2.6, '#f6d6b0'); px(c, ox - 1, oy + 10, 2, 1, '#2a2030'); px(c, ox, oy + 12, 1, 1, '#8a5a40');
+      px(c, ox - 9, oy + 5, 1, 1, '#d09a64');
+    } else if (!sd) { px(c, ox - 3, oy + 14, 6, 2, '#8a5a30'); px(c, ox - 1, oy + 15, 2, 1, '#e8c870'); }
+  });
+  B.ransel_kelinci = (g, id, cx, cy, dir, t) => stat(g, id, cx, cy, 0, dir, (c, ox, oy, h2, d) => {
+    const sd = side(d), W = '#fbf6fc', Pk = '#ffb6cc', O2 = '#5a3a58';
+    const ears = sd ? [d === 2 ? 1 : -1] : [-1, 1];
+    ears.forEach((sg) => { // telinga lemas: naik sedikit lalu terkulai ke samping
+      const pts = [];
+      for (let i = 0; i <= 12; i++) { const u = i / 12, k = sd ? 0.55 : 1; pts.push([Math.round(ox + sg * (6 + 8 * u) * k + (sd ? sg * 1 : 0)), Math.round(oy + 4 - 18 * u + 20 * u * u)]); }
+      pts.forEach(([x, y]) => px(c, x - 2, y - 2, 5, 5, O2)); pts.forEach(([x, y]) => px(c, x - 1, y - 1, 3, 3, W)); pts.forEach(([x, y], i) => { if (i > 1 && i < 11) px(c, x, y, 1, 1, Pk); });
+    });
+    packBody(c, ox, oy, d, W, '#ffffff', '#e4d8ec', O2);
+    if (d === 1) {
+      px(c, ox - 4, oy + 8, 2, 2, '#2a2030'); px(c, ox + 2, oy + 8, 2, 2, '#2a2030'); px(c, ox - 4, oy + 8, 1, 1, '#ffffff'); px(c, ox + 2, oy + 8, 1, 1, '#ffffff');
+      px(c, ox - 1, oy + 11, 2, 1, Pk); px(c, ox, oy + 12, 1, 1, '#8a5a70'); px(c, ox - 7, oy + 10, 2, 1, '#ffc0d4'); px(c, ox + 5, oy + 10, 2, 1, '#ffc0d4');
+    } else if (!sd) { px(c, ox - 3, oy + 14, 6, 2, '#e4d8ec'); px(c, ox - 1, oy + 15, 2, 1, Pk); }
+  });
+  WINGS.sayap_mungil = { fans: [{ n: 5, a0: -70, a1: -8, L: 19, w: 5 }, { n: 3, a0: 16, a1: 46, L: 13, w: 4 }], cols: ['#ffe6f4', '#d6ecff', '#fff4c0'], edge: '#ffffff', out: '#9a78b8', glow: '#ffb8e8', mem: '#fff0fa', sparkle: true };
+
+  B.balon_hati = (g, id, cx, cy, dir, t) => {
+    const sw = Math.sin(t * 1.6) * 2, bob = Math.sin(t * 2.1) * 1.4, bx = cx + (dir === 2 ? 11 : dir === 3 ? -11 : 11) + sw, by = cy - 14 + bob;
+    // tali
+    const x0 = cx + (dir === 2 ? 5 : dir === 3 ? -5 : 6), y0 = cy + 14;
+    g.fillStyle = '#6a5a70';
+    for (let i = 0; i <= 14; i++) { const u = i / 14; g.fillRect(Math.round(x0 + (bx - x0) * u + Math.sin(u * 3 + t * 2) * 1.2), Math.round(y0 + (by + 5 - y0) * u), 1, 1); }
+    const rows = ['.oooo...oooo.', 'oaaaaooaaaaao', 'oabbaaaaaaaao', 'oabaaaaaaaaao', 'oaaaaaaaaaaao', '.oaaaaaaaaao.', '..oaaaaaaao..', '...oaaaaao...', '....oaaao....', '.....oao.....', '......o......'];
+    const pal = { o: '#7a1a3a', a: '#ff5a8a', b: '#ffc0d4' };
+    const X = Math.round(bx - 6), Y = Math.round(by - 5);
+    rows.forEach((r, j) => { for (let i = 0; i < 13; i++) { const ch = r[i]; if (ch === '.') continue; let col = pal[ch]; if (ch === 'a' && (r[i + 1] === 'o' || (rows[j + 1] && rows[j + 1][i] === 'o'))) col = '#e03a6a'; g.fillStyle = col; g.fillRect(X + i, Y + j, 1, 1); } });
+    px(g, X + 5, Y + 11, 3, 1, '#c82a58');
+  };
+
+  B.ekor_kucing = (g, id, cx, cy, dir, t) => {
+    const wag = Math.sin(t * 3.2), sd = side(dir);
+    const sg = dir === 2 ? 1 : dir === 3 ? -1 : 1;
+    const pts = []; // titik tengah ekor
+    for (let i = 0; i <= 13; i++) {
+      const u = i / 13;
+      let x, y;
+      if (dir === 1) { x = cx + Math.sin(u * 3.1 + wag * 0.6) * (3 + u * 5); y = cy + 16 - u * 17; }
+      else if (sd) { x = cx + sg * (4 + u * 9 + Math.sin(u * 3) * 2 + wag * u * 2); y = cy + 15 - u * 15 + u * u * 2; }
+      else { x = cx + 5 + Math.sin(u * 3.3 + wag * 0.5) * 3 + u * 5 + wag * u * 1.5; y = cy + 16 - u * 17; }
+      pts.push([Math.round(x), Math.round(y)]);
+    }
+    pts.forEach(([x, y]) => px(g, x - 2, y - 2, 4, 4, '#4a2a18'));
+    pts.forEach(([x, y], i) => px(g, x - 1, y - 1, 2, 2, i > 10 ? '#fff4e8' : i % 4 === 3 ? '#b86a28' : '#f0a040'));
+  };
+
+  /* ---------- aura ---------- */
+  const A = C.ext.aura;
+  function glow(g, gx, gy, col, rx, ry, a) {
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const gr = g.createRadialGradient(gx, gy, 1, gx, gy, rx); gr.addColorStop(0, col + (a || '55')); gr.addColorStop(1, col + '00');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(gx, gy, rx, ry, 0, 0, 6.2832); g.fill(); g.restore();
+  }
+  const heartCv = {};
+  function heart(g, x, y, col, big) {
+    const k = col + (big ? 'b' : 's'); let cv = heartCv[k];
+    if (!cv) {
+      const rows = big ? ['.oo.oo.', 'oaaoaao', 'oaaaaao', '.oaaao.', '..oao..', '...o...'] : ['.a.a.', 'aaaaa', '.aaa.', '..a..'];
+      cv = heartCv[k] = document.createElement('canvas'); cv.width = rows[0].length; cv.height = rows.length; const c = cv.getContext('2d');
+      put(c, 0, 0, rows, { a: col, o: '#8a2048' });
+      if (big) { c.fillStyle = '#ffffff'; c.fillRect(1, 1, 1, 1); }
+    }
+    g.drawImage(cv, Math.round(x - cv.width / 2), Math.round(y - cv.height / 2));
+  }
+  A.cinta = (g, id, gx, gy, t) => {
+    glow(g, gx, gy, '#ff7aa8', 20, 8);
+    for (let i = 0; i < 6; i++) {
+      const a = t * 1.5 + i * 1.0472, x = gx + Math.cos(a) * 12.5, y = gy + Math.sin(a) * 5 - 2 - Math.sin(t * 3 + i * 1.7) * 1.3;
+      heart(g, x, y, i % 2 ? '#ff6a9a' : '#ffa0c4', false);
+    }
+    for (let k = 0; k < 2; k++) {
+      const q = (t * 0.4 + k * 0.5) % 1, x = gx + (k ? 11 : -11) + Math.sin(t * 2 + k * 3) * 2, y = gy - 2 - q * 28;
+      g.save(); g.globalAlpha = Math.min(1, (1 - q) * 1.6); heart(g, x, y, '#ff7aa8', true); g.restore();
+    }
+  };
+  A.gelembung = (g, id, gx, gy, t) => {
+    glow(g, gx, gy, '#a8e0ff', 19, 8, '44');
+    for (let i = 0; i < 7; i++) {
+      const q = (t * 0.3 + i / 7) % 1, x = gx + Math.sin(t * 1.4 + i * 2.3) * (7 + (i % 3) * 2.5), y = gy + 2 - q * 32, r = 1.8 + (i % 3) * 0.9;
+      g.save(); g.globalAlpha = Math.min(1, Math.sin(q * Math.PI) * 1.4);
+      g.fillStyle = 'rgba(170,225,255,.30)'; g.beginPath(); g.arc(Math.round(x), Math.round(y), r, 0, 6.2832); g.fill();
+      g.strokeStyle = 'rgba(240,252,255,.95)'; g.lineWidth = 1; g.beginPath(); g.arc(Math.round(x), Math.round(y), r, 0, 6.2832); g.stroke();
+      px(g, x - r * 0.5, y - r * 0.6, 1, 1, '#ffffff');
+      g.restore();
+    }
+  };
+  A.bunga = (g, id, gx, gy, t) => {
+    glow(g, gx, gy, '#ffc0e0', 20, 8, '44');
+    const cols = ['#ff7aa8', '#ffffff', '#ffd84a', '#c8a0ff', '#ff9a6a', '#8ad8ff', '#ff7aa8', '#ffffff'];
+    for (let i = 0; i < 8; i++) {
+      const a = t * 0.7 + i * 0.7854, x = Math.round(gx + Math.cos(a) * 12.5), y = Math.round(gy + Math.sin(a) * 5 - 1), col = cols[i], mid = col === '#ffd84a' ? '#ff9a2a' : '#ffd84a';
+      px(g, x - 1, y + 1, 3, 1, '#4ab85a');
+      px(g, x, y - 1, 1, 1, col); px(g, x - 1, y, 3, 1, col); px(g, x, y + 1, 1, 1, col); px(g, x, y, 1, 1, mid);
+    }
+    for (let i = 0; i < 3; i++) { const q = (t * 0.5 + i / 3) % 1, x = gx + Math.sin(t + i * 2.2) * 9, y = gy - 18 + q * 18; px(g, x - 1, y, 2, 2, '#ffc0d8'); px(g, x, y + 1, 1, 1, '#ff8ab0'); }
+  };
+  A.bintang_kecil = (g, id, gx, gy, t) => {
+    glow(g, gx, gy, '#ffe27a', 20, 8, '44');
+    for (let i = 0; i < 6; i++) {
+      const a = t * 1.3 + i * 1.0472, x = Math.round(gx + Math.cos(a) * 13), y = Math.round(gy - 3 - (i % 3) * 7 + Math.sin(a) * 4), tw = Math.sin(t * 5 + i * 2);
+      const col = i % 2 ? '#fff6b0' : '#ffd24a';
+      if (tw > 0.2) { px(g, x, y - 2, 1, 5, col); px(g, x - 2, y, 5, 1, col); px(g, x - 1, y - 1, 3, 3, col); px(g, x, y, 1, 1, '#ffffff'); }
+      else { px(g, x, y - 1, 1, 3, col); px(g, x - 1, y, 3, 1, col); }
+    }
+  };
+  const BFO = ['aa...aa', 'aaa.aaa', 'bbbkbbb', '.bb.bb.'], BFC = ['...a...', '..aka..', '..bkb..', '...k...'], bfC = {};
+  function butter(g, x, y, ci, open) {
+    const cols = [['#ff7ac0', '#ffc0e0'], ['#5ab0ff', '#b8e0ff'], ['#ffd040', '#fff0a0']][ci], k = ci + (open ? 'o' : 'c');
+    let cv = bfC[k];
+    if (!cv) { cv = bfC[k] = document.createElement('canvas'); cv.width = 7; cv.height = 4; put(cv.getContext('2d'), 0, 0, open ? BFO : BFC, { a: cols[0], b: cols[1], k: '#4a3050' }); }
+    g.drawImage(cv, Math.round(x - 3), Math.round(y - 2));
+  }
+  A.kupu_aura = (g, id, gx, gy, t) => {
+    glow(g, gx, gy, '#e8b0ff', 20, 8, '44');
+    for (let i = 0; i < 3; i++) {
+      const a = t * 0.9 + i * 2.0944, x = gx + Math.cos(a) * 14, y = gy - 6 - i * 5 + Math.sin(t * 1.3 + i * 2) * 5;
+      butter(g, x, y, i, Math.sin(t * 13 + i * 2) > 0);
+    }
+  };
+
+  /* ---------- kerudung kigurumi ---------- */
+  const HOOD = {
+    beruang: { c: '#a8703c', hi: '#c8905a', dk: '#7a4a24', trim: '#f4e0b8', ol: '#3a2010' },
+    kucing: { c: '#f0a040', hi: '#ffc070', dk: '#c8782a', trim: '#ffffff', ol: '#6a3a10' },
+    kelinci: { c: '#fff0f4', hi: '#ffffff', dk: '#e8c8d8', trim: '#ffb0c8', ol: '#7a4a64' },
+    bebek: { c: '#ffd84a', hi: '#fff098', dk: '#e0b028', trim: '#ffe888', ol: '#7a5a10' },
+    dino: { c: '#58c878', hi: '#88e8a0', dk: '#349858', trim: '#a8f0b8', ol: '#1a4a2a' },
+    hiu: { c: '#6a8ab8', hi: '#9ab8e0', dk: '#4a6a98', trim: '#f0f4fa', ol: '#1e3050' },
+    katak: { c: '#8ad048', hi: '#b8f070', dk: '#5a9a2c', trim: '#d8f8a0', ol: '#2a5a14' },
+    panda: { c: '#f4f4f8', hi: '#ffffff', dk: '#c8ccd8', trim: '#dfe3ee', ol: '#2a2a38' },
+  };
+  function hoodRows(d) {
+    if (d === 0) {
+      const r = [[-2, -4, 4], [-1, -7, 7], [0, -9, 9], [1, -10, 10], [2, -10, 10], [3, -10, 10], [4, -10, 10], [5, -10, 10], [6, -10, 10], [7, -6, 6]];
+      for (let y = 7; y <= 14; y++) { r.push([y, -10, -6]); r.push([y, 6, 10]); }
+      r.push([15, -9, -6]); r.push([15, 6, 9]);
+      return r;
+    }
+    if (d === 1) {
+      const w = [4, 7, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 9, 8, 6], r = [];
+      w.forEach((h, i) => r.push([i - 2, -h, h]));
+      return r;
+    }
+    const r = [[-2, -3, 5], [-1, -6, 8], [0, -8, 9], [1, -9, 10], [2, -9, 10], [3, -9, 10], [4, -9, 10], [5, -9, 10], [6, -9, 10], [7, -8, 10]];
+    for (let y = 8; y <= 14; y++) r.push([y, 1, 10]);
+    r.push([15, 2, 9]); r.push([16, 3, 7]);
+    return d === 2 ? r : mir(r);
+  }
+  const EAR_R = ['.oooo.', 'oaaaao', 'oappao', 'oappao', 'oooooo'], EAR_C = ['...o...', '..oao..', '.oapao.', '.oapao.', 'oaaaaao', 'ooooooo'], EAR_L = ['.ooo.', 'oaaao', 'oapao', 'oapao', 'oapao', 'oapao', 'oaaao', 'oaaao', 'ooooo'];
+  function earsAt(c, ox, oy, rows, pal, farPal, y, xl, d) { // sepasang telinga di kerudung
+    const w = rows[0].length;
+    if (!side(d)) { put(c, ox + xl, oy + y, rows, pal); put(c, ox - xl - w, oy + y, rows, pal, true); }
+    else { put(c, ox + mx(1, w, d), oy + y, rows, farPal); put(c, ox + mx(-5, w, d), oy + y, rows, pal); }
+  }
+  C.ext.hood = (g, kind, o, hx, ty, hw, t, dir) => {
+    const h = HOOD[kind]; if (!h) return;
+    stat(g, 'hood_' + kind, hx, ty, 0, dir, (c, ox, oy, h2, d) => {
+      const sd = side(d), fs = d === 2 ? -1 : 1;
+      const dark = (col) => ({ o: h.ol, a: col, p: kind === 'beruang' ? '#f4e0b8' : kind === 'panda' ? '#2a2a38' : '#ffb0c4' });
+      const pal = dark(kind === 'panda' ? '#2a2a38' : h.c), far = dark(kind === 'panda' ? '#1a1a28' : h.dk);
+      // bagian di belakang badan kerudung
+      if (kind === 'beruang' || kind === 'panda') earsAt(c, ox, oy, EAR_R, pal, far, -4, -10, d);
+      if (kind === 'kucing') { earsAt(c, ox, oy, EAR_C, { o: h.ol, a: h.c, p: '#ffb0c4' }, { o: h.ol, a: h.dk, p: '#e890a8' }, -6, -10, d); }
+      if (kind === 'kelinci') earsAt(c, ox, oy, EAR_L, { o: h.ol, a: h.c, p: '#ffb0c8' }, { o: h.ol, a: h.dk, p: '#e898b0' }, -11, -8, d);
+      blob(c, ox, oy, hoodRows(d), h.c, h.hi, h.ol, h.dk);
+      if (d === 0) { px(c, ox - 8, oy + 6, 16, 1, h.trim); px(c, ox - 6, oy + 7, 1, 8, h.trim); px(c, ox + 5, oy + 7, 1, 8, h.trim); px(c, ox - 7, oy + 7, 1, 1, h.trim); px(c, ox + 6, oy + 7, 1, 1, h.trim); }
+      else if (d === 1) { px(c, ox, oy, 1, 13, h.dk); px(c, ox - 1, oy + 12, 3, 1, h.dk); }
+      else { px(c, ox + fs * 0 + (fs < 0 ? -9 : 8), oy + 5, 2, 3, h.trim); px(c, ox + (fs < 0 ? 0 : -1), oy + 8, 1, 7, h.trim); }
+      // ciri khas
+      if (kind === 'kucing') { [-2, 0, 2].forEach((x) => px(c, ox + (sd ? x * 0.7 + (fs < 0 ? 3 : -3) : x), oy - 1, 1, 2, '#c8782a')); }
+      if (kind === 'panda' && d !== 1) { if (!sd) { px(c, ox - 9, oy + 8, 3, 5, '#2a2a38'); px(c, ox + 6, oy + 8, 3, 5, '#2a2a38'); } }
+      if (kind === 'bebek') {
+        if (d === 0) { px(c, ox - 4, oy + 2, 1, 2, '#2a2030'); px(c, ox + 3, oy + 2, 1, 2, '#2a2030'); px(c, ox - 4, oy + 2, 1, 1, '#ffffff'); px(c, ox + 3, oy + 2, 1, 1, '#ffffff'); blob(c, ox, oy, [[4, -4, 4], [5, -4, 4], [6, -3, 3]], '#ff9a2a', '#ffc06a', '#8a4a10', '#d87010'); }
+        else if (sd) { px(c, ox + fs * 4 + (fs < 0 ? 0 : -1), oy + 2, 1, 2, '#2a2030'); blob(c, ox, oy, fs < 0 ? [[3, -13, -7], [4, -13, -7], [5, -12, -8]] : [[3, 7, 13], [4, 7, 13], [5, 8, 12]], '#ff9a2a', '#ffc06a', '#8a4a10', '#d87010'); }
+      }
+      if (kind === 'dino') {
+        const SP = ['..o..', '.oao.', 'oaaao', 'ooooo'], pl = { o: '#8a5a10', a: '#f0c850' };
+        if (!sd) [-6, 0, 6].forEach((x) => put(c, ox + x - 2, oy - (x ? 5 : 6), SP, pl)); else [-5, 1, 7].forEach((x) => put(c, ox + mx(x - 2, 5, d), oy - 6 + (Math.abs(x) > 5 ? 2 : 0), SP, pl));
+      }
+      if (kind === 'hiu') {
+        const FIN = ['..o..', '.oao.', '.oao.', 'oaaao', 'oaaao', 'oaaao', 'ooooo'], FS = ['..oo...', '.oaao..', '.oaaao.', 'oaaaaoo', 'oaaaaao', 'ooooooo'], pl = { o: h.ol, a: h.dk };
+        if (!sd) put(c, ox - 2, oy - 8, FIN, pl); else put(c, ox + mx(-2, 7, d), oy - 7, FS, pl, d === 3);
+        if (d === 0) for (let x = -6; x <= 4; x += 2) px(c, ox + x, oy + 7, 1, 1, '#ffffff');
+      }
+      if (kind === 'katak') {
+        const eye = (x, y) => { peo(c, ox + x, oy + y, 3.2, 3, d === 1 ? h.c : '#ffffff', h.ol); if (d !== 1) { px(c, ox + x - 1 + (sd ? fs : 0), oy + y, 2, 2, '#2a2030'); px(c, ox + x - 1 + (sd ? fs : 0), oy + y, 1, 1, '#ffffff'); } };
+        if (!sd) { eye(-6, -3); eye(6, -3); } else { eye(mx(1, 0, d) + (fs < 0 ? 4 : -4), -4); eye(mx(1, 0, d) + (fs < 0 ? -2 : 2), -3); }
+      }
+    });
+  };
+})();
+
+;
+/* js/lemari.js */
+/* RaDelWish MANIA — Lemari: atur avatar (cowok/cewek), baju, aksesori, outfit tersimpan, skin joran & title, plus tampilan profil pemain yang baru.
+   Dipasang setelah cosm.js dan cosm2.js. Pratinjau memakai kanvas kecil beranimasi (±20 fps) yang berhenti sendiri saat tab ditutup. */
+(function () {
+  'use strict';
+  const PA = window.PA, D = PA && PA.D, G = PA && PA.G, C = PA && PA.Cosm;
+  if (!D || !G || !C || !C.int || !PA.UI) return;
+  const U = () => PA.UI, h = (...a) => PA.UI.h(...a), S = () => G.state;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const rnd = (n) => Math.floor(Math.random() * n);
+  const SLOTS = C.int.SLOTS4, OUT_N = 6;
+  const own = (id) => (S().cosOwn || []).indexOf(id) >= 0;
+
+  /* ---------- logika ---------- */
+  function curCos() { // kosmetik yang sedang dipakai (hanya yang dimiliki)
+    const s = S(), o = {};
+    SLOTS.forEach((k) => { const id = s.cos && s.cos[k]; o[k] = id && D.COI[id] && D.COI[id].slot === k && own(id) ? id : ''; });
+    return o;
+  }
+  const lookOk = (l) => { const L = D.LOOK; l = l || {}; return { skin: clamp(l.skin | 0, 0, L.skin.length - 1), style: clamp(l.style | 0, 0, L.style.length - 1), hair: clamp(l.hair | 0, 0, L.hair.length - 1), eye: clamp(l.eye | 0, 0, L.eye.length - 1), es: l.es | 0 ? 1 : 0 }; };
+  G.cosClear = function () { const s = S(); if (!s.cos) s.cos = {}; SLOTS.forEach((k) => (s.cos[k] = '')); G.save(); G.emit('cos'); };
+  G.cosRandom = function () {
+    const s = S(); if (!s.cos) s.cos = {};
+    const chance = { top: 1, pants: 1, shoes: 1, hat: 0.7, face: 0.4, back: 0.5, aura: 0.45 };
+    SLOTS.forEach((k) => { const pool = D.COSM.filter((c) => c.slot === k && own(c.id)); s.cos[k] = pool.length && Math.random() < chance[k] ? pool[rnd(pool.length)].id : ''; });
+    G.save(); G.emit('cos');
+  };
+  G.lookSet = function (patch) { const s = S(); s.look = lookOk(Object.assign({}, s.look || PA.baseLook(s.char), patch)); G.save(); G.emit('cos'); };
+  G.lookRandom = function () { const L = D.LOOK; S().look = { skin: rnd(L.skin.length), style: rnd(L.style.length), hair: rnd(L.hair.length), eye: rnd(L.eye.length), es: rnd(2) }; G.save(); G.emit('cos'); };
+  const outList = () => { const s = S(); if (!Array.isArray(s.outfits)) s.outfits = []; while (s.outfits.length < OUT_N) s.outfits.push(null); return s.outfits; };
+  G.outfitSave = function (i) {
+    i |= 0; if (i < 0 || i >= OUT_N) return false;
+    const s = S(), L = outList();
+    L[i] = { n: (L[i] && L[i].n) || 'Outfit ' + (i + 1), cos: curCos(), look: lookOk(s.look || PA.baseLook(s.char)), char: PA.charId(s.char) }; // tampilan disimpan utuh, termasuk bawaan gender
+    G.save(); return true;
+  };
+  G.outfitWear = function (i) { // 'ok' | 'miss' (sebagian item tak dimiliki) | 'none'
+    const s = S(), o = outList()[i | 0]; if (!o) return 'none';
+    if (!s.cos) s.cos = {};
+    let miss = 0;
+    SLOTS.forEach((k) => { const id = (o.cos && o.cos[k]) || ''; if (id && D.COI[id] && D.COI[id].slot === k && own(id)) s.cos[k] = id; else { s.cos[k] = ''; if (id) miss++; } });
+    if (o.char && D.CI[o.char]) s.char = PA.charId(o.char);
+    if (o.look && typeof o.look === 'object') s.look = lookOk(o.look);
+    G.save(); G.emit('cos'); return miss ? 'miss' : 'ok';
+  };
+  G.outfitDel = function (i) { const L = outList(); i |= 0; if (i < 0 || i >= OUT_N) return false; L[i] = null; G.save(); return true; };
+
+  /* ---------- pratinjau avatar beranimasi ---------- */
+  const DIRS = [0, 3, 1, 2], DN = ['down', 'up', 'left', 'right'], VW = 54, VH = 56, KB = 3; // area logis 54x56 piksel, kanvas digambar 3x
+  function specOf(src) {
+    const cos = src.cos || {}, id = PA.charId(src.char), cs = { top: cos.top || '', pants: cos.pants || '', shoes: cos.shoes || '' };
+    if (src.look) cs.look = src.look;
+    return { id, cs, eff: { hat: cos.hat || '', face: cos.face || '', back: cos.back || '', aura: cos.aura || '', top: cos.top || '', pants: cos.pants || '', shoes: cos.shoes || '' } };
+  }
+  function drawAvatar(g, src, dir, t, ox, oy) {
+    const sp = specOf(src), sh = PA.charSheet(sp.id, sp.cs);
+    C.draw(g, sp.eff, ox, oy, sh, dir, t, 0);
+    g.drawImage(sh[DN[dir]][0], ox, oy);
+    C.draw(g, sp.eff, ox, oy, sh, dir, t, 1);
+  }
+  function drawStatic(g, src, ox, oy) { // satu bingkai menghadap depan (hemat memori), untuk kartu outfit
+    const sp = specOf(src), fr = PA.charFrame(sp.id, sp.cs, 'down'), sh = { w: fr.width, h: fr.height, feetY: 31, down: [fr] };
+    C.draw(g, sp.eff, ox, oy, sh, 0, 0.6, 0); g.drawImage(fr, ox, oy); C.draw(g, sp.eff, ox, oy, sh, 0, 0.6, 1);
+  }
+  const wideBack = (src) => !!(src && src.cos && src.cos.back && C.int.WINGS && C.int.WINGS[src.cos.back]); // sayap lebar: zoom keluar supaya tidak terpotong
+  function mountView(cv, getSrc, getDir, noZoom) {
+    const g = cv.getContext('2d');
+    const t0 = performance.now(); let last = 0, bad = false;
+    const draw = (now) => {
+      const t = (now - t0) / 1000, src = getSrc(), k = !noZoom && wideBack(src) ? 2 : KB, lw = cv.width / k, lh = cv.height / k;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false;
+      const ox = Math.round((lw - 28) / 2), oy = Math.round(lh - 42);
+      g.fillStyle = 'rgba(20,40,90,.2)'; g.beginPath(); g.ellipse(lw / 2, oy + 32, 10, 3, 0, 0, 6.2832); g.fill();
+      try { drawAvatar(g, src, getDir(), t, ox, oy + (Math.sin(t * 3) > 0.7 ? -1 : 0)); } catch (e) { if (!bad) { bad = true; console.error('pratinjau avatar', e); } }
+    };
+    const loop = (now) => {
+      if (!cv.isConnected) return; // diganti render baru: berhenti
+      if (!cv.getClientRects().length) { setTimeout(() => requestAnimationFrame(loop), 500); return; } // jendela disembunyikan: jangan menggambar
+      requestAnimationFrame(loop);
+      if (document.hidden || now - last < 48) return;
+      last = now; draw(now);
+    };
+    draw(performance.now()); requestAnimationFrame(loop);
+    return { redraw: () => draw(performance.now()) };
+  }
+
+  /* ---------- tab Lemari ---------- */
+  const SUBS = [['avatar', 'Avatar'], ['pakaian', 'Pakaian'], ['aksesori', 'Aksesori'], ['outfit', 'Outfit'], ['joran', 'Skin Joran'], ['title', 'Title']];
+  const GROUPS = { pakaian: [['top', 'Atasan'], ['pants', 'Bawahan'], ['shoes', 'Sepatu']], aksesori: [['hat', 'Topi'], ['face', 'Wajah'], ['back', 'Punggung'], ['aura', 'Aura']] };
+  let sub = 'avatar', slotP = 'top', slotA = 'hat', sel = '', tryOn = {}, viewDir = 0, delArm = -1;
+  const previewSrc = () => { const s = S(), cos = curCos(); Object.keys(tryOn).forEach((k) => { cos[k] = tryOn[k]; }); return { char: s.char, look: s.look, cos }; };
+
+  function previewCard() {
+    const s = S(), cb = G.cosBonus(), nz = Object.entries(cb).filter(([, v]) => v);
+    const cv = h('canvas', { class: 'lmcv', width: VW * KB, height: VH * KB });
+    const view = mountView(cv, previewSrc, () => viewDir);
+    const turn = (k) => { viewDir = DIRS[(DIRS.indexOf(viewDir) + k + 4) % 4]; view.redraw(); PA.Audio.play('click'); };
+    cv.onclick = () => turn(1);
+    return h('div', { class: 'lmv' },
+      h('div', { class: 'lmstage' }, cv,
+        h('button', { class: 'lmturn l', 'aria-label': 'Putar ke kiri', onclick: () => turn(-1) }, '‹'),
+        h('button', { class: 'lmturn r', 'aria-label': 'Putar ke kanan', onclick: () => turn(1) }, '›')),
+      h('div', { class: 'lminfo' },
+        h('div', { class: 'lmnm' }, h('b', null, s.name || 'Pemancing'), ' ', h('span', { class: 'tag' }, 'Lv ' + s.lvl)),
+        C.titleEl(D.STI[s.title] ? s.title : 'pemula', true),
+        h('p', { class: 'lmbonus' }, nz.length ? C.bonusText(Object.fromEntries(nz)) : 'Belum ada bonus gaya')),
+      h('div', { class: 'lmbtns' },
+        h('button', { class: 'btn sm', onclick: () => { tryOn = {}; G.cosRandom(); PA.Audio.play('unlock'); U().refresh(); } }, 'Acak'),
+        h('button', { class: 'btn sm', onclick: () => { tryOn = {}; G.cosClear(); PA.Audio.play('click'); U().refresh(); } }, 'Lepas semua')));
+  }
+
+  function miniHead(i) { // potret kecil gaya rambut ke-i pada avatar saat ini
+    const s = S(), lk = Object.assign({}, s.look || PA.baseLook(s.char), { style: i }), src = PA.charFrame(PA.charId(s.char), { look: lk }, 'down');
+    const cv = document.createElement('canvas'); cv.width = 24; cv.height = 22; cv.className = 'lmhd';
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, 2, 0, 24, 22, 0, 0, 24, 22);
+    return cv;
+  }
+  function paneAvatar() {
+    const s = S(), L = D.LOOK, lk = s.look || PA.baseLook(s.char), wrap = h('div', null);
+    wrap.appendChild(h('p', { class: 'small dim lmhint' }, 'Pilih cowok atau cewek, lalu atur kulit, rambut, dan mata. Pakaian dipilih di tab Pakaian supaya bisa dipadukan bebas.'));
+    const gr = h('div', { class: 'lmgender' });
+    ['cowok', 'cewek'].forEach((id) => {
+      const on = PA.charId(s.char) === id, c = D.CI[id];
+      gr.appendChild(h('button', { class: 'lmgc' + (on ? ' on' : ''), onclick: () => { if (!on) { G.charUse(id); PA.Audio.play('unlock'); } U().refresh(); } },
+        h('img', { src: PA.portraitURL(id, s.look ? { look: s.look } : null), alt: c.n }), h('b', null, c.n), h('em', null, on ? 'Dipakai' : 'Pilih')));
+    });
+    wrap.appendChild(gr);
+    wrap.appendChild(h('div', { class: 'lmrowh' }, h('div', { class: 'sect', style: 'margin:.2rem 0' }, 'Penampilan'),
+      h('button', { class: 'btn sm', onclick: () => { G.lookRandom(); PA.Audio.play('unlock'); U().refresh(); } }, 'Acak penampilan')));
+    const sw = (title, key, arr) => {
+      wrap.appendChild(h('div', { class: 'sect', style: 'margin:.5rem 0 .25rem' }, title));
+      const w = h('div', { class: 'lookrow' }); wrap.appendChild(w);
+      arr.forEach((v, i) => w.appendChild(h('button', { class: 'lk' + ((lk[key] | 0) === i ? ' on' : ''), style: 'background:' + v, 'aria-label': title + ' ' + (i + 1), onclick: () => { G.lookSet({ [key]: i }); PA.Audio.play('click'); U().refresh(); } })));
+    };
+    sw('Warna kulit', 'skin', L.skin);
+    wrap.appendChild(h('div', { class: 'sect', style: 'margin:.5rem 0 .25rem' }, 'Gaya rambut'));
+    const hs = h('div', { class: 'lmhsg' }); wrap.appendChild(hs);
+    L.style.forEach((st, i) => hs.appendChild(h('button', { class: 'lmhs' + ((lk.style | 0) === i ? ' on' : ''), onclick: () => { G.lookSet({ style: i }); PA.Audio.play('click'); U().refresh(); } }, miniHead(i), h('span', null, L.styleN[i]))));
+    sw('Warna rambut', 'hair', L.hair); sw('Warna mata', 'eye', L.eye);
+    wrap.appendChild(h('div', { class: 'sect', style: 'margin:.5rem 0 .25rem' }, 'Gaya mata'));
+    const er = h('div', { class: 'lookrow' }); wrap.appendChild(er);
+    L.eyeN.forEach((n, i) => er.appendChild(h('button', { class: 'lk tx' + ((lk.es | 0) === i ? ' on' : ''), onclick: () => { G.lookSet({ es: i }); PA.Audio.play('click'); U().refresh(); } }, n)));
+    return wrap;
+  }
+
+  function detailBar(slot) {
+    const s = S(), u = U(), eq = curCos()[slot];
+    const c = (sel && D.COI[sel] && D.COI[sel].slot === slot ? D.COI[sel] : null) || (eq ? D.COI[eq] : null);
+    if (!c) return h('p', { class: 'small dim lmhint' }, 'Ketuk item untuk memakai (yang sudah kamu miliki) atau mencobanya dulu (yang belum dibeli).');
+    const has = own(c.id), on = eq === c.id, lock = !has && s.lvl < c.lvl, trying = tryOn[slot] === c.id;
+    let btn;
+    if (has) btn = on ? h('button', { class: 'btn sm', onclick: () => { G.cosUse(c.id); PA.Audio.play('click'); u.refresh(); } }, 'Lepas')
+      : h('button', { class: 'btn sm ok', onclick: () => { delete tryOn[slot]; G.cosUse(c.id); PA.Audio.play('unlock'); u.refresh(); } }, 'Pakai');
+    else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + c.lvl);
+    else btn = h('button', { class: 'btn sm cta', disabled: s.coins < c.price, onclick: () => { const r = G.cosBuy(c.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); if (r === 'ok') { delete tryOn[slot]; u.toast('Memakai ' + c.n, 'good'); } u.refresh(); } }, u.coin ? u.coin(c.price) : '$' + c.price);
+    return h('div', { class: 'item lmd' },
+      h('div', { class: 'ic' }, h('img', { src: C.iconURL(c.id), alt: c.n })),
+      h('div', { class: 'grow' }, h('h4', null, c.n, trying ? h('span', { class: 'tag', style: 'margin-left:.3rem' }, 'dicoba') : null), h('p', null, c.d), h('p', { class: 'gold' }, C.bonusText(c.b))),
+      h('div', { class: 'act' }, btn, trying ? h('button', { class: 'btn sm', onclick: () => { delete tryOn[slot]; sel = ''; u.refresh(); } }, 'Batal coba') : null));
+  }
+  function pick(c) {
+    const s = S();
+    sel = c.id;
+    if (own(c.id)) { delete tryOn[c.slot]; if (s.cos[c.slot] !== c.id) { G.cosUse(c.id); PA.Audio.play('unlock'); } else PA.Audio.play('click'); }
+    else { tryOn[c.slot] = c.id; PA.Audio.play('click'); }
+    U().refresh();
+  }
+  function slotGrid(slot) {
+    const s = S(), u = U(), grid = h('div', { class: 'lmg' });
+    const rank = (c) => (own(c.id) ? 0 : s.lvl >= c.lvl ? 1 : 2);
+    const items = D.COSM.filter((c) => c.slot === slot).sort((a, b) => rank(a) - rank(b) || a.price - b.price || a.lvl - b.lvl);
+    const eq = curCos()[slot];
+    grid.appendChild(h('button', { class: 'lmc none' + (!eq && !tryOn[slot] ? ' on' : ''), title: 'Kosong', onclick: () => { delete tryOn[slot]; sel = ''; if (eq) G.cosUse(eq); PA.Audio.play('click'); u.refresh(); } }, h('span', { class: 'x' }, '✕'), h('span', { class: 'nm' }, 'Kosong'), h('em', { class: 'st' }, eq || tryOn[slot] ? 'Lepas' : 'Terpilih')));
+    items.forEach((c) => {
+      const has = own(c.id), on = has && eq === c.id, lock = !has && s.lvl < c.lvl, tr = tryOn[slot] === c.id;
+      grid.appendChild(h('button', { class: 'lmc' + (on ? ' on' : '') + (tr ? ' try' : '') + (sel === c.id ? ' sel' : '') + (has ? '' : ' un') + (lock ? ' lock' : ''), title: c.n, onclick: () => pick(c) },
+        h('img', { src: C.iconURL(c.id), alt: c.n }), h('span', { class: 'nm' }, c.n),
+        has ? h('em', { class: 'st' + (on ? ' on' : '') }, on ? 'Dipakai' : 'Milikmu') : lock ? h('em', { class: 'st lk' }, 'Lv ' + c.lvl) : h('em', { class: 'st pr' }, u.coin ? u.coin(c.price) : c.price)));
+    });
+    return grid;
+  }
+  function paneItems(grp) {
+    const u = U(), cur = grp === 'pakaian' ? slotP : slotA, wrap = h('div', null);
+    wrap.appendChild(h('div', { class: 'lmchips' }, GROUPS[grp].map(([k, n]) => {
+      const all = D.COSM.filter((c) => c.slot === k), mine = all.filter((c) => own(c.id)).length;
+      return h('button', { class: 'btn sm' + (cur === k ? ' on' : ''), onclick: () => { if (grp === 'pakaian') slotP = k; else slotA = k; sel = ''; PA.Audio.play('tab'); u.refresh(); } }, n + ' ' + mine + '/' + all.length);
+    })));
+    wrap.appendChild(detailBar(cur)); wrap.appendChild(slotGrid(cur));
+    return wrap;
+  }
+
+  function paneOutfit() {
+    const s = S(), u = U(), L = outList(), wrap = h('div', null);
+    wrap.appendChild(h('p', { class: 'small dim lmhint' }, 'Simpan gaya favoritmu (avatar beserta semua pakaian & aksesori) di salah satu dari ' + OUT_N + ' slot, lalu pakai lagi kapan saja dengan sekali ketuk.'));
+    const grid = h('div', { class: 'lmo' }); wrap.appendChild(grid);
+    for (let i = 0; i < OUT_N; i++) {
+      const o = L[i], cv = h('canvas', { class: 'lmocv', width: VW, height: VH });
+      let n = 0;
+      if (o) {
+        const cos = {}; SLOTS.forEach((k) => { const id = o.cos && o.cos[k]; if (id && D.COI[id] && own(id)) { cos[k] = id; n++; } });
+        const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+        try { drawStatic(g, { char: o.char || s.char, look: o.look, cos }, 13, 14); } catch (e) { console.error('outfit', e); }
+      }
+      grid.appendChild(h('div', { class: 'lmoc' + (o ? ' has' : '') },
+        h('div', { class: 'lmoh' }, h('b', null, o ? o.n : 'Slot ' + (i + 1)), h('small', null, o ? n + ' item' : 'Kosong')), cv,
+        h('div', { class: 'lmob' },
+          o ? h('button', { class: 'btn sm ok', onclick: () => { tryOn = {}; const r = G.outfitWear(i); PA.Audio.play(r === 'none' ? 'error' : 'unlock'); if (r === 'miss') u.toast('Sebagian item tidak dimiliki lagi', 'warn'); u.refresh(); } }, 'Pakai') : null,
+          h('button', { class: 'btn sm' + (o ? '' : ' cta'), onclick: () => { G.outfitSave(i); PA.Audio.play('unlock'); u.toast('Gaya disimpan di slot ' + (i + 1), 'good'); u.refresh(); } }, o ? 'Simpan ulang' : 'Simpan gaya ini'),
+          o ? h('button', { class: 'btn sm bad', onclick: () => { if (delArm === i) { G.outfitDel(i); delArm = -1; PA.Audio.play('back'); } else { delArm = i; PA.Audio.play('click'); } u.refresh(); } }, delArm === i ? 'Yakin hapus?' : 'Hapus') : null)));
+    }
+    return wrap;
+  }
+
+  function paneRod() {
+    const s = S(), u = U(), wrap = h('div', null);
+    wrap.appendChild(h('p', { class: 'small dim lmhint' }, 'Skin hanya mengubah tampilan joran, efek, dan warna pelampung. Statistik tetap dari joran yang kamu pegang. Joran yang kamu miliki gratis dipakai sebagai skin.'));
+    const list = h('div', { class: 'list' }); wrap.appendChild(list);
+    const cur = G.skinOf().id;
+    D.RODS.forEach((r) => {
+      const ok = G.skinOk(r.id), on = cur === r.id;
+      let btn;
+      if (ok) btn = h('button', { class: 'btn sm ' + (on ? '' : 'ok'), disabled: on, onclick: () => { G.skinUse(r.id); PA.Audio.play('unlock'); u.refresh(); } }, on ? 'Dipakai' : 'Pakai');
+      else btn = h('button', { class: 'btn sm cta', disabled: s.coins < G.skinPrice(r.id), onclick: () => { const x = G.skinBuy(r.id); PA.Audio.play(x === 'ok' ? 'unlock' : 'error'); u.refresh(); } }, u.coin ? u.coin(G.skinPrice(r.id)) : '$' + G.skinPrice(r.id));
+      list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') },
+        h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), alt: r.name, style: 'image-rendering:auto;max-width:92%;max-height:92%' })),
+        h('div', { class: 'grow' }, h('h4', null, r.name), h('p', null, 'Efek: ' + r.eff)), h('div', { class: 'act' }, btn)));
+    });
+    return wrap;
+  }
+  function paneTitle() {
+    const s = S(), u = U(), wrap = h('div', null);
+    wrap.appendChild(h('p', { class: 'small dim lmhint' }, 'Title tampil di atas namamu dan terlihat semua pemain. Buka dengan mencapai syaratnya.'));
+    const list = h('div', { class: 'list' }); wrap.appendChild(list);
+    D.STITLES.forEach((t) => {
+      const ok = t.test(s), on = s.title === t.id;
+      list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') + (ok ? '' : ' lock') },
+        h('div', { class: 'grow' }, h('h4', null, C.titleEl(t.id, true)), h('p', null, h('b', { class: 'gold' }, '[' + (t.tier || '?') + '] '), ok ? 'Terbuka · ' + t.need : 'Syarat: ' + t.need)),
+        h('div', { class: 'act' }, on ? h('button', { class: 'btn sm', disabled: true }, 'Dipakai') : h('button', { class: 'btn sm ' + (ok ? 'ok' : ''), disabled: !ok, onclick: () => { G.titleUse(t.id); PA.Audio.play('unlock'); u.refresh(); } }, ok ? 'Pakai' : 'Terkunci'))));
+    });
+    return wrap;
+  }
+
+  function tabLemari(b) {
+    const s = S(), u = U();
+    if (!Array.isArray(s.cosOwn)) s.cosOwn = [];
+    if (!s.cos) s.cos = {};
+    setTimeout(() => { if (!document.querySelector('.lm')) { tryOn = {}; sel = ''; delArm = -1; } }, 500); // keluar dari tab = sesi coba berakhir
+    const wrap = h('div', { class: 'lm' }), main = h('div', { class: 'lmm' });
+    wrap.appendChild(previewCard());
+    main.appendChild(h('div', { class: 'sub' }, SUBS.map(([id, n]) => h('button', { class: 'btn sm' + (sub === id ? ' on' : ''), onclick: () => { if (sub !== id) { sub = id; sel = ''; tryOn = {}; delArm = -1; PA.Audio.play('tab'); u.refresh(); } } }, n))));
+    main.appendChild(sub === 'avatar' ? paneAvatar() : sub === 'pakaian' || sub === 'aksesori' ? paneItems(sub) : sub === 'outfit' ? paneOutfit() : sub === 'joran' ? paneRod() : paneTitle());
+    wrap.appendChild(main); b.appendChild(wrap);
+  }
+  const prevClose = U().onClose;
+  U().onClose = () => { try { prevClose && prevClose(); } catch (e) { /* abaikan */ } tryOn = {}; sel = ''; delArm = -1; }; // menutup jendela = sesi coba berakhir
+  C.lemari = { open: (k) => { if (k && SUBS.some(([id]) => id === k)) sub = k; U().open('gaya'); } };
+  if (!U().TABS.find((t) => t.id === 'gaya')) U().registerTab({ id: 'gaya', n: 'Lemari', i: 'sakura', fn: tabLemari }, 'karakter');
+
+  /* ---------- profil pemain ---------- */
+  let ov = null;
+  const playTime = (m) => (m >= 60 ? Math.floor(m / 60) + ' jam' + (m % 60 ? ' ' + (m % 60) + ' mnt' : '') : m + ' mnt');
+  const close = () => { if (ov) { ov.remove(); ov = null; } };
+  const SLOTL = { hat: 'Topi', face: 'Wajah', back: 'Punggung', aura: 'Aura', top: 'Atasan', pants: 'Bawahan', shoes: 'Sepatu' };
   C.openProfile = function (uid) {
-    const N = PA.Net, s = S(), me = !uid || uid === 'me' || (N && uid === N.uid);
+    const N = PA.Net, s = S(), u = U(), me = !uid || uid === 'me' || (N && uid === N.uid);
     let p;
-    if (me) {
-      const pf = C.pf().split('|'); p = { n: s.name, lv: s.lvl, ch: s.char, ti: s.title, cs: C.tag(), pf: C.pf(), loc: s.loc, rod: s.rod, pt: s.pet, me: true, _pf: pf };
-    } else { p = N && N.players.find((x) => x.uid === uid); if (!p) { U().toast('Pemain sudah tidak online', 'warn'); return; } }
-    const pf = String(p.pf || '').split('|').map((x) => +x || 0);
-    if (ov) ov.remove();
-    const h = U().h, close = () => { if (ov) { ov.remove(); ov = null; } };
-    const cs = me ? C.parse(C.tag()) : C.parse(p.cs);
-    const cell = (k, v) => h('div', { class: 'pfc' }, h('b', null, v), h('small', null, k));
-    const L = D.LI && D.LI[p.loc], R = D.ROI && D.ROI[p.rod], rar = D.RAR[clamp(pf[2] || 0, 0, 10)];
-    ov = h('div', { id: 'prof', onclick: (e) => { if (e.target === ov) close(); } }, h('div', { class: 'pcard' },
-      h('div', { class: 'phead' }, h('img', { src: PA.portraitURL(p.ch || 'mimi', cs), alt: '' }), h('div', { class: 'pn' }, h('h3', null, p.n, ' ', h('span', { class: 'tag' }, 'Lv ' + p.lv)), titleEl(p.ti && D.STI[p.ti] ? p.ti : 'pemula', true))),
-      h('div', { class: 'pcos' }, SLOTS4.map((k) => { const id = cs && cs[k]; return h('div', { class: 'pslot' + (id ? ' on' : '') }, id ? h('img', { src: C.iconURL(id), alt: '' }) : null, h('small', null, id ? D.COI[id].n : SLOTN[k])); })),
-      h('div', { class: 'pgrid' }, cell('Tangkapan', (pf[0] || 0).toLocaleString('id-ID')), cell('Spesies', pf[1] || 0), cell('Terbaik', rar ? rar.name : '-'), cell('Waktu main', wt(pf[3] || 0))),
-      (me ? (PA.Ctl && PA.Ctl.pid) : p.pi) ? h('p', { class: 'pfid', title: 'ID unik akun' }, 'ID ' + (me ? PA.Ctl.pid : p.pi)) : null,
-      h('p', { class: 'small dim', style: 'margin:.5rem 0 0;text-align:center' }, (L ? L.name : '') + (R ? ' · ' + R.name : '') + (p.pt && D.PI && D.PI[p.pt] ? ' · Pet ' + D.PI[p.pt].n : '')),
-      h('div', { class: 'pbtn' },
-        !me && PA.MP && PA.MP.goTo ? h('button', { class: 'btn sm ok', onclick: () => { const r = PA.MP.goTo(p.uid); close(); if (r === 'ok') { U().close(); U().toast('Menuju ' + p.n, 'good'); } else U().toast(r === 'aq' ? 'Keluar dari akuarium dulu' : r === 'busy' ? 'Selesaikan memancing dulu' : 'Tidak bisa menemui sekarang', 'warn'); } }, 'Temui') : null,
-        !me ? h('button', { class: 'btn sm cta', onclick: () => { close(); C.visitAq(p.uid, p.n); } }, 'Akuarium') : null,
-        me ? h('button', { class: 'btn sm cta', onclick: () => { close(); U().open('gaya'); } }, 'Ganti gaya') : null,
-        h('button', { class: 'btn sm', onclick: close }, 'Tutup'))));
+    if (me) p = { n: s.name, lv: s.lvl, ch: s.char, ti: s.title, pf: C.pf(), loc: s.loc, rod: s.rod, pt: s.pet };
+    else { p = N && N.players && N.players.find((x) => x.uid === uid); if (!p) { u.toast('Pemain sudah tidak online', 'warn'); return; } }
+    close();
+    const pf = String(p.pf || '').split('|').map((x) => +x || 0), cs = me ? null : C.parse(p.cs);
+    const src = me ? { char: s.char, look: s.look, cos: curCos() } : { char: p.ch, look: cs && cs.look, cos: cs || {} };
+    let dir = 0;
+    const cv = h('canvas', { class: 'pcv', width: 90 * KB, height: VH * KB }), view = mountView(cv, () => src, () => dir, true); // kanvas lebar: sayap besar muat tanpa zoom keluar
+    const turn = (k) => { dir = DIRS[(DIRS.indexOf(dir) + k + 4) % 4]; view.redraw(); };
+    cv.onclick = () => turn(1);
+    const L = D.LI && D.LI[p.loc], R = D.ROI && D.ROI[p.rod], P = D.PI && D.PI[p.pt], rar = pf[0] > 0 ? D.RAR[clamp(pf[2] || 0, 0, D.RAR.length - 1)] : null;
+    const tile = (k, v, col) => h('div', { class: 'pfc' }, h('b', col ? { style: 'color:' + col } : null, v), h('small', null, k));
+    const chip = (k, v) => (v ? h('span', { class: 'pchip' }, h('small', null, k), v) : null);
+    const pid = me ? (PA.Ctl && PA.Ctl.pid) : p.pi;
+    const gear = h('div', { class: 'pgear' });
+    SLOTS.forEach((k) => { const id = src.cos && src.cos[k], c = id && D.COI[id]; gear.appendChild(h('div', { class: 'pslot' + (c ? ' on' : ''), title: c ? c.n : SLOTL[k] }, c ? h('img', { src: C.iconURL(id), alt: c.n }) : h('span', { class: 'pe' }, '·'), h('small', null, c ? c.n : SLOTL[k]))); });
+    ov = h('div', { id: 'prof', onclick: (e) => { if (e.target === ov) close(); } },
+      h('div', { class: 'pcard pc2' },
+        h('div', { class: 'pbn' }, cv,
+          h('button', { class: 'lmturn l', 'aria-label': 'Putar ke kiri', onclick: () => turn(-1) }, '‹'), h('button', { class: 'lmturn r', 'aria-label': 'Putar ke kanan', onclick: () => turn(1) }, '›'),
+          h('button', { class: 'pclose', 'aria-label': 'Tutup', onclick: close }, '✕')),
+        h('div', { class: 'pmain' },
+          h('h3', null, p.n || 'Pemain', ' ', h('span', { class: 'tag' }, 'Lv ' + p.lv)),
+          C.titleEl(p.ti && D.STI[p.ti] ? p.ti : 'pemula', true),
+          pid ? h('div', { class: 'pidr' }, h('small', null, 'ID'), h('b', null, pid), h('button', { class: 'btn sm', onclick: () => { try { navigator.clipboard.writeText(String(pid)).then(() => u.toast('ID disalin', 'good'), () => u.toast('ID: ' + pid)); } catch (e) { u.toast('ID: ' + pid); } } }, 'Salin')) : null),
+        h('div', { class: 'pgrid' }, tile('Tangkapan', (pf[0] || 0).toLocaleString('id-ID')), tile('Spesies', pf[1] || 0), tile('Ikan terbaik', rar ? rar.name : '-', rar && rar.color), tile('Waktu main', playTime(pf[3] || 0))),
+        h('div', { class: 'pchips' }, chip('Lokasi', L && L.name), chip('Joran', R && R.name), chip('Pet', P && P.n)),
+        h('div', { class: 'sect', style: 'margin:.2rem 0 .3rem' }, 'Gaya'), gear,
+        h('div', { class: 'pbtn' },
+          !me && PA.MP && PA.MP.goTo ? h('button', { class: 'btn sm ok', onclick: () => { const r = PA.MP.goTo(p.uid); close(); if (r === 'ok') { u.close(); u.toast('Menuju ' + p.n, 'good'); } else u.toast(r === 'aq' ? 'Keluar dari akuarium dulu' : r === 'busy' ? 'Selesaikan memancing dulu' : 'Tidak bisa menemui sekarang', 'warn'); } }, 'Temui') : null,
+          !me ? h('button', { class: 'btn sm cta', onclick: () => { close(); C.visitAq(p.uid, p.n); } }, 'Akuarium') : null,
+          me ? h('button', { class: 'btn sm cta', onclick: () => { close(); u.open('gaya'); } }, 'Buka Lemari') : null,
+          h('button', { class: 'btn sm', onclick: close }, 'Tutup'))));
     document.body.appendChild(ov);
   };
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov) { ov.remove(); ov = null; } });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov) close(); });
 })();
 
 ;
@@ -13000,7 +13917,7 @@ PA.Sail = (function () {
   Hd.feed = function (o) {
     const box = $('feed'), f = D.FI[o.f]; if (!f) return;
     const ri = f.ri, rar = D.RAR[ri], cv = h('canvas', { width: 22, height: 20 });
-    try { cv.getContext('2d').drawImage(PA.charPortrait(o.ch || 'mimi', PA.Cosm && o.cs ? PA.Cosm.parse(o.cs) : null), 0, 0); } catch (e) { /* abaikan */ }
+    try { cv.getContext('2d').drawImage(PA.charPortrait(o.ch || 'cewek', PA.Cosm && o.cs ? PA.Cosm.parse(o.cs) : null), 0, 0); } catch (e) { /* abaikan */ }
     const col = rar.prism ? '#ffd36a' : rar.color, mut = o.m && D.MI[o.m] ? D.MI[o.m].name + ' ' : '';
     const el = h('div', { class: 'fb' + (o.sample ? ' sample' : ''), style: o.sample ? 'animation:none' : '' }, cv,
       h('div', { class: 'ft' }, h('small', null, h('b', null, o.n), ' berhasil mendapatkan'), h('div', { class: 'fn', style: 'color:' + col }, h('b', null, mut + f.name))),
@@ -13290,7 +14207,7 @@ PA.Sail = (function () {
 
   const closeMenu = () => PA.Hud.closePops();
 
-  const NEAR_VERB = { toko: 'Masuk Toko', akuarium_room: 'Masuk Akuarium', karakter: 'Salon Karakter', skill: 'Kuil Skill', misi: 'Papan Misi', peta: 'Peta Dunia', tas: 'Statistik & Tas', aq_exit: 'Keluar', aq_tank: 'Atur Ikan Pajangan', aq_deco: 'Ganti Tema', pelabuhan: 'Naik Kapal', pulang: 'Pulang Naik Kapal' };
+  const NEAR_VERB = { toko: 'Masuk Toko', akuarium_room: 'Masuk Akuarium', gaya: 'Buka Lemari', karakter: 'Rumah Pet', skill: 'Kuil Skill', misi: 'Papan Misi', peta: 'Peta Dunia', tas: 'Statistik & Tas', aq_exit: 'Keluar', aq_tank: 'Atur Ikan Pajangan', aq_deco: 'Ganti Tema', pelabuhan: 'Naik Kapal', pulang: 'Pulang Naik Kapal' };
   function hud(force) {
     const s = S(), fs = G.fs, rod = G.rodOf(), bait = G.baitOf();
     if (force) for (const k in cache) delete cache[k];
@@ -13426,7 +14343,7 @@ PA.Sail = (function () {
       }
       if ((e.code === 'KeyE' || e.code === 'KeyF') && !e.repeat) { if (Play.interact()) PA.Audio.play('click'); return; }
       if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-        const map = { KeyT: 'toko', KeyB: 'tas', KeyI: 'indeks', KeyK: 'skill', KeyM: 'peta', KeyQ: 'misi', KeyU: 'akuarium', KeyO: 'online', KeyC: 'karakter', KeyP: 'stat' };
+        const map = { KeyT: 'toko', KeyB: 'tas', KeyI: 'indeks', KeyK: 'skill', KeyM: 'peta', KeyQ: 'misi', KeyU: 'akuarium', KeyO: 'online', KeyC: 'gaya', KeyP: 'stat' };
         if (map[e.code] && !e.repeat) { if (U.TABS.some((t) => t.id === map[e.code])) U.open(map[e.code]); return; }
         if (e.key === '?' || e.code === 'KeyH') openHelp();
       }
@@ -13471,6 +14388,7 @@ PA.Sail = (function () {
           row('HOTBAR', 'Slot 1 = joran, slot 2–9 = ikan. Ketuk slot ikan lalu PEGANG untuk mengangkatnya di atas kepala. Tekan lama slot kosong untuk memasang ikan dari Tas. Di PC: tombol 1–9.'),
           row('HUD', 'Menu → Atur HUD: geser dan ubah ukuran hotbar, tas, joystick, tombol aksi, chat, dll sesukamu.'),
           row('EMOTE', 'Tombol 😀 di kiri atas: emoji, Joget, Muter, Lompat, Rebahan. Pemain lain ikut melihat.'),
+          row('LEMARI', 'Ketuk wajahmu di kiri atas untuk Profil. Di Lemari (PC: tombol C) kamu bisa ganti avatar cowok/cewek, rambut, baju, aksesori, dan menyimpan outfit. Item bisa dicoba dulu sebelum dibeli.'),
           row('ZOOM', 'Cubit 2 jari di layar untuk zoom in/out kamera (seperti Roblox). Di PC: scroll mouse.'),
           row('BIDIK', 'Analog kanan menentukan arah lempar. Di PC: gerakkan mouse.'),
           row('LEMPAR', 'Tahan lalu lepas di zona emas. Jarak lempar mengikuti kekuatan. (PC: Spasi atau klik tahan)'),
@@ -13486,7 +14404,7 @@ PA.Sail = (function () {
           row('', 'Toko: beli joran, umpan, dan perluasan tas.', 'store'),
           row('', 'Peta: daftar perairan, buka kunci dan teleport.', 'map'),
           row('', 'Misi: tugas harian dengan hadiah koin dan XP.', 'scroll'),
-          row('', 'Menu: Indeks ikan, Skill, Akuarium, Karakter, Statistik, Atur.', 'book'),
+          row('', 'Menu: Toko, Tas, Indeks ikan, Skill, Peta, Misi, Akuarium, Lemari (ganti avatar & baju), Pet, Statistik, Atur.', 'book'),
           row('', 'Online: mabar, chat, dan papan peringkat.', 'users'),
           row('', 'Suara: nyalakan atau matikan musik dan efek.', 'sound'),
           row('', 'Atur: pengaturan game, simpan, dan akun.', 'gear'),
@@ -13496,7 +14414,7 @@ PA.Sail = (function () {
           row('KOIN', 'Uang dari menjual ikan.', 'coin')),
         h('div', { class: 'sect' }, 'Tempat di pulau'),
         h('div', { class: 'hgrid' },
-          row('', 'Toko, Rumah Akuarium, Salon Karakter, Kuil Skill, Papan Misi: berjalan ke depan bangunan lalu tekan AKSI.'),
+          row('', 'Toko, Rumah Akuarium, Salon & Lemari, Kuil Skill, Papan Misi: berjalan ke depan bangunan lalu tekan AKSI.'),
           row('', 'Perairan baru terkunci sampai kamu membukanya (level + koin). Arahkan lemparan ke air untuk membukanya.'),
           row('KAPAL', 'Di Pelabuhan (dermaga kayu) tiap pulau kamu bisa membeli kapal dan berlayar ke pulau rahasia di tengah laut. Kapal lebih mahal = lebih cepat sampai. Syarat: level, Tier kapal, dan tiket koin. Pulang gratis lewat Dermaga Pulang.'),
           row('', 'Ada 9 pulau rahasia dengan ikan di atas Eternal. Petunjuknya ada di Peta (kartu Pelabuhan Kapal). Memancing di sana butuh level yang cukup.'),
@@ -13633,7 +14551,7 @@ PA.Sail = (function () {
     ['Selamat datang di RaDelWish MANIA!', 'Pulau ini bisa kamu jelajahi bebas. Gerakkan analog kiri (atau W A S D) untuk berjalan.'],
     ['Bidik & lempar', 'Arahkan analog kanan ke air, tahan tombol LEMPAR lalu lepas saat garis putih di zona emas. Makin kuat, makin jauh.'],
     ['Tunggu & angkat', 'Saat pelampung bergoyang dan muncul tanda seru, tekan ANGKAT! lalu tahan untuk menarik ikan.'],
-    ['Bangunan & rahasia', 'Dekati Toko, Rumah Akuarium, Salon Karakter, dan Kuil Skill lalu tekan tombol AKSI. Ada 3 spot rahasia untuk ikan di atas Eternal.'],
+    ['Bangunan & rahasia', 'Dekati Toko, Rumah Akuarium, Salon & Lemari, dan Kuil Skill lalu tekan tombol AKSI. Ada 3 spot rahasia untuk ikan di atas Eternal.'],
     ['Nama setiap tombol', 'Tekan tombol ? kapan saja untuk melihat fungsi semua tombol. Selamat memancing!'],
   ];
   function tutorial(step) {
@@ -13688,6 +14606,12 @@ PA.Sail = (function () {
     PA.Audio.init(); PA.Audio.resume(); startMusicOnce();
     sp.classList.add('out'); setTimeout(() => { if (sp.parentNode) sp.remove(); }, 450);
     if (!S().seenTut) setTimeout(() => tutorial(0), 500);
+    avMigNote();
+  }
+  function avMigNote() { // sekali saja, setelah save lama (avatar anime) dipindah ke avatar cowok/cewek
+    if (!S().avMig) return;
+    S().avMig = 0; G.save();
+    setTimeout(() => U.toast('Avatar anime diganti avatar cowok/cewek. Kamu dapat 4 item imut di Lemari!', 'good'), 1200);
   }
   function boot() {
     G.load(); G.ensureQuests();
@@ -13706,7 +14630,7 @@ PA.Sail = (function () {
     if (sp && !/nosplash/.test(location.search)) {
       $('splash-go').addEventListener('click', startGame);
       window.addEventListener('keydown', (e) => { if ($('splash') && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); startGame(); } });
-    } else { if (sp) sp.remove(); if (!S().seenTut) setTimeout(() => tutorial(0), 600); }
+    } else { if (sp) sp.remove(); if (!S().seenTut) setTimeout(() => tutorial(0), 600); avMigNote(); }
     document.addEventListener('visibilitychange', () => { if (document.hidden) { savePos(); G.save(); down = false; } });
     window.addEventListener('pagehide', () => { savePos(); G.save(); });
     let last = performance.now();

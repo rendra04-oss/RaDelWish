@@ -16,7 +16,7 @@
 
   const closeMenu = () => PA.Hud.closePops();
 
-  const NEAR_VERB = { toko: 'Masuk Toko', akuarium_room: 'Masuk Akuarium', karakter: 'Salon Karakter', skill: 'Kuil Skill', misi: 'Papan Misi', peta: 'Peta Dunia', tas: 'Statistik & Tas', aq_exit: 'Keluar', aq_tank: 'Atur Ikan Pajangan', aq_deco: 'Ganti Tema', pelabuhan: 'Naik Kapal', pulang: 'Pulang Naik Kapal' };
+  const NEAR_VERB = { toko: 'Masuk Toko', akuarium_room: 'Masuk Akuarium', gaya: 'Buka Lemari', karakter: 'Rumah Pet', skill: 'Kuil Skill', misi: 'Papan Misi', peta: 'Peta Dunia', tas: 'Statistik & Tas', aq_exit: 'Keluar', aq_tank: 'Atur Ikan Pajangan', aq_deco: 'Ganti Tema', pelabuhan: 'Naik Kapal', pulang: 'Pulang Naik Kapal' };
   function hud(force) {
     const s = S(), fs = G.fs, rod = G.rodOf(), bait = G.baitOf();
     if (force) for (const k in cache) delete cache[k];
@@ -152,7 +152,7 @@
       }
       if ((e.code === 'KeyE' || e.code === 'KeyF') && !e.repeat) { if (Play.interact()) PA.Audio.play('click'); return; }
       if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-        const map = { KeyT: 'toko', KeyB: 'tas', KeyI: 'indeks', KeyK: 'skill', KeyM: 'peta', KeyQ: 'misi', KeyU: 'akuarium', KeyO: 'online', KeyC: 'karakter', KeyP: 'stat' };
+        const map = { KeyT: 'toko', KeyB: 'tas', KeyI: 'indeks', KeyK: 'skill', KeyM: 'peta', KeyQ: 'misi', KeyU: 'akuarium', KeyO: 'online', KeyC: 'gaya', KeyP: 'stat' };
         if (map[e.code] && !e.repeat) { if (U.TABS.some((t) => t.id === map[e.code])) U.open(map[e.code]); return; }
         if (e.key === '?' || e.code === 'KeyH') openHelp();
       }
@@ -197,6 +197,7 @@
           row('HOTBAR', 'Slot 1 = joran, slot 2–9 = ikan. Ketuk slot ikan lalu PEGANG untuk mengangkatnya di atas kepala. Tekan lama slot kosong untuk memasang ikan dari Tas. Di PC: tombol 1–9.'),
           row('HUD', 'Menu → Atur HUD: geser dan ubah ukuran hotbar, tas, joystick, tombol aksi, chat, dll sesukamu.'),
           row('EMOTE', 'Tombol 😀 di kiri atas: emoji, Joget, Muter, Lompat, Rebahan. Pemain lain ikut melihat.'),
+          row('LEMARI', 'Ketuk wajahmu di kiri atas untuk Profil. Di Lemari (PC: tombol C) kamu bisa ganti avatar cowok/cewek, rambut, baju, aksesori, dan menyimpan outfit. Item bisa dicoba dulu sebelum dibeli.'),
           row('ZOOM', 'Cubit 2 jari di layar untuk zoom in/out kamera (seperti Roblox). Di PC: scroll mouse.'),
           row('BIDIK', 'Analog kanan menentukan arah lempar. Di PC: gerakkan mouse.'),
           row('LEMPAR', 'Tahan lalu lepas di zona emas. Jarak lempar mengikuti kekuatan. (PC: Spasi atau klik tahan)'),
@@ -212,7 +213,7 @@
           row('', 'Toko: beli joran, umpan, dan perluasan tas.', 'store'),
           row('', 'Peta: daftar perairan, buka kunci dan teleport.', 'map'),
           row('', 'Misi: tugas harian dengan hadiah koin dan XP.', 'scroll'),
-          row('', 'Menu: Indeks ikan, Skill, Akuarium, Karakter, Statistik, Atur.', 'book'),
+          row('', 'Menu: Toko, Tas, Indeks ikan, Skill, Peta, Misi, Akuarium, Lemari (ganti avatar & baju), Pet, Statistik, Atur.', 'book'),
           row('', 'Online: mabar, chat, dan papan peringkat.', 'users'),
           row('', 'Suara: nyalakan atau matikan musik dan efek.', 'sound'),
           row('', 'Atur: pengaturan game, simpan, dan akun.', 'gear'),
@@ -222,7 +223,7 @@
           row('KOIN', 'Uang dari menjual ikan.', 'coin')),
         h('div', { class: 'sect' }, 'Tempat di pulau'),
         h('div', { class: 'hgrid' },
-          row('', 'Toko, Rumah Akuarium, Salon Karakter, Kuil Skill, Papan Misi: berjalan ke depan bangunan lalu tekan AKSI.'),
+          row('', 'Toko, Rumah Akuarium, Salon & Lemari, Kuil Skill, Papan Misi: berjalan ke depan bangunan lalu tekan AKSI.'),
           row('', 'Perairan baru terkunci sampai kamu membukanya (level + koin). Arahkan lemparan ke air untuk membukanya.'),
           row('KAPAL', 'Di Pelabuhan (dermaga kayu) tiap pulau kamu bisa membeli kapal dan berlayar ke pulau rahasia di tengah laut. Kapal lebih mahal = lebih cepat sampai. Syarat: level, Tier kapal, dan tiket koin. Pulang gratis lewat Dermaga Pulang.'),
           row('', 'Ada 9 pulau rahasia dengan ikan di atas Eternal. Petunjuknya ada di Peta (kartu Pelabuhan Kapal). Memancing di sana butuh level yang cukup.'),
@@ -359,7 +360,7 @@
     ['Selamat datang di RaDelWish MANIA!', 'Pulau ini bisa kamu jelajahi bebas. Gerakkan analog kiri (atau W A S D) untuk berjalan.'],
     ['Bidik & lempar', 'Arahkan analog kanan ke air, tahan tombol LEMPAR lalu lepas saat garis putih di zona emas. Makin kuat, makin jauh.'],
     ['Tunggu & angkat', 'Saat pelampung bergoyang dan muncul tanda seru, tekan ANGKAT! lalu tahan untuk menarik ikan.'],
-    ['Bangunan & rahasia', 'Dekati Toko, Rumah Akuarium, Salon Karakter, dan Kuil Skill lalu tekan tombol AKSI. Ada 3 spot rahasia untuk ikan di atas Eternal.'],
+    ['Bangunan & rahasia', 'Dekati Toko, Rumah Akuarium, Salon & Lemari, dan Kuil Skill lalu tekan tombol AKSI. Ada 3 spot rahasia untuk ikan di atas Eternal.'],
     ['Nama setiap tombol', 'Tekan tombol ? kapan saja untuk melihat fungsi semua tombol. Selamat memancing!'],
   ];
   function tutorial(step) {
@@ -414,6 +415,12 @@
     PA.Audio.init(); PA.Audio.resume(); startMusicOnce();
     sp.classList.add('out'); setTimeout(() => { if (sp.parentNode) sp.remove(); }, 450);
     if (!S().seenTut) setTimeout(() => tutorial(0), 500);
+    avMigNote();
+  }
+  function avMigNote() { // sekali saja, setelah save lama (avatar anime) dipindah ke avatar cowok/cewek
+    if (!S().avMig) return;
+    S().avMig = 0; G.save();
+    setTimeout(() => U.toast('Avatar anime diganti avatar cowok/cewek. Kamu dapat 4 item imut di Lemari!', 'good'), 1200);
   }
   function boot() {
     G.load(); G.ensureQuests();
@@ -432,7 +439,7 @@
     if (sp && !/nosplash/.test(location.search)) {
       $('splash-go').addEventListener('click', startGame);
       window.addEventListener('keydown', (e) => { if ($('splash') && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); startGame(); } });
-    } else { if (sp) sp.remove(); if (!S().seenTut) setTimeout(() => tutorial(0), 600); }
+    } else { if (sp) sp.remove(); if (!S().seenTut) setTimeout(() => tutorial(0), 600); avMigNote(); }
     document.addEventListener('visibilitychange', () => { if (document.hidden) { savePos(); G.save(); down = false; } });
     window.addEventListener('pagehide', () => { savePos(); G.save(); });
     let last = performance.now();

@@ -23,7 +23,7 @@
       stats: { casts: 0, catches: 0, muts: 0, earned: 0, byRar: {}, perfect: 0, sinceAdmin: 0, escapes: 0, play: 0, best: 0, bestFish: null },
       quests: { day: '', list: [] },
       aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
-      char: 'mimi', pet: 'oren', pets: ['oren'], found: {}, pos: null, boats: [], boat: '', wv: 0, sailed: 0,
+      char: 'cewek', look: null, outfits: [], pet: 'oren', pets: ['oren'], found: {}, pos: null, boats: [], boat: '', wv: 0, sailed: 0,
       set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, scale: 0, zoom: 1, autoHot: true, gfx: 'auto', fps: 60, parts: true, wanim: true, chatShow: true },
       hud: {}, daily: { day: '', got: 0 }, cos: { hat: '', back: '', aura: '' }, cosOwn: [], title: 'pemula',
       seenTut: false,
@@ -35,6 +35,7 @@
     try {
       const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_SAVE_KEY);
       if (raw) G.state = merge(newState(), JSON.parse(raw));
+      if (PA.fixAvatar) PA.fixAvatar(G.state); /* avatar anime lama -> cowok/cewek + hadiah item imut */
       if (G.state.set) { delete G.state.set.dev; if (!G.state.set.gfxMig) { G.state.set.gfxMig = 1; if (G.state.set.gfx === 'med') G.state.set.gfx = 'auto'; } }
     } catch (e) { console.warn('save rusak', e); }
     return G.state;
@@ -52,7 +53,7 @@
   G.exportSave = () => btoa(unescape(encodeURIComponent(JSON.stringify(G.state))));
   G.importState = function (obj) {
     if (!obj || typeof obj !== 'object' || obj.v !== 1 || !Array.isArray(obj.rods)) return false;
-    G.state = merge(newState(), obj); G.save(); return true;
+    G.state = merge(newState(), obj); if (PA.fixAvatar) PA.fixAvatar(G.state); G.save(); return true;
   };
   G.importSave = function (str) {
     try { return G.importState(JSON.parse(decodeURIComponent(escape(atob(str.trim()))))); } catch (e) { return false; }
@@ -384,7 +385,7 @@
   G.ascend = function () {
     const s = G.state; if (!G.canAscend()) return false;
     s.stars += G.ascendGain();
-    const keep = { dex: s.dex, ach: s.ach, stats: s.stats, set: s.set, stars: s.stars, name: s.name, uid: s.uid, aq: s.aq, aqSlots: s.aqSlots, aqLast: s.aqLast, aqTheme: s.aqTheme, aqThemes: s.aqThemes, char: s.char, pet: s.pet, pets: s.pets };
+    const keep = { dex: s.dex, ach: s.ach, stats: s.stats, set: s.set, stars: s.stars, name: s.name, uid: s.uid, aq: s.aq, aqSlots: s.aqSlots, aqLast: s.aqLast, aqTheme: s.aqTheme, aqThemes: s.aqThemes, char: s.char, look: s.look, cos: s.cos, cosOwn: s.cosOwn, outfits: s.outfits, pet: s.pet, pets: s.pets };
     G.state = Object.assign(newState(), keep, { seenTut: true });
     G.save(); G.emit('reset'); return true;
   };

@@ -4,6 +4,7 @@
   const PA = (window.PA = window.PA || {});
   const D = PA.D, G = PA.G;
   const C = (PA.Cosm = {});
+  C.ext = { hat: {}, face: {}, back: {}, aura: {}, hood: null }; // kait untuk cosm2.js (item imut)
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   /* ---------- data ---------- */
@@ -165,7 +166,8 @@
   const px = (g, x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const star = (g, x, y, col) => { px(g, x, y - 1, 1, 3, col); px(g, x - 1, y, 3, 1, col); };
 
-  function drawHat(g, id, hx, ty, hw, t) {
+  function drawHat(g, id, hx, ty, hw, t, dir) {
+    if (C.ext.hat[id]) return C.ext.hat[id](g, id, hx, ty, hw, t, dir);
     const R = (x, y, w, h, c) => px(g, hx + x, ty + y, w, h, c);
     if (id === 'jerami') { R(-hw - 2, 2, hw * 2 + 4, 2, '#8a6a2a'); R(-hw - 2, 1, hw * 2 + 4, 1, '#e8c870'); R(-hw + 1, -3, hw * 2 - 2, 4, '#f0d888'); R(-hw + 1, -3, hw * 2 - 2, 1, '#fff0b0'); R(-hw + 1, 0, hw * 2 - 2, 1, '#c8302a'); }
     else if (id === 'nelayan') { R(-hw - 2, 2, hw * 2 + 4, 2, '#2a4a3a'); R(-hw - 1, 1, hw * 2 + 2, 1, '#6a9a78'); R(-hw + 1, -3, hw * 2 - 2, 4, '#5a8a68'); R(-hw + 1, -3, hw * 2 - 2, 1, '#8ac098'); R(-hw + 1, 0, hw * 2 - 2, 1, '#e8d878'); R(hw - 3, -1, 2, 2, '#fff'); }
@@ -203,6 +205,7 @@
   }
   function drawFace(g, id, cx, ey, dir, t) {
     if (dir === 1) return;
+    if (C.ext.face[id]) return C.ext.face[id](g, id, cx, ey, dir, t);
     const front = dir === 0, sx = dir === 2 ? cx - 8 : cx + 3;
     const P = (x, y, w, h, c) => px(g, x, y, w, h, c);
     if (id === 'kacamata') {
@@ -230,6 +233,7 @@
     }
   }
   function drawBack(g, id, cx, cy, dir, t, hh) {
+    if (C.ext.back[id]) return C.ext.back[id](g, id, cx, cy, dir, t);
     const side = dir === 2 || dir === 3, fl = (Math.sin(t * 3.4) + 1) * 1.6, off = side ? (dir === 2 ? 2 : -2) : 0;
     if (id === 'ransel') { // ransel besar: kantong utama, tutup, kantong samping, gulungan tikar, tali (mencuat melewati badan supaya terlihat)
       const wd = side ? 14 : 25, x0 = cx - Math.floor(wd / 2) + off;
@@ -313,7 +317,7 @@
     else { draw1(-1, -4); draw1(1, 4); }
     if (W.halo) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,240,170,.12)'; g.beginPath(); g.ellipse(cx, cy + 6, 20, 16, 0, 0, 6.2832); g.fill(); g.restore(); }
   }
-  function drawAura(g, id, gx, gy, t) { // aura tebal: cincin berpendar (pita), partikel besar, efek khas per jenis
+  function drawAura(g, id, gx, gy, t) { if (C.ext.aura[id]) return C.ext.aura[id](g, id, gx, gy, t); // aura tebal: cincin berpendar (pita), partikel besar, efek khas per jenis
     const n = 30, spin = t * (id === 'petir' ? 5 : 2);
     const col = { sakura: ['#ffb0cc', '#ff7aa8'], air: ['#a8e8ff', '#4ab8f0'], petir: ['#fff27a', '#ffffff'], galaksi: ['#c8b8ff', '#7a58e8'], pelangi: null, hampa: ['#ff3b4e', '#5a2a9a'] }[id];
     const base = col ? col[1] : '#ffffff', rim = col ? col[0] : '#ffffff';
@@ -348,118 +352,69 @@
       if (cs.back && dir !== 1 && (!only || only === 'back')) drawBack(g, cs.back, dx + sh.w / 2, shy, dir, t);
     } else {
       if (cs.back && dir === 1 && (!only || only === 'back')) drawBack(g, cs.back, dx + sh.w / 2, shy, dir, t);
-      if (cs.face && (!only || only === 'face')) drawFace(g, cs.face, Math.round(dir === 2 ? cx - 1 : dir === 3 ? cx + 1 : cx), dy + hd.top + 12, dir, t);
-      if (cs.hat && (!only || only === 'hat')) drawHat(g, cs.hat, Math.round(dir === 2 ? cx - 1 : dir === 3 ? cx + 1 : cx), dy + hd.top, Math.max(4, Math.round(hd.hw * 0.8)), t);
+      const hx = Math.round(dir === 2 ? cx - 1 : dir === 3 ? cx + 1 : cx), hw2 = Math.max(4, Math.round(hd.hw * 0.8));
+      if (cs.face && (!only || only === 'face')) drawFace(g, cs.face, hx, dy + hd.top + 12, dir, t);
+      if (cs.hat && (!only || only === 'hat')) drawHat(g, cs.hat, hx, dy + hd.top, hw2, t, dir);
+      else if (!cs.hat && !only && cs.top && C.ext.hood) { const ti = D.COI[cs.top]; if (ti && ti.o && ti.o.hood) C.ext.hood(g, ti.o.hood, ti.o, hx, dy + hd.top, hw2, t, dir); } // kerudung kigurumi
     }
   };
-  const iconC = {};
+  C.int = { px, star, headOf, WINGS, SLOTS4, SLOTN };
+  const iconC = {}, iconU = {};
+  const DRESSY = ['dress', 'sailor', 'kimono', 'maid', 'lolita', 'daster'];
   C.icon = function (id, size) {
-    const k = id + ':' + (size || 36); if (iconC[k]) return iconC[k];
-    const c = D.COI[id]; const cv = document.createElement('canvas'); cv.width = cv.height = size || 36; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    size = size || 36;
+    const k = id + ':' + size; if (iconC[k]) return iconC[k];
+    const c = D.COI[id]; const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
     if (c.slot === 'top' || c.slot === 'pants' || c.slot === 'shoes') {
-      const sk = c.slot === 'pants' && c.o.legs === 'skirt' || id === 'gaun_putri' || id === 'kimono_sakura' || id === 'seragam' ? 'cewek' : 'cowok', cs = {}; cs[c.slot] = id;
+      const o = c.o || {};
+      const sk = (c.slot === 'pants' && o.legs === 'skirt') || DRESSY.includes(o.outfit) || o.hood || id === 'gaun_putri' || id === 'kimono_sakura' || id === 'seragam' ? 'cewek' : 'cowok', cs = { look: { skin: 0, style: 11, hair: 0, eye: 0, es: 1 } }; cs[c.slot] = id;
       if (c.slot === 'top' && ['gaun_putri', 'kimono_sakura', 'seragam'].includes(id)) cs.pants = 'rok_sekolah';
-      const sh = PA.charSheet(sk, cs), src = sh.down[0], y0 = c.slot === 'top' ? 15 : c.slot === 'pants' ? 22 : 27, hh = c.slot === 'top' ? 11 : c.slot === 'pants' ? 8 : 5, ww = Math.min(src.width, c.slot === 'top' ? 28 : 16);
-      const sc = Math.min(cv.width / ww, cv.height / hh) * 0.95, dw = ww * sc, dh = hh * sc;
-      g.drawImage(src, Math.round((src.width - ww) / 2), y0, ww, hh, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+      const src = PA.charFrame(sk, cs, 'down');
+      if (c.slot === 'top' && o.hood) { // kigurumi: kepala berkerudung hewan + badan
+        const sh0 = { w: src.width, h: src.height, feetY: 31, down: [src] }, sc = cv.height / 42;
+        g.save(); g.scale(sc, sc); g.translate((cv.width / sc - src.width) / 2, 13); g.drawImage(src, 0, 0); C.draw(g, { top: id }, 0, 0, sh0, 0, 0.6, 1); g.restore();
+        return (iconC[k] = cv);
+      }
+      const W = c.slot === 'top' ? 22 : c.slot === 'pants' ? 18 : 14, y0 = c.slot === 'top' ? 17 : c.slot === 'pants' ? 23 : 27, hh = c.slot === 'top' ? 14 : c.slot === 'pants' ? 9 : 6;
+      const sc = Math.min(size / W, size / hh) * 0.94, dw = W * sc, dh = hh * sc;
+      g.drawImage(src, Math.round((src.width - W) / 2), y0, W, hh, (size - dw) / 2, (size - dh) / 2, dw, dh);
       return (iconC[k] = cv);
     }
-    const sh = { w: 36, h: 36, feetY: 28, head: { top: c.slot === 'hat' ? 24 : 12, cx: 18, hw: 6 } };
-    g.save(); const sc = (size || 36) / 36; g.scale(sc, sc); g.translate(18, 20); g.scale(1.55, 1.55); g.translate(-18, -20);
-    if (c.slot === 'hat') C.draw(g, { hat: id }, 0, 0, sh, 0, 0.6, 1, 'hat');
-    else if (c.slot === 'face') { sh.head.top = 7; C.draw(g, { face: id }, 0, 0, sh, 0, 0.6, 1, 'face'); }
-    else if (c.slot === 'back') { C.draw(g, { back: id }, 0, 0, sh, 0, 0.6, 0, 'back'); }
-    else C.draw(g, { aura: id }, 0, 0, sh, 0, 0.6, 0, 'aura');
-    g.restore(); return (iconC[k] = cv);
+    if (c.slot === 'face') {
+      const sh = { w: 36, h: 36, feetY: 28, head: { top: 7, cx: 18, hw: 6 } };
+      g.save(); const sc = size / 36, ics = c.ics || 1.55; g.scale(sc, sc); g.translate(18, 20 + (c.icy || 0)); g.scale(ics, ics); g.translate(-18, -20);
+      g.fillStyle = '#ffe3d0'; g.beginPath(); g.ellipse(18, 19, 11, 10, 0, 0, 6.2832); g.fill(); px(g, 13, 18, 3, 3, '#2a2030'); px(g, 20, 18, 3, 3, '#2a2030'); px(g, 13, 18, 1, 1, '#fff'); px(g, 20, 18, 1, 1, '#fff');
+      C.draw(g, { face: id }, 0, 0, sh, 0, 0.6, 1, 'face'); g.restore(); return (iconC[k] = cv);
+    }
+    // topi / punggung / aura: gambar di kanvas besar lalu pas-kan otomatis ke ikon
+    const T = 96, tmp = document.createElement('canvas'); tmp.width = tmp.height = T; const tg = tmp.getContext('2d'); tg.imageSmoothingEnabled = false;
+    const sh = { w: 28, h: 36, feetY: 60, head: { top: 50, cx: 48, hw: c.cute ? 8.75 : 6 } };
+    let x0 = 0, y0 = 0, x1 = T, y1 = T;
+    if (c.slot === 'aura') {
+      tg.fillStyle = 'rgba(28,36,66,.92)'; tg.beginPath(); tg.ellipse(48, 59, 18, 7.5, 0, 0, 6.2832); tg.fill();
+      sh.w = 96; C.draw(tg, { aura: id }, 0, 0, sh, 0, 0.6, 0, 'aura'); x0 = 28; x1 = 68; y0 = 27; y1 = 67;
+    } else {
+      sh.w = 96; if (c.slot === 'hat') C.draw(tg, { hat: id }, 0, 0, sh, 0, 0.6, 1, 'hat'); else C.draw(tg, { back: id }, 0, 34, sh, 1, 0.6, 1, 'back');
+      const d = tg.getImageData(0, 0, T, T).data; let mnx = T, mny = T, mxx = -1, mxy = -1, sum = 0, cnt = 0;
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const q = (y * T + x) * 4; if (d[q + 3] > 100) { if (x < mnx) mnx = x; if (x > mxx) mxx = x; if (y < mny) mny = y; if (y > mxy) mxy = y; sum += d[q] * 0.3 + d[q + 1] * 0.59 + d[q + 2] * 0.11; cnt++; } }
+      if (mxx >= 0) { x0 = mnx; x1 = mxx + 1; y0 = mny; y1 = mxy + 1; }
+      if (cnt && sum / cnt > 190) { g.fillStyle = 'rgba(86,104,156,.92)'; g.beginPath(); g.arc(size / 2, size / 2, size * 0.48, 0, 6.2832); g.fill(); } // item pucat: beri alas gelap
+    }
+    const bw = x1 - x0, bh = y1 - y0, sc = Math.min(size * 0.88 / bw, size * 0.88 / bh, 5), dw = bw * sc, dh = bh * sc;
+    g.drawImage(tmp, x0, y0, bw, bh, (size - dw) / 2, (size - dh) / 2, dw, dh);
+    return (iconC[k] = cv);
   };
-  C.iconURL = (id) => C.icon(id, 72).toDataURL();
+  C.iconURL = (id) => iconU[id] || (iconU[id] = C.icon(id, 72).toDataURL());
 
-  /* ---------- UI: tab Gaya ---------- */
+  /* ---------- UI: pembantu (tab Lemari & profil ada di lemari.js) ---------- */
   const U = () => PA.UI;
-  let mode = 'cos';
   function titleEl(id, big) { const t = C.titleOf(id); const w = document.createElement('span'); w.className = 'tw'; const e = document.createElement('span'); e.className = 'stl ti-' + t.anim + (big ? ' big' : ''); e.textContent = t.n; w.appendChild(e); return w; }
   C.titleEl = titleEl;
-  function tabGaya(b) {
-    const u = U(), h = u.h, s = S();
-    b.appendChild(h('div', { class: 'sub' }, [['cos', 'Kosmetik'], ['rod', 'Skin Joran'], ['ti', 'Title']].map(([id, n]) => h('button', { class: 'btn sm' + (mode === id ? ' on' : ''), onclick: () => { mode = id; PA.Audio.play('tab'); u.refresh(); } }, n))));
-    if (mode === 'ti') {
-      b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0' }, 'Title tampil di atas namamu dan terlihat semua pemain. Buka dengan mencapai syaratnya.'));
-      const list = h('div', { class: 'list' }); b.appendChild(list);
-      D.STITLES.forEach((t) => {
-        const ok = t.test(s), on = s.title === t.id;
-        list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') + (ok ? '' : ' lock') },
-          h('div', { class: 'grow' }, h('h4', null, titleEl(t.id, true)), h('p', null, h('b', { class: 'gold' }, '[' + (t.tier || '?') + '] '), ok ? 'Terbuka · ' + t.need : 'Syarat: ' + t.need)),
-          h('div', { class: 'act' }, on ? h('button', { class: 'btn sm', disabled: true }, 'Dipakai') : h('button', { class: 'btn sm ' + (ok ? 'ok' : ''), disabled: !ok, onclick: () => { G.titleUse(t.id); PA.Audio.play('unlock'); u.refresh(); } }, ok ? 'Pakai' : 'Terkunci'))));
-      });
-      return;
-    }
-    if (mode === 'rod') {
-      b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0' }, 'Skin hanya mengubah tampilan joran, efek, dan warna pelampung. Statistik tetap dari joran yang kamu pegang. Joran yang kamu miliki gratis dipakai sebagai skin.'));
-      const list = h('div', { class: 'list' }); b.appendChild(list);
-      const cur = G.skinOf().id;
-      D.RODS.forEach((r) => {
-        const ok = G.skinOk(r.id), on = cur === r.id;
-        let btn;
-        if (ok) btn = h('button', { class: 'btn sm ' + (on ? '' : 'ok'), disabled: on, onclick: () => { G.skinUse(r.id); PA.Audio.play('unlock'); u.refresh(); } }, on ? 'Dipakai' : 'Pakai');
-        else btn = h('button', { class: 'btn sm cta', disabled: s.coins < G.skinPrice(r.id), onclick: () => { const x = G.skinBuy(r.id); PA.Audio.play(x === 'ok' ? 'unlock' : 'error'); u.refresh(); } }, u.coin ? u.coin(G.skinPrice(r.id)) : '$' + G.skinPrice(r.id));
-        list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') },
-          h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), alt: r.name, style: 'image-rendering:auto;max-width:92%;max-height:92%' })),
-          h('div', { class: 'grow' }, h('h4', null, r.name), h('p', null, 'Efek: ' + r.eff)), h('div', { class: 'act' }, btn)));
-      });
-      return;
-    }
-    const cb = G.cosBonus();
-    b.appendChild(h('div', { class: 'item me', style: 'margin:.3rem 0' }, h('div', { class: 'grow' }, h('h4', null, 'Bonus kosmetik aktif'), h('p', { class: 'gold' }, Object.values(cb).some((v) => v) ? C.bonusText(Object.fromEntries(Object.entries(cb).filter(([, v]) => v))) : 'Belum ada yang dipakai'))));
-    SLOTS4.forEach((slot) => {
-      b.appendChild(h('div', { class: 'sect' }, SLOTN[slot]));
-      const list = h('div', { class: 'list' }); b.appendChild(list);
-      D.COSM.filter((c) => c.slot === slot).forEach((c) => {
-        const own = s.cosOwn.includes(c.id), on = s.cos[slot] === c.id, lock = !own && s.lvl < c.lvl;
-        let btn;
-        if (own) btn = h('button', { class: 'btn sm ' + (on ? '' : 'ok'), onclick: () => { G.cosUse(c.id); PA.Audio.play(on ? 'click' : 'unlock'); u.refresh(); } }, on ? 'Lepas' : 'Pakai');
-        else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + c.lvl);
-        else btn = h('button', { class: 'btn sm cta', disabled: s.coins < c.price, onclick: () => { const r = G.cosBuy(c.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); if (r === 'ok') u.toast('Memakai ' + c.n, 'good'); u.refresh(); } }, u.coin ? u.coin(c.price) : '$' + c.price);
-        list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') + (lock ? ' lock' : '') },
-          h('div', { class: 'ic' }, h('img', { src: C.iconURL(c.id), alt: c.n, style: 'image-rendering:pixelated;max-width:92%;max-height:92%' })),
-          h('div', { class: 'grow' }, h('h4', null, c.n), h('p', null, c.d), h('p', { class: 'gold' }, C.bonusText(c.b))),
-          h('div', { class: 'act' }, btn)));
-      });
-    });
-  }
-  const tabIdx = () => U().TABS.findIndex((t) => t.id === 'gaya');
-  if (U() && tabIdx() < 0) U().registerTab({ id: 'gaya', n: 'Gaya', i: 'star', fn: tabGaya }, 'karakter');
-
   /* ---------- profil pemain ---------- */
-  let ov = null;
   const wt = (m) => (m >= 60 ? Math.floor(m / 60) + ' jam ' + (m % 60) + ' mnt' : m + ' mnt');
   C.visitAq = async function (uid, name) {
     const r = await PA.MP.visitAq(uid), M = { ok: '', off: 'Online belum aktif', aq: 'Keluar dari akuarium dulu', busy: 'Selesaikan memancing dulu', none: (name || 'Pemain ini') + ' belum membagikan akuarium', err: 'Gagal memuat akuarium, coba lagi' };
     if (r === 'ok') { try { U().close(); } catch (e) { /* abaikan */ } U().toast('Mengunjungi akuarium ' + (name || ''), 'good'); } else U().toast(M[r] || 'Tidak bisa berkunjung', 'warn');
   };
-  C.openProfile = function (uid) {
-    const N = PA.Net, s = S(), me = !uid || uid === 'me' || (N && uid === N.uid);
-    let p;
-    if (me) {
-      const pf = C.pf().split('|'); p = { n: s.name, lv: s.lvl, ch: s.char, ti: s.title, cs: C.tag(), pf: C.pf(), loc: s.loc, rod: s.rod, pt: s.pet, me: true, _pf: pf };
-    } else { p = N && N.players.find((x) => x.uid === uid); if (!p) { U().toast('Pemain sudah tidak online', 'warn'); return; } }
-    const pf = String(p.pf || '').split('|').map((x) => +x || 0);
-    if (ov) ov.remove();
-    const h = U().h, close = () => { if (ov) { ov.remove(); ov = null; } };
-    const cs = me ? C.parse(C.tag()) : C.parse(p.cs);
-    const cell = (k, v) => h('div', { class: 'pfc' }, h('b', null, v), h('small', null, k));
-    const L = D.LI && D.LI[p.loc], R = D.ROI && D.ROI[p.rod], rar = D.RAR[clamp(pf[2] || 0, 0, 10)];
-    ov = h('div', { id: 'prof', onclick: (e) => { if (e.target === ov) close(); } }, h('div', { class: 'pcard' },
-      h('div', { class: 'phead' }, h('img', { src: PA.portraitURL(p.ch || 'mimi', cs), alt: '' }), h('div', { class: 'pn' }, h('h3', null, p.n, ' ', h('span', { class: 'tag' }, 'Lv ' + p.lv)), titleEl(p.ti && D.STI[p.ti] ? p.ti : 'pemula', true))),
-      h('div', { class: 'pcos' }, SLOTS4.map((k) => { const id = cs && cs[k]; return h('div', { class: 'pslot' + (id ? ' on' : '') }, id ? h('img', { src: C.iconURL(id), alt: '' }) : null, h('small', null, id ? D.COI[id].n : SLOTN[k])); })),
-      h('div', { class: 'pgrid' }, cell('Tangkapan', (pf[0] || 0).toLocaleString('id-ID')), cell('Spesies', pf[1] || 0), cell('Terbaik', rar ? rar.name : '-'), cell('Waktu main', wt(pf[3] || 0))),
-      (me ? (PA.Ctl && PA.Ctl.pid) : p.pi) ? h('p', { class: 'pfid', title: 'ID unik akun' }, 'ID ' + (me ? PA.Ctl.pid : p.pi)) : null,
-      h('p', { class: 'small dim', style: 'margin:.5rem 0 0;text-align:center' }, (L ? L.name : '') + (R ? ' · ' + R.name : '') + (p.pt && D.PI && D.PI[p.pt] ? ' · Pet ' + D.PI[p.pt].n : '')),
-      h('div', { class: 'pbtn' },
-        !me && PA.MP && PA.MP.goTo ? h('button', { class: 'btn sm ok', onclick: () => { const r = PA.MP.goTo(p.uid); close(); if (r === 'ok') { U().close(); U().toast('Menuju ' + p.n, 'good'); } else U().toast(r === 'aq' ? 'Keluar dari akuarium dulu' : r === 'busy' ? 'Selesaikan memancing dulu' : 'Tidak bisa menemui sekarang', 'warn'); } }, 'Temui') : null,
-        !me ? h('button', { class: 'btn sm cta', onclick: () => { close(); C.visitAq(p.uid, p.n); } }, 'Akuarium') : null,
-        me ? h('button', { class: 'btn sm cta', onclick: () => { close(); U().open('gaya'); } }, 'Ganti gaya') : null,
-        h('button', { class: 'btn sm', onclick: close }, 'Tutup'))));
-    document.body.appendChild(ov);
-  };
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov) { ov.remove(); ov = null; } });
+  C.wt = wt;
 })();
