@@ -180,8 +180,8 @@ body[data-s="reel"] #inter { opacity: .15; pointer-events: none; }
 #areabn small { display: block; font-size: .7rem; color: #fff; text-shadow: 1px 1px 0 #0a2a5a; letter-spacing: 1px; }
 #areabn.show { animation: abn 3.2s steps(24) forwards; }
 @keyframes abn { 0% { opacity: 0; transform: translate(-50%, 8px); } 12% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -6px); } }
-#toasts { position: absolute; top: calc(var(--st) + 6.6rem); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: .3rem; align-items: center; pointer-events: none; z-index: 20; }
-.toast { padding: .28rem .9rem; background: rgba(20, 45, 90, .92); color: #fff; border: 2px solid #fff; border-radius: 999px; font-size: .9em; white-space: nowrap; animation: toast 2.4s steps(12) forwards; box-shadow: 0 3px 8px rgba(0, 0, 0, .3); max-width: 90vw; overflow: hidden; text-overflow: ellipsis; }
+#toasts { position: absolute; top: calc(var(--st) + 6.6rem); left: 0; right: 0; display: flex; flex-direction: column; gap: .3rem; align-items: center; pointer-events: none; z-index: 20; }
+.toast { padding: .28rem .9rem; background: rgba(20, 45, 90, .92); color: #fff; border: 2px solid #fff; border-radius: 1.1rem; font-size: .9em; line-height: 1.25; text-align: center; animation: toast 2.4s steps(12) forwards; box-shadow: 0 3px 8px rgba(0, 0, 0, .3); width: max-content; max-width: min(90vw, 30rem); overflow-wrap: anywhere; }
 .toast.good { background: rgba(23, 128, 82, .94); } .toast.warn { background: rgba(200, 130, 10, .95); } .toast.bad { background: rgba(190, 50, 36, .95); }
 @keyframes toast { 0% { opacity: 0; transform: translateY(8px); } 8% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
 /* analog */

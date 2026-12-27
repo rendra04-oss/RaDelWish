@@ -39,7 +39,9 @@ PA.UI = (function () {
   /* ---------- toast ---------- */
   function toast(msg, kind) {
     const t = h('div', { class: 'toast ' + (kind || '') }, msg);
-    const box = $('toasts'); box.appendChild(t);
+    const box = $('toasts');
+    [...box.children].forEach((x) => { if (x.textContent === t.textContent) x.remove(); });
+    box.appendChild(t);
     while (box.children.length > 4) box.removeChild(box.firstChild);
     setTimeout(() => t.remove(), 2500);
   }

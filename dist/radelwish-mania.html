@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=58;window.PA_BUILD=BUILD;window.PA_VERSION='4.10.0';
+(function(){var BUILD=59;window.PA_BUILD=BUILD;window.PA_VERSION='4.10.1';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -203,8 +203,8 @@ body[data-s="reel"] #inter { opacity: .15; pointer-events: none; }
 #areabn small { display: block; font-size: .7rem; color: #fff; text-shadow: 1px 1px 0 #0a2a5a; letter-spacing: 1px; }
 #areabn.show { animation: abn 3.2s steps(24) forwards; }
 @keyframes abn { 0% { opacity: 0; transform: translate(-50%, 8px); } 12% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -6px); } }
-#toasts { position: absolute; top: calc(var(--st) + 6.6rem); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: .3rem; align-items: center; pointer-events: none; z-index: 20; }
-.toast { padding: .28rem .9rem; background: rgba(20, 45, 90, .92); color: #fff; border: 2px solid #fff; border-radius: 999px; font-size: .9em; white-space: nowrap; animation: toast 2.4s steps(12) forwards; box-shadow: 0 3px 8px rgba(0, 0, 0, .3); max-width: 90vw; overflow: hidden; text-overflow: ellipsis; }
+#toasts { position: absolute; top: calc(var(--st) + 6.6rem); left: 0; right: 0; display: flex; flex-direction: column; gap: .3rem; align-items: center; pointer-events: none; z-index: 20; }
+.toast { padding: .28rem .9rem; background: rgba(20, 45, 90, .92); color: #fff; border: 2px solid #fff; border-radius: 1.1rem; font-size: .9em; line-height: 1.25; text-align: center; animation: toast 2.4s steps(12) forwards; box-shadow: 0 3px 8px rgba(0, 0, 0, .3); width: max-content; max-width: min(90vw, 30rem); overflow-wrap: anywhere; }
 .toast.good { background: rgba(23, 128, 82, .94); } .toast.warn { background: rgba(200, 130, 10, .95); } .toast.bad { background: rgba(190, 50, 36, .95); }
 @keyframes toast { 0% { opacity: 0; transform: translateY(8px); } 8% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
 /* analog */
@@ -10107,7 +10107,9 @@ PA.UI = (function () {
   /* ---------- toast ---------- */
   function toast(msg, kind) {
     const t = h('div', { class: 'toast ' + (kind || '') }, msg);
-    const box = $('toasts'); box.appendChild(t);
+    const box = $('toasts');
+    [...box.children].forEach((x) => { if (x.textContent === t.textContent) x.remove(); });
+    box.appendChild(t);
     while (box.children.length > 4) box.removeChild(box.firstChild);
     setTimeout(() => t.remove(), 2500);
   }
@@ -11306,7 +11308,7 @@ PA.Cloud = (function () {
       r.appendChild(h('div', { class: 'sub' }, h('button', { class: 'btn cta', id: 'g-native', onclick: () => { msg.textContent = ''; N.loginNativeGoogle().then((res) => { U.toast('Masuk sebagai ' + (res.email || 'akun Google'), 'good'); PA.Audio.play('unlock'); U.refresh(); }, (e) => { if (!e.cancel) { PA.Audio.play('error'); msg.textContent = N.describeGoogle(e); } }); } }, 'Masuk dengan Google')));
       r.appendChild(msg); return;
     }
-    if (wv) { r.appendChild(note('Login Google tidak bisa dipakai di aplikasi APK atau file lokal. Buka game lewat alamat web (Netlify) atau pasang sebagai PWA.', 'warn')); return; }
+    if (wv) { r.appendChild(note('Login Google tidak bisa dipakai di aplikasi APK atau file lokal. Buka game lewat alamat webnya atau pasang sebagai PWA.', 'warn')); return; }
     if (!N.googleEnabled()) {
       r.appendChild(note(N.cfgInfo().authMode !== 'anon' ? 'Login Google butuh mode login anonim (isi apiKey Firebase di tab Server).' : 'Login Google belum diatur di game ini. Isi "Web client ID" Google di bawah (lihat README bagian Login Google).', 'warn'));
       if (N.cfgInfo().authMode === 'anon' && !N.fromDeploy()) {
@@ -13305,7 +13307,7 @@ PA.Sail = (function () {
   let room = '', info = null, joining = false, local = null, muted = false, deaf = false, listenOnly = false;
   let voiceVol = clamp(+lsGet(LS_VOL, 1), 0, 1), pvols = lsGet(LS_PV, {}) || {};
   let actx = null, myAn = null, myBuf = null, mySrc = null, myLevel = 0, mySpeaking = false, mySpeakT = 0;
-  let sigS = null, roomsT = 0, roomsOn = false, roomsBusy = false, roomsVer = 0, roomsWant = 0, roomsReady = false, lobbyTried = false, tickT = 0, needUnlock = false, lastErr = '';
+  let sigS = null, roomsT = 0, roomsOn = false, roomsBusy = false, roomsVer = 0, roomsWant = 0, roomsReady = false, roomsErr = '', lobbyTried = false, tickT = 0, needUnlock = false, lastErr = '';
   let iceList = null, iceAt = 0, iceInfo = { turn: false, src: '' };
   const peers = new Map(), rooms = new Map(), seen = new Set(), stash = new Map(), leftAt = new Map();
 
@@ -13358,7 +13360,10 @@ PA.Sail = (function () {
   async function pullRooms() {
     if (roomsBusy || !online()) return;
     roomsBusy = true; const ver = roomsVer;
-    try { const t = await NET().api('GET', 'vrooms', undefined, { orderBy: '"$key"', limitToLast: 100 }); if (roomsOn && ver === roomsVer) onRooms(t); } catch (e) { /* jaringan: coba lagi nanti */ }
+    try { const t = await NET().api('GET', 'vrooms', undefined, { orderBy: '"$key"', limitToLast: 100 }); if (roomsOn && ver === roomsVer) { roomsErr = ''; onRooms(t); } } catch (e) {
+      const why = e && (e.status === 401 || e.status === 403) ? 'aturan' : 'jaringan';
+      if (roomsOn && ver === roomsVer && why !== roomsErr) { roomsErr = why; emit('rooms', V.list()); }
+    }
     roomsBusy = false;
   }
   function roomsLoop() {
@@ -13391,6 +13396,7 @@ PA.Sail = (function () {
   };
   V.isHost = () => !!room && V.hostUid(room) === myUid();
   V.ready = () => roomsReady;
+  V.listError = () => roomsErr;
   V.refresh = () => { startRooms(); return pullRooms(); };
   V.list = function () {
     const arr = [...rooms.values()].map((r) => { const mem = V.members(r.id); return Object.assign({}, r, { members: mem, count: mem.length, age: V.ageText(r.t), full: mem.filter((m) => !m.me).length >= r.c, mine: r.o === myUid(), sys: r.id === LOBBY }); });
@@ -13794,7 +13800,7 @@ PA.Sail = (function () {
       n.on('presence', () => { if (room) emit('peers'); emit('rooms', V.list()); });
       n.on('status', (s) => {
         if (s === 'online') { if (room) { startSignal(); startRooms(); if (PA.DJ && PA.DJ.reconnect) PA.DJ.reconnect(); n.setMe({ vr: room, vm: (muted || deaf || listenOnly) ? 1 : 0, vd: deaf ? 1 : 0 }); } else if (roomsWant > 0) startRooms(); }
-        else { roomsReady = false; lobbyTried = false; stopRooms(); sigS = null; emit('state'); }
+        else { roomsReady = false; roomsErr = ''; lobbyTried = false; stopRooms(); sigS = null; emit('state'); }
       });
     }
   }
@@ -13917,16 +13923,43 @@ PA.Sail = (function () {
   YT.onChange = null;
   const changed = () => { if (YT.onChange) safe(YT.onChange); };
 
+  /* Setelah update di dalam aplikasi, alamat halaman game berawalan blob: dan permintaan ke YouTube dari
+     halaman seperti itu tidak membawa Referer (video ditolak, Error 153). Di situ pemutar dipasang di dalam
+     bingkai beralamat asli (style.css, selalu ada di APK). Selain itu pemutar hidup di halaman ini. */
+  let win = window, hostP = null;
+  function host() {
+    if (hostP) return hostP;
+    if (location.protocol !== 'blob:' || !/^https?:/.test(location.origin)) return (hostP = Promise.resolve(window));
+    hostP = new Promise((res, rej) => {
+      const f = document.createElement('iframe');
+      f.title = 'Video YouTube'; f.setAttribute('allow', 'autoplay; encrypted-media');
+      const bad = () => { clearTimeout(to); hostP = null; f.remove(); rej(fail('jaringan')); };
+      const to = setTimeout(bad, 10000);
+      f.onload = () => {
+        const d = safe(() => f.contentDocument);
+        if (!d || !d.body) return bad();
+        clearTimeout(to);
+        d.body.textContent = '';
+        d.documentElement.style.cssText = 'height:100%;background:#000';
+        d.body.style.cssText = 'margin:0;height:100%;overflow:hidden;background:#000';
+        res(f.contentWindow);
+      };
+      f.src = location.origin + '/style.css';
+      els.frame.textContent = ''; els.frame.appendChild(f);
+    });
+    return hostP;
+  }
+
   function loadApi() {
-    if (window.YT && window.YT.Player) return Promise.resolve();
+    if (win.YT && win.YT.Player) return Promise.resolve();
     if (apiP) return apiP;
     apiP = new Promise((res, rej) => {
-      const prev = window.onYouTubeIframeAPIReady;
-      const s = document.createElement('script');
-      const bad = () => { if (window.YT && window.YT.Player) return; apiP = null; s.remove(); rej(fail('jaringan')); };
-      window.onYouTubeIframeAPIReady = () => { if (prev) safe(prev); res(); };
+      const w = win, prev = w.onYouTubeIframeAPIReady;
+      const s = w.document.createElement('script');
+      const bad = () => { if (w.YT && w.YT.Player) return; apiP = null; s.remove(); rej(fail('jaringan')); };
+      w.onYouTubeIframeAPIReady = () => { if (prev) safe(prev); res(); };
       s.src = 'https://www.youtube.com/iframe_api'; s.onerror = bad;
-      document.head.appendChild(s);
+      w.document.head.appendChild(s);
       setTimeout(bad, 15000);
     });
     return apiP;
@@ -14000,15 +14033,16 @@ PA.Sail = (function () {
   }
 
   function makePlayer() {
-    const f = document.createElement('iframe');
-    f.id = 'yt-if'; f.title = 'Pemutar YouTube';
+    const d = win.document, at = win === window ? els.frame : d.body;
+    const f = d.createElement('iframe');
+    f.id = 'yt-if'; f.title = 'Pemutar YouTube'; f.style.cssText = 'display:block;width:100%;height:100%;border:0';
     f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     f.setAttribute('allow', 'autoplay; encrypted-media');
-    const origin = /^https?:$/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : '';
+    const origin = /^https?:$/.test(win.location.protocol) ? '&origin=' + encodeURIComponent(win.location.origin) : '';
     loaded = want.vid; ready = false;
     f.src = 'https://www.youtube.com/embed/' + want.vid + '?enablejsapi=1&playsinline=1&rel=0&fs=0&autoplay=' + (want.paused ? 0 : 1) + '&start=' + Math.floor(Math.max(0, want.pos())) + origin;
-    els.frame.textContent = ''; els.frame.appendChild(f);
-    player = new window.YT.Player(f, { events: { onReady, onStateChange, onError } });
+    at.textContent = ''; at.appendChild(f);
+    player = new win.YT.Player(f, { events: { onReady, onStateChange, onError } });
   }
   function onReady() { ready = true; applyVol(); apply(); }
   function onStateChange(e) {
@@ -14034,7 +14068,7 @@ PA.Sail = (function () {
     if (hidden || document.hidden) { if (ready) safe(() => player.pauseVideo()); return; }
     if (!player) {
       const w = want;
-      loadApi().then(() => { if (want && !player && !hidden && !document.hidden) makePlayer(); armHint(); }).catch(() => { if (want === w) w.on('error', 'api'); });
+      host().then((h) => { win = h; return loadApi(); }).then(() => { if (want && !player && !hidden && !document.hidden) makePlayer(); armHint(); }).catch(() => { if (want === w) w.on('error', 'api'); });
       return;
     }
     if (!ready) return; // onReady memanggil apply() lagi
@@ -14628,7 +14662,7 @@ PA.Sail = (function () {
     penuh: 'Antrean penuh (maks. ' + MAX_Q + ').', jatah: 'Jatahmu penuh: maksimal ' + MINE_MAX + ' lagu di antrean.', request: 'Request sedang ditutup host.', host: 'Perintah ini khusus host.',
     nokey: 'Pencarian YouTube belum aktif: admin belum memasang API key.', kunci: 'API key YouTube ditolak. Admin perlu cek key-nya.', kuota: 'Jatah cari YouTube hari ini habis (reset sekitar jam 3 sore WIB). Link YouTube masih bisa.',
     video: 'Video itu tidak bisa diputar di luar YouTube.', playlist: 'Link playlist belum bisa. Kirim link satu video, atau tulis judulnya.',
-    aturan: 'Database menolak. Tempel ulang rules Firebase dari README.', jaringan: 'Gagal mengirim. Cek koneksi.' };
+    aturan: 'Ditolak database. Rules Firebase terbaru belum di-Publish.', jaringan: 'Gagal mengirim. Cek koneksi.' };
   DJ.errText = (e) => ERR[e] || ERR.jaringan;
   const catalog = () => TRACKS.map((t) => ({ k: 'b', i: t.id, n: t.n, mood: t.mood })).concat(RADIOS.map((r) => ({ k: 'r', i: r.id, n: r.n, mood: 'Radio online' })));
   function find(q) {
@@ -14996,10 +15030,10 @@ PA.Sail = (function () {
   }
   function renderList() {
     if (!opened || view !== 'list') return;
-    const on = online(), ready = on && V().ready();
+    const on = online(), ready = on && V().ready(), err = on ? V().listError() : '', locked = err === 'aturan';
     els.live.classList.toggle('on', on); setText(els.live.lastChild, on ? 'Live' : 'Offline');
     const all = on ? V().list() : [];
-    setText(els.sub, !on ? 'Tidak tersambung' : !ready ? 'Memuat…' : all.filter((r) => r.count > 0).length + ' room aktif');
+    setText(els.sub, !on ? 'Tidak tersambung' : locked ? 'Belum aktif' : !ready ? (err ? 'Gagal memuat' : 'Memuat…') : all.filter((r) => r.count > 0).length + ' room aktif');
     els.tabAll.classList.toggle('on', tab === 'all'); els.tabAll.setAttribute('aria-pressed', String(tab === 'all'));
     els.tabMine.classList.toggle('on', tab === 'mine'); els.tabMine.setAttribute('aria-pressed', String(tab === 'mine'));
     const list = tab === 'mine' ? all.filter((r) => r.mine) : all;
@@ -15015,6 +15049,8 @@ PA.Sail = (function () {
     let msg = null;
     if (!V().supported()) msg = ['Perangkat ini belum mendukung voice.', null];
     else if (!on) msg = ['Voice butuh koneksi online. Aktifkan di tab Online.', ['Buka Online', () => { UI.close(); U().open('online'); }]];
+    else if (locked) msg = ['Voice room belum diaktifkan. Pemilik game perlu menempel isi firebase-rules.json terbaru di Firebase Console, bagian Realtime Database > Rules, lalu tekan Publish.', ['Coba lagi', () => V().refresh()]];
+    else if (!ready && err) msg = ['Daftar room gagal dimuat. Cek koneksi internetmu.', ['Coba lagi', () => V().refresh()]];
     else if (!ready) msg = ['Memuat daftar room…', null];
     else if (tab === 'mine' && !list.length) msg = ['Kamu belum punya room. Buat room pertamamu.', ['Buat Room', openCreate]];
     const sig = msg ? msg[0] : '';
@@ -15023,7 +15059,7 @@ PA.Sail = (function () {
       if (msg) { els.empty.appendChild(h('p', null, msg[0])); if (msg[1]) els.empty.appendChild(h('button', { type: 'button', class: 'vx-btn amber', onclick: msg[1][1] }, msg[1][0])); }
     }
     els.empty.hidden = !msg;
-    els.fab.hidden = !on || !V().supported();
+    els.fab.hidden = !on || !V().supported() || locked;
   }
   function setBusy(t) { els.busy.hidden = !t; setText(els.busyT, t || ''); }
   async function joinRoom(id) {
@@ -15038,7 +15074,7 @@ PA.Sail = (function () {
   }
   function leave() { closeSheet(); V().leave(); if (opened) setView('list'); }
   function askLeave() { U().ask('Keluar dari voice room?', leave, { yes: 'Keluar', cls: 'bad' }); }
-  const ERR = { offline: 'Belum tersambung.', nama: 'Isi nama room dulu.', batas: 'Maksimal 3 room per pemain. Hapus salah satu dulu.', aturan: 'Database menolak. Tempel ulang rules Firebase dari README.', jaringan: 'Gagal mengirim. Cek koneksi.', izin: 'Room ini bukan milikmu.' };
+  const ERR = { offline: 'Belum tersambung.', nama: 'Isi nama room dulu.', batas: 'Maksimal 3 room per pemain. Hapus salah satu dulu.', aturan: 'Ditolak database. Rules Firebase terbaru belum di-Publish.', jaringan: 'Gagal mengirim. Cek koneksi.', izin: 'Room ini bukan milikmu.' };
   function delRoom(id) {
     const r = V().get(id); if (!r) return;
     U().ask('Hapus room "' + r.n + '"? Semua yang di dalam akan keluar.', async () => {
@@ -15127,7 +15163,7 @@ PA.Sail = (function () {
     else if (d.needUnlock() || V().needUnlock()) msg = 'Ketuk di mana saja untuk menyalakan suara.';
     else if (V().listenOnly()) msg = 'Mik tidak aktif, kamu hanya mendengar. Izinkan mikrofon lalu masuk lagi.';
     else if (failed) msg = V().diag().turn ? 'Sebagian suara gagal tersambung. Ketuk kotaknya lalu Sambung ulang.' : 'Sebagian suara gagal. Jaringanmu mungkin butuh server TURN dari admin.';
-    else if (st.err === 'aturan') msg = 'Database menolak musik. Tempel ulang rules Firebase dari README.';
+    else if (st.err === 'aturan') msg = 'Musik ditolak database. Rules Firebase terbaru belum di-Publish.';
     els.banner.hidden = !msg; setText(els.banner, msg);
   }
 

@@ -85,18 +85,18 @@ node tools/build-single.js
 # hasil: dist/radelwish-mania.html (semua CSS, JS, ikon di dalam satu file)
 ```
 
-## Deploy ke Netlify
+## Deploy ke Vercel
 
-**Paling cepat (tanpa akun Git)**
-1. Buka app.netlify.com/drop.
-2. Seret folder game ini (atau unggah zip-nya setelah diekstrak) ke halamannya.
-3. Kamu langsung dapat alamat HTTPS seperti `https://nama-acak.netlify.app`. Nama bisa diganti di Site configuration, Change site name.
+Repo ini sudah tersambung ke Vercel. Setiap push ke branch `main` otomatis memperbarui:
 
-**Lewat Git (otomatis deploy tiap perubahan)**
-1. Unggah isi folder ke repo GitHub.
-2. Di Netlify: Add new site, Import an existing project, pilih repo. Build command kosong, publish directory `.` (sudah diatur di `netlify.toml`).
+- game di `https://radelwishmania.my.id`
+- panel admin (folder `admin-web/`) di `https://admin.radelwishmania.my.id`
 
-Netlify hanya menyajikan file statis. Multiplayer dan simpanan cloud memakai layanan terpisah (Firebase, gratis), langkahnya di bawah.
+Untuk project Vercel baru: **Add New, Project**, pilih repo, Framework **Other**, Build command kosong. Root directory `.` untuk game, `admin-web` untuk panel admin.
+
+Vercel hanya menyajikan file statis. Multiplayer, voice room, dan simpanan cloud memakai Firebase, langkahnya di bawah.
+
+Setiap kali `firebase-rules.json` berubah, tempel ulang di Firebase Console (**Realtime Database, Rules, Publish**). Vercel tidak melakukan ini.
 
 ## Aktifkan multiplayer (Firebase Realtime Database)
 
@@ -118,7 +118,7 @@ window.PA_NET = {
 };
 ```
 
-7. Deploy ulang ke Netlify. Di game, tombol **Online** (kanan atas) akan menyala hijau.
+7. Push perubahan supaya Vercel deploy ulang. Di game, tombol **Online** (kanan atas) akan menyala hijau.
 
 Cara lain tanpa edit file: di game buka **Online, Server**, tempel kode `firebaseConfig` dari langkah 5 lalu **Simpan dan sambungkan**. Cara ini tersimpan hanya di browser pemain itu.
 
@@ -136,8 +136,8 @@ Pengaturan sekali di Firebase dan Google Cloud:
 
 1. **Authentication, Sign-in method, Google, Enable**, isi email dukungan, Save.
 2. Buka lagi penyedia Google tadi, bagian **Web SDK configuration**, salin **Web client ID** (berakhiran `.apps.googleusercontent.com`) ke `googleClientId` di `js/config.js` (atau ke kolom di game: **Online, Akun**).
-3. **Authentication, Settings, Authorized domains**: tambahkan alamat Netlify kamu (misalnya `radelwish.netlify.app`).
-4. Google Cloud Console (console.cloud.google.com, pilih project yang sama), **APIs & Services, Credentials**, buka **Web client (auto created by Google Service)**, bagian **Authorized JavaScript origins**: tambahkan `https://radelwish.netlify.app` (alamatmu sendiri, tanpa garis miring di akhir), Save. Perubahan ini kadang butuh beberapa menit.
+3. **Authentication, Settings, Authorized domains**: tambahkan alamat game (`radelwishmania.my.id` dan `www.radelwishmania.my.id`).
+4. Google Cloud Console (console.cloud.google.com, pilih project yang sama), **APIs & Services, Credentials**, buka **Web client (auto created by Google Service)**, bagian **Authorized JavaScript origins**: tambahkan `https://www.radelwishmania.my.id` (tanpa garis miring di akhir), Save. Perubahan ini kadang butuh beberapa menit.
 5. Bila akun Google lain ditolak ("access blocked"), buka **OAuth consent screen** dan ubah status publikasi ke **In production**.
 6. Pastikan rules terbaru dari `firebase-rules.json` sudah dipublikasikan (rules lama tidak punya bagian `saves`).
 
@@ -151,7 +151,7 @@ Cara kerja sinkronisasi:
 
 Yang perlu diketahui:
 
-- Tombol Google hanya jalan lewat alamat web HTTPS (Netlify atau PWA). Di aplikasi APK (WebView) dan file lokal, login Google tidak tersedia, tetapi game dan multiplayer anonim tetap jalan.
+- Tombol Google hanya jalan lewat alamat web HTTPS (situs Vercel atau PWA). Di aplikasi APK (WebView) dan file lokal, login Google tidak tersedia, tetapi game dan multiplayer anonim tetap jalan.
 - Yang tersimpan di server: progres game, nama panggilan, dan email hanya dipegang Firebase Authentication untuk login. Game tidak membaca atau menampilkan email pemain lain.
 - Kode multiplayer dan login diuji lengkap terhadap server tiruan lokal (`dev/mockfb.js`, `dev/cloud_test.py`, `dev/mp_test.py`). Layanan Firebase dan Google yang asli belum bisa diuji dari lingkungan pembuat, jadi pengujian pertama di project kamu sendiri tetap perlu. Bila muncul pesan galat, tab **Online, Akun** dan **Server** menjelaskan penyebab umum dengan bahasa Indonesia.
 
@@ -206,7 +206,6 @@ js/online_ui.js       tab Online: Pemain, Lomba, Peringkat, Obrolan, Akun, Serve
 js/ui.js              HUD, input, alur memancing, kartu hasil tangkapan
 firebase-rules.json   aturan keamanan database (tempel di Firebase)
 firebase-rules-open.json  aturan terbuka untuk uji coba tanpa login
-netlify.toml          pengaturan deploy Netlify
 manifest.webmanifest, sw.js, icons/   PWA
 capacitor.config.json, tools/         pembuat APK dan build satu file
 dev/                  alat uji dan server Firebase tiruan (tidak perlu untuk deploy)

@@ -524,7 +524,7 @@
     penuh: 'Antrean penuh (maks. ' + MAX_Q + ').', jatah: 'Jatahmu penuh: maksimal ' + MINE_MAX + ' lagu di antrean.', request: 'Request sedang ditutup host.', host: 'Perintah ini khusus host.',
     nokey: 'Pencarian YouTube belum aktif: admin belum memasang API key.', kunci: 'API key YouTube ditolak. Admin perlu cek key-nya.', kuota: 'Jatah cari YouTube hari ini habis (reset sekitar jam 3 sore WIB). Link YouTube masih bisa.',
     video: 'Video itu tidak bisa diputar di luar YouTube.', playlist: 'Link playlist belum bisa. Kirim link satu video, atau tulis judulnya.',
-    aturan: 'Database menolak. Tempel ulang rules Firebase dari README.', jaringan: 'Gagal mengirim. Cek koneksi.' };
+    aturan: 'Ditolak database. Rules Firebase terbaru belum di-Publish.', jaringan: 'Gagal mengirim. Cek koneksi.' };
   DJ.errText = (e) => ERR[e] || ERR.jaringan;
   const catalog = () => TRACKS.map((t) => ({ k: 'b', i: t.id, n: t.n, mood: t.mood })).concat(RADIOS.map((r) => ({ k: 'r', i: r.id, n: r.n, mood: 'Radio online' })));
   function find(q) {

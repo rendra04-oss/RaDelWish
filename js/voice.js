@@ -29,7 +29,7 @@
   let room = '', info = null, joining = false, local = null, muted = false, deaf = false, listenOnly = false;
   let voiceVol = clamp(+lsGet(LS_VOL, 1), 0, 1), pvols = lsGet(LS_PV, {}) || {};
   let actx = null, myAn = null, myBuf = null, mySrc = null, myLevel = 0, mySpeaking = false, mySpeakT = 0;
-  let sigS = null, roomsT = 0, roomsOn = false, roomsBusy = false, roomsVer = 0, roomsWant = 0, roomsReady = false, lobbyTried = false, tickT = 0, needUnlock = false, lastErr = '';
+  let sigS = null, roomsT = 0, roomsOn = false, roomsBusy = false, roomsVer = 0, roomsWant = 0, roomsReady = false, roomsErr = '', lobbyTried = false, tickT = 0, needUnlock = false, lastErr = '';
   let iceList = null, iceAt = 0, iceInfo = { turn: false, src: '' };
   const peers = new Map(), rooms = new Map(), seen = new Set(), stash = new Map(), leftAt = new Map();
 
@@ -82,7 +82,10 @@
   async function pullRooms() {
     if (roomsBusy || !online()) return;
     roomsBusy = true; const ver = roomsVer;
-    try { const t = await NET().api('GET', 'vrooms', undefined, { orderBy: '"$key"', limitToLast: 100 }); if (roomsOn && ver === roomsVer) onRooms(t); } catch (e) { /* jaringan: coba lagi nanti */ }
+    try { const t = await NET().api('GET', 'vrooms', undefined, { orderBy: '"$key"', limitToLast: 100 }); if (roomsOn && ver === roomsVer) { roomsErr = ''; onRooms(t); } } catch (e) {
+      const why = e && (e.status === 401 || e.status === 403) ? 'aturan' : 'jaringan';
+      if (roomsOn && ver === roomsVer && why !== roomsErr) { roomsErr = why; emit('rooms', V.list()); }
+    }
     roomsBusy = false;
   }
   function roomsLoop() {
@@ -115,6 +118,7 @@
   };
   V.isHost = () => !!room && V.hostUid(room) === myUid();
   V.ready = () => roomsReady;
+  V.listError = () => roomsErr;
   V.refresh = () => { startRooms(); return pullRooms(); };
   V.list = function () {
     const arr = [...rooms.values()].map((r) => { const mem = V.members(r.id); return Object.assign({}, r, { members: mem, count: mem.length, age: V.ageText(r.t), full: mem.filter((m) => !m.me).length >= r.c, mine: r.o === myUid(), sys: r.id === LOBBY }); });
@@ -518,7 +522,7 @@
       n.on('presence', () => { if (room) emit('peers'); emit('rooms', V.list()); });
       n.on('status', (s) => {
         if (s === 'online') { if (room) { startSignal(); startRooms(); if (PA.DJ && PA.DJ.reconnect) PA.DJ.reconnect(); n.setMe({ vr: room, vm: (muted || deaf || listenOnly) ? 1 : 0, vd: deaf ? 1 : 0 }); } else if (roomsWant > 0) startRooms(); }
-        else { roomsReady = false; lobbyTried = false; stopRooms(); sigS = null; emit('state'); }
+        else { roomsReady = false; roomsErr = ''; lobbyTried = false; stopRooms(); sigS = null; emit('state'); }
       });
     }
   }

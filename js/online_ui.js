@@ -193,7 +193,7 @@
       r.appendChild(h('div', { class: 'sub' }, h('button', { class: 'btn cta', id: 'g-native', onclick: () => { msg.textContent = ''; N.loginNativeGoogle().then((res) => { U.toast('Masuk sebagai ' + (res.email || 'akun Google'), 'good'); PA.Audio.play('unlock'); U.refresh(); }, (e) => { if (!e.cancel) { PA.Audio.play('error'); msg.textContent = N.describeGoogle(e); } }); } }, 'Masuk dengan Google')));
       r.appendChild(msg); return;
     }
-    if (wv) { r.appendChild(note('Login Google tidak bisa dipakai di aplikasi APK atau file lokal. Buka game lewat alamat web (Netlify) atau pasang sebagai PWA.', 'warn')); return; }
+    if (wv) { r.appendChild(note('Login Google tidak bisa dipakai di aplikasi APK atau file lokal. Buka game lewat alamat webnya atau pasang sebagai PWA.', 'warn')); return; }
     if (!N.googleEnabled()) {
       r.appendChild(note(N.cfgInfo().authMode !== 'anon' ? 'Login Google butuh mode login anonim (isi apiKey Firebase di tab Server).' : 'Login Google belum diatur di game ini. Isi "Web client ID" Google di bawah (lihat README bagian Login Google).', 'warn'));
       if (N.cfgInfo().authMode === 'anon' && !N.fromDeploy()) {

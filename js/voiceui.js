@@ -240,10 +240,10 @@
   }
   function renderList() {
     if (!opened || view !== 'list') return;
-    const on = online(), ready = on && V().ready();
+    const on = online(), ready = on && V().ready(), err = on ? V().listError() : '', locked = err === 'aturan';
     els.live.classList.toggle('on', on); setText(els.live.lastChild, on ? 'Live' : 'Offline');
     const all = on ? V().list() : [];
-    setText(els.sub, !on ? 'Tidak tersambung' : !ready ? 'Memuat…' : all.filter((r) => r.count > 0).length + ' room aktif');
+    setText(els.sub, !on ? 'Tidak tersambung' : locked ? 'Belum aktif' : !ready ? (err ? 'Gagal memuat' : 'Memuat…') : all.filter((r) => r.count > 0).length + ' room aktif');
     els.tabAll.classList.toggle('on', tab === 'all'); els.tabAll.setAttribute('aria-pressed', String(tab === 'all'));
     els.tabMine.classList.toggle('on', tab === 'mine'); els.tabMine.setAttribute('aria-pressed', String(tab === 'mine'));
     const list = tab === 'mine' ? all.filter((r) => r.mine) : all;
@@ -259,6 +259,8 @@
     let msg = null;
     if (!V().supported()) msg = ['Perangkat ini belum mendukung voice.', null];
     else if (!on) msg = ['Voice butuh koneksi online. Aktifkan di tab Online.', ['Buka Online', () => { UI.close(); U().open('online'); }]];
+    else if (locked) msg = ['Voice room belum diaktifkan. Pemilik game perlu menempel isi firebase-rules.json terbaru di Firebase Console, bagian Realtime Database > Rules, lalu tekan Publish.', ['Coba lagi', () => V().refresh()]];
+    else if (!ready && err) msg = ['Daftar room gagal dimuat. Cek koneksi internetmu.', ['Coba lagi', () => V().refresh()]];
     else if (!ready) msg = ['Memuat daftar room…', null];
     else if (tab === 'mine' && !list.length) msg = ['Kamu belum punya room. Buat room pertamamu.', ['Buat Room', openCreate]];
     const sig = msg ? msg[0] : '';
@@ -267,7 +269,7 @@
       if (msg) { els.empty.appendChild(h('p', null, msg[0])); if (msg[1]) els.empty.appendChild(h('button', { type: 'button', class: 'vx-btn amber', onclick: msg[1][1] }, msg[1][0])); }
     }
     els.empty.hidden = !msg;
-    els.fab.hidden = !on || !V().supported();
+    els.fab.hidden = !on || !V().supported() || locked;
   }
   function setBusy(t) { els.busy.hidden = !t; setText(els.busyT, t || ''); }
   async function joinRoom(id) {
@@ -282,7 +284,7 @@
   }
   function leave() { closeSheet(); V().leave(); if (opened) setView('list'); }
   function askLeave() { U().ask('Keluar dari voice room?', leave, { yes: 'Keluar', cls: 'bad' }); }
-  const ERR = { offline: 'Belum tersambung.', nama: 'Isi nama room dulu.', batas: 'Maksimal 3 room per pemain. Hapus salah satu dulu.', aturan: 'Database menolak. Tempel ulang rules Firebase dari README.', jaringan: 'Gagal mengirim. Cek koneksi.', izin: 'Room ini bukan milikmu.' };
+  const ERR = { offline: 'Belum tersambung.', nama: 'Isi nama room dulu.', batas: 'Maksimal 3 room per pemain. Hapus salah satu dulu.', aturan: 'Ditolak database. Rules Firebase terbaru belum di-Publish.', jaringan: 'Gagal mengirim. Cek koneksi.', izin: 'Room ini bukan milikmu.' };
   function delRoom(id) {
     const r = V().get(id); if (!r) return;
     U().ask('Hapus room "' + r.n + '"? Semua yang di dalam akan keluar.', async () => {
@@ -371,7 +373,7 @@
     else if (d.needUnlock() || V().needUnlock()) msg = 'Ketuk di mana saja untuk menyalakan suara.';
     else if (V().listenOnly()) msg = 'Mik tidak aktif, kamu hanya mendengar. Izinkan mikrofon lalu masuk lagi.';
     else if (failed) msg = V().diag().turn ? 'Sebagian suara gagal tersambung. Ketuk kotaknya lalu Sambung ulang.' : 'Sebagian suara gagal. Jaringanmu mungkin butuh server TURN dari admin.';
-    else if (st.err === 'aturan') msg = 'Database menolak musik. Tempel ulang rules Firebase dari README.';
+    else if (st.err === 'aturan') msg = 'Musik ditolak database. Rules Firebase terbaru belum di-Publish.';
     els.banner.hidden = !msg; setText(els.banner, msg);
   }
 

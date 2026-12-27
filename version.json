@@ -1,1 +1,1 @@
-{ "build": 58, "name": "4.10.0", "file": "dist/radelwish-mania.html", "notes": "Voice room ala Discord + bot musik YouTube. Ketik !play judul lagu di chat room." }
+{ "build": 59, "name": "4.10.1", "file": "dist/radelwish-mania.html", "notes": "Perbaikan voice room dan YouTube, file Netlify dihapus" }

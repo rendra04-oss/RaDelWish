@@ -111,16 +111,43 @@
   YT.onChange = null;
   const changed = () => { if (YT.onChange) safe(YT.onChange); };
 
+  /* Setelah update di dalam aplikasi, alamat halaman game berawalan blob: dan permintaan ke YouTube dari
+     halaman seperti itu tidak membawa Referer (video ditolak, Error 153). Di situ pemutar dipasang di dalam
+     bingkai beralamat asli (style.css, selalu ada di APK). Selain itu pemutar hidup di halaman ini. */
+  let win = window, hostP = null;
+  function host() {
+    if (hostP) return hostP;
+    if (location.protocol !== 'blob:' || !/^https?:/.test(location.origin)) return (hostP = Promise.resolve(window));
+    hostP = new Promise((res, rej) => {
+      const f = document.createElement('iframe');
+      f.title = 'Video YouTube'; f.setAttribute('allow', 'autoplay; encrypted-media');
+      const bad = () => { clearTimeout(to); hostP = null; f.remove(); rej(fail('jaringan')); };
+      const to = setTimeout(bad, 10000);
+      f.onload = () => {
+        const d = safe(() => f.contentDocument);
+        if (!d || !d.body) return bad();
+        clearTimeout(to);
+        d.body.textContent = '';
+        d.documentElement.style.cssText = 'height:100%;background:#000';
+        d.body.style.cssText = 'margin:0;height:100%;overflow:hidden;background:#000';
+        res(f.contentWindow);
+      };
+      f.src = location.origin + '/style.css';
+      els.frame.textContent = ''; els.frame.appendChild(f);
+    });
+    return hostP;
+  }
+
   function loadApi() {
-    if (window.YT && window.YT.Player) return Promise.resolve();
+    if (win.YT && win.YT.Player) return Promise.resolve();
     if (apiP) return apiP;
     apiP = new Promise((res, rej) => {
-      const prev = window.onYouTubeIframeAPIReady;
-      const s = document.createElement('script');
-      const bad = () => { if (window.YT && window.YT.Player) return; apiP = null; s.remove(); rej(fail('jaringan')); };
-      window.onYouTubeIframeAPIReady = () => { if (prev) safe(prev); res(); };
+      const w = win, prev = w.onYouTubeIframeAPIReady;
+      const s = w.document.createElement('script');
+      const bad = () => { if (w.YT && w.YT.Player) return; apiP = null; s.remove(); rej(fail('jaringan')); };
+      w.onYouTubeIframeAPIReady = () => { if (prev) safe(prev); res(); };
       s.src = 'https://www.youtube.com/iframe_api'; s.onerror = bad;
-      document.head.appendChild(s);
+      w.document.head.appendChild(s);
       setTimeout(bad, 15000);
     });
     return apiP;
@@ -194,15 +221,16 @@
   }
 
   function makePlayer() {
-    const f = document.createElement('iframe');
-    f.id = 'yt-if'; f.title = 'Pemutar YouTube';
+    const d = win.document, at = win === window ? els.frame : d.body;
+    const f = d.createElement('iframe');
+    f.id = 'yt-if'; f.title = 'Pemutar YouTube'; f.style.cssText = 'display:block;width:100%;height:100%;border:0';
     f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     f.setAttribute('allow', 'autoplay; encrypted-media');
-    const origin = /^https?:$/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : '';
+    const origin = /^https?:$/.test(win.location.protocol) ? '&origin=' + encodeURIComponent(win.location.origin) : '';
     loaded = want.vid; ready = false;
     f.src = 'https://www.youtube.com/embed/' + want.vid + '?enablejsapi=1&playsinline=1&rel=0&fs=0&autoplay=' + (want.paused ? 0 : 1) + '&start=' + Math.floor(Math.max(0, want.pos())) + origin;
-    els.frame.textContent = ''; els.frame.appendChild(f);
-    player = new window.YT.Player(f, { events: { onReady, onStateChange, onError } });
+    at.textContent = ''; at.appendChild(f);
+    player = new win.YT.Player(f, { events: { onReady, onStateChange, onError } });
   }
   function onReady() { ready = true; applyVol(); apply(); }
   function onStateChange(e) {
@@ -228,7 +256,7 @@
     if (hidden || document.hidden) { if (ready) safe(() => player.pauseVideo()); return; }
     if (!player) {
       const w = want;
-      loadApi().then(() => { if (want && !player && !hidden && !document.hidden) makePlayer(); armHint(); }).catch(() => { if (want === w) w.on('error', 'api'); });
+      host().then((h) => { win = h; return loadApi(); }).then(() => { if (want && !player && !hidden && !document.hidden) makePlayer(); armHint(); }).catch(() => { if (want === w) w.on('error', 'api'); });
       return;
     }
     if (!ready) return; // onReady memanggil apply() lagi
