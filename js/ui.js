@@ -63,7 +63,8 @@
   U.hud = hud;
 
   /* ---------- aksi memancing ---------- */
-  const blocked = () => PA.Hud.editing || U.isOpen() || cardOpen || !$('dlg').hidden || !$('tut').hidden || !$('help').hidden || $('splash') || Play.fade || Play.sail;
+  const voiceOpen = () => !!(PA.VoiceUI && PA.VoiceUI.isOpen());
+  const blocked = () => PA.Hud.editing || U.isOpen() || voiceOpen() || cardOpen || !$('dlg').hidden || !$('tut').hidden || !$('help').hidden || $('splash') || Play.fade || Play.sail;
   function press() {
     PA.Audio.init(); PA.Audio.resume(); startMusicOnce();
     if (blocked()) return;
@@ -215,6 +216,7 @@
           row('', 'Misi: tugas harian dengan hadiah koin dan XP.', 'scroll'),
           row('', 'Menu: Toko, Tas, Indeks ikan, Skill, Peta, Misi, Akuarium, Lemari (ganti avatar & baju), Pet, Statistik, Atur.', 'book'),
           row('', 'Online: mabar, chat, dan papan peringkat.', 'users'),
+          row('', 'Voice room: ngobrol suara, chat room, dan putar musik bareng (!play). Bisa dikecilkan sambil tetap mancing.', 'headset'),
           row('', 'Suara: nyalakan atau matikan musik dan efek.', 'sound'),
           row('', 'Atur: pengaturan game, simpan, dan akun.', 'gear'),
           row('JORAN', 'Joran aktif dan kekuatannya ⚡. Ketuk untuk ganti di Toko.'),
@@ -387,7 +389,8 @@
 
   /* ---------- loop ---------- */
   function step(dt) {
-    const modal = U.isOpen(), pausedUi = modal || cardOpen || !$('help').hidden || !$('dlg').hidden;
+    /* layar voice room menutup dunia; auto-mancing tetap jalan, selain itu game dijeda seperti membuka menu */
+    const modal = U.isOpen() || (voiceOpen() && !G.fs.auto), pausedUi = modal || cardOpen || !$('help').hidden || !$('dlg').hidden;
     if (!modal) {
       const fs = G.fs;
       if (fs.st === 'reel') G.setHold(down && !fs.auto);
@@ -403,7 +406,7 @@
     }
     updateInput();
     Play.update(dt, !blocked() && !modal);
-    if (!(Play.sail && Play.sail.cover)) PA.Render.frame(dt); /* layar penuh animasi kapal menutup dunia: hemat tenaga */
+    if (!(Play.sail && Play.sail.cover) && !voiceOpen()) PA.Render.frame(dt); /* layar penuh animasi kapal / voice menutup dunia: hemat tenaga */
     hudT += dt; saveT += dt;
     if (hudT > 0.09) { hudT = 0; hud(false); }
     if (saveT > 10) { saveT = 0; savePos(); G.save(); }

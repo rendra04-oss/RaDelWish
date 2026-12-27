@@ -70,7 +70,7 @@
   async function loadCatalog() { try { const r = await fetch('catalog.json', { cache: 'no-cache' }); if (r.ok) CAT = Object.assign(CAT, await r.json()); } catch (e) { /* katalog opsional */ } }
 
   /* ---------- navigasi ---------- */
-  const TITLES = { dash: 'Dashboard', players: 'Pemain', config: 'Pengaturan Game', event: 'Event', ann: 'Pengumuman', mod: 'Moderasi', admins: 'Admin', log: 'Log aktivitas' };
+  const TITLES = { dash: 'Dashboard', players: 'Pemain', config: 'Pengaturan Game', voice: 'Voice & Musik', event: 'Event', ann: 'Pengumuman', mod: 'Moderasi', admins: 'Admin', log: 'Log aktivitas' };
   let curPage = '';
   const PAGES = {};
   function go(p) {
@@ -220,6 +220,41 @@
         await run(async () => { await patch('config/game', o); await logA('simpan pengaturan: ' + JSON.stringify(o).slice(0, 120)); }, 'Pengaturan disimpan');
       } }, 'Simpan pengaturan'),
       h('button', { class: 'btn', onclick: () => { MULTS.forEach(([k]) => (ins[k].value = 1)); toast('Pengganda direset di form, tekan Simpan'); } }, 'Reset pengganda ke 1')));
+  };
+
+  /* ================= VOICE & MUSIK ================= */
+  /* disimpan di config/voice: hanya admin yang bisa menulis, pemain yang sudah masuk bisa membaca */
+  const YT_KEY = /^[\w-]{20,100}$/;
+  async function testKey(k) {
+    const r = await fetch('https://www.googleapis.com/youtube/v3/videos?part=id&chart=mostPopular&maxResults=1&regionCode=ID&key=' + encodeURIComponent(k));
+    if (r.ok) return 'Key aktif, YouTube Data API v3 bisa dipakai.';
+    let why = ''; try { const j = await r.json(); why = (j.error && j.error.message) || ''; } catch (e) { /* kosong */ }
+    throw new Error('Key ditolak: ' + (why || 'HTTP ' + r.status).replace(/<[^>]*>/g, '').slice(0, 160));
+  }
+  PAGES.voice = async function (el) {
+    el.appendChild(h('p', { class: 'muted', text: 'Memuat…' }));
+    let c; try { c = (await get('config/voice')) || {}; setNet(true); } catch (e) { el.textContent = ''; el.appendChild(h('p', { class: 'muted', text: e.message || 'Gagal memuat' })); return; }
+    el.textContent = '';
+    const yt = h('input', { id: 'vo-yt', type: 'text', value: c.yt || '', placeholder: 'AIza…', autocomplete: 'off', spellcheck: 'false' });
+    el.appendChild(h('div', { class: 'card' }, h('h3', { text: 'Pencarian lagu YouTube' }),
+      h('p', { class: 'muted', text: 'Dipakai perintah !songs dan !play. Buat di Google Cloud Console: aktifkan “YouTube Data API v3”, lalu Credentials → Create credentials → API key, dan batasi key itu hanya untuk YouTube Data API v3. Jatah gratis: 100 pencarian per hari untuk semua pemain.' }),
+      field('API key YouTube', yt),
+      h('div', { class: 'row', style: 'margin-top:.6rem' }, h('button', { class: 'btn', id: 'vo-test', onclick: async () => {
+        const k = yt.value.trim(); if (!YT_KEY.test(k)) return toast('Isi API key dulu', true);
+        await run(async () => toast(await testKey(k)));
+      } }, 'Tes key'))));
+    const mk = h('input', { id: 'vo-mk', type: 'text', value: c.mk || '', placeholder: 'https://nama.metered.live/api/v1/turn/credentials?apiKey=…', autocomplete: 'off', spellcheck: 'false' });
+    const ice = h('textarea', { id: 'vo-ice', value: c.ice || '', placeholder: '[{"urls":"turn:server:3478","username":"…","credential":"…"}]', spellcheck: 'false' });
+    el.appendChild(h('div', { class: 'card', style: 'margin-top:.8rem' }, h('h3', { text: 'Server TURN (suara lewat data seluler)' }),
+      h('p', { class: 'muted', text: 'Tanpa TURN, sebagian HP di data seluler tidak bisa saling dengar. Daftar gratis di metered.ca, lalu tempel URL credentials atau API key-nya. Boleh dikosongkan.' }),
+      field('Metered: URL credentials atau API key', mk), field('Atau daftar server ICE (JSON, untuk TURN sendiri)', ice)));
+    el.appendChild(h('div', { class: 'row', style: 'margin-top:.8rem' }, h('button', { class: 'btn pri', id: 'vo-save', onclick: async () => {
+      const k = yt.value.trim(), m = mk.value.trim(), j = ice.value.trim();
+      if (k && !YT_KEY.test(k)) return toast('API key YouTube tidak sesuai bentuknya', true);
+      if (m.length > 200) return toast('Isian Metered terlalu panjang (maks 200)', true);
+      if (j) { let a; try { a = JSON.parse(j); } catch (e) { return toast('JSON server ICE tidak valid', true); } if (!Array.isArray(a) || !a.length || !a.every((x) => x && x.urls)) return toast('Server ICE harus daftar berisi "urls"', true); if (j.length > 3000) return toast('JSON server ICE terlalu panjang', true); }
+      await run(async () => { await patch('config/voice', { yt: k || null, mk: m || null, ice: j || null }); await logA('simpan voice & musik (yt:' + (k ? 'ada' : 'kosong') + ', turn:' + (m || j ? 'ada' : 'kosong') + ')'); }, 'Tersimpan. Berlaku di game dalam ±10 menit, atau setelah game dibuka ulang.');
+    } }, 'Simpan')));
   };
 
   /* ================= EVENT ================= */

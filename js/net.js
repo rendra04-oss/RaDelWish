@@ -224,6 +224,32 @@ PA.Net = (function () {
   }
   N.api = api;
 
+  /* ---------- sambungan hemat ----------
+     Browser hanya membolehkan ±6 sambungan bersamaan ke satu server (HTTP/1.1). Kalau semuanya
+     dipakai stream "dengarkan terus", kiriman data lain (presence, sinyal voice) antre selamanya.
+     Saat voice room aktif, stream yang tidak mendesak (feed, lomba) diganti ambil berkala. */
+  let lite = false;
+  const soft = new Set();
+  function softStream(path, q, onTree, every) {
+    const s = { inner: null, timer: 0, busy: false, closed: false };
+    const halt = () => { clearInterval(s.timer); s.timer = 0; if (s.inner) { s.inner.close(); s.inner = null; } };
+    const pull = () => {
+      if (s.busy || s.closed || !lite) return;
+      s.busy = true;
+      api('GET', path, undefined, q).then((t) => { if (!s.closed && lite) onTree(t); }).catch(() => {}).then(() => { s.busy = false; });
+    };
+    s.apply = () => {
+      if (s.closed) return;
+      halt();
+      if (lite) { s.timer = setInterval(pull, every); pull(); } else s.inner = stream(path, q, onTree);
+    };
+    s.close = () => { s.closed = true; halt(); soft.delete(s); };
+    soft.add(s); s.apply();
+    return s;
+  }
+  N.lite = function (on) { on = !!on; if (on === lite) return; lite = on; soft.forEach((s) => s.apply()); };
+  N.isLite = () => lite;
+
   /* ---------- pohon data dari stream ---------- */
   function setAt(root, path, val) {
     const parts = String(path).split('/').filter(Boolean);
@@ -299,6 +325,7 @@ PA.Net = (function () {
     return 'Tidak bisa terhubung ke server online.';
   }
   function teardown() {
+    soft.forEach((s) => s.close()); soft.clear();
     streams.forEach((s) => s.close()); streams.clear();
     timers.splice(0).forEach((t) => clearInterval(t));
     clearTimeout(pendPut);
@@ -328,7 +355,7 @@ PA.Net = (function () {
     if (me.ti && me.ti !== 'pemula') body.ti = str(me.ti, 16);
     if (me.pf) body.pf = str(me.pf, 40);
     if (me.pi && /^RD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(me.pi)) body.pi = me.pi;
-    if (me.vr) { body.vr = str(me.vr, 12); if (me.vm) body.vm = 1; if (typeof me.vx === 'string' && me.vx) body.vx = me.vx.slice(0, 16000); }
+    if (me.vr) { body.vr = str(me.vr, 12); if (me.vm) body.vm = 1; if (me.vd) body.vd = 1; }
     if (me.md === 'a' && me.ao) body.ao = str(me.ao, 40);
     if (first) return api('PUT', 'presence/' + N.uid, body);
     return api('PUT', 'presence/' + N.uid, body).catch(() => {});
@@ -359,18 +386,19 @@ PA.Net = (function () {
       if (k === N.uid || age > STALE) continue;
       out.push({ uid: k, n: N.cleanName(p.n), lv: num(p.lv, 1, 9999) | 0, loc: str(p.loc, 20), rod: str(p.rod, 20), st: ['idle', 'wait', 'bite', 'reel'].includes(p.st) ? p.st : 'idle', t: +p.t || 0,
         mp: str(p.mp, 10) || 'pemula', x: num(p.x, 0, 4000), y: num(p.y, 0, 4000), d: num(p.d, 0, 3) | 0, md: p.md === 'a' ? 'a' : 'w', ch: str(p.ch, 12), pt: str(p.pt, 12), aim: num(p.aim, -700, 700) / 100,
-        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null, rs: str(p.rs, 20), hd: str(p.hd, 48), em: str(p.em, 16), cs: str(p.cs, 160), ti: str(p.ti, 16), pf: str(p.pf, 40), pi: /^RD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(p.pi || '') ? p.pi : '', ao: str(p.ao, 40), vr: str(p.vr, 12), vm: p.vm ? 1 : 0 });
+        bx: typeof p.bx === 'number' ? num(p.bx, 0, 4000) : null, by: typeof p.by === 'number' ? num(p.by, 0, 4000) : null, rs: str(p.rs, 20), hd: str(p.hd, 48), em: str(p.em, 16), cs: str(p.cs, 160), ti: str(p.ti, 16), pf: str(p.pf, 40), pi: /^RD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(p.pi || '') ? p.pi : '', ao: str(p.ao, 40), vr: str(p.vr, 12), vm: p.vm ? 1 : 0, vd: p.vd ? 1 : 0 });
     }
     out.sort((a, b) => (a.uid < b.uid ? -1 : 1));
-    const sig = out.map((p) => p.uid + p.n + p.lv + p.loc + p.mp + p.rod + p.st + p.vr + p.vm).join('|');
+    const sig = out.map((p) => p.uid + p.n + p.lv + p.loc + p.mp + p.rod + p.st + p.vr + p.vm + p.vd).join('|');
     N.players = out; if (sig !== lastSig) { lastSig = sig; emit('presence', out); }
     junk.forEach((k) => api('DELETE', 'presence/' + k).catch(() => {}));
   }
 
   /* ---------- feed & chat ---------- */
-  function listStream(path, limit, clean, sink, liveEvt, listEvt) {
+  function listStream(path, limit, clean, sink, liveEvt, listEvt, liteEvery) {
     const seen = new Set(); let ready = false;
-    return stream(path, { orderBy: '"$key"', limitToLast: limit }, (tree) => {
+    const open = liteEvery ? (p, q, cb) => softStream(p, q, cb, liteEvery) : stream;
+    return open(path, { orderBy: '"$key"', limitToLast: limit }, (tree) => {
       const keys = tree ? Object.keys(tree).sort() : [], fresh = [];
       keys.forEach((k) => {
         if (seen.has(k)) return; seen.add(k);
@@ -445,7 +473,7 @@ PA.Net = (function () {
     const prev = contestCid; contestCid = cid;
     if (contestS) contestS.close();
     N.contest = { cid, entries: [] }; emit('contest', N.contest);
-    contestS = stream('contest/' + cid, null, (tree) => { if (contestCid === cid) { N.contest = { cid, entries: cleanContest(tree) }; emit('contest', N.contest); } });
+    contestS = softStream('contest/' + cid, null, (tree) => { if (contestCid === cid) { N.contest = { cid, entries: cleanContest(tree) }; emit('contest', N.contest); } }, 8000);
     if (prev) emit('contestEnd', prev);
   }
   async function cleanupOld() {
@@ -467,7 +495,7 @@ PA.Net = (function () {
   /* ---------- layanan ---------- */
   function startServices() {
     presS = stream('presence', null, refreshPlayers);
-    listStream('feed', 30, cleanFeed, N.feed, 'feedLive', 'feed');
+    listStream('feed', 30, cleanFeed, N.feed, 'feedLive', 'feed', 5000);
     listStream('chat', 50, cleanChat, N.chat, 'chatLive', 'chat');
     contestCid = 0; watchContest();
     timers.push(setInterval(() => putPresence(), HEARTBEAT));

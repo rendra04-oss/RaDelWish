@@ -1,378 +1,527 @@
-/* RaDelWish MANIA — Voice room (WebRTC mesh, sinyal lewat presence Firebase) + pemutar musik YouTube/Spotify
-   dengan "pulau dinamis" di tengah atas layar. */
+/* RaDelWish MANIA — Voice room v2.
+   Room dibuat pemain (disimpan di Firebase: vrooms), suara WebRTC antar pemain (mesh, maks. 8 orang) dengan
+   negosiasi sempurna + trickle ICE, pensinyalan lewat kotak surat Firebase (vsig, SSE) dan sambung ulang otomatis.
+   Volume suara voice diatur terpisah dari musik bot (lihat dj.js). */
 (function () {
   'use strict';
   const PA = (window.PA = window.PA || {});
-  const NET = () => PA.Net, U = () => PA.UI, G = () => PA.G;
-  const V = (PA.Voice = {}), M = (PA.Music = {});
-  const $ = (id) => document.getElementById(id);
-  const h = (tag, attrs, ...kids) => { const e = document.createElement(tag); if (attrs) for (const k in attrs) { const v = attrs[k]; if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c)); return e; };
-  const toast = (t) => { try { U().toast(t); } catch (e) { /* abaikan */ } };
-  const play = (n) => { try { PA.Audio.play(n); } catch (e) { /* abaikan */ } };
+  const NET = () => PA.Net, G = () => PA.G, U = () => PA.UI;
+  const V = (PA.Voice = {});
+  const ev = {};
+  V.on = (e, f) => ((ev[e] = ev[e] || []).push(f), f);
+  const emit = (e, d) => (ev[e] || []).forEach((f) => { try { f(d); } catch (x) { console.error(x); } });
+  const toast = (t, k) => { try { U().toast(t, k); } catch (e) { /* abaikan */ } };
 
-  /* ======================================================================
-     VOICE ROOM
-     ====================================================================== */
-  V.ROOMS = [
-    { id: 'lobi', n: 'Lobi Umum', d: 'Ngobrol bebas dengan siapa saja.' },
-    { id: 'santai', n: 'Ngobrol Santai', d: 'Santai sambil mancing.' },
-    { id: 'mancing', n: 'Tim Mancing', d: 'Koordinasi berburu ikan langka.' },
-    { id: 'musik', n: 'Ruang Musik', d: 'Dengarkan lagu bareng sambil ngobrol.' },
-  ];
-  const MAXP = 6;
-  const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }] };
-  let joining = false, room = '', local = null, muted = false, deaf = false, listenOnly = false, actx = null;
-  const peers = new Map(); // uid -> {pc, id, init, el, an, lvl, speaking, vol, state, since, name, wasUp}
-  let out = {}; // sinyal keluar: {uid:{o|a, i}}
-  let tick = 0, pend = 0, myAn = null, mySpeaking = false;
-  const uidOf = () => NET() && NET().uid;
+  const LOBBY = 'lobi', DEFCAP = 8, MAX_OWN = 3, SV = { '.sv': 'timestamp' };
+  const LS_VOL = 'radelwish.voice.vol', LS_PV = 'radelwish.voice.pv';
+  const STUN = ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
+  const LEGACY_TURN = { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' };
+  const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* abaikan */ } };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const rand = (n) => { let s = ''; const a = 'abcdefghijklmnopqrstuvwxyz0123456789'; for (let i = 0; i < n; i++) s += a[(Math.random() * a.length) | 0]; return s; };
+  const myUid = () => NET() && NET().uid;
+  const myName = () => (G() && G().state && G().state.name) || 'Pemancing';
+  const nowMs = () => (NET() ? NET().now() : Date.now());
+
+  let room = '', info = null, joining = false, local = null, muted = false, deaf = false, listenOnly = false;
+  let voiceVol = clamp(+lsGet(LS_VOL, 1), 0, 1), pvols = lsGet(LS_PV, {}) || {};
+  let actx = null, myAn = null, myBuf = null, mySrc = null, myLevel = 0, mySpeaking = false, mySpeakT = 0;
+  let sigS = null, roomsT = 0, roomsOn = false, roomsBusy = false, roomsVer = 0, roomsWant = 0, roomsReady = false, lobbyTried = false, tickT = 0, needUnlock = false, lastErr = '';
+  let iceList = null, iceAt = 0, iceInfo = { turn: false, src: '' };
+  const peers = new Map(), rooms = new Map(), seen = new Set(), stash = new Map(), leftAt = new Map();
+
   V.supported = () => !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   V.room = () => room;
-  V.isSpeaking = (uid) => { if (!room) return false; if (uid === uidOf()) return mySpeaking && !muted; const p = peers.get(uid); return !!(p && p.speaking); };
+  V.roomInfo = () => info;
   V.muted = () => muted;
   V.deaf = () => deaf;
   V.listenOnly = () => listenOnly;
-  V.speakingSelf = () => mySpeaking && !muted;
-  V.peers = () => [...peers.entries()].map(([uid, p]) => ({ uid, name: p.name, state: p.state, speaking: p.speaking, vol: p.vol }));
-  V.members = (rid) => { const n = NET(), arr = []; if (!n) return arr; (n.players || []).forEach((p) => { if (p.vr === rid) arr.push(p); }); if (room === rid) arr.push({ uid: n.uid, n: (G() && G().state.name) || 'Aku', vm: muted ? 1 : 0, me: 1 }); return arr; };
-  function audioCtx() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } } if (actx && actx.state === 'suspended') actx.resume().catch(() => {}); return actx; }
-  function level(an, buf) { an.getByteTimeDomainData(buf); let m = 0; for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i] - 128); if (v > m) m = v; } return m / 128; }
-  function pushState() { const n = NET(); if (n) n.setMe({ vr: room, vm: muted ? 1 : 0, vx: JSON.stringify(out) }); render(); }
-  function publish() { clearTimeout(pend); pend = setTimeout(pushState, 60); }
+  V.joining = () => joining;
+  V.error = () => lastErr;
+  V.needUnlock = () => needUnlock;
+  V.level = () => myLevel;
+  V.speakingSelf = () => mySpeaking && micOn();
+  V.isSpeaking = (uid) => { if (!room) return false; if (uid === myUid()) return mySpeaking && micOn(); const p = peers.get(uid); return !!(p && p.speaking); };
+  V.voiceVol = () => voiceVol;
+  V.diag = () => ({ turn: iceInfo.turn, src: iceInfo.src, peers: [...peers.values()].map((p) => ({ uid: p.uid, state: p.state, tries: p.tries })) });
+  const micOn = () => !muted && !deaf && !listenOnly;
 
-  V.join = async function (rid) {
-    const n = NET(); if (!n || n.status !== 'online') { toast('Online belum aktif — voice butuh server.'); return false; }
-    if (!V.supported()) { toast('Perangkat ini belum mendukung voice.'); return false; }
-    if (!V.ROOMS.find((r) => r.id === rid)) return false;
-    if (room) V.leave(true);
-    const cnt = V.members(rid).length; if (cnt >= MAXP) { toast('Ruangan penuh (maks ' + MAXP + ').'); return false; }
-    room = rid; muted = false; listenOnly = false; out = {}; joining = true;
-    try { local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
-    catch (e) { local = null; listenOnly = true; toast('Mikrofon tidak diizinkan — masuk sebagai pendengar.'); }
-    joining = false;
-    if (room !== rid) return false;
-    const ac = audioCtx();
-    if (local && ac) { try { myAn = ac.createAnalyser(); myAn.fftSize = 512; ac.createMediaStreamSource(local).connect(myAn); } catch (e) { myAn = null; } }
-    pushState(); startLoop(); play('unlock'); toast('Masuk voice: ' + V.ROOMS.find((r) => r.id === rid).n); ui();
-    return true;
+  /* ---------------- umur room: menit:detik -> jam -> hari -> bulan ---------------- */
+  const p2 = (x) => (x < 10 ? '0' : '') + x;
+  V.ageText = function (t) {
+    if (!t) return '';
+    const s = Math.max(0, Math.floor((nowMs() - t) / 1000)), h = Math.floor(s / 3600), d = Math.floor(s / 86400);
+    if (h < 1) return p2(Math.floor(s / 60)) + ':' + p2(s % 60);
+    if (d < 1) return h + ':' + p2(Math.floor(s / 60) % 60) + ':' + p2(s % 60);
+    if (d < 30) return d + ' hari' + (h % 24 ? ' ' + (h % 24) + ' jam' : '');
+    return Math.floor(d / 30) + ' bulan' + (d % 30 ? ' ' + (d % 30) + ' hari' : '');
   };
-  V.leave = function (silent) {
-    if (!room) return;
-    peers.forEach((p, uid) => closePeer(uid)); peers.clear(); out = {};
-    if (local) { local.getTracks().forEach((t) => t.stop()); local = null; }
-    myAn = null; room = ''; muted = false; listenOnly = false; mySpeaking = false;
-    clearInterval(tick); tick = 0; clearTimeout(pend); joining = false;
-    const n = NET(); if (n) n.setMe({ vr: '', vm: 0, vx: '' });
-    if (!silent) { play('tab'); toast('Keluar dari voice.'); } render(); ui();
+
+  /* ---------------- daftar room ---------------- */
+  const cleanRoomName = (s) => String(s == null ? '' : s).replace(/[^\p{L}\p{N} _.\-!?&']/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40).trim();
+  V.cleanRoomName = cleanRoomName;
+  const normRoom = (id, r) => ({ id, n: cleanRoomName(r.n) || 'Room', o: str(r.o, 40), on: str(r.on, 16), t: +r.t || 0, c: clamp(Math.round(+r.c || DEFCAP), 2, 8), a: str(r.a, 200), m: str(r.m, 60) });
+  /* avatar pemilik (karakter~kosmetik) supaya kartu room tetap bergambar walau pemiliknya sedang tidak di dalam */
+  const myAvatar = () => (((G() && G().state && G().state.char) || '') + '~' + (PA.Cosm && PA.Cosm.tag ? PA.Cosm.tag() : '')).slice(0, 200);
+  function onRooms(tree) {
+    rooms.clear();
+    if (tree) for (const k in tree) { const r = tree[k]; if (r && typeof r === 'object' && typeof r.n === 'string') rooms.set(k, normRoom(k, r)); }
+    roomsReady = true;
+    if (!rooms.has(LOBBY) && !lobbyTried && online()) { lobbyTried = true; V.createRaw(LOBBY, 'Lobi Umum', DEFCAP).catch(() => {}); }
+    if (room && !rooms.has(room)) checkDeleted(room);
+    emit('rooms', V.list());
+  }
+  async function checkDeleted(rid) {
+    try { const x = await NET().api('GET', 'vrooms/' + rid + '/n'); if (x == null && room === rid) { leaveNow('dihapus'); toast('Room ini dihapus pemiliknya.', 'bad'); } } catch (e) { /* jaringan: abaikan */ }
+  }
+  const online = () => !!NET() && NET().status === 'online';
+  /* daftar room diambil berkala (bukan stream) supaya sambungan browser tidak habis */
+  async function pullRooms() {
+    if (roomsBusy || !online()) return;
+    roomsBusy = true; const ver = roomsVer;
+    try { const t = await NET().api('GET', 'vrooms', undefined, { orderBy: '"$key"', limitToLast: 100 }); if (roomsOn && ver === roomsVer) onRooms(t); } catch (e) { /* jaringan: coba lagi nanti */ }
+    roomsBusy = false;
+  }
+  function roomsLoop() {
+    clearTimeout(roomsT); if (!roomsOn) return;
+    roomsT = setTimeout(() => { pullRooms(); roomsLoop(); }, roomsWant > 0 ? 3000 : 8000);
+  }
+  function startRooms() {
+    if (!online()) return;
+    if (roomsOn) return;
+    roomsOn = true; pullRooms(); roomsLoop();
+  }
+  function stopRooms() { roomsOn = false; clearTimeout(roomsT); }
+  V.watch = function (on) {
+    roomsWant = Math.max(0, roomsWant + (on ? 1 : -1));
+    if (roomsWant > 0 || room) { startRooms(); if (on) { pullRooms(); roomsLoop(); } } else stopRooms();
   };
-  const MIC = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-  let micBusy = false;
-  function setSenders(track) { peers.forEach((p) => { p.pc.getSenders().forEach((sn) => { if (!sn.track || sn.track.kind === 'audio' || !track) { try { sn.replaceTrack(track); } catch (e) { /* abaikan */ } } }); }); }
-  V.toggleMute = async function () {
-    if (!room || listenOnly || micBusy) return;
-    micBusy = true;
+  V.members = function (rid) {
+    const n = NET(), arr = [];
+    if (!n) return arr;
+    (n.players || []).forEach((p) => { if (p.vr === rid) arr.push({ uid: p.uid, n: p.n, vm: p.vm ? 1 : 0, vd: p.vd ? 1 : 0, ch: p.ch, cs: p.cs, lv: p.lv }); });
+    if (room === rid && n.uid) arr.push({ uid: n.uid, n: myName(), vm: (muted || deaf || listenOnly) ? 1 : 0, vd: deaf ? 1 : 0, me: 1, ch: G() && G().state.char, cs: PA.Cosm && PA.Cosm.tag ? PA.Cosm.tag() : '', lv: G() && G().state.lvl });
+    arr.sort((a, b) => (b.me ? 1 : 0) - (a.me ? 1 : 0) || (a.n < b.n ? -1 : 1));
+    return arr;
+  };
+  /* host = pembuat room kalau sedang di dalam, kalau tidak anggota dengan id terkecil */
+  V.hostUid = function (rid) {
+    const mem = V.members(rid), r = rooms.get(rid) || (rid === room ? info : null);
+    if (r && mem.some((m) => m.uid === r.o)) return r.o;
+    return mem.map((m) => m.uid).sort()[0] || '';
+  };
+  V.isHost = () => !!room && V.hostUid(room) === myUid();
+  V.ready = () => roomsReady;
+  V.refresh = () => { startRooms(); return pullRooms(); };
+  V.list = function () {
+    const arr = [...rooms.values()].map((r) => { const mem = V.members(r.id); return Object.assign({}, r, { members: mem, count: mem.length, age: V.ageText(r.t), full: mem.filter((m) => !m.me).length >= r.c, mine: r.o === myUid(), sys: r.id === LOBBY }); });
+    arr.sort((a, b) => (b.sys ? 1 : 0) - (a.sys ? 1 : 0) || b.count - a.count || b.t - a.t);
+    return arr;
+  };
+  V.get = (rid) => { const r = rooms.get(rid); return r ? V.list().find((x) => x.id === rid) : null; };
+  V.canDelete = (r) => !!r && r.o === myUid() && r.id !== LOBBY;
+  V.ownCount = () => [...rooms.values()].filter((r) => r.o === myUid()).length;
+  V.maxOwn = MAX_OWN;
+
+  V.createRaw = async function (id, name, cap, rq) {
+    const n = NET(), a = id === LOBBY ? '' : myAvatar();
+    await n.api('PUT', 'vrooms/' + id, Object.assign({ n: name, o: n.uid, on: n.cleanName(myName()), t: SV, c: cap }, a ? { a } : {}));
+    if (rq === 0) await n.api('PUT', 'vbot/' + id + '/rq', 0).catch(() => {}); // request ditutup sejak awal
+    roomsVer++;
+    rooms.set(id, { id, n: name, o: n.uid, on: n.cleanName(myName()), t: nowMs(), c: cap, a, m: '' });
+    emit('rooms', V.list());
+  };
+  V.create = async function (name, cap, opt) {
+    const n = NET();
+    if (!n || n.status !== 'online') return { ok: false, err: 'offline' };
+    name = cleanRoomName(name);
+    if (!name) return { ok: false, err: 'nama' };
+    if (V.ownCount() >= MAX_OWN) return { ok: false, err: 'batas' };
+    cap = clamp(Math.round(+cap || DEFCAP), 2, 8);
+    const id = rand(8);
+    try { await V.createRaw(id, name, cap, opt && opt.requestOn === false ? 0 : 1); } catch (e) { return { ok: false, err: e && (e.status === 401 || e.status === 403) ? 'aturan' : 'jaringan' }; }
+    return { ok: true, id };
+  };
+  V.remove = async function (rid) {
+    const r = rooms.get(rid), n = NET();
+    if (!r || !n || r.o !== n.uid || rid === LOBBY) return { ok: false, err: 'izin' };
+    if (room === rid) leaveNow('hapus');
+    try { await n.api('DELETE', 'vbot/' + rid).catch(() => {}); await n.api('DELETE', 'vrooms/' + rid); } catch (e) { return { ok: false, err: e && (e.status === 401 || e.status === 403) ? 'aturan' : 'jaringan' }; }
+    roomsVer++; rooms.delete(rid); emit('rooms', V.list());
+    return { ok: true };
+  };
+
+  /* ---------------- ICE / TURN ---------------- */
+  const fetchT = (url, ms) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return fetch(url, { signal: c.signal }).finally(() => clearTimeout(t)); };
+  async function loadIce() {
+    if (iceList && Date.now() - iceAt < 600000) return iceList;
+    const servers = [{ urls: STUN.slice() }];
+    let src = '';
     try {
-      if (!muted) { muted = true; mySpeaking = false; setSenders(null); if (local) { local.getTracks().forEach((t) => t.stop()); local = null; myAn = null; } }
-      else {
-        try { local = await navigator.mediaDevices.getUserMedia({ audio: MIC, video: false }); muted = false; setSenders(local.getAudioTracks()[0]);
-          const ac = audioCtx(); if (ac) { try { myAn = ac.createAnalyser(); myAn.fftSize = 512; ac.createMediaStreamSource(local).connect(myAn); } catch (e) { myAn = null; } } }
-        catch (e) { toast('Mikrofon tidak bisa dinyalakan.'); }
+      const c = await NET().api('GET', 'config/voice');
+      if (c && typeof c === 'object') {
+        if (typeof c.ice === 'string' && c.ice) { try { const a = JSON.parse(c.ice); if (Array.isArray(a)) a.forEach((s) => { if (s && s.urls) { servers.push(s); src = 'admin'; } }); } catch (e) { /* JSON salah: abaikan */ } }
+        if (typeof c.mk === 'string' && c.mk) {
+          const url = /^https:\/\/[a-z0-9.-]+\.(metered\.live|metered\.ca)\/api\/v1\/turn\/credentials\?apiKey=[A-Za-z0-9]+$/.test(c.mk) ? c.mk : /^[A-Za-z0-9]{8,80}$/.test(c.mk) ? 'https://openrelayproject.metered.ca/api/v1/turn/credentials?apiKey=' + c.mk : '';
+          if (url) { try { const r = await fetchT(url, 4500); const a = await r.json(); if (Array.isArray(a)) a.forEach((s) => { if (s && s.urls) { servers.push(s); src = 'metered'; } }); } catch (e) { /* tak terjangkau: lanjut */ } }
+        }
       }
-    } finally { micBusy = false; }
-    pushState(); play('tab'); ui();
-  };
-  V.toggleDeaf = function () { if (!room) return; deaf = !deaf; peers.forEach((p) => { if (p.el) p.el.muted = deaf; }); if (deaf && !muted && !listenOnly) V.toggleMute(); play('tab'); ui(); };
-  V.setVol = (uid, v) => { const p = peers.get(uid); if (p) { p.vol = v; if (p.el) p.el.volume = Math.max(0, Math.min(1, v)); } };
+    } catch (e) { /* config tidak terbaca: pakai bawaan */ }
+    servers.push(LEGACY_TURN);
+    iceList = servers; iceAt = Date.now(); iceInfo = { turn: !!src, src };
+    return servers;
+  }
+  V.loadIce = loadIce;
 
-  function closePeer(uid) {
-    const p = peers.get(uid); if (!p) return;
-    try { p.pc.onconnectionstatechange = null; p.pc.ontrack = null; p.pc.close(); } catch (e) { /* abaikan */ }
-    if (p.el) { p.el.srcObject = null; p.el.remove(); }
-    delete out[uid]; peers.delete(uid);
+  /* ---------------- audio lokal ---------------- */
+  function audioCtx() {
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+    if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+    return actx;
   }
-  function gathered(pc) {
-    return new Promise((res) => {
-      if (pc.iceGatheringState === 'complete') return res();
-      const done = () => { pc.removeEventListener('icegatheringstatechange', chk); clearTimeout(t); res(); };
-      const chk = () => { if (pc.iceGatheringState === 'complete') done(); };
-      const t = setTimeout(done, 3500);
-      pc.addEventListener('icegatheringstatechange', chk);
+  async function getMic() {
+    try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false }); } catch (e) { lastErr = e && e.name === 'NotAllowedError' ? 'mik-ditolak' : 'mik-tidak-ada'; return null; }
+  }
+  function setupMeter() {
+    stopMeter();
+    const ac = audioCtx();
+    if (!ac || !local) return;
+    try { mySrc = ac.createMediaStreamSource(local); myAn = ac.createAnalyser(); myAn.fftSize = 512; myBuf = new Uint8Array(myAn.fftSize); mySrc.connect(myAn); } catch (e) { myAn = null; }
+  }
+  function stopMeter() { try { if (mySrc) mySrc.disconnect(); } catch (e) { /* abaikan */ } mySrc = null; myAn = null; }
+  function applyMute() { if (local) local.getAudioTracks().forEach((t) => { t.enabled = micOn(); }); peers.forEach(applyVol); }
+  function applyVol(p) { if (p.el) { p.el.volume = clamp(p.vol * voiceVol, 0, 1); p.el.muted = deaf; } }
+  function pushState() { const n = NET(); if (n && room) n.setMe({ vr: room, vm: (muted || deaf || listenOnly) ? 1 : 0, vd: deaf ? 1 : 0 }); emit('state'); }
+  V.toggleMute = function () { if (!room || listenOnly) return; if (deaf) { deaf = false; muted = false; } else muted = !muted; applyMute(); pushState(); };
+  V.toggleDeaf = function () { if (!room) return; deaf = !deaf; applyMute(); pushState(); };
+  V.setVoiceVol = function (v) { voiceVol = clamp(+v || 0, 0, 1); lsSet(LS_VOL, voiceVol); peers.forEach(applyVol); emit('state'); };
+  V.setVol = function (uid, v) { const p = peers.get(uid); v = clamp(+v || 0, 0, 1); pvols[uid] = v; lsSet(LS_PV, pvols); if (p) { p.vol = v; applyVol(p); } emit('peers'); };
+  V.getVol = (uid) => { const p = peers.get(uid); return p ? p.vol : pvols[uid] != null ? clamp(+pvols[uid], 0, 1) : 1; };
+
+  /* ---------------- pensinyalan (kotak surat vsig/<uid>) ---------------- */
+  function post(n, uid, body) {
+    return (async () => {
+      for (let i = 0; i < 3; i++) {
+        try { await n.api('POST', 'vsig/' + uid, body); return true; } catch (e) {
+          if (e && (e.status === 401 || e.status === 403)) { lastErr = 'aturan'; emit('state'); return false; }
+          await sleep(350 * (i + 1));
+        }
+      }
+      return false;
+    })();
+  }
+  function send(p, k, data, extra) {
+    const n = NET(); if (!n || n.status !== 'online' || !room) return;
+    const body = Object.assign({ f: n.uid, r: room, k, d: JSON.stringify(data), s: p.sid, t: SV }, extra || {});
+    p.q = p.q.then(() => post(n, p.uid, body)).catch(() => {});
+  }
+  function startSignal() {
+    stopSignal();
+    const n = NET(); if (!n || n.status !== 'online') return;
+    sigS = n.stream('vsig/' + n.uid, null, onMailbox);
+  }
+  function stopSignal() { if (sigS) { sigS.close(); sigS = null; } }
+  function onMailbox(tree) {
+    if (!tree) return;
+    const n = NET(), t = nowMs();
+    Object.keys(tree).sort().forEach((k) => {
+      if (seen.has(k)) return; seen.add(k);
+      n.api('DELETE', 'vsig/' + n.uid + '/' + k).catch(() => {});
+      const m = tree[k];
+      if (!m || typeof m !== 'object' || typeof m.f !== 'string' || typeof m.d !== 'string') return;
+      if (t - (+m.t || 0) > 60000) return; // basi
+      route(m);
     });
+    if (seen.size > 600) { const a = [...seen]; a.slice(0, 300).forEach((x) => seen.delete(x)); }
   }
-  function mkPeer(uid, init, name) {
-    const pc = new RTCPeerConnection(ICE), p = { pc, id: '', init, el: null, an: null, lvl: 0, speaking: false, vol: 1, state: 'menyambung', since: Date.now(), name: name || 'Pemain', wasUp: false };
+  function isMember(uid) {
+    const n = NET(), p = n && n.ptree && n.ptree[uid];
+    return !!(p && p.vr === room && nowMs() - (+p.t || 0) < 45000);
+  }
+  function route(m) {
+    if (!room || m.r !== room || m.f === myUid()) return;
+    let p = peers.get(m.f);
+    if (!p) {
+      if (m.k === 'b') return;
+      if (!isMember(m.f)) { const a = stash.get(m.f) || []; a.push(Object.assign({ _at: Date.now() }, m)); stash.set(m.f, a.slice(-40)); return; }
+      p = addPeer(m.f, nameOf(m.f));
+    }
+    handle(p, m);
+  }
+  const nameOf = (uid) => { const n = NET(), p = n && n.ptree && n.ptree[uid]; return n && p ? n.cleanName(p.n) : 'Pemain'; };
+  function handle(p, m) { p.rq = p.rq.then(() => processMsg(p, m)).catch((e) => console.warn('voice sinyal', e)); }
+
+  /* ---------------- peer ---------------- */
+  function iceCfg() { return { iceServers: iceList || [{ urls: STUN }], bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 }; }
+  function addPeer(uid, name) {
+    let p = peers.get(uid); if (p) return p;
+    const pv = pvols[uid];
+    p = { uid, name: name || 'Pemain', polite: String(myUid()) > String(uid), pc: null, sid: '', rsid: '', makingOffer: false, ignoreOffer: false, answering: false, remoteSet: false, gotOffer: false, politeStarted: false, early: {}, candBuf: [], candT: 0, q: Promise.resolve(), rq: Promise.resolve(), state: 'menyambung', since: Date.now(), el: null, recv: null, vol: pv != null ? clamp(+pv, 0, 1) : 1, level: 0, speaking: false, speakT: 0, tries: 0, wd: 0, dc: 0, waitT: 0, wasUp: false };
     peers.set(uid, p);
-    if (local) local.getTracks().forEach((t) => pc.addTrack(t, local));
-    else if (init || !listenOnly) pc.addTransceiver('audio', { direction: listenOnly ? 'recvonly' : 'sendrecv' });
-    pc.ontrack = (ev) => {
-      if (p.el) return;
-      const st = ev.streams[0] || new MediaStream([ev.track]);
-      const el = document.createElement('audio'); el.autoplay = true; el.playsInline = true; el.muted = deaf; el.volume = p.vol; el.srcObject = st; el.style.display = 'none'; document.body.appendChild(el); p.el = el; audioCtx();
-      const kick = () => { if (p.el === el && el.paused) el.play().catch(() => {}); };
-      el.play().catch(() => {}); setTimeout(kick, 400); setTimeout(kick, 1500);
-      const ac = audioCtx(); if (ac) { try { p.an = ac.createAnalyser(); p.an.fftSize = 512; ac.createMediaStreamSource(st).connect(p.an); } catch (e) { p.an = null; } }
-    };
-    pc.onconnectionstatechange = () => {
-      const s = pc.connectionState;
-      p.state = s === 'connected' ? 'terhubung' : s === 'failed' || s === 'closed' ? 'gagal' : s === 'disconnected' ? 'terputus' : 'menyambung';
-      if (s === 'connected') p.wasUp = true;
-      render();
-    };
+    mkPC(p, '');
+    const pend = stash.get(uid); stash.delete(uid);
+    if (pend) pend.forEach((m) => { if (Date.now() - m._at < 20000) handle(p, m); });
+    emit('peers');
     return p;
   }
-  async function dial(uid, name) { // penelepon (uid lebih kecil)
-    const p = mkPeer(uid, true, name), pc = p.pc;
-    p.id = Math.random().toString(36).slice(2, 8);
-    try {
-      await pc.setLocalDescription(await pc.createOffer({ offerToReceiveAudio: true })); await gathered(pc);
-      if (peers.get(uid) !== p) return;
-      out[uid] = { o: pc.localDescription.sdp, i: p.id }; publish();
-    } catch (e) { p.state = 'gagal'; }
+  function closePC(p) {
+    clearTimeout(p.candT); clearTimeout(p.wd); clearTimeout(p.dc); clearTimeout(p.waitT);
+    const pc = p.pc; p.pc = null;
+    if (pc) { try { pc.ontrack = pc.onicecandidate = pc.onnegotiationneeded = pc.oniceconnectionstatechange = null; pc.close(); } catch (e) { /* abaikan */ } }
+    p.recv = null; p.candBuf = [];
+    if (p.el) { try { p.el.pause(); p.el.srcObject = null; } catch (e) { /* abaikan */ } }
   }
-  async function answer(uid, name, offer) { // penerima
-    const p = mkPeer(uid, false, name), pc = p.pc; p.id = offer.i;
-    try {
-      await pc.setRemoteDescription({ type: 'offer', sdp: offer.o });
-      await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
-      if (peers.get(uid) !== p) return;
-      out[uid] = { a: pc.localDescription.sdp, i: p.id }; publish();
-    } catch (e) { p.state = 'gagal'; }
+  function mkPC(p, adoptSid) {
+    closePC(p);
+    const pc = new RTCPeerConnection(iceCfg());
+    p.pc = pc; p.sid = rand(8); p.rsid = adoptSid || ''; p.makingOffer = false; p.ignoreOffer = false; p.answering = false; p.remoteSet = false;
+    p.gotOffer = !!adoptSid; p.politeStarted = !!adoptSid; p.early = {}; p.startedAt = Date.now();
+    if (local && !listenOnly) local.getAudioTracks().forEach((t) => pc.addTrack(t, local)); else pc.addTransceiver('audio', { direction: 'recvonly' });
+    pc.ontrack = (e) => { if (p.pc === pc) attachRemote(p, e); };
+    pc.onicecandidate = (e) => { if (p.pc !== pc) return; if (e.candidate) queueCand(p, e.candidate); else flushCands(p); };
+    pc.onnegotiationneeded = () => { if (p.pc === pc) onNeg(p, pc); };
+    pc.oniceconnectionstatechange = () => { if (p.pc === pc) onIce(p, pc); };
+    armWD(p);
+    return pc;
   }
-  function sig(tree, from, to) { const p = tree && tree[from]; if (!p || !p.vx) return null; try { const o = JSON.parse(p.vx); return o && o[to] || null; } catch (e) { return null; } }
-  function sync() { // dipanggil tiap pohon presence berubah & tiap 2 dtk
-    const n = NET(); if (!room || joining || !n || n.status !== 'online') return;
-    const tree = n.ptree || {}, me = n.uid, now = n.now(); let changed = false;
-    const here = new Set();
+  function armWD(p) { clearTimeout(p.wd); p.wd = setTimeout(() => { if (peers.get(p.uid) === p && p.state !== 'terhubung') retry(p); }, 13000 + Math.min(p.tries, 4) * 2500); }
+  function retry(p) {
+    if (peers.get(p.uid) !== p) return;
+    p.tries++;
+    if (p.tries > 6) { setState(p, 'gagal'); clearTimeout(p.wd); p.wd = setTimeout(() => { p.tries = 4; retry(p); }, 30000); return; }
+    setState(p, 'menyambung'); rebuild(p);
+  }
+  function rebuild(p, adoptSid) {
+    mkPC(p, adoptSid || '');
+    if (!adoptSid && p.polite) send(p, 'h', {});
+  }
+  V.reconnect = function (uid) { const p = peers.get(uid); if (p) { p.tries = 0; setState(p, 'menyambung'); rebuild(p); } };
+  function setState(p, s) { if (p.state === s) return; p.state = s; if (s === 'terhubung') { p.wasUp = true; p.tries = 0; } emit('peers'); }
+  function onNeg(p, pc) {
+    if (p.answering) return;
+    if (p.polite && !p.gotOffer && !p.politeStarted) {
+      p.politeStarted = true; clearTimeout(p.waitT);
+      p.waitT = setTimeout(() => { if (p.pc === pc && !p.gotOffer && !p.rsid) negotiate(p, pc); }, 5000);
+      return;
+    }
+    negotiate(p, pc);
+  }
+  async function negotiate(p, pc) {
+    try {
+      p.makingOffer = true;
+      const offer = await pc.createOffer();
+      if (p.pc !== pc || pc.signalingState !== 'stable') return;
+      await pc.setLocalDescription(offer);
+      send(p, 'd', { type: 'offer', sdp: pc.localDescription.sdp });
+    } catch (e) { if (p.pc === pc) console.warn('voice negosiasi', e && e.message); } finally { p.makingOffer = false; }
+  }
+  function onIce(p, pc) {
+    const s = pc.iceConnectionState;
+    if (s === 'connected' || s === 'completed') { clearTimeout(p.dc); setState(p, 'terhubung'); }
+    else if (s === 'disconnected') {
+      if (p.state === 'terhubung') setState(p, 'terputus');
+      clearTimeout(p.dc); p.dc = setTimeout(() => { if (p.pc === pc && pc.iceConnectionState === 'disconnected') iceRestart(p, pc); }, 3000);
+    } else if (s === 'failed') { clearTimeout(p.dc); setState(p, 'terputus'); iceRestart(p, pc); }
+  }
+  function iceRestart(p, pc) {
+    try { if (pc.restartIce) pc.restartIce(); } catch (e) { /* abaikan */ }
+    clearTimeout(p.wd); p.wd = setTimeout(() => { if (peers.get(p.uid) === p && p.state !== 'terhubung') retry(p); }, 8000);
+  }
+  function attachRemote(p, e) {
+    const stream = e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]);
+    if (!p.el) { const el = document.createElement('audio'); el.autoplay = true; el.setAttribute('playsinline', ''); el.style.display = 'none'; document.body.appendChild(el); p.el = el; }
+    p.recv = e.receiver;
+    p.el.srcObject = stream; applyVol(p);
+    const pr = p.el.play(); if (pr && pr.catch) pr.catch(() => { needUnlock = true; emit('state'); });
+  }
+  function queueCand(p, c) {
+    p.candBuf.push({ c: c.candidate, m: c.sdpMid, i: c.sdpMLineIndex, u: c.usernameFragment || '' });
+    clearTimeout(p.candT); p.candT = setTimeout(() => flushCands(p), 70);
+  }
+  function flushCands(p) { clearTimeout(p.candT); if (!p.candBuf.length) return; const a = p.candBuf; p.candBuf = []; send(p, 'c', a); }
+  async function addCands(p, arr) {
+    const pc = p.pc; if (!pc || !Array.isArray(arr)) return;
+    for (const c of arr) { try { await pc.addIceCandidate({ candidate: c.c, sdpMid: c.m, sdpMLineIndex: c.i, usernameFragment: c.u || undefined }); } catch (e) { if (!p.ignoreOffer) console.warn('voice kandidat', e && e.message); } }
+  }
+  function drainCands(p) {
+    const list = p.early[p.rsid]; p.early = {};
+    if (list) list.forEach((a) => addCands(p, a));
+  }
+  async function processMsg(p, m) {
+    if (peers.get(p.uid) !== p) return;
+    let d; try { d = JSON.parse(m.d); } catch (e) { return; }
+    if (m.k === 'b') { if (!p.rsid || m.s === p.rsid) { clearTimeout(p.wd); setState(p, 'terputus'); leftAt.set(p.uid, Date.now()); closePeer(p.uid); } return; }
+    if (m.k === 'h') { if (m.s !== p.rsid) { p.rsid = m.s; if (!p.polite) rebuild(p, ''); } return; }
+    if (m.k === 'c') {
+      if (m.s === p.rsid && p.remoteSet) await addCands(p, d);
+      else { (p.early[m.s] = p.early[m.s] || []).push(d); }
+      return;
+    }
+    if (m.k !== 'd' || !d) return;
+    if (d.type === 'offer') await onOffer(p, m, d); else if (d.type === 'answer') await onAnswer(p, m, d);
+  }
+  async function onOffer(p, m, d) {
+    const collision = p.makingOffer || (p.pc && p.pc.signalingState !== 'stable');
+    const keep = p.early;
+    if (m.s !== p.rsid) {
+      if (collision && !p.polite) return; // impolite: abaikan, pihak polite akan mengalah
+      mkPC(p, m.s); p.early = keep;
+    } else {
+      p.ignoreOffer = !p.polite && collision;
+      if (p.ignoreOffer) return;
+    }
+    p.gotOffer = true; clearTimeout(p.waitT); p.answering = true;
+    const pc = p.pc;
+    try {
+      await pc.setRemoteDescription({ type: 'offer', sdp: d.sdp });
+      if (p.pc !== pc) return;
+      p.remoteSet = true; drainCands(p);
+      const ans = await pc.createAnswer();
+      if (p.pc !== pc) return;
+      await pc.setLocalDescription(ans);
+      send(p, 'd', { type: 'answer', sdp: pc.localDescription.sdp }, { a: m.s });
+      flushCands(p);
+    } finally { p.answering = false; }
+  }
+  async function onAnswer(p, m, d) {
+    const pc = p.pc;
+    if (!pc || m.a !== p.sid || pc.signalingState !== 'have-local-offer') return;
+    p.rsid = m.s;
+    await pc.setRemoteDescription({ type: 'answer', sdp: d.sdp });
+    p.remoteSet = true; drainCands(p);
+  }
+  function closePeer(uid) {
+    const p = peers.get(uid); if (!p) return;
+    closePC(p); if (p.el) { p.el.remove(); p.el = null; }
+    peers.delete(uid); emit('peers');
+  }
+
+  /* ---------------- sinkron anggota (dari presence) ---------------- */
+  function sync() {
+    if (!room) return;
+    const n = NET(); if (!n) return;
+    const tree = n.ptree || {}, t = nowMs(), want = new Set();
     for (const uid in tree) {
-      const q = tree[uid]; if (uid === me || !q || q.vr !== room || now - (+q.t || 0) > 45000) continue;
-      here.add(uid);
-      const name = n.cleanName ? n.cleanName(q.n) : q.n, cur = peers.get(uid);
-      if (cur) cur.name = name;
-      const init = me < uid;
-      if (init) {
-        if (!cur) { if (here.size < MAXP) dial(uid, name); continue; }
-        const a = sig(tree, uid, me);
-        if (a && a.a && a.i === cur.id && cur.pc.signalingState === 'have-local-offer') cur.pc.setRemoteDescription({ type: 'answer', sdp: a.a }).catch(() => { cur.state = 'gagal'; });
-      } else {
-        const o = sig(tree, uid, me);
-        if (o && o.o && (!cur || cur.id !== o.i)) { if (cur) { closePeer(uid); changed = true; } if (here.size < MAXP) answer(uid, name, o); }
-      }
-      // sambungan gagal terlalu lama → ulangi (penelepon membuat tawaran baru)
-      if (cur && init && (cur.state === 'gagal' || (cur.state !== 'terhubung' && Date.now() - cur.since > 20000))) { closePeer(uid); dial(uid, name); }
+      const p = tree[uid]; if (uid === n.uid || !p || p.vr !== room) continue;
+      const tt = +p.t || 0; if (t - tt > 45000) continue;
+      const la = leftAt.get(uid); if (la && tt < la - 1000) continue; // presence lama dari orang yang baru pamit
+      want.add(uid);
     }
-    peers.forEach((p, uid) => { if (!here.has(uid)) { closePeer(uid); changed = true; } });
-    if (changed) { publish(); }
+    want.forEach((uid) => { if (!peers.has(uid)) addPeer(uid, nameOf(uid)); else { const p = peers.get(uid), nm = nameOf(uid); if (p.name !== nm) { p.name = nm; emit('peers'); } } });
+    peers.forEach((p, uid) => { if (!want.has(uid)) closePeer(uid); });
+    stash.forEach((a, uid) => { if (!a.length || Date.now() - a[a.length - 1]._at > 20000) stash.delete(uid); });
+    if (n.status === 'online' && !sigS) startSignal();
+    emit('peers');
   }
-  function startLoop() {
-    if (tick) return;
-    let n10 = 0;
-    tick = setInterval(() => {
-      sync(); n10++;
-      let dirty = false;
-      const buf = new Uint8Array(256);
-      if (myAn) { const sp = level(myAn, buf) > 0.06; if (sp !== mySpeaking) { mySpeaking = sp; dirty = true; } }
-      peers.forEach((p) => { if (p.an) { const sp = level(p.an, buf) > 0.05; if (sp !== p.speaking) { p.speaking = sp; dirty = true; } } });
-      if (dirty || n10 % 10 === 0) render();
-    }, 200);
-  }
-  const wake = () => { if (!room) return; audioCtx(); peers.forEach((p) => { if (p.el && p.el.paused) p.el.play().catch(() => {}); }); };
-  ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
-  window.addEventListener('pagehide', () => { if (room) V.leave(true); });
+  V.sync = sync;
 
-  /* ======================================================================
-     MUSIK (YouTube / Spotify) + pulau dinamis
-     ====================================================================== */
-  const LSK = 'pa_mq';
-  let Q = [], qi = -1, playing = false, mvol = 80, ready = false, cur = { t: 0, d: 0 }, island = null, frame = null, open = false, titleEl, eq, playB, panelQ, tbar, volR;
-  try { const o = JSON.parse(localStorage.getItem(LSK) || '{}'); Q = Array.isArray(o.q) ? o.q.filter((x) => x && x.k && x.id).slice(0, 40) : []; qi = Q.length ? Math.min(o.i | 0, Q.length - 1) : -1; mvol = o.v >= 0 && o.v <= 100 ? o.v : 80; } catch (e) { /* abaikan */ }
-  const saveQ = () => { try { localStorage.setItem(LSK, JSON.stringify({ q: Q, i: qi, v: mvol })); } catch (e) { /* abaikan */ } };
-  M.parse = function (txt) {
-    txt = String(txt || '').trim(); if (!txt) return null;
-    let u; try { u = new URL(/^https?:\/\//i.test(txt) ? txt : 'https://' + txt); } catch (e) { return null; }
-    const host = u.hostname.replace(/^www\./, '').replace(/^m\./, ''), path = u.pathname;
-    const idOk = (s) => /^[\w-]{6,64}$/.test(s || '');
-    if (host === 'youtu.be') { const id = path.slice(1).split('/')[0]; return idOk(id) ? { k: 'yt', id } : null; }
-    if (host === 'youtube.com' || host === 'music.youtube.com' || host === 'youtube-nocookie.com') {
-      const v = u.searchParams.get('v'), l = u.searchParams.get('list');
-      if (v && idOk(v) && v.length === 11) return { k: 'yt', id: v, list: l && idOk(l) ? l : '' };
-      const m = path.match(/^\/(?:shorts|embed|live|v)\/([\w-]{11})/); if (m) return { k: 'yt', id: m[1] };
-      if (l && idOk(l)) return { k: 'ytp', id: l };
-      return null;
-    }
-    if (host === 'open.spotify.com' || host === 'spotify.link') {
-      const m = path.match(/\/(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{10,32})/); if (m) return { k: 'sp', id: m[2], type: m[1] };
-      return null;
-    }
-    return null;
-  };
-  const srcOf = (it) => it.k === 'sp' ? 'https://open.spotify.com/embed/' + it.type + '/' + it.id + '?utm_source=generator&theme=0'
-    : it.k === 'ytp' ? 'https://www.youtube.com/embed/videoseries?list=' + it.id + '&enablejsapi=1&autoplay=1&playsinline=1&rel=0'
-    : 'https://www.youtube.com/embed/' + it.id + '?enablejsapi=1&autoplay=1&playsinline=1&rel=0' + (it.list ? '&list=' + it.list : '');
-  const isYT = (it) => it && (it.k === 'yt' || it.k === 'ytp');
-  const cmd = (func, args) => { if (frame && frame.contentWindow) try { frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: args || [] }), '*'); } catch (e) { /* abaikan */ } };
-  M.queue = () => Q.slice(); M.index = () => qi; M.playing = () => playing; M.volume = () => mvol;
-  M.add = function (txt) {
-    const it = M.parse(txt); if (!it) { toast('Tautan tidak dikenali. Pakai link YouTube atau Spotify.'); return false; }
-    if (Q.length >= 40) { toast('Antrean penuh (40).'); return false; }
-    it.t = it.k === 'sp' ? 'Spotify ' + ({ track: 'lagu', album: 'album', playlist: 'playlist', episode: 'episode', show: 'podcast', artist: 'artis' })[it.type] : it.k === 'ytp' ? 'Playlist YouTube' : 'Video YouTube';
-    Q.push(it); saveQ(); fetchTitle(it);
-    if (qi < 0) { qi = 0; saveQ(); }
-    showIsland(); renderIsland(); fire(); if (!frame) M.play(qi); return true;
-  };
-  function fetchTitle(it) {
-    const url = it.k === 'sp' ? 'https://open.spotify.com/' + it.type + '/' + it.id : it.k === 'ytp' ? 'https://www.youtube.com/playlist?list=' + it.id : 'https://www.youtube.com/watch?v=' + it.id;
-    const ep = it.k === 'sp' ? 'https://open.spotify.com/oembed?url=' : 'https://www.youtube.com/oembed?format=json&url=';
-    try { fetch(ep + encodeURIComponent(url)).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.title) { it.t = String(j.title).slice(0, 80); saveQ(); renderIsland(); fire(); } }).catch(() => {}); } catch (e) { /* abaikan */ }
-  }
-  M.remove = function (i) { if (i < 0 || i >= Q.length) return; Q.splice(i, 1); if (i < qi) qi--; else if (i === qi) { qi = Q.length ? Math.min(qi, Q.length - 1) : -1; loadCur(false); } saveQ(); renderIsland(); fire(); };
-  function loadCur(auto) {
-    ready = false; cur = { t: 0, d: 0 }; playing = false;
-    if (frame) { frame.src = 'about:blank'; frame.remove(); frame = null; }
-    const it = Q[qi]; const holder = $('isl-player'); if (!it || !holder) { renderIsland(); return; }
-    frame = h('iframe', { allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: false, title: 'Pemutar', referrerpolicy: 'strict-origin-when-cross-origin', loading: 'eager' });
-    frame.className = 'isl-fr' + (it.k === 'sp' ? ' sp' : '');
-    frame.addEventListener('load', () => { if (isYT(it)) { try { frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (e) { /* abaikan */ } cmd('setVolume', [mvol]); } });
-    frame.src = srcOf(it); holder.appendChild(frame); playing = !!auto && isYT(it); renderIsland();
-  }
-  M.play = function (i) { if (i != null && i >= 0 && i < Q.length) { qi = i; saveQ(); loadCur(true); return; } if (qi < 0) { toast('Antrean kosong. Tambahkan link YouTube/Spotify.'); return; } if (!frame) { loadCur(true); return; } const it = Q[qi]; if (isYT(it)) { cmd('playVideo'); playing = true; } renderIsland(); fire(); };
-  M.pause = function () { const it = Q[qi]; if (isYT(it)) { cmd('pauseVideo'); playing = false; } renderIsland(); fire(); };
-  M.toggle = function () { if (playing) M.pause(); else M.play(); };
-  M.next = function () { if (!Q.length) return; qi = (qi + 1) % Q.length; saveQ(); loadCur(true); fire(); };
-  M.prev = function () { if (!Q.length) return; qi = (qi - 1 + Q.length) % Q.length; saveQ(); loadCur(true); fire(); };
-  M.setVolume = function (v) { mvol = Math.max(0, Math.min(100, v | 0)); cmd('setVolume', [mvol]); saveQ(); };
-  M.stop = function () { if (frame) { frame.src = 'about:blank'; frame.remove(); frame = null; } playing = false; renderIsland(); fire(); };
-  const subs = []; M.onChange = (f) => subs.push(f); const fire = () => subs.forEach((f) => { try { f(); } catch (e) { /* abaikan */ } });
-  window.addEventListener('message', (ev) => {
-    if (!frame || ev.source !== frame.contentWindow || typeof ev.data !== 'string') return;
-    let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
-    if (!d) return;
-    if (d.event === 'onReady') { ready = true; cmd('setVolume', [mvol]); }
-    else if (d.event === 'onStateChange') { const s = d.info; if (s === 1) playing = true; else if (s === 2) playing = false; else if (s === 0) { if (Q[qi] && Q[qi].k === 'yt' && !Q[qi].list) { M.next(); return; } playing = false; } renderIsland(); fire(); }
-    else if (d.event === 'infoDelivery' && d.info) {
-      if (typeof d.info.currentTime === 'number') cur.t = d.info.currentTime; if (typeof d.info.duration === 'number' && d.info.duration > 0) cur.d = d.info.duration;
-      if (typeof d.info.playerState === 'number') { const pl = d.info.playerState === 1; if (pl !== playing) { playing = pl; renderIsland(); fire(); } }
-      const vd = d.info.videoData; if (vd && vd.title && Q[qi] && Q[qi].t !== vd.title && isYT(Q[qi])) { Q[qi].t = String(vd.title).slice(0, 80); saveQ(); renderIsland(); fire(); }
-      updBar();
-    }
-  });
-  const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-
-  function buildIsland() {
-    if (island) return; if (!$('hud')) return;
-    titleEl = h('span', { class: 'isl-t' }, 'Musik');
-    eq = h('span', { class: 'isl-eq' }, h('i'), h('i'), h('i'), h('i'));
-    const mkb = (cls, label, fn, txt) => h('button', { class: 'isl-b ' + cls, 'aria-label': label, onclick: (e) => { e.stopPropagation(); fn(); } }, txt);
-    playB = mkb('pl', 'Putar/jeda', () => M.toggle(), '▶');
-    const micB = mkb('mic', 'Mikrofon', () => V.toggleMute(), '🎙'); micB.id = 'isl-mic';
-    const vB = h('span', { class: 'isl-v', id: 'isl-v' });
-    tbar = h('div', { class: 'isl-bar' }, h('i'));
-    volR = h('input', { type: 'range', min: 0, max: 100, value: mvol, 'aria-label': 'Volume musik', oninput: (e) => M.setVolume(+e.target.value) });
-    panelQ = h('div', { class: 'isl-q' });
-    const inp = h('input', { type: 'text', placeholder: 'Tempel link YouTube / Spotify', id: 'isl-in', autocomplete: 'off' });
-    const addB = h('button', { class: 'btn sm cta', onclick: () => { if (M.add(inp.value)) inp.value = ''; } }, 'Tambah');
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') addB.click(); e.stopPropagation(); });
-    inp.addEventListener('keyup', (e) => e.stopPropagation());
-    island = h('div', { id: 'isl', class: 'isl', hidden: true },
-      h('div', { class: 'isl-pill', onclick: () => toggleIsland() }, eq, titleEl, vB, mkb('pv', 'Sebelumnya', () => M.prev(), '⏮'), playB, mkb('nx', 'Berikutnya', () => M.next(), '⏭'), micB),
-      h('div', { class: 'isl-panel' },
-        h('div', { id: 'isl-player', class: 'isl-player' }),
-        h('div', { class: 'isl-ctl' }, mkb('pv', 'Sebelumnya', () => M.prev(), '⏮'), mkb('pl big', 'Putar/jeda', () => M.toggle(), '⏯'), mkb('nx', 'Berikutnya', () => M.next(), '⏭'), mkb('x', 'Tutup pemutar', () => { M.stop(); Q.length || hideIsland(); toggleIsland(false); }, '⏹'), h('label', { class: 'isl-vol' }, '🔊', volR)),
-        tbar, h('div', { class: 'isl-add' }, inp, addB), panelQ));
-    $('hud').appendChild(island);
-  }
-  function toggleIsland(v) { if (!island) return; open = v == null ? !open : v; island.classList.toggle('open', open); renderIsland(); }
-  function showIsland() { buildIsland(); if (island) { island.hidden = false; if (!frame && qi >= 0 && Q[qi]) loadHolder(); } }
-  function hideIsland() { if (island && !Q.length && !room) island.hidden = true; }
-  function loadHolder() { /* iframe dimuat saat pertama kali diputar, bukan saat tampil */ }
-  function updBar() { if (tbar && tbar.firstChild) tbar.firstChild.style.width = (cur.d ? Math.min(100, (cur.t / cur.d) * 100) : 0) + '%'; }
-  function renderIsland() {
-    if (!island || !playB) return;
-    const it = Q[qi];
-    titleEl.textContent = it ? it.t || 'Musik' : room ? 'Voice: ' + (V.ROOMS.find((r) => r.id === room) || {}).n : 'Musik';
-    island.classList.toggle('on', playing); island.classList.toggle('empty', !it);
-    playB.textContent = playing ? '⏸' : '▶'; playB.disabled = !it || (it && it.k === 'sp');
-    island.classList.toggle('sp', !!it && it.k === 'sp');
-    island.classList.toggle('vc', !!room);
-    const mic = $('isl-mic'); if (mic) { mic.hidden = !room || listenOnly; mic.classList.toggle('off', muted); mic.textContent = muted ? '🔇' : '🎙'; mic.classList.toggle('sp2', mySpeaking && !muted); }
-    const v = $('isl-v'); if (v) v.textContent = room ? '· ' + V.members(room).length + ' orang' : '';
-    if (panelQ) {
-      panelQ.innerHTML = '';
-      Q.forEach((q, i) => panelQ.appendChild(h('div', { class: 'qi' + (i === qi ? ' cur' : '') }, h('button', { class: 'qn', onclick: () => M.play(i) }, (i === qi && playing ? '♪ ' : '') + (q.t || q.k)), h('button', { class: 'qx', 'aria-label': 'Hapus', onclick: () => M.remove(i) }, '✕'))));
-      if (!Q.length) panelQ.appendChild(h('div', { class: 'qe' }, 'Antrean kosong.'));
-    }
-    if (volR && +volR.value !== mvol) volR.value = mvol;
-    if (island.hidden && (Q.length || room)) island.hidden = false;
-    if (!Q.length && !room && !open) island.hidden = true;
-  }
-  M.showIsland = () => { showIsland(); toggleIsland(true); };
-
-  /* ======================================================================
-     TAB "Suara" (voice + musik)
-     ====================================================================== */
-  let mode = 'voice', timer = 0, bodyEl = null;
-  const showing = () => !!(bodyEl && bodyEl.isConnected && bodyEl.dataset.tab === 'suara' && $('modal') && !$('modal').hidden);
-  function render() { renderIsland(); if (showing()) tabBody(bodyEl); }
-  function ui() { render(); }
-  function chip(name, sp, mu, me) { return h('span', { class: 'vchip' + (sp ? ' sp' : '') + (me ? ' me' : '') }, (mu ? '🔇 ' : sp ? '🔊 ' : '') + name); }
-  function tabBody(b) {
-    const keep = b.querySelector('input[type=range]:active'); if (keep) return; // jangan bangun ulang saat menggeser slider
-    const ae = document.activeElement; if (ae && b.contains(ae) && ae.tagName === 'INPUT' && ae.type === 'text') return;
-    b.innerHTML = '';
-    b.appendChild(h('div', { class: 'sub' }, [['voice', 'Voice Room'], ['musik', 'Musik']].map(([id, n]) => h('button', { class: 'btn sm' + (mode === id ? ' on' : ''), onclick: () => { mode = id; play('tab'); tabBody(b); } }, n))));
-    if (mode === 'musik') return tabMusic(b);
-    const n = NET(), online = n && n.status === 'online';
-    if (!online) b.appendChild(h('p', { class: 'small dim' }, 'Voice room butuh koneksi online. Masuk dulu lewat tombol Online.'));
-    if (!V.supported()) b.appendChild(h('p', { class: 'small dim' }, 'Perangkat ini belum mendukung voice.'));
-    if (room) {
-      const r = V.ROOMS.find((x) => x.id === room);
-      const ctl = h('div', { class: 'vctl' },
-        h('button', { class: 'btn sm ' + (muted ? 'bad' : 'ok'), disabled: listenOnly, onclick: () => V.toggleMute() }, listenOnly ? 'Hanya dengar' : muted ? '🔇 Mik mati' : '🎙 Mik nyala'),
-        h('button', { class: 'btn sm ' + (deaf ? 'bad' : ''), onclick: () => V.toggleDeaf() }, deaf ? '🔇 Suara dimatikan' : '🔊 Suara nyala'),
-        h('button', { class: 'btn sm bad', onclick: () => V.leave() }, 'Keluar'));
-      b.appendChild(h('div', { class: 'vnow' }, h('h4', null, '🎧 ' + r.n), ctl));
-      const ps = V.peers();
-      const list = h('div', { class: 'vmem' }, chip((G().state.name || 'Aku') + ' (kamu)', V.speakingSelf(), muted, true));
-      V.members(room).filter((m) => !m.me).forEach((m) => {
-        const pe = ps.find((x) => x.uid === m.uid);
-        list.appendChild(h('div', { class: 'vrow' }, chip(m.n, pe && pe.speaking, m.vm, false), h('small', { class: 'dim' }, pe ? pe.state : 'menunggu…'),
-          pe ? h('input', { type: 'range', min: 0, max: 100, value: Math.round(pe.vol * 100), 'aria-label': 'Volume ' + m.n, oninput: (e) => V.setVol(m.uid, e.target.value / 100) }) : null));
-      });
-      b.appendChild(list);
-      if (V.members(room).length < 2) b.appendChild(h('p', { class: 'small', style: 'color:#e8a020;font-weight:800' }, 'Baru kamu sendiri di ruangan ini. Suara baru terdengar kalau ada pemain lain yang masuk ke ruangan yang sama.'));
-      b.appendChild(h('p', { class: 'small dim' }, 'Suara langsung antar pemain (peer-to-peer). Jika ada yang tidak terdengar, coba keluar lalu masuk lagi.'));
-    }
-    const rl = h('div', { class: 'list' }); b.appendChild(rl);
-    V.ROOMS.forEach((r) => {
-      const mem = V.members(r.id), on = room === r.id;
-      rl.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') }, h('div', { class: 'ic' }, h('img', { src: PA.iconURL('users'), alt: '', style: 'image-rendering:pixelated' })),
-        h('div', { class: 'grow' }, h('h4', null, r.n + ' · ' + mem.length + '/' + MAXP), h('p', null, r.d), mem.length ? h('p', { class: 'dim' }, mem.map((m) => m.n).join(', ')) : null),
-        h('div', { class: 'act' }, h('button', { class: 'btn sm ' + (on ? 'bad' : 'cta'), disabled: !online || (!on && mem.length >= MAXP), onclick: () => (on ? V.leave() : V.join(r.id).then(() => tabBody(b))) }, on ? 'Keluar' : 'Gabung'))));
+  /* ---------------- tingkat suara / indikator bicara ---------------- */
+  function tick() {
+    const t = Date.now(), pn = (window.performance && performance.now()) || 0;
+    if (myAn && local && micOn()) {
+      myAn.getByteTimeDomainData(myBuf);
+      let mx = 0; for (let i = 0; i < myBuf.length; i++) { const v = Math.abs(myBuf[i] - 128); if (v > mx) mx = v; }
+      myLevel = mx / 128;
+    } else myLevel = 0;
+    if (myLevel > 0.06) mySpeakT = t;
+    const nsp = t - mySpeakT < 320;
+    if (nsp !== mySpeaking) { mySpeaking = nsp; emit('speaking'); }
+    peers.forEach((p) => {
+      if (p.pc && (p.pc.signalingState === 'closed' || p.pc.connectionState === 'closed') && !p.deadT) { p.deadT = 1; setTimeout(() => { p.deadT = 0; if (peers.get(p.uid) === p && p.pc && (p.pc.signalingState === 'closed' || p.pc.connectionState === 'closed')) retry(p); }, 400); }
+      let lvl = 0;
+      try { const ss = p.recv && p.recv.getSynchronizationSources ? p.recv.getSynchronizationSources() : null; if (ss && ss.length && pn - ss[0].timestamp < 700) lvl = ss[0].audioLevel || 0; } catch (e) { lvl = 0; }
+      p.level = lvl;
+      if (lvl > 0.015 && p.state === 'terhubung') p.speakT = t;
+      const sp = t - p.speakT < 350;
+      if (sp !== p.speaking) { p.speaking = sp; emit('speaking'); }
     });
   }
-  function tabMusic(b) {
-    b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0' }, 'Tempel link YouTube (video/playlist) atau Spotify (lagu/album/playlist). Pemutar muncul sebagai pulau dinamis di atas layar — ketuk untuk membuka kontrol.'));
-    const inp = h('input', { type: 'text', placeholder: 'https://youtu.be/…  atau  https://open.spotify.com/…', autocomplete: 'off', class: 'minp' });
-    inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') add.click(); }); inp.addEventListener('keyup', (e) => e.stopPropagation());
-    const add = h('button', { class: 'btn sm cta', onclick: () => { if (M.add(inp.value)) { inp.value = ''; tabBody(b); } } }, 'Tambah');
-    b.appendChild(h('div', { class: 'madd' }, inp, add));
-    b.appendChild(h('div', { class: 'vctl' }, h('button', { class: 'btn sm ok', onclick: () => { showIsland(); toggleIsland(true); if (qi >= 0 && !frame) M.play(qi); else if (qi < 0) toast('Tambahkan lagu dulu.'); } }, '▶ Buka pemutar'), h('button', { class: 'btn sm', onclick: () => { M.stop(); } }, '⏹ Hentikan')));
-    const list = h('div', { class: 'list' }); b.appendChild(list);
-    if (!Q.length) list.appendChild(h('p', { class: 'small dim' }, 'Antrean masih kosong.'));
-    Q.forEach((q, i) => list.appendChild(h('div', { class: 'item' + (i === qi ? ' eq' : '') }, h('div', { class: 'ic' }, h('img', { src: PA.iconURL('music'), alt: '', style: 'image-rendering:pixelated' })),
-      h('div', { class: 'grow' }, h('h4', null, q.t || q.k), h('p', null, q.k === 'sp' ? 'Spotify' : 'YouTube')),
-      h('div', { class: 'act' }, h('button', { class: 'btn sm ok', onclick: () => { showIsland(); M.play(i); tabBody(b); } }, i === qi && playing ? '♪' : 'Putar'), h('button', { class: 'btn sm bad', onclick: () => { M.remove(i); tabBody(b); } }, 'Hapus')))));
+  V.peers = () => [...peers.values()].map((p) => ({ uid: p.uid, name: p.name, state: p.state, speaking: p.speaking, vol: p.vol, level: p.level, tries: p.tries, polite: p.polite }));
+
+  /* ---------------- masuk / keluar ---------------- */
+  V.join = async function (rid) {
+    if (joining) return false;
+    if (room === rid) return true;
+    const n = NET();
+    if (!n || n.status !== 'online') { toast('Voice butuh koneksi online.', 'bad'); return false; }
+    if (!V.supported()) { toast('Perangkat ini belum mendukung voice.', 'bad'); return false; }
+    let r = rooms.get(rid);
+    if (!r) { try { const x = await n.api('GET', 'vrooms/' + rid); if (x && typeof x.n === 'string') r = normRoom(rid, x); } catch (e) { /* abaikan */ } }
+    if (!r) { toast('Room tidak ditemukan.', 'bad'); return false; }
+    if (V.members(rid).filter((m) => !m.me).length >= r.c) { toast('Room penuh (' + r.c + ' orang).', 'bad'); return false; }
+    joining = true; lastErr = ''; emit('state');
+    try {
+      if (room) leaveNow('pindah');
+      // urutan penting di Android: jalur musik (volume media) dibuat DULU, baru mikrofon (mode panggilan)
+      if (PA.DJ && PA.DJ.prime) { try { await PA.DJ.prime(); } catch (e) { /* abaikan */ } }
+      const iceP = loadIce();
+      local = await getMic();
+      listenOnly = !local;
+      if (listenOnly) toast('Mikrofon tidak aktif, kamu masuk sebagai pendengar. Izinkan mikrofon di pengaturan HP lalu masuk lagi.', 'bad');
+      await iceP;
+      room = rid; info = r; muted = false; deaf = false; needUnlock = false; leftAt.clear();
+      applyMute(); setupMeter();
+      if (n.lite) n.lite(true); // hemat sambungan selama di voice
+      n.setMe({ vr: rid, vm: listenOnly ? 1 : 0, vd: 0 });
+      startSignal(); startRooms();
+      if (PA.DJ && PA.DJ.enter) PA.DJ.enter(rid);
+      sync();
+      clearInterval(tickT); tickT = setInterval(tick, 150);
+      emit('state'); emit('rooms', V.list());
+      return true;
+    } catch (e) {
+      console.error('voice join', e);
+      leaveNow('gagal'); if (!room && n.lite) n.lite(false); toast('Gagal masuk voice. Coba lagi.', 'bad');
+      return false;
+    } finally { joining = false; emit('state'); }
+  };
+  function leaveNow(why) {
+    const rid = room; if (!rid) return;
+    peers.forEach((p) => { try { send(p, 'b', {}); } catch (e) { /* abaikan */ } });
+    peers.forEach((p) => { closePC(p); if (p.el) { p.el.remove(); p.el = null; } });
+    peers.clear(); stash.clear();
+    clearInterval(tickT); tickT = 0; stopMeter(); stopSignal();
+    if (local) { local.getTracks().forEach((t) => t.stop()); local = null; }
+    if (PA.DJ && PA.DJ.exit) PA.DJ.exit();
+    room = ''; info = null; muted = false; deaf = false; listenOnly = false; mySpeaking = false; myLevel = 0;
+    const n = NET(); if (n && n.status === 'online') n.setMe({ vr: '', vm: 0, vd: 0 });
+    if (why !== 'pindah' && n && n.lite) n.lite(false);
+    if (!roomsWant) stopRooms();
+    emit('state'); emit('peers');
   }
-  function tabSuara(b) {
-    bodyEl = b; b.dataset.tab = 'suara'; tabBody(b); clearInterval(timer);
-    timer = setInterval(() => { if (!showing() || bodyEl !== b) { clearInterval(timer); if (bodyEl === b) bodyEl = null; return; } tabBody(b); }, 1500);
+  V.leave = function () { leaveNow(); };
+
+  /* ---------------- kait ke sistem ---------------- */
+  function unlockAll() {
+    if (!room) return;
+    let any = false;
+    peers.forEach((p) => { if (p.el && p.el.srcObject && p.el.paused) { any = true; const pr = p.el.play(); if (pr && pr.then) pr.then(() => { needUnlock = false; emit('state'); }).catch(() => {}); } });
+    if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+    if (needUnlock && !any) { needUnlock = false; emit('state'); }
+  }
+  function wake() {
+    if (!room) return;
+    unlockAll(); sync();
+    peers.forEach((p) => { if (p.state !== 'terhubung' && p.pc) { const s = p.pc.iceConnectionState; if (s === 'disconnected' || s === 'failed') iceRestart(p, p.pc); } });
   }
   function init() {
-    buildIsland(); renderIsland();
-    const n = NET(); if (n) { n.on('ptree', () => { if (room) sync(); }); n.on('presence', () => { if (room) render(); }); }
-    if (Q.length) { showIsland(); }
+    const n = NET();
+    document.addEventListener('pointerdown', unlockAll, true);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+    window.addEventListener('online', wake);
+    window.addEventListener('pagehide', () => { if (room) { const nn = NET(); peers.forEach((p) => { try { const body = { f: nn.uid, r: room, k: 'b', d: '{}', s: p.sid, t: SV }; nn.api('POST', 'vsig/' + p.uid, body, undefined, { keepalive: true }).catch(() => {}); } catch (e) { /* abaikan */ } }); } });
+    if (n) {
+      n.on('ptree', () => { if (room) sync(); });
+      n.on('presence', () => { if (room) emit('peers'); emit('rooms', V.list()); });
+      n.on('status', (s) => {
+        if (s === 'online') { if (room) { startSignal(); startRooms(); if (PA.DJ && PA.DJ.reconnect) PA.DJ.reconnect(); n.setMe({ vr: room, vm: (muted || deaf || listenOnly) ? 1 : 0, vd: deaf ? 1 : 0 }); } else if (roomsWant > 0) startRooms(); }
+        else { roomsReady = false; lobbyTried = false; stopRooms(); sigS = null; emit('state'); }
+      });
+    }
   }
-  if (U() && !U().TABS.find((t) => t.id === 'suara')) U().registerTab({ id: 'suara', n: 'Suara', i: 'music', fn: tabSuara }, 'stat');
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(init, 0)); else setTimeout(init, 0);
-  V._debug = { peers, sync };
+  V._debug = { peers, rooms, sync, loadIce, state: () => ({ room, joining, muted, deaf, listenOnly, needUnlock, lastErr, hasLocal: !!local }), local: () => local };
 })();

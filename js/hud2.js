@@ -434,7 +434,7 @@
     window.addEventListener('resize', () => { Hd.applyAll(Hd.editing ? work : null); });
     window.addEventListener('keydown', (e) => {
       if (Hd.editing || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (/^Digit[1-9]$/.test(e.code) && !U.isOpen() && $('splash') == null) Hd.pick(+e.code.slice(5) - 1);
+      if (/^Digit[1-9]$/.test(e.code) && !U.isOpen() && !(PA.VoiceUI && PA.VoiceUI.isOpen()) && $('splash') == null) Hd.pick(+e.code.slice(5) - 1);
     });
     $('chat').classList.toggle('open', false);
     document.body.classList.toggle('nochat', S().set.chatShow === false);
