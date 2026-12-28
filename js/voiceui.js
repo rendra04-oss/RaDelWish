@@ -504,6 +504,9 @@
       slider('Volume suara orang', V().voiceVol(), (v) => V().setVoiceVol(v)));
     const duckBtn = h('button', { type: 'button', class: 'vx-sw', onclick: () => { DJ().setDucking(!DJ().ducking()); update(); } }, h('span', null, 'Kecilkan musik saat ada yang bicara'), h('i', { 'aria-hidden': 'true' }));
     vols.appendChild(duckBtn);
+    const headBtn = h('button', { type: 'button', class: 'vx-sw', onclick: () => { V().setMediaMode(!V().mediaMode()); update(); } }, h('span', null, 'Mode headset (volume media)'), h('i', { 'aria-hidden': 'true' }));
+    vols.appendChild(headBtn);
+    vols.appendChild(h('p', { class: 'vx-note' }, 'Musik dan suara teman ikut volume media, bukan volume panggilan. Pakai headset, tanpa itu suaramu bisa bergema.'));
     const qBox = h('div', { class: 'vx-queue' });
     const addBox = h('div', { class: 'vx-add' });
     const tabs = h('div', { class: 'vx-tabs small', role: 'group', 'aria-label': 'Sumber lagu' });
@@ -596,6 +599,7 @@
       setText(npBy, !c ? 'Cari lagu di bawah, atau ketik !play <judul> di chat.' : c.err ? ERRT[c.err] || 'Lagu tidak dikenal.' : c.hidden ? 'Video disembunyikan, suara di HP ini berhenti.' : c.loading ? 'Memuat…' : c.by ? 'Diminta ' + c.by : '');
       vidBtn.hidden = !(c && c.yt);
       duckBtn.setAttribute('aria-pressed', String(DJ().ducking()));
+      headBtn.setAttribute('aria-pressed', String(V().mediaMode()));
       if (c && c.yt) setText(vidBtn, c.hidden ? 'Tampilkan video' : 'Sembunyikan video');
       npBox.classList.toggle('playing', !!(c && !c.paused && !c.err));
       setIcon(bPlay.firstChild, c && !c.paused ? 'pause' : 'play'); bPlay.setAttribute('aria-label', c && !c.paused ? 'Jeda' : 'Putar'); bPlay.title = bPlay.getAttribute('aria-label');

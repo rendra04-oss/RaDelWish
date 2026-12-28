@@ -13,7 +13,7 @@
   const toast = (t, k) => { try { U().toast(t, k); } catch (e) { /* abaikan */ } };
 
   const LOBBY = 'lobi', DEFCAP = 8, MAX_OWN = 3, SV = { '.sv': 'timestamp' };
-  const LS_VOL = 'radelwish.voice.vol', LS_PV = 'radelwish.voice.pv';
+  const LS_VOL = 'radelwish.voice.vol', LS_PV = 'radelwish.voice.pv', LS_MEDIA = 'radelwish.voice.media';
   const STUN = ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* abaikan */ } };
@@ -27,6 +27,8 @@
 
   let room = '', info = null, joining = false, local = null, muted = false, deaf = false, listenOnly = false;
   let voiceVol = clamp(+lsGet(LS_VOL, 1), 0, 1), pvols = lsGet(LS_PV, {}) || {};
+  /* mode headset: HP hanya masuk mode telepon (volume panggilan) kalau mikrofonnya diolah, jadi di mode ini semua olahan dimatikan */
+  let mediaMode = lsGet(LS_MEDIA, false) === true, micJob = Promise.resolve();
   let actx = null, myAn = null, myBuf = null, mySrc = null, myLevel = 0, mySpeaking = false, mySpeakT = 0;
   let sigS = null, roomsT = 0, roomsOn = false, roomsBusy = false, roomsVer = 0, roomsWant = 0, roomsReady = false, roomsErr = '', lobbyTried = false, tickT = 0, needUnlock = false, lastErr = '';
   let iceList = null, iceAt = 0, iceInfo = { turn: false, src: '' };
@@ -187,8 +189,59 @@
     if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
     return actx;
   }
+  async function openMic(media) {
+    const audio = { echoCancellation: !media, noiseSuppression: !media, autoGainControl: !media, channelCount: 1 };
+    try { return await navigator.mediaDevices.getUserMedia({ audio, video: false }); } catch (e) { lastErr = e && e.name === 'NotAllowedError' ? 'mik-ditolak' : 'mik-tidak-ada'; return null; }
+  }
+  /* tanpa penguat otomatis suara mik jadi kecil: dikuatkan sedikit di sini, dengan pembatas supaya tidak pecah */
+  async function boost(raw) {
+    const ac = audioCtx(); if (!ac) return raw;
+    if (ac.state !== 'running') { try { await Promise.race([ac.resume(), sleep(400)]); } catch (e) { /* abaikan */ } }
+    if (ac.state !== 'running') return raw;
+    try {
+      const src = ac.createMediaStreamSource(raw), g = ac.createGain(), lim = ac.createDynamicsCompressor(), dst = ac.createMediaStreamDestination();
+      g.gain.value = 1.6; lim.threshold.value = -8; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
+      src.connect(g); g.connect(lim); lim.connect(dst);
+      const out = dst.stream; out.paRaw = raw; out.paNodes = [src, g, lim]; return out;
+    } catch (e) { return raw; }
+  }
   async function getMic() {
-    try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false }); } catch (e) { lastErr = e && e.name === 'NotAllowedError' ? 'mik-ditolak' : 'mik-tidak-ada'; return null; }
+    const media = mediaMode;
+    let s = await openMic(media), got = media;
+    if (media && !s && lastErr !== 'mik-ditolak') {
+      s = await openMic(false); got = false;
+      if (s) { mediaMode = false; lsSet(LS_MEDIA, false); toast('HP ini tidak mendukung mode headset, dipakai mode biasa.', 'bad'); }
+    }
+    if (s && got) s = await boost(s);
+    if (s) s.paMedia = got;
+    return s;
+  }
+  function closeMic(s) {
+    if (!s) return;
+    s.getTracks().forEach((t) => t.stop());
+    if (s.paRaw) s.paRaw.getTracks().forEach((t) => t.stop());
+    (s.paNodes || []).forEach((n) => { try { n.disconnect(); } catch (e) { /* abaikan */ } });
+  }
+  V.mediaMode = () => mediaMode;
+  V.setMediaMode = function (on) {
+    mediaMode = !!on; lsSet(LS_MEDIA, mediaMode); emit('state');
+    micJob = micJob.then(swapMic).catch((e) => console.warn('voice mik', e));
+    return micJob;
+  };
+  /* ganti mikrofon tanpa keluar room: yang lama dilepas dulu supaya HP keluar dari mode telepon */
+  async function swapMic() {
+    const r = room, old = local;
+    if (!r || !old || listenOnly || old.paMedia === mediaMode) return;
+    stopCapture(); stopMeter(); closeMic(old);
+    await sleep(250);
+    if (room !== r || local !== old) return; // sudah keluar atau pindah room
+    const s = await getMic();
+    if (room !== r || local !== old) { closeMic(s); return; }
+    if (!s) { local = null; listenOnly = true; pushState(); toast('Mikrofon tidak bisa dibuka lagi. Keluar lalu masuk room lagi.', 'bad'); return; }
+    local = s; stopCapture();
+    const track = s.getAudioTracks()[0];
+    peers.forEach((p) => { if (p.pc) p.pc.getSenders().forEach((x) => { if (x.track && x.track.kind === 'audio') x.replaceTrack(track).catch((e) => console.warn('voice ganti mik', e)); }); });
+    applyMute(); setupMeter(); emit('state');
   }
   function setupMeter() {
     stopMeter();
@@ -489,6 +542,7 @@
   /* ---------------- tingkat suara / indikator bicara ---------------- */
   function tick() {
     const t = Date.now(), pn = (window.performance && performance.now()) || 0;
+    if (local && local.paRaw && actx && actx.state !== 'running') actx.resume().catch(() => {}); // mik yang dikuatkan lewat AudioContext ikut diam kalau ini tertidur
     if (myAn && local && micOn()) {
       myAn.getByteTimeDomainData(myBuf);
       let mx = 0; for (let i = 0; i < myBuf.length; i++) { const v = Math.abs(myBuf[i] - 128); if (v > mx) mx = v; }
@@ -555,7 +609,7 @@
     peers.forEach((p) => { closePC(p); dropPlayer(p); if (p.el) { p.el.remove(); p.el = null; } });
     peers.clear(); stash.clear();
     clearInterval(tickT); tickT = 0; stopMeter(); stopSignal();
-    if (local) { local.getTracks().forEach((t) => t.stop()); local = null; }
+    if (local) { closeMic(local); local = null; }
     if (PA.DJ && PA.DJ.exit) PA.DJ.exit();
     room = ''; info = null; muted = false; deaf = false; listenOnly = false; mySpeaking = false; myLevel = 0;
     const n = NET(); if (n && n.status === 'online') n.setMe({ vr: '', vm: 0, vd: 0 });
