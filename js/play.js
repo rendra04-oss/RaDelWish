@@ -27,7 +27,7 @@ PA.Play = (function () {
     let px = Wd.spawn.x, py = Wd.spawn.y;
     if (s.pos && typeof s.pos.x === 'number' && typeof s.pos.y === 'number' && !Wd.boxBlocked(s.pos.x, s.pos.y)) { px = s.pos.x; py = s.pos.y; }
     P.x = px; P.y = py; P.dir = 0; P.aim = Math.PI / 2;
-    pet.x = px - 12; pet.y = py + 4; trail = [];
+    pet.x = px - 18; pet.y = py - 4; trail = [];
     Play.mode = 'world'; Play.inited = true;
     const a = Wd.areaAt(P.x, P.y); P.area = a; G.area = a;
     PA.Audio.setLoc(Math.max(0, D.LOCS.indexOf(D.LI[a.loc] || D.LOCS[0])));
@@ -87,7 +87,7 @@ PA.Play = (function () {
   function updatePet(dt) {
     const sh = PA.petSheet && PA.petSheet(S().pet);
     const floats = sh && sh.floats;
-    const bx = { 0: -13, 1: 13, 2: 15, 3: -15 }[P.dir], by = { 0: -3, 1: 7, 2: 3, 3: 3 }[P.dir];
+    const bx = { 0: -20, 1: 20, 2: 21, 3: -21 }[P.dir], by = { 0: -9, 1: 7, 2: 2, 3: 2 }[P.dir]; /* cukup jauh supaya pet tidak menutupi badan */
     let tx = P.x + bx, ty = P.y + by + 3;
     const dx = tx - pet.x, dy = ty - pet.y, d = Math.hypot(dx, dy);
     pet.moving = false;
@@ -207,7 +207,7 @@ PA.Play = (function () {
       if (Play.mode !== 'aq') S().pos = { x: Math.round(P.x), y: Math.round(P.y) };
       Play.mode = 'aq';
       const sp = PA.Aqua.spawn(); P.x = sp.x; P.y = sp.y; P.dir = 1; P.aim = -Math.PI / 2;
-      pet.x = P.x; pet.y = P.y + 10; Play.near = null; areaT = 1;
+      pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null; areaT = 1;
       G.emit('aqenter');
     });
     PA.Audio.play('click');
@@ -218,7 +218,7 @@ PA.Play = (function () {
       const p = S().pos; const door = Wd.inter.find((i) => i.act === 'akuarium_room');
       P.x = door ? door.x : Wd.spawn.x; P.y = door ? door.y + 14 : Wd.spawn.y; P.dir = 0; P.aim = Math.PI / 2;
       if (p && Wd.boxBlocked(P.x, P.y)) { P.x = Wd.spawn.x; P.y = Wd.spawn.y; }
-      pet.x = P.x; pet.y = P.y + 10; Play.near = null; areaT = 1; P.area = null;
+      pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null; areaT = 1; P.area = null;
       G.emit('aqexit');
     });
     PA.Audio.play('back');
@@ -237,7 +237,7 @@ PA.Play = (function () {
     const go = () => {
       if (Wd.cur !== mid) Play.setMap(mid);
       const sp = Wd.shoreSpot(loc);
-      Play.mode = 'world'; P.x = sp.x; P.y = sp.y; P.dir = 0; pet.x = P.x; pet.y = P.y + 8; Play.near = null;
+      Play.mode = 'world'; P.x = sp.x; P.y = sp.y; P.dir = 0; pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null;
       // hadapkan ke air terdekat
       let best = 0, bd = 1e9;
       for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2, ct = Wd.castTarget(P.x, P.y, an, 70); const d = ct.first ? ct.first.d : 999; if (d < bd) { bd = d; best = an; } }
@@ -249,7 +249,7 @@ PA.Play = (function () {
     return true;
   };
   Play.teleportMapXY = function (mid, x, y) { const go = () => { if (Wd.cur !== mid) Play.setMap(mid); Play.teleportXY(x, y); S().pos = { x: Math.round(x), y: Math.round(y) }; }; if (Play.mode === 'aq') { Play.mode = 'world'; go(); return; } Play.startFade(go); };
-  Play.teleportXY = function (x, y) { P.x = x; P.y = y; pet.x = x; pet.y = y + 8; Play.near = null; };
+  Play.teleportXY = function (x, y) { P.x = x; P.y = y; pet.x = x - 16; pet.y = y - 4; Play.near = null; };
   /* tempatkan pemain (dipakai kapal): posisi + hadap + label area + cek tempat rahasia + simpan posisi */
   Play.placeAt = function (x, y, dir) {
     const AIMS = [Math.PI / 2, -Math.PI / 2, Math.PI, 0];

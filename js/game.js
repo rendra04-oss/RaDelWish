@@ -493,8 +493,10 @@
       fs.item = G.makeItem(f, G.devForce.mut || null, G.devForce.size || null);
       fs.item.rodds = ot; fs.item.odds = ot / Math.max(1, D.byRarity[f.rar].length); fs.item.dev = true; G.devForce = null;
     } else fs.item = G.rollCatch(c);
+    if (G.devActive && G.devActive()) fs.item.dev = true; /* hasil alat developer: tidak diumumkan & tidak masuk rekor */
     // menunggu lebih lama; makin langka ikannya makin lama gigitannya datang
     fs.biteIn = Math.max(3.2, (6 + Math.random() * 10) * (1 + D.FI[fs.item.id].ri * 0.1) / c.speed) * (fs.perfect ? 0.85 : 1);
+    if (G.devFast && G.devFast()) fs.biteIn = 0.7;
     G.setState('cast');
   };
   /* ---------- syarat joran, tarikan, dan tantangan minigame ---------- */
@@ -589,6 +591,7 @@
   function updateReel(dt) {
     const r = fs.reel; if (!r) return;
     r.time += dt; if (r.msgT > 0) r.msgT -= dt;
+    if (G.devEasy && G.devEasy() && r.time > 0.5) return finishCatch();
     if (fs.auto) {
       fs.autoWait -= dt;
       r.prog = clamp(0.3 + (2.2 - Math.max(0, fs.autoWait)) * 0.1, 0.05, 0.9); r.round = Math.min(r.rounds, 1 + Math.floor((r.time / (2.2 + (r.rounds - 1) * 0.9 + 1.2)) * r.rounds));

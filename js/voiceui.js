@@ -70,6 +70,7 @@
   /* ---------------- keadaan ---------------- */
   let root = null, els = {}, opened = false, view = 'list', sheet = '', tab = 'all', tickT = 0, watching = false, entering = false;
   let lastSeen = 0, unread = 0, sheetApi = null, ytLast = null;
+  let auLast = null;
   const cards = new Map(), tiles = new Map();
 
   UI.isOpen = () => opened;
@@ -140,7 +141,7 @@
 
   /* ---------------- tempat video YouTube ---------------- */
   const VID_H = 236; /* bingkai 4 + judul 32 + pemutar 200 */
-  const vidW = () => { const W = window.innerWidth; return W > window.innerHeight ? Math.round(Math.max(236, Math.min(356, W * 0.34))) : Math.min(356, W - 16); };
+  const vidW = () => 204; /* ukuran terkecil yang diizinkan YouTube: pemutar 200x200 + bingkai */
   /* posisi kotak video selama layar voice terbuka; null = melayang di atas game */
   UI.videoRect = function () {
     if (!opened || !root || view !== 'room') return null;
@@ -341,8 +342,9 @@
         t.mo.style.display = muted ? '' : 'none'; setIcon(t.mo, m.vd ? 'phonesoff' : 'micoff');
         t.tag.hidden = key !== host;
         face(t.av, m.me ? { me: true } : { ch: m.ch, cs: m.cs });
-        const s = !m.me && p && p.state !== 'terhubung' ? stateText[p.state] : !m.me && !p ? stateText.menyambung : '';
-        t.st.hidden = !s; setText(t.st, s || ''); t.el.classList.toggle('wait', !!s);
+        const via = !m.me && p && p.relay && p.state !== 'terhubung';
+        const s = via ? 'Jalur cadangan' : !m.me && p && p.state !== 'terhubung' ? stateText[p.state] : !m.me && !p ? stateText.menyambung : '';
+        t.st.hidden = !s; setText(t.st, s || ''); t.el.classList.toggle('wait', !!s && !via);
         t.el.classList.toggle('talk', V().isSpeaking(key));
         t.el.setAttribute('aria-label', m.n + (key === host ? ', host' : '') + (muted ? ', mik mati' : '') + (s ? ', ' + s : '') + (m.me ? '. Buka profil' : '. Atur suara'));
       }
@@ -367,12 +369,12 @@
   }
   function renderBanner() {
     if (!opened || view !== 'room') return;
-    const d = DJ(), st = d.state(), failed = V().peers().some((p) => p.state === 'gagal');
+    const d = DJ(), st = d.state(), failed = V().peers().some((p) => p.state === 'gagal' && !p.relay);
     let msg = '';
     if (!online()) msg = 'Koneksi terputus. Menyambung lagi…';
     else if (d.needUnlock() || V().needUnlock()) msg = 'Ketuk di mana saja untuk menyalakan suara.';
     else if (V().listenOnly()) msg = 'Mik tidak aktif, kamu hanya mendengar. Izinkan mikrofon lalu masuk lagi.';
-    else if (failed) msg = V().diag().turn ? 'Sebagian suara gagal tersambung. Ketuk kotaknya lalu Sambung ulang.' : 'Sebagian suara gagal. Jaringanmu mungkin butuh server TURN dari admin.';
+    else if (failed) msg = 'Sebagian suara belum tersambung. Minta temanmu memperbarui game, lalu ketuk kotaknya dan Sambung ulang.';
     else if (st.err === 'aturan') msg = 'Musik ditolak database. Rules Firebase terbaru belum di-Publish.';
     els.banner.hidden = !msg; setText(els.banner, msg);
   }
@@ -498,12 +500,14 @@
     const note = h('p', { class: 'vx-note' });
     const unlockBtn = h('button', { type: 'button', class: 'vx-btn amber wide', hidden: true }, 'Ketuk untuk menyalakan suara');
     const vols = h('div', { class: 'vx-vols' },
-      slider('Musik (volume media)', DJ().volume(), (v) => DJ().setVolume(v)),
-      slider('Suara orang (volume panggilan)', V().voiceVol(), (v) => V().setVoiceVol(v)));
+      slider('Volume musik', DJ().volume(), (v) => DJ().setVolume(v)),
+      slider('Volume suara orang', V().voiceVol(), (v) => V().setVoiceVol(v)));
+    const duckBtn = h('button', { type: 'button', class: 'vx-sw', onclick: () => { DJ().setDucking(!DJ().ducking()); update(); } }, h('span', null, 'Kecilkan musik saat ada yang bicara'), h('i', { 'aria-hidden': 'true' }));
+    vols.appendChild(duckBtn);
     const qBox = h('div', { class: 'vx-queue' });
     const addBox = h('div', { class: 'vx-add' });
     const tabs = h('div', { class: 'vx-tabs small', role: 'group', 'aria-label': 'Sumber lagu' });
-    const TABS = [['y', 'YouTube'], ['b', 'Bawaan'], ['r', 'Radio'], ['u', 'Link']];
+    const TABS = [['y', 'YouTube'], ['a', 'Tanpa video'], ['b', 'Bawaan'], ['r', 'Radio'], ['u', 'Link']];
     const tabBtns = TABS.map(([k, n]) => { const b = h('button', { type: 'button', class: 'vx-tab', onclick: () => { lib = k; libSig = null; update(); } }, n); tabs.appendChild(b); return [k, b]; });
     const added = (r) => { if (!r.ok) notify(DJ().errText(r.err), 'bad'); else notify(r.started ? 'Memutar: ' + r.n : 'Masuk antrean: ' + r.n, 'good'); };
     const addKind = async (kind, id, btn, name, dur) => {
@@ -543,6 +547,32 @@
         addBox.appendChild(h('div', { class: 'vx-song-row' }, h('span', { class: 'vx-qt' }, h('b', null, x.n), h('small', null, (x.d ? mmss(x.d) + ' \u00b7 ' : x.live ? 'LIVE \u00b7 ' : '') + x.c)), b));
       });
     }
+    /* musik tanpa video (Audius) */
+    let aSearching = false, aErr = '';
+    const aIn = h('input', { type: 'search', class: 'vx-in', placeholder: 'Judul lagu, mis. dj santai', 'aria-label': 'Cari musik tanpa video', autocomplete: 'off', enterkeyhint: 'search', maxlength: '80' });
+    aIn.value = auLast ? auLast.q : '';
+    const aBtn = h('button', { type: 'submit', class: 'vx-btn amber' }, 'Cari');
+    const aForm = h('form', { class: 'vx-form', onsubmit: async (e) => {
+      e.preventDefault();
+      const q = aIn.value.trim(); if (!q || aSearching) return;
+      aSearching = true; aErr = ''; auLast = null; libSig = null; aIn.blur(); update();
+      const r = await DJ().searchAudio(q);
+      aSearching = false; libSig = null;
+      if (r.ok) auLast = { q, list: r.list }; else aErr = DJ().errText(r.err);
+      update();
+    } }, aIn, aBtn);
+    function audioPanel(blocked) {
+      addBox.appendChild(aForm);
+      const note = (t) => addBox.appendChild(h('p', { class: 'vx-note', role: 'status' }, t));
+      if (aSearching) note('Mencari\u2026');
+      else if (aErr) note(aErr);
+      else if (!auLast) note('Musik saja, tanpa kotak video. Sumbernya Audius, jadi pilihan lagunya tidak selengkap YouTube.');
+      else if (!auLast.list.length) note('Tidak ada hasil. Coba kata lain, atau cari di tab YouTube.');
+      else auLast.list.forEach((x) => {
+        const b = ib('plus', 'Tambah ' + x.n, () => addKind('u', x.i, b, x.n, x.d), 'sm add'); b.disabled = blocked;
+        addBox.appendChild(h('div', { class: 'vx-song-row' }, h('span', { class: 'vx-qt' }, h('b', null, x.n), h('small', null, (x.d ? mmss(x.d) + ' \u00b7 ' : '') + x.c)), b));
+      });
+    }
     const linkIn = h('input', { type: 'url', class: 'vx-in', placeholder: 'https://… (YouTube, audio, radio)', 'aria-label': 'Link lagu', autocomplete: 'off' });
     const linkForm = h('form', { class: 'vx-form', onsubmit: async (e) => { e.preventDefault(); const v = linkIn.value.trim(); if (!v) return; const r = await DJ().add('u', v); if (!r.ok) notify(DJ().errText(r.err), 'bad'); else { linkIn.value = ''; notify(r.started ? 'Memutar: ' + r.n : 'Masuk antrean: ' + r.n, 'good'); } } }, linkIn, h('button', { type: 'submit', class: 'vx-btn amber' }, 'Tambah'));
 
@@ -565,6 +595,7 @@
       const ERRT = { putar: 'Gagal diputar. Cek link-nya.', yt: 'Video ini tidak bisa diputar di sini.', api: 'Pemutar YouTube gagal dimuat. Cek koneksi.', link: 'Link tidak bisa dipakai.' };
       setText(npBy, !c ? 'Cari lagu di bawah, atau ketik !play <judul> di chat.' : c.err ? ERRT[c.err] || 'Lagu tidak dikenal.' : c.hidden ? 'Video disembunyikan, suara di HP ini berhenti.' : c.loading ? 'Memuat…' : c.by ? 'Diminta ' + c.by : '');
       vidBtn.hidden = !(c && c.yt);
+      duckBtn.setAttribute('aria-pressed', String(DJ().ducking()));
       if (c && c.yt) setText(vidBtn, c.hidden ? 'Tampilkan video' : 'Sembunyikan video');
       npBox.classList.toggle('playing', !!(c && !c.paused && !c.err));
       setIcon(bPlay.firstChild, c && !c.paused ? 'pause' : 'play'); bPlay.setAttribute('aria-label', c && !c.paused ? 'Jeda' : 'Putar'); bPlay.title = bPlay.getAttribute('aria-label');
@@ -595,6 +626,7 @@
       if (lsig !== libSig) {
         libSig = lsig; addBox.textContent = '';
         if (lib === 'y') { ytPanel(blocked); }
+        else if (lib === 'a') { audioPanel(blocked); }
         else if (lib === 'u') { addBox.appendChild(linkForm); linkIn.disabled = blocked; addBox.appendChild(h('p', { class: 'vx-note' }, 'Link video YouTube, atau link https langsung ke file audio atau radio. Spotify tidak bisa.')); }
         else (lib === 'b' ? DJ().tracks : DJ().radios).forEach((t) => {
           const b = ib('plus', 'Tambah ' + t.n, () => addKind(lib, t.id, b), 'sm add'); b.disabled = blocked;
@@ -662,7 +694,7 @@
     const update = () => {
       if (!V().members(V().room() || '').some((x) => x.uid === uid)) { closeSheet(); return; }
       const p = V().peers().find((x) => x.uid === uid);
-      setText(state, !p ? 'Menyambung…' : p.state === 'terhubung' ? 'Suara tersambung' : stateText[p.state] || '');
+      setText(state, !p ? 'Menyambung…' : p.state === 'terhubung' ? 'Suara tersambung langsung' : p.relay ? 'Suara lewat jalur cadangan' : stateText[p.state] || '');
     };
     return { update, shown: update };
   }

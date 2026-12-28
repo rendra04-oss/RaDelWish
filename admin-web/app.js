@@ -192,7 +192,7 @@
           h('button', { class: 'btn sm', type: 'button', onclick: async () => { const d = +muteD.value; await run(async () => { await put('mutes/' + uid, { until: d ? Date.now() + d : 0, t: SV }); await logA('bisukan', u.pid || uid); }, 'Dibisukan'); openPlayer(uid); } }, 'Bisukan'),
           h('button', { class: 'btn sm ok', type: 'button', onclick: async () => { await run(async () => { await del('mutes/' + uid); await logA('buka bisu', u.pid || uid); }, 'Bisu dicabut'); openPlayer(uid); } }, 'Cabut'))),
         sec('Ban akun', banR, banD, h('div', { class: 'row' },
-          h('button', { class: 'btn sm bad', type: 'button', onclick: async () => { const d = +banD.value; await run(async () => { await put('bans/' + uid, { r: banR.value.slice(0, 160), until: d ? Date.now() + d : 0, t: SV }); await post('cmd/' + uid, { k: 'kick', t: SV }); await logA('ban: ' + banR.value, u.pid || uid); }, 'Akun dibatasi'); openPlayer(uid); } }, 'Ban'),
+          h('button', { class: 'btn sm bad', type: 'button', onclick: async () => { const d = +banD.value; await run(async () => { await put('bans/' + uid, { r: banR.value.slice(0, 160), until: d ? Date.now() + d : 0, t: SV }); await logA('ban: ' + banR.value, u.pid || uid); }, 'Akun dibatasi'); openPlayer(uid); } }, 'Ban'),
           h('button', { class: 'btn sm ok', type: 'button', onclick: async () => { await run(async () => { await del('bans/' + uid); await logA('unban', u.pid || uid); }, 'Ban dicabut'); openPlayer(uid); } }, 'Cabut'))),
         sec('Lainnya', h('button', { class: 'btn sm', type: 'button', onclick: () => send('kick', 1, 'kick') }, 'Muat ulang paksa game pemain'),
           h('button', { class: 'btn sm', type: 'button', onclick: async () => { const n = prompt('Nama baru (maks 16)', u.n || ''); if (n) { await send('name', n.slice(0, 16), 'ganti nama ' + n); } } }, 'Ganti nama'))),
@@ -296,7 +296,7 @@
   PAGES.mod = async function (el) {
     const box = h('div', { class: 'chat' }), blist = h('div');
     el.appendChild(h('div', { class: 'card' }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h3', { text: 'Obrolan global (100 terakhir)' }),
-      h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => go('mod') }, 'Muat ulang'), h('button', { class: 'btn sm bad', onclick: async () => { if (!confirm('Hapus SEMUA chat?')) return; await run(async () => { await del('chat'); await logA('hapus semua chat'); }, 'Chat dibersihkan'); go('mod'); } }, 'Bersihkan semua'))), box));
+      h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => go('mod') }, 'Muat ulang'), h('button', { class: 'btn sm bad', onclick: async () => { if (!confirm('Hapus SEMUA chat?')) return; await run(async () => { const all = (await get('chat', { shallow: 'true' })) || {}; const o = {}; Object.keys(all).forEach((id) => (o[id] = null)); if (Object.keys(o).length) await patch('chat', o); /* aturan hanya mengizinkan hapus per pesan */ await logA('hapus semua chat'); }, 'Chat dibersihkan'); go('mod'); } }, 'Bersihkan semua'))), box));
     el.appendChild(h('div', { class: 'card', style: 'margin-top:.8rem' }, h('h3', { text: 'Akun dibatasi / dibisukan' }), blist));
     const chat = await run(() => lastN('chat', 100)); box.textContent = '';
     Object.entries(chat || {}).sort((a, b) => a[1].t - b[1].t).forEach(([id, m]) => box.appendChild(h('div', { class: 'l' }, h('span', { class: 't', text: new Date(m.t).toLocaleTimeString('id-ID') }), h('b', { text: m.n }), h('span', { class: 'm', text: m.m }),
@@ -312,16 +312,20 @@
   /* ================= ADMIN ================= */
   PAGES.admins = async function (el) {
     const list = h('div'), pidIn = h('input', { id: 'ad-pid', placeholder: 'ID Akun pemain, mis. RD-AB12-CD34' });
-    el.appendChild(h('div', { class: 'card' }, h('h3', { text: 'Daftar admin' }), list));
-    el.appendChild(h('div', { class: 'card', style: 'margin-top:.8rem' }, h('h3', { text: 'Tambah admin' }), h('p', { class: 'muted', text: 'Pemain harus sudah masuk dengan Google di game agar bisa jadi admin. Masukkan ID Akun-nya.' }), pidIn,
+    const roleIn = h('select', { id: 'ad-role' }, h('option', { value: 'dev' }, 'Developer'), h('option', { value: 'admin' }, 'Admin'));
+    const tell = (uid) => post('cmd/' + uid, { k: 'role', a: 1, t: SV, by: user.email || user.uid }).catch(() => {}); // game pemain langsung memeriksa haknya
+    el.appendChild(h('div', { class: 'card' }, h('h3', { text: 'Admin & developer' }), list));
+    el.appendChild(h('div', { class: 'card', style: 'margin-top:.8rem' }, h('h3', { text: 'Beri akses' }), h('p', { class: 'muted', text: 'Developer: alat untuk game miliknya sendiri. Admin: bisa mengatur semua pemain, dan harus sudah masuk dengan Google di game. Masukkan ID Akun-nya.' }), pidIn, roleIn,
       h('div', { class: 'row', style: 'margin-top:.6rem' }, h('button', { class: 'btn pri', onclick: async () => {
         const pid = pidIn.value.trim().toUpperCase(); const uid = await run(() => get('pidx/' + pid)); if (!uid) return toast('ID tidak ditemukan', true);
-        await run(async () => { await put('admins/' + uid, true); await logA('tambah admin', pid); }, 'Admin ditambahkan'); go('admins');
-      } }, 'Jadikan admin'))));
+        if (uid === user.uid) return toast('Itu akunmu sendiri', true);
+        const adm = roleIn.value === 'admin';
+        await run(async () => { await put('admins/' + uid, adm ? true : 'dev'); await tell(uid); await logA('tambah ' + (adm ? 'admin' : 'developer'), pid); }, 'Akses diberikan'); go('admins');
+      } }, 'Beri akses'))));
     const ad = (await run(() => get('admins'))) || {}; list.textContent = '';
     for (const uid of Object.keys(ad)) {
       const u = await get('users/' + uid).catch(() => null);
-      list.appendChild(h('div', { class: 'row', style: 'padding:.3rem 0;border-bottom:1px solid #1a3258' }, h('b', { text: u && u.n ? u.n : '(tanpa profil)' }), h('span', { class: 'mono muted', text: (u && u.pid) || uid }), uid === user.uid ? h('span', { class: 'tag ok', text: 'kamu' }) : h('button', { class: 'btn sm bad', onclick: async () => { if (!confirm('Cabut akses admin?')) return; await run(async () => { await del('admins/' + uid); await logA('cabut admin', (u && u.pid) || uid); }, 'Dicabut'); go('admins'); } }, 'Cabut')));
+      list.appendChild(h('div', { class: 'row', style: 'padding:.3rem 0;border-bottom:1px solid #1a3258' }, h('b', { text: u && u.n ? u.n : '(tanpa profil)' }), h('span', { class: 'tag' + (ad[uid] === true ? ' ok' : ' warn'), text: ad[uid] === true ? 'admin' : 'developer' }), h('span', { class: 'mono muted', text: (u && u.pid) || uid }), uid === user.uid ? h('span', { class: 'tag ok', text: 'kamu' }) : h('button', { class: 'btn sm bad', onclick: async () => { if (!confirm('Cabut akses akun ini?')) return; await run(async () => { await del('admins/' + uid); await tell(uid); await logA('cabut ' + (ad[uid] === true ? 'admin' : 'developer'), (u && u.pid) || uid); }, 'Dicabut'); go('admins'); } }, 'Cabut')));
     }
   };
 

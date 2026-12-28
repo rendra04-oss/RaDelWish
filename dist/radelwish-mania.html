@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=59;window.PA_BUILD=BUILD;window.PA_VERSION='4.10.1';
+(function(){var BUILD=60;window.PA_BUILD=BUILD;window.PA_VERSION='4.11.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -145,7 +145,7 @@ body[data-s="reel"] #stats { opacity: .35; transition: opacity .15s; }
 .slot.rodslot img { max-width: 92%; max-height: 86%; margin: 0; }
 .slot .sk { position: absolute; left: 3px; top: 1px; font-size: .5rem; line-height: .7rem; font-style: normal; color: var(--mut); font-weight: 900; }
 .slot .sw { position: absolute; left: 0; right: 0; bottom: 1px; font-size: .5rem; line-height: .7rem; text-align: center; font-weight: 900; color: #1c2c4c; white-space: nowrap; }
-.slot.empty { background: rgba(255, 255, 255, .25); border: 2px dashed rgba(255, 255, 255, .6); box-shadow: none; }
+.slot.empty { background: rgba(255, 255, 255, .25); border: 2px dashed rgba(255, 255, 255, .6); box-shadow: none; padding: 0; } /* padding: cegah gaya .empty (daftar kosong) membuat slot jadi tinggi */
 .slot.empty::after { content: '+'; color: rgba(255, 255, 255, .8); font-size: 1.1rem; font-weight: 900; }
 .slot.empty .sk { color: #fff; }
 .slot.sel { transform: translateY(-.55rem); border-color: var(--blue); box-shadow: inset 0 2px 0 #fff, 0 0 0 3px #fff, 0 0 14px 3px rgba(47, 134, 255, .85), 0 3px 0 rgba(20, 40, 80, .4); z-index: 2; }
@@ -321,6 +321,7 @@ body.hudedit #wtags, body.hudedit #gtags { opacity: .4; }
   #locchip { top: calc(var(--st) + 6px + 6.4rem); transform: none; left: calc(var(--sl) + 10px); }
   #stats { top: calc(var(--st) + 6px + 8.6rem); } #spop { top: calc(var(--st) + 6px + 11.8rem); }
   #hot { bottom: calc(var(--sb) + 11rem); } #bagbtn { bottom: calc(var(--sb) + 11rem); }
+  .qb { bottom: calc(var(--sb) + 11rem + var(--slot) + 4.6rem); } /* di atas hotbar, tidak menimpa slot & tas */
   #buffs { bottom: calc(var(--sb) + 11rem + var(--slot) + 1.05rem); }
   #target { bottom: calc(var(--sb) + 9.6rem); }
   #status { bottom: calc(var(--sb) + 11rem + var(--slot) + 2.6rem); max-width: 94vw; }
@@ -672,6 +673,12 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
 .vx-ib em, .vx-dbtn em, #vx-mini em { position: absolute; top: -5px; right: -2px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--vx-red); border: 2px solid #fff; color: #fff; font: normal 900 10px/14px var(--font); text-align: center; padding: 0 3px; box-sizing: border-box; }
 
 /* isi room: kotak anggota + tempat video YouTube */
+.vx-sw { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; font: 900 13px/1.3 var(--font); cursor: pointer; }
+.vx-sw i { flex: none; position: relative; width: 44px; height: 24px; border-radius: 12px; background: #2d4f83; }
+.vx-sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .12s; }
+.vx-sw[aria-pressed="true"] i { background: #23995f; }
+.vx-sw[aria-pressed="true"] i::after { left: 23px; }
+.vx-sw:focus-visible { outline: 2px solid #ffb52e; outline-offset: 2px; }
 .vx-mid { flex: 1; min-height: 0; display: flex; }
 .vx-mid > .vx-stage { min-width: 0; }
 .vx-vslot { flex: none; display: none; }
@@ -906,6 +913,28 @@ input.vx-in:disabled { opacity: .45; }
 
 .wtag.talk { box-shadow: 0 0 0 3px #3ddc84, 0 0 .8rem rgba(61, 220, 132, .9) !important; }
 .wtag.talk::after { content: '🔊'; margin-left: .25rem; font-size: .8em; }
+
+/* ---------- menu Kontrol (developer & admin) ---------- */
+.kn, .kns { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.kn .sub { margin: 0; }
+.kncard { background: linear-gradient(#fff, #f1f6fd); border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 2px 0 rgba(39, 80, 138, .18); padding: .55rem .65rem .65rem; display: flex; flex-direction: column; gap: .45rem; min-width: 0; flex: none; }
+.kncard h4 { margin: 0; color: var(--blue-d); }
+.kncard p { margin: 0; line-height: 1.35; }
+.kncard.warn { border-color: var(--cta); background: #fff4d6; }
+.kncard .setrow:last-child { border-bottom: 0; }
+.knrow { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; min-width: 0; }
+.knrow > input, .knrow > select, .knrow > .knf { flex: 1 1 9rem; min-width: 0; }
+.kn .btn.sm { min-height: 2.25rem; padding: .15rem .7rem; }
+.kn input[type=text], .kn select { min-height: 2.25rem; }
+.kn textarea { height: 3.8rem; font-size: .9em; word-break: normal; }
+.kngrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .4rem; }
+.knf { display: flex; flex-direction: column; gap: .15rem; font-size: .82em; font-weight: 900; color: var(--mut); min-width: 0; }
+.knpl { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.knpl b, .knpl small, .knmsg small { display: block; }
+.knpl small, .knmsg small { color: var(--mut); font-size: .8em; font-weight: 700; }
+.knmsg { display: flex; gap: .45rem; align-items: center; border-bottom: 1px solid var(--line); padding: .25rem 0; min-width: 0; }
+.knmsg .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.knmsg b { display: inline; }
 
 </style>
 </head>
@@ -5895,8 +5924,10 @@ PA.Net = (function () {
       fs.item = G.makeItem(f, G.devForce.mut || null, G.devForce.size || null);
       fs.item.rodds = ot; fs.item.odds = ot / Math.max(1, D.byRarity[f.rar].length); fs.item.dev = true; G.devForce = null;
     } else fs.item = G.rollCatch(c);
+    if (G.devActive && G.devActive()) fs.item.dev = true; /* hasil alat developer: tidak diumumkan & tidak masuk rekor */
     // menunggu lebih lama; makin langka ikannya makin lama gigitannya datang
     fs.biteIn = Math.max(3.2, (6 + Math.random() * 10) * (1 + D.FI[fs.item.id].ri * 0.1) / c.speed) * (fs.perfect ? 0.85 : 1);
+    if (G.devFast && G.devFast()) fs.biteIn = 0.7;
     G.setState('cast');
   };
   /* ---------- syarat joran, tarikan, dan tantangan minigame ---------- */
@@ -5991,6 +6022,7 @@ PA.Net = (function () {
   function updateReel(dt) {
     const r = fs.reel; if (!r) return;
     r.time += dt; if (r.msgT > 0) r.msgT -= dt;
+    if (G.devEasy && G.devEasy() && r.time > 0.5) return finishCatch();
     if (fs.auto) {
       fs.autoWait -= dt;
       r.prog = clamp(0.3 + (2.2 - Math.max(0, fs.autoWait)) * 0.1, 0.05, 0.9); r.round = Math.min(r.rounds, 1 + Math.floor((r.time / (2.2 + (r.rounds - 1) * 0.9 + 1.2)) * r.rounds));
@@ -7722,7 +7754,7 @@ PA.Play = (function () {
     let px = Wd.spawn.x, py = Wd.spawn.y;
     if (s.pos && typeof s.pos.x === 'number' && typeof s.pos.y === 'number' && !Wd.boxBlocked(s.pos.x, s.pos.y)) { px = s.pos.x; py = s.pos.y; }
     P.x = px; P.y = py; P.dir = 0; P.aim = Math.PI / 2;
-    pet.x = px - 12; pet.y = py + 4; trail = [];
+    pet.x = px - 18; pet.y = py - 4; trail = [];
     Play.mode = 'world'; Play.inited = true;
     const a = Wd.areaAt(P.x, P.y); P.area = a; G.area = a;
     PA.Audio.setLoc(Math.max(0, D.LOCS.indexOf(D.LI[a.loc] || D.LOCS[0])));
@@ -7782,7 +7814,7 @@ PA.Play = (function () {
   function updatePet(dt) {
     const sh = PA.petSheet && PA.petSheet(S().pet);
     const floats = sh && sh.floats;
-    const bx = { 0: -13, 1: 13, 2: 15, 3: -15 }[P.dir], by = { 0: -3, 1: 7, 2: 3, 3: 3 }[P.dir];
+    const bx = { 0: -20, 1: 20, 2: 21, 3: -21 }[P.dir], by = { 0: -9, 1: 7, 2: 2, 3: 2 }[P.dir]; /* cukup jauh supaya pet tidak menutupi badan */
     let tx = P.x + bx, ty = P.y + by + 3;
     const dx = tx - pet.x, dy = ty - pet.y, d = Math.hypot(dx, dy);
     pet.moving = false;
@@ -7902,7 +7934,7 @@ PA.Play = (function () {
       if (Play.mode !== 'aq') S().pos = { x: Math.round(P.x), y: Math.round(P.y) };
       Play.mode = 'aq';
       const sp = PA.Aqua.spawn(); P.x = sp.x; P.y = sp.y; P.dir = 1; P.aim = -Math.PI / 2;
-      pet.x = P.x; pet.y = P.y + 10; Play.near = null; areaT = 1;
+      pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null; areaT = 1;
       G.emit('aqenter');
     });
     PA.Audio.play('click');
@@ -7913,7 +7945,7 @@ PA.Play = (function () {
       const p = S().pos; const door = Wd.inter.find((i) => i.act === 'akuarium_room');
       P.x = door ? door.x : Wd.spawn.x; P.y = door ? door.y + 14 : Wd.spawn.y; P.dir = 0; P.aim = Math.PI / 2;
       if (p && Wd.boxBlocked(P.x, P.y)) { P.x = Wd.spawn.x; P.y = Wd.spawn.y; }
-      pet.x = P.x; pet.y = P.y + 10; Play.near = null; areaT = 1; P.area = null;
+      pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null; areaT = 1; P.area = null;
       G.emit('aqexit');
     });
     PA.Audio.play('back');
@@ -7932,7 +7964,7 @@ PA.Play = (function () {
     const go = () => {
       if (Wd.cur !== mid) Play.setMap(mid);
       const sp = Wd.shoreSpot(loc);
-      Play.mode = 'world'; P.x = sp.x; P.y = sp.y; P.dir = 0; pet.x = P.x; pet.y = P.y + 8; Play.near = null;
+      Play.mode = 'world'; P.x = sp.x; P.y = sp.y; P.dir = 0; pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null;
       // hadapkan ke air terdekat
       let best = 0, bd = 1e9;
       for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2, ct = Wd.castTarget(P.x, P.y, an, 70); const d = ct.first ? ct.first.d : 999; if (d < bd) { bd = d; best = an; } }
@@ -7944,7 +7976,7 @@ PA.Play = (function () {
     return true;
   };
   Play.teleportMapXY = function (mid, x, y) { const go = () => { if (Wd.cur !== mid) Play.setMap(mid); Play.teleportXY(x, y); S().pos = { x: Math.round(x), y: Math.round(y) }; }; if (Play.mode === 'aq') { Play.mode = 'world'; go(); return; } Play.startFade(go); };
-  Play.teleportXY = function (x, y) { P.x = x; P.y = y; pet.x = x; pet.y = y + 8; Play.near = null; };
+  Play.teleportXY = function (x, y) { P.x = x; P.y = y; pet.x = x - 16; pet.y = y - 4; Play.near = null; };
   /* tempatkan pemain (dipakai kapal): posisi + hadap + label area + cek tempat rahasia + simpan posisi */
   Play.placeAt = function (x, y, dir) {
     const AIMS = [Math.PI / 2, -Math.PI / 2, Math.PI, 0];
@@ -11493,7 +11525,7 @@ PA.Cloud = (function () {
     } else {
       b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Panduan bermain', h('small', null, 'Kontrol, hotbar, emote, dan tips.')), h('button', { class: 'btn sm cta', onclick: () => { U.close(); U.help(); } }, 'Buka')));
       b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Lihat tutorial lagi'), h('button', { class: 'btn sm', onclick: () => { U.close(); PA.UI.tutorial && PA.UI.tutorial(); } }, 'Tampilkan')));
-      b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Pembaruan game', h('small', null, 'Versi ' + (PA.OTA ? PA.OTA.version() : '') + (PA.OTA && PA.OTA.isApp() ? ' · diperbarui otomatis tanpa hapus APK.' : ' · versi web selalu terbaru.'))), h('button', { class: 'btn sm cta', onclick: () => { if (PA.OTA && PA.OTA.isApp()) PA.OTA.check(true, true); else location.reload(); } }, PA.OTA && PA.OTA.isApp() ? 'Cek & pasang' : 'Muat ulang')));
+      b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Pembaruan game', h('small', null, 'Versi ' + (PA.OTA ? PA.OTA.version() : '') + (PA.OTA && PA.OTA.isApp() ? ' · diperbarui otomatis tanpa hapus APK.' : ' · versi web selalu terbaru.'))), h('button', { class: 'btn sm cta', onclick: () => { if (PA.OTA && PA.OTA.isApp()) PA.OTA.check(true, true); else if (PA.OTA && PA.OTA.restart) PA.OTA.restart(); else location.reload(); } }, PA.OTA && PA.OTA.isApp() ? 'Cek & pasang' : 'Muat ulang')));
       b.appendChild(h('p', { class: 'small muted' }, 'RaDelWish MANIA v' + (window.PA_VERSION || '') + ' · Hotbar, pegang ikan & joran HD, editor HUD, emote, chat, dan pembaruan otomatis.'));
     }
   }
@@ -13275,6 +13307,213 @@ PA.Sail = (function () {
 })();
 
 ;
+/* js/vrelay.js */
+/* RaDelWish MANIA — jalur suara cadangan.
+   Kalau sambungan langsung antar HP gagal (mis. data seluler ke WiFi), suara dikirim dalam potongan kecil
+   lewat database game (kotak surat vsig). Tidak butuh server TURN, akun, atau pengaturan apa pun.
+   Kodek: Opus (WebCodecs) bila tersedia, kalau tidak IMA ADPCM 8 kHz. */
+(function () {
+  'use strict';
+  const PA = (window.PA = window.PA || {});
+  const R = (PA.VRelay = {});
+  const CHUNK = 0.3, PREROLL = 0.2, HANG = 0.6, VAD = 0.03, AHEAD = 0.25, MAXLAG = 1.4;
+  R.stats = { sent: 0, got: 0, played: 0, peak: 0, codec: '' };
+
+  const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 4096) s += String.fromCharCode.apply(null, u8.subarray(i, i + 4096)); return btoa(s); };
+  const unb64 = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+
+  /* ---------- kemampuan Opus ---------- */
+  let encOk = false, decOk = false, probed = null;
+  R.probe = function () {
+    if (probed) return probed;
+    probed = (async () => {
+      if (window.PA_VOICE_NOOPUS) return;
+      try { if (window.AudioDecoder && window.EncodedAudioChunk) decOk = !!(await AudioDecoder.isConfigSupported({ codec: 'opus', sampleRate: 48000, numberOfChannels: 1 })).supported; } catch (e) { decOk = false; }
+      try { if (window.AudioEncoder && window.AudioData) encOk = !!(await AudioEncoder.isConfigSupported({ codec: 'opus', sampleRate: 48000, numberOfChannels: 1, bitrate: 20000 })).supported; } catch (e) { encOk = false; }
+    })();
+    return probed;
+  };
+  R.canDecodeOpus = () => decOk;
+
+  /* ---------- IMA ADPCM ---------- */
+  const STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
+  const IDX = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8];
+  function stepOnce(st, code) {
+    const step = STEP[st.i];
+    let diff = step >> 3;
+    if (code & 4) diff += step;
+    if (code & 2) diff += step >> 1;
+    if (code & 1) diff += step >> 2;
+    st.p = Math.max(-32768, Math.min(32767, st.p + (code & 8 ? -diff : diff)));
+    st.i = Math.max(0, Math.min(88, st.i + IDX[code]));
+  }
+  /* kepala 4 byte: prediktor (int16), indeks, sisa (0/1 = jumlah sampel ganjil) */
+  R.adpcmEncode = function (pcm, st) {
+    const out = new Uint8Array(4 + Math.ceil(pcm.length / 2));
+    out[0] = st.p & 255; out[1] = (st.p >> 8) & 255; out[2] = st.i; out[3] = pcm.length & 1;
+    for (let n = 0; n < pcm.length; n++) {
+      const s = Math.max(-32768, Math.min(32767, Math.round(pcm[n] * 32767)));
+      let d = s - st.p, code = 0;
+      if (d < 0) { code = 8; d = -d; }
+      let step = STEP[st.i];
+      if (d >= step) { code |= 4; d -= step; }
+      step >>= 1; if (d >= step) { code |= 2; d -= step; }
+      step >>= 1; if (d >= step) code |= 1;
+      stepOnce(st, code);
+      out[4 + (n >> 1)] |= n & 1 ? code << 4 : code;
+    }
+    return out;
+  };
+  R.adpcmDecode = function (u8) {
+    if (!u8 || u8.length < 5) return new Float32Array(0);
+    const st = { p: (u8[0] | (u8[1] << 8)) << 16 >> 16, i: Math.min(88, u8[2]) };
+    const len = (u8.length - 4) * 2 - (u8[3] & 1), out = new Float32Array(len);
+    for (let n = 0; n < len; n++) { const b = u8[4 + (n >> 1)]; stepOnce(st, n & 1 ? b >> 4 : b & 15); out[n] = st.p / 32768; }
+    return out;
+  };
+  /* turunkan laju sampel dengan rata-rata jendela (cukup untuk suara bicara) */
+  function downsample(x, from, to) {
+    const ratio = from / to, n = Math.floor(x.length / ratio), out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = Math.floor(i * ratio), b = Math.max(a + 1, Math.min(x.length, Math.floor((i + 1) * ratio)));
+      let s = 0; for (let j = a; j < b; j++) s += x[j];
+      out[i] = s / (b - a);
+    }
+    return out;
+  }
+  const join = (list, len) => { const o = new Float32Array(len); let at = 0; for (const a of list) { o.set(a, at); at += a.length; } return o; };
+
+  /* ---------- perekam: memotong suara jadi paket, hanya saat bicara ----------
+     opt: { useOpus(): boolean, gate(): boolean, onChunk(paket) }
+     gate() true = suara orang lain sedang diputar; ambang dinaikkan supaya gemanya tidak ikut terkirim balik */
+  R.capture = function (ac, stream, opt) {
+    let src, node, sink, closed = false;
+    let buf = [], bufLen = 0, pre = [], preLen = 0, voicedUntil = 0, talking = false, clock = 0;
+    let enc = null, out = [], chain = Promise.resolve(), ts = 0;
+    const ad = { p: 0, i: 0 };
+    const rate = ac.sampleRate;
+    function opusEncoder() {
+      if (enc && enc.state === 'configured') return enc;
+      enc = new AudioEncoder({
+        output: (c) => { const u = new Uint8Array(c.byteLength); c.copyTo(u); out.push(b64(u)); },
+        error: (e) => { console.warn('relay opus', e && e.message); encOk = false; }
+      });
+      enc.configure({ codec: 'opus', sampleRate: rate, numberOfChannels: 1, bitrate: 20000 });
+      return enc;
+    }
+    function emit(pcm) {
+      if (closed) return;
+      chain = chain.then(async () => {
+        if (closed) return;
+        if (encOk && opt.useOpus()) {
+          try {
+            const e = opusEncoder(); out = [];
+            const data = new AudioData({ format: 'f32-planar', sampleRate: rate, numberOfFrames: pcm.length, numberOfChannels: 1, timestamp: ts, data: pcm });
+            ts += Math.round((pcm.length / rate) * 1e6);
+            e.encode(data); data.close();
+            await e.flush();
+            if (out.length && !closed) { R.stats.codec = 'opus'; R.stats.sent++; opt.onChunk({ c: 'o', s: +(pcm.length / rate).toFixed(3), p: out }); }
+            return;
+          } catch (x) { console.warn('relay opus', x && x.message); encOk = false; }
+        }
+        const low = downsample(pcm, rate, 8000);
+        R.stats.codec = 'adpcm'; R.stats.sent++;
+        opt.onChunk({ c: 'a', s: +(low.length / 8000).toFixed(3), d: b64(R.adpcmEncode(low, ad)) });
+      }).catch(() => {});
+    }
+    function flush() { if (!bufLen) return; const pcm = join(buf, bufLen); buf = []; bufLen = 0; emit(pcm); }
+    function feed(x) {
+      clock += x.length / rate;
+      let mx = 0; for (let i = 0; i < x.length; i++) { const v = x[i] < 0 ? -x[i] : x[i]; if (v > mx) mx = v; }
+      if (mx > (opt.gate && opt.gate() ? VAD * 3 : VAD)) voicedUntil = clock + HANG;
+      const on = clock < voicedUntil;
+      const copy = new Float32Array(x);
+      if (on) {
+        if (!talking) { talking = true; buf = pre; bufLen = preLen; pre = []; preLen = 0; }
+        buf.push(copy); bufLen += copy.length;
+        if (bufLen >= rate * CHUNK) flush();
+      } else {
+        if (talking) { talking = false; flush(); }
+        pre.push(copy); preLen += copy.length;
+        while (pre.length && preLen - pre[0].length >= rate * PREROLL) preLen -= pre.shift().length;
+      }
+    }
+    try {
+      src = ac.createMediaStreamSource(stream);
+      node = ac.createScriptProcessor(2048, 1, 1);
+      sink = ac.createGain(); sink.gain.value = 0;
+      node.onaudioprocess = (e) => { if (!closed) feed(e.inputBuffer.getChannelData(0)); };
+      src.connect(node); node.connect(sink); sink.connect(ac.destination);
+    } catch (e) { console.warn('relay rekam', e && e.message); return null; }
+    return {
+      close() {
+        closed = true;
+        try { node.onaudioprocess = null; src.disconnect(); node.disconnect(); sink.disconnect(); } catch (e) { /* abaikan */ }
+        try { if (enc && enc.state !== 'closed') enc.close(); } catch (e) { /* abaikan */ }
+      }
+    };
+  };
+
+  /* ---------- pemutar per orang, dengan penyangga anti putus-putus ---------- */
+  R.player = function (ac) {
+    const gain = ac.createGain(); gain.connect(ac.destination);
+    let next = 0, closed = false, dec = null, frames = [], frameLen = 0, frameRate = 48000, chain = Promise.resolve(), ts = 0;
+    function play(pcm, rate) {
+      if (closed || !pcm.length) return;
+      const now = ac.currentTime;
+      if (next < now + 0.02) next = now + AHEAD; // baru mulai atau kehabisan: isi penyangga dulu
+      else if (next > now + MAXLAG) return;        // terlalu tertinggal: buang supaya tidak makin telat
+      const b = ac.createBuffer(1, pcm.length, rate); b.getChannelData(0).set(pcm);
+      const s = ac.createBufferSource(); s.buffer = b; s.connect(gain); s.start(next);
+      next += b.duration; R.stats.played++;
+      let mx = 0; for (let i = 0; i < pcm.length; i += 7) { const v = pcm[i] < 0 ? -pcm[i] : pcm[i]; if (v > mx) mx = v; }
+      if (mx > R.stats.peak) R.stats.peak = mx;
+    }
+    function decoder() {
+      if (dec && dec.state === 'configured') return dec;
+      dec = new AudioDecoder({
+        output: (a) => {
+          try {
+            const o = { planeIndex: 0, format: 'f32-planar' }, f = new Float32Array(a.numberOfFrames);
+            a.copyTo(f, o); frameRate = a.sampleRate; frames.push(f); frameLen += f.length;
+          } catch (e) { console.warn('relay dekode', e && e.message); } finally { a.close(); }
+        },
+        error: (e) => console.warn('relay dekode', e && e.message)
+      });
+      dec.configure({ codec: 'opus', sampleRate: 48000, numberOfChannels: 1 });
+      return dec;
+    }
+    return {
+      push(list) {
+        if (closed || !Array.isArray(list)) return;
+        R.stats.got++;
+        chain = chain.then(async () => {
+          for (const m of list) {
+            if (closed || !m || typeof m !== 'object') continue;
+            if (m.c === 'a' && typeof m.d === 'string' && m.d.length < 8000) play(R.adpcmDecode(unb64(m.d)), 8000);
+            else if (m.c === 'o' && decOk && Array.isArray(m.p)) {
+              const d = decoder(); frames = []; frameLen = 0;
+              for (const p of m.p.slice(0, 40)) if (typeof p === 'string') { d.decode(new EncodedAudioChunk({ type: 'key', timestamp: ts, data: unb64(p) })); ts += 20000; }
+              await d.flush();
+              if (frameLen) play(join(frames, frameLen), frameRate);
+            }
+          }
+        }).catch((e) => console.warn('relay putar', e && e.message));
+      },
+      /* berapa milidetik lagi suara orang ini masih terdengar */
+      busyMs() { return closed ? 0 : Math.max(0, (next - ac.currentTime) * 1000); },
+      setVolume(v) { gain.gain.value = Math.max(0, Math.min(1, v)); },
+      close() {
+        closed = true;
+        try { gain.disconnect(); } catch (e) { /* abaikan */ }
+        try { if (dec && dec.state !== 'closed') dec.close(); } catch (e) { /* abaikan */ }
+      }
+    };
+  };
+  R.probe();
+})();
+
+;
 /* js/voice.js */
 /* RaDelWish MANIA — Voice room v2.
    Room dibuat pemain (disimpan di Firebase: vrooms), suara WebRTC antar pemain (mesh, maks. 8 orang) dengan
@@ -13293,7 +13532,6 @@ PA.Sail = (function () {
   const LOBBY = 'lobi', DEFCAP = 8, MAX_OWN = 3, SV = { '.sv': 'timestamp' };
   const LS_VOL = 'radelwish.voice.vol', LS_PV = 'radelwish.voice.pv';
   const STUN = ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
-  const LEGACY_TURN = { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' };
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* abaikan */ } };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -13310,6 +13548,9 @@ PA.Sail = (function () {
   let sigS = null, roomsT = 0, roomsOn = false, roomsBusy = false, roomsVer = 0, roomsWant = 0, roomsReady = false, roomsErr = '', lobbyTried = false, tickT = 0, needUnlock = false, lastErr = '';
   let iceList = null, iceAt = 0, iceInfo = { turn: false, src: '' };
   const peers = new Map(), rooms = new Map(), seen = new Set(), stash = new Map(), leftAt = new Map();
+  let cap = null, delQ = [], delT = 0;
+  const RL = () => PA.VRelay;
+  const myCaps = (q) => ({ o: RL() && RL().canDecodeOpus() ? 1 : 0, q });
 
   V.supported = () => !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   V.room = () => room;
@@ -13324,7 +13565,7 @@ PA.Sail = (function () {
   V.speakingSelf = () => mySpeaking && micOn();
   V.isSpeaking = (uid) => { if (!room) return false; if (uid === myUid()) return mySpeaking && micOn(); const p = peers.get(uid); return !!(p && p.speaking); };
   V.voiceVol = () => voiceVol;
-  V.diag = () => ({ turn: iceInfo.turn, src: iceInfo.src, peers: [...peers.values()].map((p) => ({ uid: p.uid, state: p.state, tries: p.tries })) });
+  V.diag = () => ({ turn: iceInfo.turn, src: iceInfo.src, peers: [...peers.values()].map((p) => ({ uid: p.uid, state: p.state, tries: p.tries, relay: p.relay })) });
   const micOn = () => !muted && !deaf && !listenOnly;
 
   /* ---------------- umur room: menit:detik -> jam -> hari -> bulan ---------------- */
@@ -13452,7 +13693,6 @@ PA.Sail = (function () {
         }
       }
     } catch (e) { /* config tidak terbaca: pakai bawaan */ }
-    servers.push(LEGACY_TURN);
     iceList = servers; iceAt = Date.now(); iceInfo = { turn: !!src, src };
     return servers;
   }
@@ -13475,7 +13715,7 @@ PA.Sail = (function () {
   }
   function stopMeter() { try { if (mySrc) mySrc.disconnect(); } catch (e) { /* abaikan */ } mySrc = null; myAn = null; }
   function applyMute() { if (local) local.getAudioTracks().forEach((t) => { t.enabled = micOn(); }); peers.forEach(applyVol); }
-  function applyVol(p) { if (p.el) { p.el.volume = clamp(p.vol * voiceVol, 0, 1); p.el.muted = deaf; } }
+  function applyVol(p) { if (p.el) { p.el.volume = clamp(p.vol * voiceVol, 0, 1); p.el.muted = deaf; } if (p.rl) p.rl.setVolume(deaf ? 0 : p.vol * voiceVol); }
   function pushState() { const n = NET(); if (n && room) n.setMe({ vr: room, vm: (muted || deaf || listenOnly) ? 1 : 0, vd: deaf ? 1 : 0 }); emit('state'); }
   V.toggleMute = function () { if (!room || listenOnly) return; if (deaf) { deaf = false; muted = false; } else muted = !muted; applyMute(); pushState(); };
   V.toggleDeaf = function () { if (!room) return; deaf = !deaf; applyMute(); pushState(); };
@@ -13511,13 +13751,23 @@ PA.Sail = (function () {
     const n = NET(), t = nowMs();
     Object.keys(tree).sort().forEach((k) => {
       if (seen.has(k)) return; seen.add(k);
-      n.api('DELETE', 'vsig/' + n.uid + '/' + k).catch(() => {});
       const m = tree[k];
+      if (m && m.k === 'a') dropLater(k); else n.api('DELETE', 'vsig/' + n.uid + '/' + k).catch(() => {});
       if (!m || typeof m !== 'object' || typeof m.f !== 'string' || typeof m.d !== 'string') return;
       if (t - (+m.t || 0) > 60000) return; // basi
       route(m);
     });
     if (seen.size > 600) { const a = [...seen]; a.slice(0, 300).forEach((x) => seen.delete(x)); }
+  }
+  function dropLater(k) {
+    delQ.push(k);
+    if (delT) return;
+    delT = setTimeout(() => {
+      delT = 0; const n = NET(), keys = delQ; delQ = [];
+      if (!n || n.status !== 'online' || !keys.length) return;
+      const body = {}; keys.forEach((x) => (body[x] = null));
+      n.api('PATCH', 'vsig/' + n.uid, body).catch(() => {});
+    }, 900);
   }
   function isMember(uid) {
     const n = NET(), p = n && n.ptree && n.ptree[uid];
@@ -13526,6 +13776,7 @@ PA.Sail = (function () {
   function route(m) {
     if (!room || m.r !== room || m.f === myUid()) return;
     let p = peers.get(m.f);
+    if (m.k === 'a') { if (p) relayIn(p, m); return; }
     if (!p) {
       if (m.k === 'b') return;
       if (!isMember(m.f)) { const a = stash.get(m.f) || []; a.push(Object.assign({ _at: Date.now() }, m)); stash.set(m.f, a.slice(-40)); return; }
@@ -13536,14 +13787,63 @@ PA.Sail = (function () {
   const nameOf = (uid) => { const n = NET(), p = n && n.ptree && n.ptree[uid]; return n && p ? n.cleanName(p.n) : 'Pemain'; };
   function handle(p, m) { p.rq = p.rq.then(() => processMsg(p, m)).catch((e) => console.warn('voice sinyal', e)); }
 
+  /* ---------------- jalur cadangan lewat database (vrelay.js) ---------------- */
+  function relayIn(p, m) {
+    if (p.state === 'terhubung' || !RL() || nowMs() - (+m.t || 0) > 8000) return;
+    let list; try { list = JSON.parse(m.d); } catch (e) { return; }
+    const ac = audioCtx(); if (!ac) return;
+    if (ac.state !== 'running' && !needUnlock) { needUnlock = true; emit('state'); }
+    if (!p.rl) { p.rl = RL().player(ac); applyVol(p); }
+    p.heardAt = Date.now(); p.rl.push(list);
+  }
+  function relaySend(chunk) { peers.forEach((p) => { if (p.relay) { p.rlQ.push(chunk); while (p.rlQ.length > 6) p.rlQ.shift(); pumpRelay(p); } }); }
+  /* satu kiriman berjalan per orang: di jaringan lambat potongan digabung, tidak menumpuk */
+  function pumpRelay(p) {
+    if (p.rlBusy || !p.rlQ.length) return;
+    const n = NET(); if (!n || n.status !== 'online' || !room || peers.get(p.uid) !== p) { p.rlQ.length = 0; return; }
+    const list = p.rlQ.splice(0); let body = JSON.stringify(list);
+    while (body.length > 7800 && list.length) { list.shift(); body = JSON.stringify(list); }
+    if (!list.length) return;
+    p.rlBusy = true;
+    n.api('POST', 'vsig/' + p.uid, { f: n.uid, r: room, k: 'a', d: body, s: p.sid, t: SV })
+      .catch((e) => { if (e && (e.status === 401 || e.status === 403)) lastErr = 'aturan'; })
+      .then(() => { p.rlBusy = false; pumpRelay(p); });
+  }
+  function relayTick(t) {
+    let need = false;
+    peers.forEach((p) => {
+      const want = !!p.relayCap && p.state !== 'terhubung' && !!p.downAt && t - p.downAt > (p.wasUp ? 3500 : 6000);
+      if (want !== p.relay) { p.relay = want; if (!want) p.rlQ.length = 0; emit('peers'); }
+      if (want) need = true;
+    });
+    if (need && local && !listenOnly && RL()) {
+      const ac = audioCtx();
+      if (!cap && ac) cap = RL().capture(ac, local, { useOpus: () => [...peers.values()].every((p) => !p.relay || (p.relayCap && p.relayCap.o)), gate: () => [...peers.values()].some((p) => p.rl && p.rl.busyMs() > 0), onChunk: relaySend });
+    } else stopCapture();
+  }
+  function stopCapture() { if (cap) { cap.close(); cap = null; } }
+  function dropPlayer(p) { if (p.rl) { p.rl.close(); p.rl = null; } p.relay = false; p.rlQ.length = 0; }
+  /* suara lebih tahan jaringan goyang: penyangga sedikit lebih panjang, bitrate hemat */
+  function tuneSenders(pc) {
+    try {
+      pc.getSenders().forEach((s) => {
+        if (!s.track) return;
+        const pr = s.getParameters(); if (!pr.encodings || !pr.encodings.length) return;
+        pr.encodings[0].maxBitrate = 32000; pr.encodings[0].priority = 'high'; pr.encodings[0].networkPriority = 'high';
+        s.setParameters(pr).catch(() => {});
+      });
+    } catch (e) { /* browser lama: biarkan */ }
+  }
+
   /* ---------------- peer ---------------- */
   function iceCfg() { return { iceServers: iceList || [{ urls: STUN }], bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 }; }
   function addPeer(uid, name) {
     let p = peers.get(uid); if (p) return p;
     const pv = pvols[uid];
-    p = { uid, name: name || 'Pemain', polite: String(myUid()) > String(uid), pc: null, sid: '', rsid: '', makingOffer: false, ignoreOffer: false, answering: false, remoteSet: false, gotOffer: false, politeStarted: false, early: {}, candBuf: [], candT: 0, q: Promise.resolve(), rq: Promise.resolve(), state: 'menyambung', since: Date.now(), el: null, recv: null, vol: pv != null ? clamp(+pv, 0, 1) : 1, level: 0, speaking: false, speakT: 0, tries: 0, wd: 0, dc: 0, waitT: 0, wasUp: false };
+    p = { uid, name: name || 'Pemain', polite: String(myUid()) > String(uid), pc: null, sid: '', rsid: '', makingOffer: false, ignoreOffer: false, answering: false, remoteSet: false, gotOffer: false, politeStarted: false, early: {}, candBuf: [], candT: 0, q: Promise.resolve(), rq: Promise.resolve(), state: 'menyambung', since: Date.now(), el: null, recv: null, vol: pv != null ? clamp(+pv, 0, 1) : 1, level: 0, speaking: false, speakT: 0, tries: 0, wd: 0, dc: 0, waitT: 0, wasUp: false, relayCap: null, relay: false, rl: null, rlQ: [], rlBusy: false, heardAt: 0, downAt: Date.now() };
     peers.set(uid, p);
     mkPC(p, '');
+    send(p, 'rc', myCaps(1));
     const pend = stash.get(uid); stash.delete(uid);
     if (pend) pend.forEach((m) => { if (Date.now() - m._at < 20000) handle(p, m); });
     emit('peers');
@@ -13569,7 +13869,7 @@ PA.Sail = (function () {
     armWD(p);
     return pc;
   }
-  function armWD(p) { clearTimeout(p.wd); p.wd = setTimeout(() => { if (peers.get(p.uid) === p && p.state !== 'terhubung') retry(p); }, 13000 + Math.min(p.tries, 4) * 2500); }
+  function armWD(p) { clearTimeout(p.wd); p.wd = setTimeout(() => { if (peers.get(p.uid) === p && p.state !== 'terhubung') retry(p); }, p.relay ? 45000 : 13000 + Math.min(p.tries, 4) * 2500); }
   function retry(p) {
     if (peers.get(p.uid) !== p) return;
     p.tries++;
@@ -13581,7 +13881,7 @@ PA.Sail = (function () {
     if (!adoptSid && p.polite) send(p, 'h', {});
   }
   V.reconnect = function (uid) { const p = peers.get(uid); if (p) { p.tries = 0; setState(p, 'menyambung'); rebuild(p); } };
-  function setState(p, s) { if (p.state === s) return; p.state = s; if (s === 'terhubung') { p.wasUp = true; p.tries = 0; } emit('peers'); }
+  function setState(p, s) { if (p.state === s) return; p.state = s; if (s === 'terhubung') { p.wasUp = true; p.tries = 0; p.downAt = 0; p.relay = false; p.rlQ.length = 0; } else if (!p.downAt) p.downAt = Date.now(); emit('peers'); }
   function onNeg(p, pc) {
     if (p.answering) return;
     if (p.polite && !p.gotOffer && !p.politeStarted) {
@@ -13602,20 +13902,21 @@ PA.Sail = (function () {
   }
   function onIce(p, pc) {
     const s = pc.iceConnectionState;
-    if (s === 'connected' || s === 'completed') { clearTimeout(p.dc); setState(p, 'terhubung'); }
+    if (s === 'connected' || s === 'completed') { clearTimeout(p.dc); setState(p, 'terhubung'); tuneSenders(pc); }
     else if (s === 'disconnected') {
       if (p.state === 'terhubung') setState(p, 'terputus');
-      clearTimeout(p.dc); p.dc = setTimeout(() => { if (p.pc === pc && pc.iceConnectionState === 'disconnected') iceRestart(p, pc); }, 3000);
+      clearTimeout(p.dc); p.dc = setTimeout(() => { if (p.pc === pc && pc.iceConnectionState === 'disconnected') iceRestart(p, pc); }, 4000);
     } else if (s === 'failed') { clearTimeout(p.dc); setState(p, 'terputus'); iceRestart(p, pc); }
   }
   function iceRestart(p, pc) {
     try { if (pc.restartIce) pc.restartIce(); } catch (e) { /* abaikan */ }
-    clearTimeout(p.wd); p.wd = setTimeout(() => { if (peers.get(p.uid) === p && p.state !== 'terhubung') retry(p); }, 8000);
+    clearTimeout(p.wd); p.wd = setTimeout(() => { if (peers.get(p.uid) === p && p.state !== 'terhubung') retry(p); }, p.relay ? 45000 : 8000);
   }
   function attachRemote(p, e) {
     const stream = e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]);
     if (!p.el) { const el = document.createElement('audio'); el.autoplay = true; el.setAttribute('playsinline', ''); el.style.display = 'none'; document.body.appendChild(el); p.el = el; }
     p.recv = e.receiver;
+    try { if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 200; if ('playoutDelayHint' in e.receiver) e.receiver.playoutDelayHint = 0.2; } catch (x) { /* abaikan */ }
     p.el.srcObject = stream; applyVol(p);
     const pr = p.el.play(); if (pr && pr.catch) pr.catch(() => { needUnlock = true; emit('state'); });
   }
@@ -13636,6 +13937,7 @@ PA.Sail = (function () {
     if (peers.get(p.uid) !== p) return;
     let d; try { d = JSON.parse(m.d); } catch (e) { return; }
     if (m.k === 'b') { if (!p.rsid || m.s === p.rsid) { clearTimeout(p.wd); setState(p, 'terputus'); leftAt.set(p.uid, Date.now()); closePeer(p.uid); } return; }
+    if (m.k === 'rc') { if (d) { p.relayCap = { o: !!d.o }; if (d.q) send(p, 'rc', myCaps(0)); } return; }
     if (m.k === 'h') { if (m.s !== p.rsid) { p.rsid = m.s; if (!p.polite) rebuild(p, ''); } return; }
     if (m.k === 'c') {
       if (m.s === p.rsid && p.remoteSet) await addCands(p, d);
@@ -13677,7 +13979,7 @@ PA.Sail = (function () {
   }
   function closePeer(uid) {
     const p = peers.get(uid); if (!p) return;
-    closePC(p); if (p.el) { p.el.remove(); p.el = null; }
+    closePC(p); dropPlayer(p); if (p.el) { p.el.remove(); p.el = null; }
     peers.delete(uid); emit('peers');
   }
 
@@ -13688,7 +13990,8 @@ PA.Sail = (function () {
     const tree = n.ptree || {}, t = nowMs(), want = new Set();
     for (const uid in tree) {
       const p = tree[uid]; if (uid === n.uid || !p || p.vr !== room) continue;
-      const tt = +p.t || 0; if (t - tt > 45000) continue;
+      const tt = +p.t || 0, old = peers.get(uid), alive = !!old && (old.state === 'terhubung' || Date.now() - old.heardAt < 20000);
+      if (t - tt > (alive ? 120000 : 45000)) continue;
       const la = leftAt.get(uid); if (la && tt < la - 1000) continue; // presence lama dari orang yang baru pamit
       want.add(uid);
     }
@@ -13711,17 +14014,19 @@ PA.Sail = (function () {
     if (myLevel > 0.06) mySpeakT = t;
     const nsp = t - mySpeakT < 320;
     if (nsp !== mySpeaking) { mySpeaking = nsp; emit('speaking'); }
+    relayTick(t);
     peers.forEach((p) => {
       if (p.pc && (p.pc.signalingState === 'closed' || p.pc.connectionState === 'closed') && !p.deadT) { p.deadT = 1; setTimeout(() => { p.deadT = 0; if (peers.get(p.uid) === p && p.pc && (p.pc.signalingState === 'closed' || p.pc.connectionState === 'closed')) retry(p); }, 400); }
       let lvl = 0;
       try { const ss = p.recv && p.recv.getSynchronizationSources ? p.recv.getSynchronizationSources() : null; if (ss && ss.length && pn - ss[0].timestamp < 700) lvl = ss[0].audioLevel || 0; } catch (e) { lvl = 0; }
       p.level = lvl;
       if (lvl > 0.015 && p.state === 'terhubung') p.speakT = t;
+      if (p.state !== 'terhubung' && p.rl && p.rl.busyMs() > 250) p.speakT = t;
       const sp = t - p.speakT < 350;
       if (sp !== p.speaking) { p.speaking = sp; emit('speaking'); }
     });
   }
-  V.peers = () => [...peers.values()].map((p) => ({ uid: p.uid, name: p.name, state: p.state, speaking: p.speaking, vol: p.vol, level: p.level, tries: p.tries, polite: p.polite }));
+  V.peers = () => [...peers.values()].map((p) => ({ uid: p.uid, name: p.name, state: p.state, relay: p.relay || (p.state !== 'terhubung' && Date.now() - p.heardAt < 8000), speaking: p.speaking, vol: p.vol, level: p.level, tries: p.tries, polite: p.polite }));
 
   /* ---------------- masuk / keluar ---------------- */
   V.join = async function (rid) {
@@ -13763,7 +14068,8 @@ PA.Sail = (function () {
   function leaveNow(why) {
     const rid = room; if (!rid) return;
     peers.forEach((p) => { try { send(p, 'b', {}); } catch (e) { /* abaikan */ } });
-    peers.forEach((p) => { closePC(p); if (p.el) { p.el.remove(); p.el = null; } });
+    stopCapture();
+    peers.forEach((p) => { closePC(p); dropPlayer(p); if (p.el) { p.el.remove(); p.el = null; } });
     peers.clear(); stash.clear();
     clearInterval(tickT); tickT = 0; stopMeter(); stopSignal();
     if (local) { local.getTracks().forEach((t) => t.stop()); local = null; }
@@ -13919,7 +14225,7 @@ PA.Sail = (function () {
 
   /* ---------------- pemutar ---------------- */
   let box = null, els = {}, player = null, ready = false, apiP = null, want = null, loaded = '';
-  let hidden = false, vol = 1, muted = false, stopT = 0, hintT = 0, lastSeek = 0, floatPos = lsGet(LS_POS);
+  let hidden = false, vol = 1, muted = false, stopT = 0, hintT = 0, lastSeek = 0, aligned = '', floatPos = lsGet(LS_POS);
   YT.onChange = null;
   const changed = () => { if (YT.onChange) safe(YT.onChange); };
 
@@ -14006,7 +14312,7 @@ PA.Sail = (function () {
     const W = window.innerWidth, H = window.innerHeight;
     let x, y, w, h;
     if (r) { x = r.x; y = r.y; w = r.w; h = r.h; } else {
-      w = 220; h = 236;
+      w = 204; h = 236;
       /* bawaan: kanan, jangan sampai menutup tombol pancing di bawah */
       const p = floatPos && isFinite(floatPos.x) && isFinite(floatPos.y) ? floatPos : { x: W - w - 8, y: Math.max(46, Math.min(Math.round(H * 0.22), H - h - 58)) };
       x = p.x; y = p.y;
@@ -14082,24 +14388,28 @@ PA.Sail = (function () {
       } else if (want.paused) {
         if (st === 1 || st === 2 || st === 3) { player.pauseVideo(); player.seekTo(pos, true); } else player.cueVideoById({ videoId: want.vid, startSeconds: Math.floor(pos) });
       } else {
-        if (Math.abs((player.getCurrentTime() || 0) - pos) > 1.5 || st === 0) player.seekTo(pos, true);
+        if (Math.abs((player.getCurrentTime() || 0) - pos) > 5 || st === 0) player.seekTo(pos, true);
         player.playVideo();
       }
     });
     applyVol(); armHint();
   }
-  /* kalau posisinya melenceng (buffering/iklan), geser lagi; paling sering 8 detik sekali */
+  /* Sekali diselaraskan saat mulai terdengar; setelah itu hanya kalau melenceng jauh (buffering/iklan),
+     paling sering 45 detik sekali. Terlalu rajin menggeser membuat lagu tersendat di jaringan lambat. */
   function drift() {
     if (!want || want.paused || !ready || hidden || document.hidden) return;
-    if (safe(() => player.getPlayerState()) !== 1 || Date.now() - lastSeek < 8000) return;
+    if (safe(() => player.getPlayerState()) !== 1) return;
+    const first = aligned !== want.vid;
+    if (!first && Date.now() - lastSeek < 45000) return;
+    aligned = want.vid;
     const t = safe(() => player.getCurrentTime()) || 0, p = want.pos(), d = safe(() => player.getDuration()) || 0;
-    if (Math.abs(t - p) > 3 && (!d || p < d - 2)) { lastSeek = Date.now(); safe(() => player.seekTo(p, true)); }
+    if (Math.abs(t - p) > (first ? 4 : 12) && (!d || p < d - 2)) { lastSeek = Date.now(); safe(() => player.seekTo(p, true)); }
   }
 
   /* w = { vid, title, paused, pos(), on(jenis, nilai) } */
   YT.load = function (w) {
     clearTimeout(stopT); build();
-    if (!want || want.vid !== w.vid) { lastSeek = 0; setHint(''); }
+    if (!want || want.vid !== w.vid) { lastSeek = 0; aligned = ''; setHint(''); }
     want = w;
     els.name.textContent = w.title; box.setAttribute('aria-label', 'Video YouTube: ' + w.title);
     apply(); changed();
@@ -14150,7 +14460,7 @@ PA.Sail = (function () {
   DJ.on = (e, f) => ((ev[e] = ev[e] || []).push(f), f);
   const emit = (e, d) => (ev[e] || []).forEach((f) => { try { f(d); } catch (x) { console.error(x); } });
 
-  const SV = { '.sv': 'timestamp' }, LS_VOL = 'radelwish.voice.music', MAX_Q = 30, MINE_MAX = 3, LOOK = 1.3;
+  const SV = { '.sv': 'timestamp' }, LS_VOL = 'radelwish.voice.music2', MAX_Q = 30, MINE_MAX = 3, LOOK = 1.3;
   const CHAT_MAX = 60, CHAT_KEEP = 45, BOT = 'RaDel Bot';
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* abaikan */ } };
@@ -14318,13 +14628,32 @@ PA.Sail = (function () {
 
   /* ---------------- keluaran audio (volume MEDIA) ---------------- */
   let ac = null, out = null, corsEl = null, corsNode = null, rawEl = null, suspT = 0;
-  let vol = clamp(+lsGet(LS_VOL, 0.7), 0, 1), needUnlock = false, lastErr = '';
+  /* bawaan lama 0,7 terlalu keras dibanding suara orang: diturunkan sekali, pilihan sendiri tetap dipakai */
+  const oldVol = +lsGet('radelwish.voice.music', 0.35);
+  let vol = clamp(+lsGet(LS_VOL, Math.abs(oldVol - 0.7) < 0.001 ? 0.35 : oldVol), 0, 1), needUnlock = false, lastErr = '';
+  if (!isFinite(vol)) vol = 0.35;
+  const DUCK = 0.25;
+  let duckOn = lsGet('radelwish.voice.duck', true) !== false, ducked = false, duckT = 0, duckUntil = 0;
+  const level = () => vol * (ducked ? DUCK : 1);
   const deaf = () => !!(VC() && VC().deaf && VC().deaf());
   function applyVol() {
-    if (out) out.gain.setTargetAtTime(deaf() ? 0 : Math.pow(vol, 1.6), ac.currentTime, 0.03);
-    if (rawEl) { rawEl.volume = vol; rawEl.muted = deaf(); }
-    if (Y()) Y().setVolume(vol, deaf());
+    if (out) out.gain.setTargetAtTime(deaf() ? 0 : Math.pow(vol, 1.6) * (ducked ? DUCK : 1), ac.currentTime, ducked ? 0.05 : 0.25);
+    if (rawEl) { rawEl.volume = level(); rawEl.muted = deaf(); }
+    if (Y()) Y().setVolume(level(), deaf());
   }
+  /* ada yang bicara -> musik dikecilkan, kembali pelan-pelan 0,9 detik setelah hening */
+  function duckTick() {
+    const v = VC(); let talk = false;
+    if (duckOn && v && v.room && v.room()) {
+      talk = v.peers().some((p) => p.speaking) || (v.speakingSelf() && v.level() > 0.14); /* ambang sendiri lebih tinggi: musik dari speaker ikut tertangkap mik */
+    }
+    const t = Date.now(); if (talk) duckUntil = t + 900;
+    const want = duckOn && t < duckUntil;
+    if (want !== ducked) { ducked = want; applyVol(); }
+  }
+  DJ.ducking = () => duckOn;
+  DJ.ducked = () => ducked;
+  DJ.setDucking = (on) => { duckOn = !!on; lsSet('radelwish.voice.duck', duckOn); duckTick(); emit('state'); };
   function ensureCtx() {
     if (ac) return ac;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
@@ -14372,7 +14701,7 @@ PA.Sail = (function () {
   function pump() {
     const c = cur; if (!c || c.paused || !c.ev || !ac || ac.state !== 'running') return;
     const want = posOf(c);
-    if (!c.bus || Math.abs(want - (ac.currentTime - c.t0)) > 0.35) { newBus(c); c.t0 = ac.currentTime - want; c.i = 0; }
+    if (!c.bus || Math.abs(want - (ac.currentTime - c.t0)) > 1.2) { newBus(c); c.t0 = ac.currentTime - want; c.i = 0; }
     const horizon = ac.currentTime - c.t0 + LOOK;
     while (c.i < c.ev.length && c.ev[c.i].s * c.spb < horizon) {
       const e = c.ev[c.i++];
@@ -14383,7 +14712,7 @@ PA.Sail = (function () {
     }
   }
   const urlOf = (c) => { if (c.kind === 'r') { const r = RADIOS.find((x) => x.id === c.id); return r ? r.u : ''; } return c.kind === 'u' && URL_RE.test(c.id) && !BLOCKED_RE.test(c.id) ? c.id : ''; };
-  function raw() { if (!rawEl) { rawEl = new Audio(); rawEl.preload = 'auto'; } rawEl.volume = vol; rawEl.muted = deaf(); return rawEl; }
+  function raw() { if (!rawEl) { rawEl = new Audio(); rawEl.preload = 'auto'; } rawEl.volume = level(); rawEl.muted = deaf(); return rawEl; }
   function playEl(c, el, url) {
     c.el = el; c.loading = true;
     el.onerror = () => {
@@ -14419,7 +14748,7 @@ PA.Sail = (function () {
   function startYT(c) {
     const y = Y(); if (!y) { c.err = 'yt'; return; }
     c.loading = !c.paused;
-    y.setVolume(vol, deaf());
+    y.setVolume(level(), deaf());
     y.load({ vid: c.id, title: c.name, paused: c.paused, pos: () => posOf(c), on: (type, v) => ytEvent(c, type, v) });
   }
   function ytEvent(c, type, v) {
@@ -14449,6 +14778,7 @@ PA.Sail = (function () {
     stop();
     cur = { sig, qid: np.k, kind: e.k, id: e.i, name: String(e.n || 'Lagu').slice(0, 60), by: String(e.by || '').slice(0, 16), paused, st: +np.st || 0, ps: +np.ps || 0, dur: 0, err: '' };
     if (e.k === 'b') { const t = TRACKS.find((x) => x.id === e.i); if (t) { cur.track = t; cur.dur = compose(t).dur; } else cur.err = 'lagu'; }
+    if (e.k === 'u') cur.dur = Math.max(0, +e.d || 0);
     if (e.k === 'y') { cur.dur = Math.max(0, +e.d || 0); startYT(cur); } else if (!paused) start(cur);
     if (!same) { emit('now', cur); localMsg((paused ? '\u266a Sedang dijeda: ' : '\u266a Memutar: ') + cur.name + (cur.by ? ' \u00b7 req ' + cur.by : '')); }
   }
@@ -14478,7 +14808,7 @@ PA.Sail = (function () {
       } else if (c.dur) {
         const p = posOf(c);
         if (p > c.dur + (host() ? 0.4 : 6)) advance(c);
-        else if (c.kind === 'u' && c.el && !c.el.paused && p < c.dur - 1 && Math.abs(c.el.currentTime - p) > 2.5) { try { c.el.currentTime = p; } catch (e) { /* abaikan */ } }
+        else if (c.kind === 'u' && c.el && !c.el.paused && p < c.dur - 1 && Math.abs(c.el.currentTime - p) > 10 && Date.now() - (c.seekAt || 0) > 30000) { c.seekAt = Date.now(); try { c.el.currentTime = p; } catch (e) { /* abaikan */ } }
       } else if (c.err && c.kind !== 'r' && host() && posOf(c) > 15 && queue().length > 1) advance(c);
     }
     emit('progress');
@@ -14523,10 +14853,10 @@ PA.Sail = (function () {
     closeStream(); stop(); data = {}; rid = r; lastErr = ''; advSig = ''; resetChat();
     ensureCtx(); clearTimeout(suspT); applyVol(); openStream();
     lastList = null; if (Y()) { Y().reset(); Y().key(); }
-    clearInterval(watchT); watchT = setInterval(watch, 500); emit('state'); emit('chat');
+    clearInterval(watchT); watchT = setInterval(watch, 500); clearInterval(duckT); duckT = setInterval(duckTick, 150); emit('state'); emit('chat');
   };
   DJ.exit = function () {
-    clearInterval(watchT); closeStream(); stop(); rid = ''; data = {}; lastErr = ''; needUnlock = false; resetChat(); lastList = null;
+    clearInterval(watchT); clearInterval(duckT); ducked = false; duckUntil = 0; closeStream(); stop(); rid = ''; data = {}; lastErr = ''; needUnlock = false; resetChat(); lastList = null;
     if (Y()) Y().reset();
     clearTimeout(suspT); suspT = setTimeout(() => { if (!rid && ac && ac.state === 'running') ac.suspend().catch(() => {}); }, 4000);
     emit('state'); emit('chat');
@@ -14567,7 +14897,7 @@ PA.Sail = (function () {
     if (kind === 'b') { const t = TRACKS.find((x) => x.id === id); return t ? { k: 'b', i: t.id, n: t.n } : null; }
     if (kind === 'r') { const r = RADIOS.find((x) => x.id === id); return r ? { k: 'r', i: r.id, n: r.n } : null; }
     const u = String(id || '').trim();
-    return URL_RE.test(u) && !BLOCKED_RE.test(u) ? { k: 'u', i: u, n: String(name || fileName(u)).slice(0, 60) } : null;
+    return URL_RE.test(u) && !BLOCKED_RE.test(u) ? Object.assign({ k: 'u', i: u, n: cut(String(name || fileName(u)), 60).trim() || 'Lagu' }, dur > 0 ? { d: Math.round(dur) } : {}) : null;
   }
   const mine = () => { const n = NET(); return (n ? queue().filter((x) => x.u === n.uid).length : 0) + adding; };
   /* host boleh selalu; anggota lain hanya saat request dibuka, paling banyak MINE_MAX lagu di antrean */
@@ -14662,14 +14992,14 @@ PA.Sail = (function () {
     penuh: 'Antrean penuh (maks. ' + MAX_Q + ').', jatah: 'Jatahmu penuh: maksimal ' + MINE_MAX + ' lagu di antrean.', request: 'Request sedang ditutup host.', host: 'Perintah ini khusus host.',
     nokey: 'Pencarian YouTube belum aktif: admin belum memasang API key.', kunci: 'API key YouTube ditolak. Admin perlu cek key-nya.', kuota: 'Jatah cari YouTube hari ini habis (reset sekitar jam 3 sore WIB). Link YouTube masih bisa.',
     video: 'Video itu tidak bisa diputar di luar YouTube.', playlist: 'Link playlist belum bisa. Kirim link satu video, atau tulis judulnya.',
-    aturan: 'Ditolak database. Rules Firebase terbaru belum di-Publish.', jaringan: 'Gagal mengirim. Cek koneksi.' };
+    aturan: 'Ditolak database. Rules Firebase terbaru belum di-Publish.', jaringan: 'Gagal mengirim. Cek koneksi.', audius: 'Pencarian musik tanpa video sedang tidak bisa dihubungi. Coba lagi.' };
   DJ.errText = (e) => ERR[e] || ERR.jaringan;
   const catalog = () => TRACKS.map((t) => ({ k: 'b', i: t.id, n: t.n, mood: t.mood })).concat(RADIOS.map((r) => ({ k: 'r', i: r.id, n: r.n, mood: 'Radio online' })));
   function find(q) {
     const all = catalog(), a = q.toLowerCase();
     return all.find((x) => x.i === a || x.n.toLowerCase() === a) || all.find((x) => x.n.toLowerCase().includes(a)) || all.find((x) => x.mood.toLowerCase().includes(a)) || null;
   }
-  const HELP = ['Perintah musik:', '!songs <judul>  cari lagu di YouTube', '!play <judul>  cari lalu langsung putar', '!play <nomor>  putar dari daftar !songs', '!play <link YouTube>  putar video itu',
+  const HELP = ['Perintah musik:', '!songs <judul>  cari lagu di YouTube', '!play <judul>  cari lalu langsung putar', '!audio <judul>  musik saja tanpa video (Audius)', '!play <nomor>  putar dari daftar !songs', '!play <link YouTube>  putar video itu',
     '(anggota: request, maks. ' + MINE_MAX + ' lagu)', '!request on/off  buka atau tutup request (host)', '!skip  lewati (host)', '!pause  !resume  jeda / lanjut (host)', '!stop  hentikan + kosongkan antrean (host)',
     '!loop off/one/queue  ulang lagu (host)', '!np  lagu sekarang', '!queue  antrean', '!help'].join('\n');
   const fmtT = (s) => (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') : Math.floor(s / 60)) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -14680,6 +15010,22 @@ PA.Sail = (function () {
   DJ.search = async function (q) {
     if (!Y()) return { ok: false, err: 'nokey' };
     try { return { ok: true, list: await Y().search(q) }; } catch (e) { return { ok: false, err: e && ERR[e.code] ? e.code : 'jaringan' }; }
+  };
+  /* ---------- musik tanpa video: Audius (layanan musik terbuka, tanpa kunci API) ---------- */
+  const AUDIUS = 'https://api.audius.co/v1/tracks/', APP = 'app_name=RaDelWishMANIA', AUDIUS_ID = /^[A-Za-z0-9]{3,20}$/;
+  DJ.audioUrl = (id) => AUDIUS + id + '/stream?' + APP;
+  DJ.searchAudio = async function (q) {
+    q = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!q) return { ok: true, list: [] };
+    const ab = new AbortController(), to = setTimeout(() => ab.abort(), 10000);
+    try {
+      const r = await fetch(AUDIUS + 'search?query=' + encodeURIComponent(q) + '&' + APP, { signal: ab.signal });
+      if (!r.ok) return { ok: false, err: 'audius' };
+      const j = await r.json();
+      const list = ((j && j.data) || []).filter((x) => x && AUDIUS_ID.test(String(x.id || '')) && x.is_streamable !== false && !x.is_stream_gated)
+        .slice(0, 8).map((x) => ({ i: DJ.audioUrl(x.id), n: cut(String(x.title || 'Lagu').replace(/\s+/g, ' ').trim(), 60).trim() || 'Lagu', c: cut(String((x.user && x.user.name) || ''), 40), d: Math.max(0, Math.round(+x.duration || 0)) }));
+      return { ok: true, list };
+    } catch (e) { return { ok: false, err: 'audius' }; } finally { clearTimeout(to); }
   };
   const short = (q) => (q.length > 40 ? cut(q, 39) + '\u2026' : q);
   DJ.isCommand = (text) => /^\s*[!/][a-z]/i.test(String(text || ''));
@@ -14708,6 +15054,15 @@ PA.Sail = (function () {
       if (!r.list.length) return no('Tidak ada hasil untuk "' + short(arg) + '".');
       lastList = r.list.map((x) => ({ k: 'y', i: x.v, n: x.n, d: x.d }));
       return ok('Hasil YouTube "' + short(arg) + '":\n' + r.list.map((x, i) => (i + 1) + '. ' + x.n + (x.d ? ' (' + fmtT(x.d) + ')' : x.live ? ' (LIVE)' : '')).join('\n') + '\nPutar dengan !play <nomor>');
+    }
+    if (cmd === 'audio' || cmd === 'a') {
+      if (!arg) return ok('Tulis judulnya, contoh: !audio dj santai');
+      const g = gate(); if (g) return no(DJ.errText(g));
+      const r = await DJ.searchAudio(arg);
+      if (!r.ok) return no(DJ.errText(r.err));
+      const f = r.list[0]; if (!f) return no('Tidak ada hasil tanpa video untuk "' + short(arg) + '". Coba !play ' + short(arg));
+      const a = await DJ.add('u', f.i, f.n, f.d);
+      return a.ok ? ok() : no(DJ.errText(a.err));
     }
     if (cmd === 'play' || cmd === 'p' || cmd === 'putar') {
       if (!arg) return host() ? hostOnly(() => DJ.resume()) : ok(HELP);
@@ -14860,6 +15215,7 @@ PA.Sail = (function () {
   /* ---------------- keadaan ---------------- */
   let root = null, els = {}, opened = false, view = 'list', sheet = '', tab = 'all', tickT = 0, watching = false, entering = false;
   let lastSeen = 0, unread = 0, sheetApi = null, ytLast = null;
+  let auLast = null;
   const cards = new Map(), tiles = new Map();
 
   UI.isOpen = () => opened;
@@ -14930,7 +15286,7 @@ PA.Sail = (function () {
 
   /* ---------------- tempat video YouTube ---------------- */
   const VID_H = 236; /* bingkai 4 + judul 32 + pemutar 200 */
-  const vidW = () => { const W = window.innerWidth; return W > window.innerHeight ? Math.round(Math.max(236, Math.min(356, W * 0.34))) : Math.min(356, W - 16); };
+  const vidW = () => 204; /* ukuran terkecil yang diizinkan YouTube: pemutar 200x200 + bingkai */
   /* posisi kotak video selama layar voice terbuka; null = melayang di atas game */
   UI.videoRect = function () {
     if (!opened || !root || view !== 'room') return null;
@@ -15131,8 +15487,9 @@ PA.Sail = (function () {
         t.mo.style.display = muted ? '' : 'none'; setIcon(t.mo, m.vd ? 'phonesoff' : 'micoff');
         t.tag.hidden = key !== host;
         face(t.av, m.me ? { me: true } : { ch: m.ch, cs: m.cs });
-        const s = !m.me && p && p.state !== 'terhubung' ? stateText[p.state] : !m.me && !p ? stateText.menyambung : '';
-        t.st.hidden = !s; setText(t.st, s || ''); t.el.classList.toggle('wait', !!s);
+        const via = !m.me && p && p.relay && p.state !== 'terhubung';
+        const s = via ? 'Jalur cadangan' : !m.me && p && p.state !== 'terhubung' ? stateText[p.state] : !m.me && !p ? stateText.menyambung : '';
+        t.st.hidden = !s; setText(t.st, s || ''); t.el.classList.toggle('wait', !!s && !via);
         t.el.classList.toggle('talk', V().isSpeaking(key));
         t.el.setAttribute('aria-label', m.n + (key === host ? ', host' : '') + (muted ? ', mik mati' : '') + (s ? ', ' + s : '') + (m.me ? '. Buka profil' : '. Atur suara'));
       }
@@ -15157,12 +15514,12 @@ PA.Sail = (function () {
   }
   function renderBanner() {
     if (!opened || view !== 'room') return;
-    const d = DJ(), st = d.state(), failed = V().peers().some((p) => p.state === 'gagal');
+    const d = DJ(), st = d.state(), failed = V().peers().some((p) => p.state === 'gagal' && !p.relay);
     let msg = '';
     if (!online()) msg = 'Koneksi terputus. Menyambung lagi…';
     else if (d.needUnlock() || V().needUnlock()) msg = 'Ketuk di mana saja untuk menyalakan suara.';
     else if (V().listenOnly()) msg = 'Mik tidak aktif, kamu hanya mendengar. Izinkan mikrofon lalu masuk lagi.';
-    else if (failed) msg = V().diag().turn ? 'Sebagian suara gagal tersambung. Ketuk kotaknya lalu Sambung ulang.' : 'Sebagian suara gagal. Jaringanmu mungkin butuh server TURN dari admin.';
+    else if (failed) msg = 'Sebagian suara belum tersambung. Minta temanmu memperbarui game, lalu ketuk kotaknya dan Sambung ulang.';
     else if (st.err === 'aturan') msg = 'Musik ditolak database. Rules Firebase terbaru belum di-Publish.';
     els.banner.hidden = !msg; setText(els.banner, msg);
   }
@@ -15288,12 +15645,14 @@ PA.Sail = (function () {
     const note = h('p', { class: 'vx-note' });
     const unlockBtn = h('button', { type: 'button', class: 'vx-btn amber wide', hidden: true }, 'Ketuk untuk menyalakan suara');
     const vols = h('div', { class: 'vx-vols' },
-      slider('Musik (volume media)', DJ().volume(), (v) => DJ().setVolume(v)),
-      slider('Suara orang (volume panggilan)', V().voiceVol(), (v) => V().setVoiceVol(v)));
+      slider('Volume musik', DJ().volume(), (v) => DJ().setVolume(v)),
+      slider('Volume suara orang', V().voiceVol(), (v) => V().setVoiceVol(v)));
+    const duckBtn = h('button', { type: 'button', class: 'vx-sw', onclick: () => { DJ().setDucking(!DJ().ducking()); update(); } }, h('span', null, 'Kecilkan musik saat ada yang bicara'), h('i', { 'aria-hidden': 'true' }));
+    vols.appendChild(duckBtn);
     const qBox = h('div', { class: 'vx-queue' });
     const addBox = h('div', { class: 'vx-add' });
     const tabs = h('div', { class: 'vx-tabs small', role: 'group', 'aria-label': 'Sumber lagu' });
-    const TABS = [['y', 'YouTube'], ['b', 'Bawaan'], ['r', 'Radio'], ['u', 'Link']];
+    const TABS = [['y', 'YouTube'], ['a', 'Tanpa video'], ['b', 'Bawaan'], ['r', 'Radio'], ['u', 'Link']];
     const tabBtns = TABS.map(([k, n]) => { const b = h('button', { type: 'button', class: 'vx-tab', onclick: () => { lib = k; libSig = null; update(); } }, n); tabs.appendChild(b); return [k, b]; });
     const added = (r) => { if (!r.ok) notify(DJ().errText(r.err), 'bad'); else notify(r.started ? 'Memutar: ' + r.n : 'Masuk antrean: ' + r.n, 'good'); };
     const addKind = async (kind, id, btn, name, dur) => {
@@ -15333,6 +15692,32 @@ PA.Sail = (function () {
         addBox.appendChild(h('div', { class: 'vx-song-row' }, h('span', { class: 'vx-qt' }, h('b', null, x.n), h('small', null, (x.d ? mmss(x.d) + ' \u00b7 ' : x.live ? 'LIVE \u00b7 ' : '') + x.c)), b));
       });
     }
+    /* musik tanpa video (Audius) */
+    let aSearching = false, aErr = '';
+    const aIn = h('input', { type: 'search', class: 'vx-in', placeholder: 'Judul lagu, mis. dj santai', 'aria-label': 'Cari musik tanpa video', autocomplete: 'off', enterkeyhint: 'search', maxlength: '80' });
+    aIn.value = auLast ? auLast.q : '';
+    const aBtn = h('button', { type: 'submit', class: 'vx-btn amber' }, 'Cari');
+    const aForm = h('form', { class: 'vx-form', onsubmit: async (e) => {
+      e.preventDefault();
+      const q = aIn.value.trim(); if (!q || aSearching) return;
+      aSearching = true; aErr = ''; auLast = null; libSig = null; aIn.blur(); update();
+      const r = await DJ().searchAudio(q);
+      aSearching = false; libSig = null;
+      if (r.ok) auLast = { q, list: r.list }; else aErr = DJ().errText(r.err);
+      update();
+    } }, aIn, aBtn);
+    function audioPanel(blocked) {
+      addBox.appendChild(aForm);
+      const note = (t) => addBox.appendChild(h('p', { class: 'vx-note', role: 'status' }, t));
+      if (aSearching) note('Mencari\u2026');
+      else if (aErr) note(aErr);
+      else if (!auLast) note('Musik saja, tanpa kotak video. Sumbernya Audius, jadi pilihan lagunya tidak selengkap YouTube.');
+      else if (!auLast.list.length) note('Tidak ada hasil. Coba kata lain, atau cari di tab YouTube.');
+      else auLast.list.forEach((x) => {
+        const b = ib('plus', 'Tambah ' + x.n, () => addKind('u', x.i, b, x.n, x.d), 'sm add'); b.disabled = blocked;
+        addBox.appendChild(h('div', { class: 'vx-song-row' }, h('span', { class: 'vx-qt' }, h('b', null, x.n), h('small', null, (x.d ? mmss(x.d) + ' \u00b7 ' : '') + x.c)), b));
+      });
+    }
     const linkIn = h('input', { type: 'url', class: 'vx-in', placeholder: 'https://… (YouTube, audio, radio)', 'aria-label': 'Link lagu', autocomplete: 'off' });
     const linkForm = h('form', { class: 'vx-form', onsubmit: async (e) => { e.preventDefault(); const v = linkIn.value.trim(); if (!v) return; const r = await DJ().add('u', v); if (!r.ok) notify(DJ().errText(r.err), 'bad'); else { linkIn.value = ''; notify(r.started ? 'Memutar: ' + r.n : 'Masuk antrean: ' + r.n, 'good'); } } }, linkIn, h('button', { type: 'submit', class: 'vx-btn amber' }, 'Tambah'));
 
@@ -15355,6 +15740,7 @@ PA.Sail = (function () {
       const ERRT = { putar: 'Gagal diputar. Cek link-nya.', yt: 'Video ini tidak bisa diputar di sini.', api: 'Pemutar YouTube gagal dimuat. Cek koneksi.', link: 'Link tidak bisa dipakai.' };
       setText(npBy, !c ? 'Cari lagu di bawah, atau ketik !play <judul> di chat.' : c.err ? ERRT[c.err] || 'Lagu tidak dikenal.' : c.hidden ? 'Video disembunyikan, suara di HP ini berhenti.' : c.loading ? 'Memuat…' : c.by ? 'Diminta ' + c.by : '');
       vidBtn.hidden = !(c && c.yt);
+      duckBtn.setAttribute('aria-pressed', String(DJ().ducking()));
       if (c && c.yt) setText(vidBtn, c.hidden ? 'Tampilkan video' : 'Sembunyikan video');
       npBox.classList.toggle('playing', !!(c && !c.paused && !c.err));
       setIcon(bPlay.firstChild, c && !c.paused ? 'pause' : 'play'); bPlay.setAttribute('aria-label', c && !c.paused ? 'Jeda' : 'Putar'); bPlay.title = bPlay.getAttribute('aria-label');
@@ -15385,6 +15771,7 @@ PA.Sail = (function () {
       if (lsig !== libSig) {
         libSig = lsig; addBox.textContent = '';
         if (lib === 'y') { ytPanel(blocked); }
+        else if (lib === 'a') { audioPanel(blocked); }
         else if (lib === 'u') { addBox.appendChild(linkForm); linkIn.disabled = blocked; addBox.appendChild(h('p', { class: 'vx-note' }, 'Link video YouTube, atau link https langsung ke file audio atau radio. Spotify tidak bisa.')); }
         else (lib === 'b' ? DJ().tracks : DJ().radios).forEach((t) => {
           const b = ib('plus', 'Tambah ' + t.n, () => addKind(lib, t.id, b), 'sm add'); b.disabled = blocked;
@@ -15452,7 +15839,7 @@ PA.Sail = (function () {
     const update = () => {
       if (!V().members(V().room() || '').some((x) => x.uid === uid)) { closeSheet(); return; }
       const p = V().peers().find((x) => x.uid === uid);
-      setText(state, !p ? 'Menyambung…' : p.state === 'terhubung' ? 'Suara tersambung' : stateText[p.state] || '');
+      setText(state, !p ? 'Menyambung…' : p.state === 'terhubung' ? 'Suara tersambung langsung' : p.relay ? 'Suara lewat jalur cadangan' : stateText[p.state] || '');
     };
     return { update, shown: update };
   }
@@ -15604,6 +15991,9 @@ PA.Sail = (function () {
   Ctl.voiceOn = () => Ctl.cfg.voice !== false;
   Ctl.muted = false; Ctl.banned = null;
 
+  /* lewat OTA.restart supaya halaman hasil pembaruan (blob:) tidak jadi halaman error */
+  const restart = () => { if (PA.OTA && PA.OTA.restart) PA.OTA.restart(); else location.reload(); };
+
   /* ---------- lapisan blokir (pemeliharaan / banned / versi) ---------- */
   function block(kind, title, msg, canRetry) {
     let el = document.getElementById('ctl-block');
@@ -15615,7 +16005,7 @@ PA.Sail = (function () {
     el.dataset.kind = kind; el.hidden = false;
     el.querySelector('h3').textContent = title; el.querySelector('p').textContent = msg;
     const bt = el.querySelector('.btns'); bt.textContent = '';
-    if (canRetry) { const b = document.createElement('button'); b.className = 'btn cta'; b.textContent = kind === 'ver' ? 'Muat ulang' : 'Coba lagi'; b.onclick = () => { if (kind === 'ver') { try { PA.OTA && PA.OTA.apply ? PA.OTA.apply() : location.reload(); } catch (e) { location.reload(); } } else pull(true); }; bt.appendChild(b); }
+    if (canRetry) { const b = document.createElement('button'); b.className = 'btn cta'; b.textContent = kind === 'ver' ? 'Muat ulang' : 'Coba lagi'; b.onclick = () => { if (kind === 'ver') { try { PA.OTA && PA.OTA.apply ? PA.OTA.apply() : restart(); } catch (e) { restart(); } } else if (N.status === 'off' || N.status === 'error') N.connect(); else pull(true); }; /* ban memutus sambungan, jadi sambungkan lagi */ bt.appendChild(b); }
   }
   function unblock(kind) { const el = document.getElementById('ctl-block'); if (el && !el.hidden && (!kind || el.dataset.kind === kind)) { el.hidden = true; } }
   Ctl.isBlocked = () => { const el = document.getElementById('ctl-block'); return !!(el && !el.hidden); };
@@ -15628,10 +16018,11 @@ PA.Sail = (function () {
   function applyCfg(c) {
     Ctl.cfg = c && typeof c === 'object' ? c : {};
     const m = Ctl.cfg.maint;
-    if (m && m.on) block('maint', 'Sedang pemeliharaan', String(m.msg || 'Game sedang dirapikan admin. Kembali sebentar lagi ya.').slice(0, 300), true);
+    const boss = !!(PA.Dev && PA.Dev.role() === 'admin'); /* admin tidak ikut terblokir, supaya bisa mematikan pemeliharaan dari dalam game */
+    if (m && m.on && !boss) block('maint', 'Sedang pemeliharaan', String(m.msg || 'Game sedang dirapikan admin. Kembali sebentar lagi ya.').slice(0, 300), true);
     else unblock('maint');
     const mb = +Ctl.cfg.minBuild || 0;
-    if (mb > (window.PA_BUILD | 0)) block('ver', 'Perlu pembaruan', 'Versi game ini sudah terlalu lama. Muat ulang untuk memperbarui otomatis.', true);
+    if (mb > (window.PA_BUILD | 0) && !boss) block('ver', 'Perlu pembaruan', 'Versi game ini sudah terlalu lama. Muat ulang untuk memperbarui otomatis.', true);
     else unblock('ver');
     const a = Ctl.cfg.ann;
     if (a && a.id && a.text && (!a.until || a.until > Date.now()) && lget('pa_ann') !== String(a.id)) {
@@ -15660,7 +16051,8 @@ PA.Sail = (function () {
       case 'loc': { if (!D.LI[a]) return false; if (!s.locs.includes(a)) s.locs.push(a); toast('Admin membuka lokasi', 'good'); return true; }
       case 'bait': { const id = a && a.id; if (!D.BI[id]) return false; s.baits[id] = (s.baits[id] || 0) + Math.round(num(a.n, 1, 9999)); toast('Admin memberi umpan', 'good'); return true; }
       case 'name': { s.name = N.cleanName(a); return true; }
-      case 'kick': setTimeout(() => location.reload(), 600); return true;
+      case 'role': if (PA.Dev) PA.Dev.refresh(); return true; /* hak developer/admin akun ini berubah */
+      case 'kick': if (!(c.t && N.now() - c.t > 120000)) setTimeout(restart, 600); return true; /* perintah basi diabaikan */
       default: return false;
     }
   }
@@ -15702,6 +16094,7 @@ PA.Sail = (function () {
     } finally { pulling = false; }
   }
   Ctl.pull = pull;
+  Ctl.reapply = () => applyCfg(Ctl.cfg);
 
   /* chat dibatasi bila admin menutup chat atau akun dibisukan */
   const say0 = N.say;
@@ -15734,6 +16127,478 @@ PA.Sail = (function () {
   N.on('status', (s) => { if (s === 'online') start(); else stop(); });
   N.on('account', () => { if (N.status === 'online') Ctl.registerNow(); });
   if (N.status === 'online') start();
+})();
+
+;
+/* js/devui.js */
+/* ============================================================
+   RaDelWish MANIA — Kontrol di dalam game
+   - Developer (disetujui admin): alat untuk game sendiri (koin, level, cuaca, ikan, dll.)
+   - Admin: panel lengkap untuk semua pemain (tanpa membuka web admin)
+   Peran dibaca dari admins/<uid>: true = admin, 'dev' = developer.
+   Admin memberikannya lewat ID akun. Pemain biasa tidak melihat apa pun dari berkas ini.
+   Server tetap memeriksa hak setiap perubahan.
+   ============================================================ */
+(function () {
+  'use strict';
+  const PA = window.PA, N = PA.Net, G = PA.G, D = PA.D, U = PA.UI, Ctl = PA.Ctl;
+  if (!N || !U || !Ctl) return;
+  const h = U.h, fmt = (n) => PA.fmt(+n || 0);
+  const Dev = (PA.Dev = {});
+  const SV = { '.sv': 'timestamp' };
+  const LS_POW = 'pa_devpow', LS_ROLE = 'pa_role';
+  const MULTS = [['luck', 'Luck'], ['speed', 'Gigit cepat'], ['xp', 'XP'], ['coin', 'Harga jual'], ['mut', 'Mutasi'], ['adm', 'Ikan ADMIN'], ['great', 'GREATEST']];
+  const WX = [['', 'Otomatis'], ['clear', 'Cerah'], ['rain', 'Hujan'], ['storm', 'Badai'], ['snow', 'Salju'], ['heat', 'Panas'], ['sakura', 'Sakura']];
+
+  let role = '', roleUid = '', checking = false;
+  Dev.role = () => role;
+  const has = () => role === 'admin' || role === 'dev';
+  const now = () => (N.now ? N.now() : Date.now());
+  const sfx = (k) => { try { PA.Audio.play(k); } catch (e) { /* abaikan */ } };
+
+  /* ---------- kekuatan developer (hanya berlaku di HP ini, hanya selama punya akses) ---------- */
+  const noPow = () => ({ m: {}, wx: '', easy: false, fast: false });
+  let pow = noPow();
+  try { const j = JSON.parse(localStorage.getItem(LS_POW) || 'null'); if (j && typeof j === 'object') pow = Object.assign(noPow(), j, { m: Object.assign({}, j.m) }); } catch (e) { /* abaikan */ }
+  const savePow = () => { try { localStorage.setItem(LS_POW, JSON.stringify(pow)); } catch (e) { /* abaikan */ } };
+  const resetPow = () => { pow = noPow(); savePow(); G.devForce = null; G.env.wTimer = 0; };
+  const mulOf = (k) => (has() && +pow.m[k] > 1 ? Math.min(1000, +pow.m[k]) : 1);
+  const rcm0 = G.rcm; G.rcm = (k) => (rcm0 ? rcm0(k) : 1) * mulOf(k);
+  const wx0 = G.forcedWeather; G.forcedWeather = () => (has() && pow.wx && G.WEATHER[pow.wx] ? pow.wx : wx0 ? wx0() : '');
+  G.devEasy = () => has() && !!pow.easy;
+  G.devFast = () => has() && !!pow.fast;
+  G.devActive = () => has() && (!!pow.easy || !!pow.fast || MULTS.some(([k]) => +pow.m[k] > 1));
+
+  /* ---------- peran ---------- */
+  function apply(r) {
+    if (r === role) return;
+    role = r; tab.hid = !r;
+    if (!r) { CACHE = {}; sel = ''; sec = 'saya'; if (curTab() === 'kontrol') U.close(); }
+    chip();
+    if (Ctl.reapply) Ctl.reapply();
+    redraw();
+  }
+  /* pemberitahuan hanya saat hak akunnya benar-benar berubah, bukan tiap membuka game */
+  function announce(r) {
+    let seen = ''; try { seen = localStorage.getItem(LS_ROLE) || ''; } catch (e) { /* abaikan */ }
+    if (r === seen) return;
+    try { localStorage.setItem(LS_ROLE, r); } catch (e) { /* abaikan */ }
+    if (r) U.toast((r === 'admin' ? 'Kamu admin.' : 'Kamu developer.') + ' Ketuk tombol mahkota untuk membuka Kontrol.', 'good');
+    else { resetPow(); U.toast('Akses developer/admin sudah dicabut', 'warn'); }
+  }
+  async function refreshRole() {
+    if (checking || N.status !== 'online' || !N.uid) return;
+    checking = true;
+    const uid = N.uid;
+    try {
+      const v = await N.api('GET', 'admins/' + uid);
+      if (uid !== N.uid) return;
+      roleUid = uid;
+      const r = v === true ? 'admin' : v === 'dev' ? 'dev' : '';
+      announce(r); apply(r);
+    } catch (e) { /* pakai peran terakhir */ }
+    finally { checking = false; }
+  }
+  Dev.refresh = refreshRole;
+  function accountChanged() { if (N.uid && roleUid && N.uid !== roleUid) apply(''); refreshRole(); }
+
+  /* hanya menggambar ulang menu Kontrol, dan tidak saat sedang mengetik */
+  function curTab() { const m = document.getElementById('modal'), b = document.getElementById('mbody'); return m && !m.hidden && b ? b.dataset.tab : ''; }
+  function redraw() {
+    if (curTab() !== 'kontrol') return;
+    const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    U.refresh();
+  }
+
+  /* ---------- tombol di HUD ---------- */
+  function chip() {
+    const box = document.getElementById('social'); if (!box) return;
+    let b = document.getElementById('btn-ctl');
+    if (!has()) { if (b) b.remove(); return; }
+    if (!b) {
+      b = h('button', { id: 'btn-ctl', class: 'rb', 'aria-label': 'Kontrol developer dan admin', onclick: () => { sfx('click'); U.open('kontrol'); } }, h('img', { src: PA.iconURL('crown'), alt: '' }));
+      box.appendChild(b);
+    }
+  }
+
+  /* ---------- bantuan tampilan ---------- */
+  const F = {}; // isian form tetap ada saat halaman digambar ulang
+  const inp = (key, ph, type, def) => {
+    if (F[key] === undefined && def !== undefined) F[key] = String(def);
+    const e = h('input', { type: 'text', placeholder: ph || '', 'data-k': key, autocomplete: 'off', inputmode: type === 'number' ? 'decimal' : null });
+    e.value = F[key] || ''; e.addEventListener('input', () => (F[key] = e.value)); return e;
+  };
+  const area = (key, ph, max) => { const t = h('textarea', { placeholder: ph, 'data-k': key, maxlength: max }); t.value = F[key] || ''; t.addEventListener('input', () => (F[key] = t.value)); return t; };
+  const pick = (key, opts, def, on) => {
+    if (F[key] === undefined) F[key] = String(def !== undefined ? def : opts.length ? opts[0][0] : '');
+    const s = h('select', { 'data-k': key }, opts.map(([v, l]) => h('option', { value: v }, l)));
+    s.value = F[key]; if (s.selectedIndex < 0 && opts.length) { s.selectedIndex = 0; F[key] = s.value; }
+    s.addEventListener('change', () => { F[key] = s.value; on && on(); }); return s;
+  };
+  const btn = (label, fn, cls, id) => h('button', { class: 'btn sm ' + (cls || ''), id, onclick: fn }, label);
+  const card = (title, ...kids) => h('div', { class: 'kncard' }, title ? h('h4', null, title) : null, kids);
+  const row = (...kids) => h('div', { class: 'knrow' }, kids);
+  const field = (label, el) => h('label', { class: 'knf' }, h('span', null, label), el);
+  const note = (t, cls) => h('p', { class: 'small ' + (cls || 'muted') }, t);
+  const toggle = (label, desc, on, fn, id) => h('div', { class: 'setrow' }, h('div', { class: 'lab' }, label, desc && h('small', null, desc)), h('button', { class: 'switch' + (on ? ' on' : ''), id, 'aria-label': label, 'aria-pressed': on ? 'true' : 'false', onclick: fn }));
+  const toNum = (v) => { const n = Number(v); return v !== '' && isFinite(n) ? n : null; };
+  const numOf = (key) => toNum(String(F[key] || '').replace(/[.,\s]/g, '')); // bilangan bulat, boleh ditulis 1.000.000
+  const dec = (key) => toNum(String(F[key] || '').trim().replace(',', '.')); // pecahan, mis. 1,5
+  const badNum = () => { sfx('error'); U.toast('Isi angkanya dulu', 'bad'); };
+  const when = (t) => (t ? new Date(t).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '-');
+  const ago = (t) => { if (!t) return '-'; const d = (now() - t) / 1000; return d < 90 ? 'baru saja' : d < 5400 ? Math.round(d / 60) + ' mnt lalu' : d < 129600 ? Math.round(d / 3600) + ' jam lalu' : Math.round(d / 86400) + ' hari lalu'; };
+  const DUR_BAN = [['3600000', '1 jam'], ['86400000', '1 hari'], ['604800000', '7 hari'], ['2592000000', '30 hari'], ['0', 'Permanen']];
+  const DUR_MUTE = [['600000', '10 menit'], ['3600000', '1 jam'], ['86400000', '1 hari'], ['604800000', '7 hari'], ['0', 'Permanen']];
+  const mutOpts = () => [['', 'Tanpa mutasi']].concat(D.MUTS.map((m) => [m.id, m.name]));
+  const sizeOpts = () => [['', 'Ukuran biasa']].concat(D.SIZES.map((m) => [m.id, m.name]));
+  const rarName = (f) => D.RAR[f.ri].name;
+
+  /* ============================================================
+     ALAT SAYA (developer & admin)
+     ============================================================ */
+  function done(msg) { G.save(); sfx('unlock'); U.toast(msg, 'good'); U.refresh(); }
+  function setLevel(n) {
+    const s = G.state; n = Math.max(1, Math.min(D.MAX_LV, Math.round(n)));
+    const up = n > s.lvl;
+    while (s.lvl < n) { s.lvl++; s.sp += 1 + (s.lvl % 5 === 0 ? 1 : 0); }
+    s.lvl = n; s.xp = 0;
+    if (up) G.emit('level', s.lvl);
+  }
+  const addAll = (list, ids) => ids.forEach((id) => { if (list.indexOf(id) < 0) list.push(id); });
+  const UNLOCK = {
+    joran: () => addAll(G.state.rods, D.RODS.map((r) => r.id)),
+    umpan: () => D.BAITS.forEach((x) => (G.state.baits[x.id] = (G.state.baits[x.id] || 0) + 100)),
+    peta: () => { const s = G.state; addAll(s.locs, D.LOCS.map((l) => l.id)); D.LOCS.forEach((l) => { if (l.hidden) s.found[l.id] = 1; }); (D.ISLES || []).forEach((i) => (s.found[i.id] = 1)); },
+    kapal: () => { const s = G.state; if (!Array.isArray(s.boats)) s.boats = []; addAll(s.boats, D.BOATS.map((b) => b.id)); if (!s.boat) s.boat = D.BOATS[D.BOATS.length - 1].id; },
+    pet: () => addAll(G.state.pets, D.PETS.map((p) => p.id)),
+    pakaian: () => { const s = G.state; if (!Array.isArray(s.cosOwn)) s.cosOwn = []; addAll(s.cosOwn, D.COSM.map((c) => c.id)); }
+  };
+  function setWeather(v) {
+    pow.wx = v; savePow();
+    if (v && G.WEATHER[v]) { G.env.weather = v; G.env.wTimer = 600; if (v !== 'clear') G.env.wk = v; G.emit('weather', v); }
+    else G.env.wTimer = 0;
+    sfx('click'); U.refresh();
+  }
+  function fishList(box) {
+    box.textContent = '';
+    const q = String(F.fq || '').trim().toLowerCase();
+    const all = D.FISH.filter((f) => f.rar !== 'trash' && (!q || f.name.toLowerCase().includes(q))).sort((a, b) => b.ri - a.ri || a.name.localeCompare(b.name));
+    all.slice(0, 12).forEach((f) => {
+      const mut = () => F.fmut || null, size = () => F.fsize || null;
+      box.appendChild(h('div', { class: 'item mini' },
+        h('div', { class: 'ic' }, h('img', { src: PA.fishURL(f, null), alt: '' })),
+        h('div', { class: 'grow' }, h('h4', null, f.name), h('p', { class: 'small', style: 'margin:0' }, rarName(f))),
+        h('div', { class: 'act knrow' },
+          btn('Pancing', () => { G.devForce = { id: f.id, mut: mut(), size: size() }; sfx('unlock'); U.toast('Lemparan berikutnya: ' + f.name, 'warn'); U.close(); }, 'cta'),
+          btn('Ke tas', () => { const it = G.makeItem(f, mut(), size()); it.dev = true; const kept = G.keep(it); done(kept ? f.name + ' masuk tas' : 'Tas penuh, ' + f.name + ' langsung dijual'); }))));
+    });
+    if (!all.length) box.appendChild(note('Tidak ada ikan dengan nama itu.'));
+    else if (all.length > 12) box.appendChild(note('Menampilkan 12 dari ' + all.length + '. Ketik nama untuk mencari.'));
+  }
+  function secMine(b) {
+    const s = G.state;
+    b.appendChild(note('Berlaku hanya untuk game di HP ini. Ikan hasil alat ini tidak diumumkan ke pemain lain.'));
+    b.appendChild(card('Koin, level, skill',
+      note(fmt(s.coins) + ' koin, level ' + s.lvl + ', ' + s.sp + ' poin skill'),
+      row(btn('+1 juta koin', () => { G.addCoins(1e6); done('+1 juta koin'); }, '', 'dv-c1'),
+        btn('+1 miliar koin', () => { G.addCoins(1e9); done('+1 miliar koin'); }),
+        btn('+10 level', () => { setLevel(s.lvl + 10); done('Level ' + s.lvl); }),
+        btn('+10 poin skill', () => { s.sp += 10; done('+10 poin skill'); })),
+      row(inp('mycoin', 'Jumlah koin', 'number'), btn('Set koin', () => { const n = numOf('mycoin'); if (n == null) return badNum(); s.coins = Math.max(0, Math.min(9e15, Math.round(n))); done('Koin diatur'); })),
+      row(inp('mylvl', 'Level 1–' + D.MAX_LV, 'number'), btn('Set level', () => { const n = numOf('mylvl'); if (n == null) return badNum(); setLevel(n); done('Level ' + s.lvl); }))));
+    const un = (label, k) => btn(label, () => { UNLOCK[k](); done(label + ' terbuka'); }, '', 'dv-un-' + k);
+    b.appendChild(card('Buka semua',
+      row(un('Joran', 'joran'), un('Umpan +100', 'umpan'), un('Peta', 'peta'), un('Kapal', 'kapal'), un('Pet', 'pet'), un('Pakaian', 'pakaian'),
+        btn('Semuanya', () => { Object.keys(UNLOCK).forEach((k) => UNLOCK[k]()); done('Semua terbuka'); }, 'cta', 'dv-un-all'))));
+    b.appendChild(card('Cuaca dan waktu',
+      row(WX.map(([v, l]) => btn(l, () => setWeather(v), pow.wx === v ? 'on' : '', 'dv-wx-' + (v || 'auto')))),
+      row([['Pagi', 0.04], ['Siang', 0.25], ['Sore', 0.46], ['Malam', 0.62]].map(([l, t]) => btn(l, () => { G.env.t = t; sfx('click'); U.toast('Waktu: ' + l, 'good'); })))));
+    b.appendChild(card('Pengganda pribadi',
+      h('div', { class: 'kngrid' }, MULTS.map(([k, l]) => {
+        F['my_' + k] = String(pow.m[k] || 1);
+        return field(l, pick('my_' + k, [1, 2, 5, 10, 100, 1000].map((v) => [String(v), '×' + v]), 1, () => { pow.m[k] = +F['my_' + k]; savePow(); }));
+      }))));
+    b.appendChild(card('Memancing',
+      toggle('Gigitan instan', 'Ikan langsung menggigit setelah lempar.', pow.fast, () => { pow.fast = !pow.fast; savePow(); sfx('click'); U.refresh(); }, 'dv-fast'),
+      toggle('Tarikan selalu berhasil', 'Ikan tidak bisa lepas dan senar tidak putus.', pow.easy, () => { pow.easy = !pow.easy; savePow(); sfx('click'); U.refresh(); }, 'dv-easy')));
+    const list = h('div', { class: 'list' });
+    const search = inp('fq', 'Cari nama ikan'); search.addEventListener('input', () => fishList(list));
+    b.appendChild(card('Ikan apa saja', search, row(pick('fmut', mutOpts()), pick('fsize', sizeOpts())), list));
+    fishList(list);
+    b.appendChild(card('Pindah tempat',
+      row(pick('tp', D.LOCS.map((l) => [l.id, l.name])), btn('Pergi', () => {
+        const id = F.tp; if (G.fs.st !== 'idle') return U.toast('Selesaikan memancing dulu', 'warn');
+        if (!G.state.locs.includes(id)) G.state.locs.push(id);
+        U.close(); PA.Play.teleportTo(id);
+      }, 'cta'))));
+  }
+
+  /* ============================================================
+     PANEL ADMIN
+     ============================================================ */
+  let CACHE = {}, sec = 'saya', sel = '';
+  const SECS = [['saya', 'Alat saya'], ['pemain', 'Pemain'], ['server', 'Server'], ['event', 'Event'], ['pesan', 'Pesan'], ['mod', 'Moderasi'], ['voice', 'Voice'], ['admin', 'Admin'], ['log', 'Log']];
+  const errText = (e) => (e && e.msg ? e.msg : e && (e.status === 401 || e.status === 403) ? 'Ditolak server. Masuk dengan Google memakai akun admin.' : 'Gagal: cek koneksi lalu coba lagi.');
+  const get = (p, q) => N.api('GET', p, undefined, q);
+  const lastN = (p, n) => get(p, { orderBy: '"t"', limitToLast: n });
+  const me = () => (N.account().email || N.uid || '').slice(0, 40);
+  const logA = (a, tg) => N.api('POST', 'alog', { by: me(), a: String(a).slice(0, 160), tg: tg ? String(tg).slice(0, 60) : null, t: SV }).catch(() => {});
+  const sendCmd = (uid, k, a) => N.api('POST', 'cmd/' + uid, { k, a, t: SV, by: me() });
+  async function act(fn, ok) {
+    try { await fn(); sfx('unlock'); if (ok) U.toast(ok, 'good'); return true; }
+    catch (e) { sfx('error'); U.toast(errText(e), 'bad'); return false; }
+  }
+  /* val: true = admin, 'dev' = developer, null = cabut */
+  async function setAccess(uid, val) {
+    if (val === null) await N.api('DELETE', 'admins/' + uid); else await N.api('PUT', 'admins/' + uid, val);
+    await sendCmd(uid, 'role', 1).catch(() => {});
+  }
+  const sure = (text, yes, fn) => U.ask(text, fn, { yes, cls: 'bad' });
+  const reload = (...keys) => { keys.forEach((k) => delete CACHE[k]); U.refresh(); };
+
+  /* ambil data sekali lalu simpan; gambar ulang tanpa mengambil lagi sampai dimuat ulang */
+  function need(box, key, fetcher, draw) {
+    const show = () => { box.textContent = ''; draw(CACHE[key]); };
+    if (CACHE[key] !== undefined) return show();
+    box.textContent = ''; box.appendChild(note('Memuat…'));
+    fetcher().then((v) => { CACHE[key] = v; if (box.isConnected) show(); }).catch((e) => {
+      if (!box.isConnected) return;
+      box.textContent = ''; box.appendChild(note(errText(e), 'bad')); box.appendChild(row(btn('Coba lagi', () => reload(key))));
+    });
+  }
+  const fetchUsers = async () => {
+    const [u, bans, mutes] = await Promise.all([lastN('users', 400), get('bans', { shallow: 'true' }), get('mutes', { shallow: 'true' })]);
+    const list = Object.entries(u || {}).filter(([, v]) => v && v.pid).map(([uid, v]) => Object.assign({ uid }, v)).sort((a, b) => (b.t || 0) - (a.t || 0));
+    list.forEach((p) => { p.ban = !!(bans && bans[p.uid]); p.mute = !!(mutes && mutes[p.uid]); });
+    return list;
+  };
+  function secPlayers(b) {
+    if (sel) return playerDetail(b, sel);
+    const search = inp('plq', 'Cari nama atau ID akun (RD-XXXX-XXXX)');
+    b.appendChild(row(search, btn('Muat ulang', () => reload('users'))));
+    const box = h('div', { class: 'list' }); b.appendChild(box);
+    const draw = (all) => {
+      box.textContent = '';
+      const q = String(F.plq || '').trim().toLowerCase();
+      const hit = all.filter((p) => !q || (p.n || '').toLowerCase().includes(q) || (p.pid || '').toLowerCase().includes(q) || p.uid.toLowerCase() === q);
+      hit.slice(0, 40).forEach((p) => box.appendChild(h('button', { class: 'item mini knpl', 'data-pid': p.pid, onclick: () => { sel = p.uid; sfx('click'); U.refresh(); } },
+        h('span', { class: 'grow' }, h('b', null, p.n || '?'), h('small', null, p.pid + ' · Lv ' + p.lv + ' · ' + fmt(p.co) + ' koin · ' + ago(p.t))),
+        p.ban ? h('span', { class: 'tag', style: 'color:#c0271b' }, 'BAN') : null, p.mute ? h('span', { class: 'tag', style: 'color:#a86a00' }, 'BISU') : null)));
+      if (hit.length > 40) box.appendChild(note('Menampilkan 40 dari ' + hit.length + '. Persempit pencarian.'));
+      if (!hit.length) {
+        box.appendChild(note('Tidak ada di ' + all.length + ' pemain terakhir aktif.'));
+        if (/^rd-[a-z0-9]{4}-[a-z0-9]{4}$/.test(q)) box.appendChild(row(btn('Cari ID ini di semua akun', () => act(async () => { const uid = await get('pidx/' + q.toUpperCase()); if (!uid) return U.toast('ID tidak ditemukan', 'bad'); sel = uid; U.refresh(); }))));
+      }
+    };
+    need(box, 'users', fetchUsers, draw);
+    search.addEventListener('input', () => { if (CACHE.users) draw(CACHE.users); });
+  }
+
+  function playerDetail(b, uid) {
+    b.appendChild(row(btn('← Daftar pemain', () => { sel = ''; sfx('back'); U.refresh(); }), btn('Muat ulang', () => reload('p:' + uid))));
+    const box = h('div', { class: 'kns' }); b.appendChild(box);
+    need(box, 'p:' + uid, async () => {
+      const soft = (x) => x.catch(() => null);
+      const [u, ban, mute, rl] = await Promise.all([get('users/' + uid), soft(get('bans/' + uid)), soft(get('mutes/' + uid)), soft(get('admins/' + uid))]);
+      return { u: u || {}, ban, mute, rl };
+    }, ({ u, ban, mute, rl }) => {
+      const who = u.pid || uid;
+      const info = h('table', { class: 't' }, [['ID akun', u.pid || '-'], ['Level', u.lv || '-'], ['Koin', fmt(u.co)], ['Perangkat', (u.pl || '?') + (u.g ? ', akun Google' : ', tamu') + ', build ' + (u.b || '?')], ['Terakhir', ago(u.t)],
+        ['Peran', rl === true ? 'Admin' : rl === 'dev' ? 'Developer' : 'Pemain'], ['Ban', ban ? (ban.until ? 'sampai ' + when(ban.until) : 'permanen') + (ban.r ? ' (' + ban.r + ')' : '') : 'tidak'], ['Bisu', mute ? (mute.until ? 'sampai ' + when(mute.until) : 'permanen') : 'tidak']]
+        .map(([a, v]) => h('tr', null, h('td', null, a), h('td', null, String(v)))));
+      box.appendChild(card(u.n || 'Pemain', info));
+      const send = (k, a, label) => act(async () => { await sendCmd(uid, k, a); await logA(label, who); }, 'Terkirim. Berlaku saat pemain online.');
+      const sendNum = (key, k, label) => { const n = numOf(key); if (n == null) return badNum(); send(k, Math.round(n), label + ' ' + Math.round(n)); };
+      box.appendChild(card('Kirim hadiah',
+        row(inp('p_coin', 'Koin (minus untuk ambil)', 'number'), btn('Kirim koin', () => sendNum('p_coin', 'coin', 'koin'), '', 'dv-p-coin')),
+        row(inp('p_sp', 'Poin skill', 'number'), btn('Kirim skill', () => sendNum('p_sp', 'sp', 'skill'))),
+        row(inp('p_xp', 'XP', 'number'), btn('Kirim XP', () => sendNum('p_xp', 'xp', 'xp')))));
+      const fishOpts = D.FISH.filter((f) => f.rar !== 'trash').sort((a, c) => c.ri - a.ri || a.name.localeCompare(c.name)).map((f) => [f.id, f.name + ' (' + rarName(f) + ')']);
+      box.appendChild(card('Ikan',
+        pick('p_fish', fishOpts), row(pick('p_mut', mutOpts()), inp('p_kg', 'Berat kg (opsional)', 'number')),
+        row(btn('Beri ke tas', () => send('fish', { id: F.p_fish, mut: F.p_mut || null, kg: dec('p_kg') || 0 }, 'ikan ' + F.p_fish), 'cta'),
+          btn('Paksa lemparan berikutnya', () => send('force', { id: F.p_fish, mut: F.p_mut || null }, 'paksa ikan ' + F.p_fish)))));
+      const items = D.RODS.map((r) => ['rod:' + r.id, 'Joran: ' + r.name]).concat(D.LOCS.map((l) => ['loc:' + l.id, 'Peta: ' + l.name]), D.BAITS.map((x) => ['bait:' + x.id, 'Umpan ×50: ' + x.name]));
+      box.appendChild(card('Buka atau beri barang', row(pick('p_item', items), btn('Beri', () => { const [k, id] = String(F.p_item).split(':'); send(k, k === 'bait' ? { id, n: 50 } : id, 'beri ' + id); }))));
+      box.appendChild(card('Pesan ke pemain', area('p_msg', 'Muncul di layar pemain', 300), row(btn('Kirim pesan', () => { const m = String(F.p_msg || '').trim(); if (!m) return U.toast('Pesannya masih kosong', 'bad'); send('msg', m.slice(0, 300), 'pesan'); }))));
+      const refresh = () => reload('p:' + uid, 'users', 'mod');
+      box.appendChild(card('Bisukan chat', row(pick('p_md', DUR_MUTE), btn('Bisukan', () => act(async () => { const d = +F.p_md; await N.api('PUT', 'mutes/' + uid, { until: d ? now() + d : 0, t: SV }); await logA('bisukan', who); }, 'Dibisukan').then(refresh)),
+        mute ? btn('Cabut bisu', () => act(async () => { await N.api('DELETE', 'mutes/' + uid); await logA('buka bisu', who); }, 'Bisu dicabut').then(refresh), 'ok') : null)));
+      const self = uid === N.uid;
+      box.appendChild(card('Ban akun', self ? note('Ini akunmu sendiri.') : [inp('p_why', 'Alasan (dilihat pemain)'),
+        row(pick('p_bd', DUR_BAN), btn('Ban', () => sure('Ban ' + (u.n || who) + '? Ia tidak bisa bermain online.', 'Ban', () => act(async () => { const d = +F.p_bd; await N.api('PUT', 'bans/' + uid, { r: String(F.p_why || '').slice(0, 160), until: d ? now() + d : 0, t: SV }); await logA('ban', who); }, 'Akun di-ban').then(refresh)), 'bad'),
+          ban ? btn('Cabut ban', () => act(async () => { await N.api('DELETE', 'bans/' + uid); await logA('unban', who); }, 'Ban dicabut').then(refresh), 'ok') : null)]));
+      box.appendChild(card('Lainnya',
+        row(inp('p_name', 'Nama baru (maks 16)'), btn('Ganti nama', () => { const n = String(F.p_name || '').trim().slice(0, 16); if (!n) return U.toast('Isi namanya dulu', 'bad'); send('name', n, 'ganti nama ' + n); })),
+        row(btn('Muat ulang paksa game pemain', () => send('kick', 1, 'kick')))));
+      const setR = (val, label) => sure(label + ' untuk ' + (u.n || who) + '?', 'Ya', () => act(async () => { await setAccess(uid, val); await logA(label, who); }, label + ' berhasil').then(() => reload('p:' + uid, 'admins', 'users')));
+      box.appendChild(card('Peran', self ? note('Peran akunmu sendiri tidak bisa diubah dari sini.') : [
+        note('Developer: alat untuk game miliknya sendiri. Admin: bisa mengatur semua pemain (harus masuk dengan Google).'),
+        row(rl !== 'dev' && rl !== true ? btn('Jadikan developer', () => setR('dev', 'Jadikan developer'), 'cta') : null,
+          rl !== true ? btn('Jadikan admin', () => setR(true, 'Jadikan admin')) : null,
+          rl ? btn(rl === true ? 'Cabut admin' : 'Cabut developer', () => setR(null, rl === true ? 'Cabut admin' : 'Cabut developer'), 'bad') : null)]));
+    });
+  }
+
+  const clampM = (v) => Math.max(0.05, Math.min(1000, v));
+  const fetchCfg = async () => {
+    const c = (await get('config/game')) || {};
+    MULTS.forEach(([k]) => (F['cf_' + k] = String(c[k] == null ? 1 : c[k])));
+    F.cf_min = String(c.minBuild || 0); F.cf_wx = c.weather || ''; F.cf_msg = (c.maint && c.maint.msg) || '';
+    CACHE.sw = { chat: c.chat !== false, voice: c.voice !== false, maint: !!(c.maint && c.maint.on) };
+    return c;
+  };
+  const applied = () => { if (Ctl.pull) Ctl.pull(true).catch(() => {}); };
+  function secServer(b) {
+    b.appendChild(row(btn('Muat ulang', () => reload('cfg'))));
+    const box = h('div', { class: 'kns' }); b.appendChild(box);
+    need(box, 'cfg', fetchCfg, () => {
+      const sw = CACHE.sw;
+      const flip = (k) => () => { sw[k] = !sw[k]; sfx('click'); U.refresh(); };
+      box.appendChild(card('Pengganda untuk semua pemain', note('1 = normal. Batas 0,05 sampai 1000. Sampai ke pemain dalam sekitar 25 detik.'),
+        h('div', { class: 'kngrid' }, MULTS.map(([k, l]) => field(l, inp('cf_' + k, '1', 'number'))))));
+      box.appendChild(card('Akses dan cuaca',
+        toggle('Obrolan global terbuka', null, sw.chat, flip('chat'), 'dv-sw-chat'),
+        toggle('Voice room terbuka', null, sw.voice, flip('voice'), 'dv-sw-voice'),
+        toggle('Mode pemeliharaan', 'Memblokir semua pemain kecuali admin.', sw.maint, flip('maint'), 'dv-sw-maint'),
+        area('cf_msg', 'Pesan pemeliharaan', 300),
+        field('Cuaca untuk semua pemain', pick('cf_wx', [['', 'Otomatis (acak)']].concat(WX.slice(1)))),
+        field('Versi minimum (build), 0 = mati', inp('cf_min', '0', 'number'))));
+      const save = () => act(async () => {
+        const o = {};
+        MULTS.forEach(([k]) => { const n = dec('cf_' + k); o[k] = n == null || n <= 0 ? 1 : clampM(n); });
+        o.chat = sw.chat; o.voice = sw.voice; o.maint = { on: sw.maint, msg: String(F.cf_msg || '').slice(0, 300) };
+        o.minBuild = Math.max(0, Math.round(numOf('cf_min') || 0)); o.weather = F.cf_wx || '';
+        await N.api('PATCH', 'config/game', o); await logA('simpan pengaturan: ' + JSON.stringify(o).slice(0, 120)); applied();
+      }, 'Pengaturan disimpan').then((ok) => ok && reload('cfg'));
+      box.appendChild(row(btn('Simpan pengaturan', () => {
+        const mb = Math.round(numOf('cf_min') || 0);
+        if (mb > (window.PA_BUILD | 0)) return sure('Build ' + mb + ' lebih baru dari game ini (build ' + (window.PA_BUILD | 0) + '). Semua pemain akan diblokir sampai ada versi itu. Lanjutkan?', 'Simpan', save);
+        if (sw.maint) return sure('Mode pemeliharaan akan memblokir semua pemain. Lanjutkan?', 'Simpan', save);
+        save();
+      }, 'cta', 'dv-save'), btn('Semua pengganda ke 1', () => { MULTS.forEach(([k]) => (F['cf_' + k] = '1')); U.refresh(); })));
+    });
+  }
+
+  const PRESETS = [['Double XP', { xp: 2 }], ['Hujan Luck', { luck: 2 }], ['ADMIN ×5', { adm: 5, luck: 1.5 }], ['Jual ×2', { coin: 2 }], ['Gigit kilat', { speed: 2 }]];
+  function secEvent(b) {
+    b.appendChild(row(btn('Muat ulang', () => reload('cfg'))));
+    const box = h('div', { class: 'kns' }); b.appendChild(box);
+    need(box, 'cfg', fetchCfg, (c) => {
+      const ev = c.ev && c.ev.until > now() ? c.ev : null;
+      box.appendChild(card('Event sekarang', ev ? [note(ev.name + ', sampai ' + when(ev.until) + ': ' + MULTS.filter(([k]) => ev[k] != null).map(([k, l]) => l + ' ×' + ev[k]).join(', '), ''),
+        row(btn('Hentikan', () => sure('Hentikan event "' + ev.name + '"?', 'Hentikan', () => act(async () => { await N.api('DELETE', 'config/game/ev'); await logA('hentikan event'); applied(); }, 'Event dihentikan').then(() => reload('cfg'))), 'bad'))] : note('Tidak ada event berjalan.')));
+      box.appendChild(card('Mulai event',
+        row(PRESETS.map(([l, v]) => btn(l, () => { F.ev_name = l; MULTS.forEach(([k]) => (F['ev_' + k] = String(v[k] || 1))); sfx('click'); U.refresh(); }))),
+        row(field('Nama', inp('ev_name', 'Nama event', 'text', 'Event Spesial')), field('Menit', inp('ev_min', '60', 'number', 60))),
+        h('div', { class: 'kngrid' }, MULTS.map(([k, l]) => field(l + ' ×', inp('ev_' + k, '1', 'number', 1)))),
+        row(btn('Mulai event', () => act(async () => {
+          const name = String(F.ev_name || '').trim().slice(0, 40) || 'Event';
+          const o = { name, until: now() + Math.max(1, dec('ev_min') || 60) * 60000, t: now() };
+          MULTS.forEach(([k]) => { const v = dec('ev_' + k); if (v != null && v > 0 && v !== 1) o[k] = clampM(v); });
+          await N.api('PUT', 'config/game/ev', o); await logA('mulai event ' + name); applied();
+        }, 'Event dimulai').then((ok) => ok && reload('cfg')), 'cta', 'dv-ev'))));
+    });
+  }
+
+  function secNews(b) {
+    b.appendChild(row(btn('Muat ulang', () => reload('cfg'))));
+    const box = h('div', { class: 'kns' }); b.appendChild(box);
+    need(box, 'cfg', fetchCfg, (c) => {
+      const a = c.ann;
+      box.appendChild(card('Pengumuman pop-up',
+        note(a ? 'Aktif: ' + (a.title || '') + ' — ' + String(a.text || '').slice(0, 80) : 'Belum ada pengumuman.'),
+        inp('an_title', 'Judul', 'text', 'Pengumuman'), area('an_text', 'Isi pengumuman, muncul sekali di layar tiap pemain', 400),
+        field('Berlaku (jam)', inp('an_h', '24', 'number', 24)),
+        row(btn('Kirim pengumuman', () => { const text = String(F.an_text || '').trim(); if (!text) return U.toast('Isinya masih kosong', 'bad'); act(async () => { await N.api('PUT', 'config/game/ann', { id: now(), title: String(F.an_title || 'Pengumuman').slice(0, 40), text: text.slice(0, 400), until: now() + Math.max(0.1, dec('an_h') || 24) * 3600e3 }); await logA('pengumuman'); applied(); }, 'Pengumuman dikirim').then((ok) => ok && reload('cfg')); }, 'cta'),
+          a ? btn('Hapus', () => act(async () => { await N.api('DELETE', 'config/game/ann'); await logA('hapus pengumuman'); }, 'Dihapus').then(() => reload('cfg')), 'bad') : null)));
+      const chat = inp('bc', 'Pesan ke obrolan global (maks 120)'); chat.maxLength = 120;
+      box.appendChild(card('Siaran ke obrolan global', chat, row(btn('Siarkan', () => { const m = String(F.bc || '').trim(); if (!m) return U.toast('Pesannya masih kosong', 'bad'); act(async () => { await N.api('POST', 'chat', { u: N.uid, n: 'ADMIN', m: m.slice(0, 120), t: SV }); await logA('siaran'); F.bc = ''; }, 'Terkirim').then(() => U.refresh()); }))));
+    });
+  }
+
+  function secMod(b) {
+    b.appendChild(row(btn('Muat ulang', () => reload('mod'))));
+    const box = h('div', { class: 'kns' }); b.appendChild(box);
+    need(box, 'mod', async () => { const [chat, bans, mutes] = await Promise.all([lastN('chat', 60), get('bans'), get('mutes')]); return { chat: chat || {}, bans: bans || {}, mutes: mutes || {} }; }, ({ chat, bans, mutes }) => {
+      const msgs = Object.entries(chat).sort((a, c) => c[1].t - a[1].t);
+      box.appendChild(card('Obrolan global terbaru', msgs.length ? msgs.map(([id, m]) => h('div', { class: 'knmsg' }, h('span', { class: 'grow' }, h('b', null, String(m.n || '?')), ' ' + String(m.m || ''), h('small', null, ago(m.t))),
+        btn('Hapus', () => act(async () => { await N.api('DELETE', 'chat/' + id); await logA('hapus chat', m.n); }, 'Pesan dihapus').then(() => reload('mod'))),
+        btn('Profil', () => { sel = String(m.u || ''); sec = 'pemain'; U.refresh(); }))) : note('Obrolan kosong.'),
+      msgs.length ? row(btn('Hapus semua di daftar ini', () => sure('Hapus ' + msgs.length + ' pesan terbaru?', 'Hapus', () => act(async () => { const o = {}; msgs.forEach(([id]) => (o[id] = null)); await N.api('PATCH', 'chat', o); await logA('hapus banyak chat'); }, 'Dihapus').then(() => reload('mod'))), 'bad')) : null));
+      const rows = Object.entries(bans).map(([u, v]) => ['bans', u, v]).concat(Object.entries(mutes).map(([u, v]) => ['mutes', u, v]));
+      box.appendChild(card('Akun di-ban atau dibisukan', rows.length ? rows.map(([k, u, v]) => h('div', { class: 'knmsg' },
+        h('span', { class: 'grow' }, h('b', null, k === 'bans' ? 'Ban' : 'Bisu'), ' ' + u.slice(0, 12) + '…', h('small', null, (v.r ? v.r + ' · ' : '') + (v.until ? 'sampai ' + when(v.until) : 'permanen'))),
+        btn('Cabut', () => act(async () => { await N.api('DELETE', k + '/' + u); await logA(k === 'bans' ? 'unban' : 'buka bisu', u); }, 'Dicabut').then(() => reload('mod', 'users'))),
+        btn('Profil', () => { sel = u; sec = 'pemain'; U.refresh(); }))) : note('Tidak ada.')));
+    });
+  }
+
+  const YT_KEY = /^[\w-]{20,100}$/;
+  function secVoice(b) {
+    b.appendChild(row(btn('Muat ulang', () => reload('voice'))));
+    const box = h('div', { class: 'kns' }); b.appendChild(box);
+    need(box, 'voice', async () => { const c = (await get('config/voice')) || {}; F.vo_yt = c.yt || ''; F.vo_mk = c.mk || ''; F.vo_ice = c.ice || ''; return c; }, () => {
+      box.appendChild(card('Pencarian lagu YouTube', note('API key dari Google Cloud Console (YouTube Data API v3). Dipakai perintah !songs dan !play.'), inp('vo_yt', 'AIza…')));
+      box.appendChild(card('Server TURN (boleh kosong)', note('Kalau kosong, suara yang tidak bisa tersambung langsung otomatis lewat jalur cadangan.'), inp('vo_mk', 'URL atau API key metered.ca'), area('vo_ice', 'Atau daftar server ICE dalam JSON', 3000)));
+      box.appendChild(row(btn('Simpan', () => {
+        const k = String(F.vo_yt || '').trim(), m = String(F.vo_mk || '').trim(), j = String(F.vo_ice || '').trim();
+        if (k && !YT_KEY.test(k)) return U.toast('API key YouTube tidak sesuai bentuknya', 'bad');
+        if (m.length > 200) return U.toast('Isian metered terlalu panjang', 'bad');
+        if (j) { let a; try { a = JSON.parse(j); } catch (e) { return U.toast('JSON server ICE tidak valid', 'bad'); } if (!Array.isArray(a) || !a.length || !a.every((x) => x && x.urls) || j.length > 3000) return U.toast('Server ICE harus daftar berisi "urls" (maks 3000 huruf)', 'bad'); }
+        act(async () => { await N.api('PATCH', 'config/voice', { yt: k || null, mk: m || null, ice: j || null }); await logA('simpan voice & musik'); }, 'Tersimpan. Berlaku saat masuk room berikutnya.').then((ok) => ok && reload('voice'));
+      }, 'cta')));
+    });
+  }
+
+  function secAdmins(b) {
+    b.appendChild(row(btn('Muat ulang', () => reload('admins'))));
+    b.appendChild(card('Tambah lewat ID akun', row(inp('ad_id', 'RD-XXXX-XXXX'), pick('ad_role', [['dev', 'Developer'], ['admin', 'Admin']]), btn('Tambah', () => {
+      const pid = String(F.ad_id || '').trim().toUpperCase(); if (!/^RD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(pid)) return U.toast('Format ID: RD-XXXX-XXXX', 'bad');
+      act(async () => {
+        const uid = await get('pidx/' + pid); if (!uid) throw Object.assign(new Error('x'), { msg: 'ID tidak ditemukan' });
+        if (uid === N.uid) throw Object.assign(new Error('x'), { msg: 'Itu akunmu sendiri' });
+        await setAccess(uid, F.ad_role === 'admin' ? true : 'dev'); await logA('tambah ' + F.ad_role, pid); F.ad_id = '';
+      }, 'Ditambahkan').then((ok) => ok && reload('admins', 'users'));
+    }, 'cta')), note('Admin harus sudah masuk dengan Google di game supaya server menerima perubahannya.')));
+    const box = h('div', { class: 'list' }); b.appendChild(box);
+    need(box, 'admins', async () => {
+      const a = (await get('admins')) || {};
+      return Promise.all(Object.entries(a).map(async ([uid, v]) => ({ uid, v, u: await get('users/' + uid).catch(() => null) })));
+    }, (list) => {
+      list.sort((x, y) => (y.v === true) - (x.v === true)).forEach((a) => box.appendChild(h('div', { class: 'item mini' },
+        h('div', { class: 'grow' }, h('h4', null, (a.u && a.u.n) || '(tanpa profil)'), h('p', { class: 'small', style: 'margin:0' }, (a.v === true ? 'Admin' : 'Developer') + ' · ' + ((a.u && a.u.pid) || a.uid.slice(0, 12) + '…'))),
+        h('div', { class: 'act' }, a.uid === N.uid ? h('span', { class: 'tag' }, 'kamu') : btn('Cabut', () => sure('Cabut akses ' + ((a.u && a.u.n) || 'akun ini') + '?', 'Cabut', () => act(async () => { await setAccess(a.uid, null); await logA('cabut ' + (a.v === true ? 'admin' : 'developer'), (a.u && a.u.pid) || a.uid); }, 'Akses dicabut').then(() => reload('admins'))), 'bad')))));
+    });
+  }
+
+  function secLog(b) {
+    b.appendChild(row(btn('Muat ulang', () => reload('log'))));
+    const box = h('div', { class: 'kns' }); b.appendChild(box);
+    need(box, 'log', async () => Object.values((await lastN('alog', 60)) || {}).sort((a, c) => c.t - a.t), (list) => {
+      box.appendChild(card('Aktivitas admin', list.length ? list.map((l) => h('div', { class: 'knmsg' }, h('span', { class: 'grow' }, String(l.a || '') + (l.tg ? ' → ' + l.tg : ''), h('small', null, String(l.by || '').split('@')[0] + ' · ' + ago(l.t))))) : note('Belum ada.')));
+    });
+  }
+
+  const VIEWS = { saya: secMine, pemain: secPlayers, server: secServer, event: secEvent, pesan: secNews, mod: secMod, voice: secVoice, admin: secAdmins, log: secLog };
+  function tabControl(b) {
+    if (!has()) { b.appendChild(h('p', { class: 'empty' }, 'Menu ini hanya untuk developer dan admin.')); return; }
+    const root = h('div', { class: 'kn' }); b.appendChild(root);
+    if (role === 'dev') return secMine(root);
+    root.appendChild(h('div', { class: 'sub knsub' }, SECS.map(([k, n]) => h('button', { class: 'btn sm' + (sec === k ? ' on' : ''), 'data-sec': k, onclick: () => { sec = k; sel = ''; sfx('tab'); U.refresh(); } }, n))));
+    if (sec !== 'saya' && !N.account().signedIn) root.appendChild(h('div', { class: 'kncard warn' }, note('Masuk dengan Google (menu Online, bagian Akun) memakai akun admin. Tanpa itu server menolak perubahan.', ''), row(btn('Buka menu Online', () => U.open('online')))));
+    const box = h('div', { class: 'kns' }); root.appendChild(box);
+    (VIEWS[sec] || secMine)(box);
+  }
+
+  const tab = { id: 'kontrol', n: 'Kontrol', i: 'crown', fn: tabControl, hid: true };
+  U.registerTab(tab, 'atur');
+
+  /* ---------- siklus ---------- */
+  N.on('status', (s) => { if (s === 'online') setTimeout(refreshRole, 600); });
+  N.on('account', () => setTimeout(accountChanged, 600));
+  setInterval(() => { if (N.status === 'online') refreshRole(); }, 45000);
+  if (N.status === 'online') refreshRole();
 })();
 
 ;
@@ -16257,6 +17122,9 @@ PA.Sail = (function () {
   O.isApp = isApp;
   O.build = () => Math.max(window.PA_BUILD || 0, stored());
   O.version = () => window.PA_VERSION || '';
+  /* muat ulang yang aman: halaman hasil pembaruan beralamat blob: dan tidak bisa di-reload (jadi halaman error),
+     jadi kembali ke alamat asli supaya pemuat di index.html menjalankan bundel terbaru */
+  const restart = (O.restart = () => { if (location.protocol === 'blob:' && /^https?:/.test(location.origin)) location.replace(location.origin + '/'); else location.reload(); });
   const toast = (m, k) => { try { PA.UI.toast(m, k); } catch (e) { /* abaikan */ } };
   /* periksa & unduh; apply = langsung muat ulang bila ada pembaruan */
   O.check = async function (manual, apply) {
@@ -16268,6 +17136,7 @@ PA.Sail = (function () {
       const r = await fetch(BASE + 'version.json?t=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) throw new Error('v' + r.status);
       const j = await r.json(); O.remote = j;
+      if (j && !(j.build > O.build()) && apply && stored() > (window.PA_BUILD || 0) && l.getItem('pa_ota_h')) { O.state = 'idle'; restart(); return 'applied'; }
       if (!j || !(j.build > O.build())) { O.state = 'idle'; if (manual) toast('Game sudah versi terbaru (v' + O.version() + ')', 'good'); return 'latest'; }
       if (manual) toast('Mengunduh pembaruan v' + (j.name || j.build) + '…', '');
       const rb = await fetch(BASE + (j.file || 'dist/radelwish-mania.html') + '?t=' + Date.now(), { cache: 'no-store' });
@@ -16276,7 +17145,7 @@ PA.Sail = (function () {
       if (html.length < 300000 || !m || +m[1] !== j.build || html.indexOf('RaDelWish') < 0 || html.slice(-20).indexOf('</html>') < 0) throw new Error('bundel tidak valid');
       l.setItem('pa_ota_h', html); l.setItem('pa_ota_b', String(j.build)); l.removeItem('pa_ota_try');
       O.state = 'ready';
-      if (apply) { location.reload(); return 'applied'; }
+      if (apply) { restart(); return 'applied'; }
       toast('Pembaruan v' + (j.name || j.build) + ' siap. Buka ulang game untuk memakainya.', 'good');
       return 'ready';
     } catch (e) {
@@ -16285,7 +17154,7 @@ PA.Sail = (function () {
       return 'error';
     }
   };
-  O.apply = () => { if (O.state === 'ready' || stored() > (window.PA_BUILD || 0)) location.reload(); else return O.check(true, true); };
+  O.apply = () => { if (O.state === 'ready' || stored() > (window.PA_BUILD || 0)) restart(); else return O.check(true, true); };
   /* peluncuran berhasil → hapus penanda percobaan; lalu cek otomatis di APK */
   window.addEventListener('load', () => {
     setTimeout(() => { const l = LS(); if (l) l.removeItem('pa_ota_try'); }, 6000);
@@ -16744,7 +17613,8 @@ PA.Sail = (function () {
     window.addEventListener('pagehide', () => { savePos(); G.save(); });
     let last = performance.now();
     function loop(t) {
-      const cap = PA.Perf ? PA.Perf.fpsCap() : (S().set.fps || 60);
+      let cap = PA.Perf ? PA.Perf.fpsCap() : (S().set.fps || 60);
+      if (PA.Voice && PA.Voice.room() && cap > 45) cap = 45; /* sisakan tenaga HP untuk suara supaya tidak patah-patah */
       if (cap < 90 && t - last < 1000 / cap - 3) { requestAnimationFrame(loop); return; }
       const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); if (PA.Perf) { PA.Perf.feed(t - last); PA.Perf.tick(dt); } last = t; try { step(dt); } catch (e) { console.error(e); } requestAnimationFrame(loop);
     }

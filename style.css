@@ -122,7 +122,7 @@ body[data-s="reel"] #stats { opacity: .35; transition: opacity .15s; }
 .slot.rodslot img { max-width: 92%; max-height: 86%; margin: 0; }
 .slot .sk { position: absolute; left: 3px; top: 1px; font-size: .5rem; line-height: .7rem; font-style: normal; color: var(--mut); font-weight: 900; }
 .slot .sw { position: absolute; left: 0; right: 0; bottom: 1px; font-size: .5rem; line-height: .7rem; text-align: center; font-weight: 900; color: #1c2c4c; white-space: nowrap; }
-.slot.empty { background: rgba(255, 255, 255, .25); border: 2px dashed rgba(255, 255, 255, .6); box-shadow: none; }
+.slot.empty { background: rgba(255, 255, 255, .25); border: 2px dashed rgba(255, 255, 255, .6); box-shadow: none; padding: 0; } /* padding: cegah gaya .empty (daftar kosong) membuat slot jadi tinggi */
 .slot.empty::after { content: '+'; color: rgba(255, 255, 255, .8); font-size: 1.1rem; font-weight: 900; }
 .slot.empty .sk { color: #fff; }
 .slot.sel { transform: translateY(-.55rem); border-color: var(--blue); box-shadow: inset 0 2px 0 #fff, 0 0 0 3px #fff, 0 0 14px 3px rgba(47, 134, 255, .85), 0 3px 0 rgba(20, 40, 80, .4); z-index: 2; }
@@ -298,6 +298,7 @@ body.hudedit #wtags, body.hudedit #gtags { opacity: .4; }
   #locchip { top: calc(var(--st) + 6px + 6.4rem); transform: none; left: calc(var(--sl) + 10px); }
   #stats { top: calc(var(--st) + 6px + 8.6rem); } #spop { top: calc(var(--st) + 6px + 11.8rem); }
   #hot { bottom: calc(var(--sb) + 11rem); } #bagbtn { bottom: calc(var(--sb) + 11rem); }
+  .qb { bottom: calc(var(--sb) + 11rem + var(--slot) + 4.6rem); } /* di atas hotbar, tidak menimpa slot & tas */
   #buffs { bottom: calc(var(--sb) + 11rem + var(--slot) + 1.05rem); }
   #target { bottom: calc(var(--sb) + 9.6rem); }
   #status { bottom: calc(var(--sb) + 11rem + var(--slot) + 2.6rem); max-width: 94vw; }
@@ -649,6 +650,12 @@ textarea { height: 5rem; font-size: .75em; word-break: break-all; }
 .vx-ib em, .vx-dbtn em, #vx-mini em { position: absolute; top: -5px; right: -2px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--vx-red); border: 2px solid #fff; color: #fff; font: normal 900 10px/14px var(--font); text-align: center; padding: 0 3px; box-sizing: border-box; }
 
 /* isi room: kotak anggota + tempat video YouTube */
+.vx-sw { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; font: 900 13px/1.3 var(--font); cursor: pointer; }
+.vx-sw i { flex: none; position: relative; width: 44px; height: 24px; border-radius: 12px; background: #2d4f83; }
+.vx-sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .12s; }
+.vx-sw[aria-pressed="true"] i { background: #23995f; }
+.vx-sw[aria-pressed="true"] i::after { left: 23px; }
+.vx-sw:focus-visible { outline: 2px solid #ffb52e; outline-offset: 2px; }
 .vx-mid { flex: 1; min-height: 0; display: flex; }
 .vx-mid > .vx-stage { min-width: 0; }
 .vx-vslot { flex: none; display: none; }
@@ -883,3 +890,25 @@ input.vx-in:disabled { opacity: .45; }
 
 .wtag.talk { box-shadow: 0 0 0 3px #3ddc84, 0 0 .8rem rgba(61, 220, 132, .9) !important; }
 .wtag.talk::after { content: '🔊'; margin-left: .25rem; font-size: .8em; }
+
+/* ---------- menu Kontrol (developer & admin) ---------- */
+.kn, .kns { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.kn .sub { margin: 0; }
+.kncard { background: linear-gradient(#fff, #f1f6fd); border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 2px 0 rgba(39, 80, 138, .18); padding: .55rem .65rem .65rem; display: flex; flex-direction: column; gap: .45rem; min-width: 0; flex: none; }
+.kncard h4 { margin: 0; color: var(--blue-d); }
+.kncard p { margin: 0; line-height: 1.35; }
+.kncard.warn { border-color: var(--cta); background: #fff4d6; }
+.kncard .setrow:last-child { border-bottom: 0; }
+.knrow { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; min-width: 0; }
+.knrow > input, .knrow > select, .knrow > .knf { flex: 1 1 9rem; min-width: 0; }
+.kn .btn.sm { min-height: 2.25rem; padding: .15rem .7rem; }
+.kn input[type=text], .kn select { min-height: 2.25rem; }
+.kn textarea { height: 3.8rem; font-size: .9em; word-break: normal; }
+.kngrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .4rem; }
+.knf { display: flex; flex-direction: column; gap: .15rem; font-size: .82em; font-weight: 900; color: var(--mut); min-width: 0; }
+.knpl { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.knpl b, .knpl small, .knmsg small { display: block; }
+.knpl small, .knmsg small { color: var(--mut); font-size: .8em; font-weight: 700; }
+.knmsg { display: flex; gap: .45rem; align-items: center; border-bottom: 1px solid var(--line); padding: .25rem 0; min-width: 0; }
+.knmsg .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.knmsg b { display: inline; }

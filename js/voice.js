@@ -15,7 +15,6 @@
   const LOBBY = 'lobi', DEFCAP = 8, MAX_OWN = 3, SV = { '.sv': 'timestamp' };
   const LS_VOL = 'radelwish.voice.vol', LS_PV = 'radelwish.voice.pv';
   const STUN = ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
-  const LEGACY_TURN = { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' };
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* abaikan */ } };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -32,6 +31,9 @@
   let sigS = null, roomsT = 0, roomsOn = false, roomsBusy = false, roomsVer = 0, roomsWant = 0, roomsReady = false, roomsErr = '', lobbyTried = false, tickT = 0, needUnlock = false, lastErr = '';
   let iceList = null, iceAt = 0, iceInfo = { turn: false, src: '' };
   const peers = new Map(), rooms = new Map(), seen = new Set(), stash = new Map(), leftAt = new Map();
+  let cap = null, delQ = [], delT = 0;
+  const RL = () => PA.VRelay;
+  const myCaps = (q) => ({ o: RL() && RL().canDecodeOpus() ? 1 : 0, q });
 
   V.supported = () => !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   V.room = () => room;
@@ -46,7 +48,7 @@
   V.speakingSelf = () => mySpeaking && micOn();
   V.isSpeaking = (uid) => { if (!room) return false; if (uid === myUid()) return mySpeaking && micOn(); const p = peers.get(uid); return !!(p && p.speaking); };
   V.voiceVol = () => voiceVol;
-  V.diag = () => ({ turn: iceInfo.turn, src: iceInfo.src, peers: [...peers.values()].map((p) => ({ uid: p.uid, state: p.state, tries: p.tries })) });
+  V.diag = () => ({ turn: iceInfo.turn, src: iceInfo.src, peers: [...peers.values()].map((p) => ({ uid: p.uid, state: p.state, tries: p.tries, relay: p.relay })) });
   const micOn = () => !muted && !deaf && !listenOnly;
 
   /* ---------------- umur room: menit:detik -> jam -> hari -> bulan ---------------- */
@@ -174,7 +176,6 @@
         }
       }
     } catch (e) { /* config tidak terbaca: pakai bawaan */ }
-    servers.push(LEGACY_TURN);
     iceList = servers; iceAt = Date.now(); iceInfo = { turn: !!src, src };
     return servers;
   }
@@ -197,7 +198,7 @@
   }
   function stopMeter() { try { if (mySrc) mySrc.disconnect(); } catch (e) { /* abaikan */ } mySrc = null; myAn = null; }
   function applyMute() { if (local) local.getAudioTracks().forEach((t) => { t.enabled = micOn(); }); peers.forEach(applyVol); }
-  function applyVol(p) { if (p.el) { p.el.volume = clamp(p.vol * voiceVol, 0, 1); p.el.muted = deaf; } }
+  function applyVol(p) { if (p.el) { p.el.volume = clamp(p.vol * voiceVol, 0, 1); p.el.muted = deaf; } if (p.rl) p.rl.setVolume(deaf ? 0 : p.vol * voiceVol); }
   function pushState() { const n = NET(); if (n && room) n.setMe({ vr: room, vm: (muted || deaf || listenOnly) ? 1 : 0, vd: deaf ? 1 : 0 }); emit('state'); }
   V.toggleMute = function () { if (!room || listenOnly) return; if (deaf) { deaf = false; muted = false; } else muted = !muted; applyMute(); pushState(); };
   V.toggleDeaf = function () { if (!room) return; deaf = !deaf; applyMute(); pushState(); };
@@ -233,13 +234,23 @@
     const n = NET(), t = nowMs();
     Object.keys(tree).sort().forEach((k) => {
       if (seen.has(k)) return; seen.add(k);
-      n.api('DELETE', 'vsig/' + n.uid + '/' + k).catch(() => {});
       const m = tree[k];
+      if (m && m.k === 'a') dropLater(k); else n.api('DELETE', 'vsig/' + n.uid + '/' + k).catch(() => {});
       if (!m || typeof m !== 'object' || typeof m.f !== 'string' || typeof m.d !== 'string') return;
       if (t - (+m.t || 0) > 60000) return; // basi
       route(m);
     });
     if (seen.size > 600) { const a = [...seen]; a.slice(0, 300).forEach((x) => seen.delete(x)); }
+  }
+  function dropLater(k) {
+    delQ.push(k);
+    if (delT) return;
+    delT = setTimeout(() => {
+      delT = 0; const n = NET(), keys = delQ; delQ = [];
+      if (!n || n.status !== 'online' || !keys.length) return;
+      const body = {}; keys.forEach((x) => (body[x] = null));
+      n.api('PATCH', 'vsig/' + n.uid, body).catch(() => {});
+    }, 900);
   }
   function isMember(uid) {
     const n = NET(), p = n && n.ptree && n.ptree[uid];
@@ -248,6 +259,7 @@
   function route(m) {
     if (!room || m.r !== room || m.f === myUid()) return;
     let p = peers.get(m.f);
+    if (m.k === 'a') { if (p) relayIn(p, m); return; }
     if (!p) {
       if (m.k === 'b') return;
       if (!isMember(m.f)) { const a = stash.get(m.f) || []; a.push(Object.assign({ _at: Date.now() }, m)); stash.set(m.f, a.slice(-40)); return; }
@@ -258,14 +270,63 @@
   const nameOf = (uid) => { const n = NET(), p = n && n.ptree && n.ptree[uid]; return n && p ? n.cleanName(p.n) : 'Pemain'; };
   function handle(p, m) { p.rq = p.rq.then(() => processMsg(p, m)).catch((e) => console.warn('voice sinyal', e)); }
 
+  /* ---------------- jalur cadangan lewat database (vrelay.js) ---------------- */
+  function relayIn(p, m) {
+    if (p.state === 'terhubung' || !RL() || nowMs() - (+m.t || 0) > 8000) return;
+    let list; try { list = JSON.parse(m.d); } catch (e) { return; }
+    const ac = audioCtx(); if (!ac) return;
+    if (ac.state !== 'running' && !needUnlock) { needUnlock = true; emit('state'); }
+    if (!p.rl) { p.rl = RL().player(ac); applyVol(p); }
+    p.heardAt = Date.now(); p.rl.push(list);
+  }
+  function relaySend(chunk) { peers.forEach((p) => { if (p.relay) { p.rlQ.push(chunk); while (p.rlQ.length > 6) p.rlQ.shift(); pumpRelay(p); } }); }
+  /* satu kiriman berjalan per orang: di jaringan lambat potongan digabung, tidak menumpuk */
+  function pumpRelay(p) {
+    if (p.rlBusy || !p.rlQ.length) return;
+    const n = NET(); if (!n || n.status !== 'online' || !room || peers.get(p.uid) !== p) { p.rlQ.length = 0; return; }
+    const list = p.rlQ.splice(0); let body = JSON.stringify(list);
+    while (body.length > 7800 && list.length) { list.shift(); body = JSON.stringify(list); }
+    if (!list.length) return;
+    p.rlBusy = true;
+    n.api('POST', 'vsig/' + p.uid, { f: n.uid, r: room, k: 'a', d: body, s: p.sid, t: SV })
+      .catch((e) => { if (e && (e.status === 401 || e.status === 403)) lastErr = 'aturan'; })
+      .then(() => { p.rlBusy = false; pumpRelay(p); });
+  }
+  function relayTick(t) {
+    let need = false;
+    peers.forEach((p) => {
+      const want = !!p.relayCap && p.state !== 'terhubung' && !!p.downAt && t - p.downAt > (p.wasUp ? 3500 : 6000);
+      if (want !== p.relay) { p.relay = want; if (!want) p.rlQ.length = 0; emit('peers'); }
+      if (want) need = true;
+    });
+    if (need && local && !listenOnly && RL()) {
+      const ac = audioCtx();
+      if (!cap && ac) cap = RL().capture(ac, local, { useOpus: () => [...peers.values()].every((p) => !p.relay || (p.relayCap && p.relayCap.o)), gate: () => [...peers.values()].some((p) => p.rl && p.rl.busyMs() > 0), onChunk: relaySend });
+    } else stopCapture();
+  }
+  function stopCapture() { if (cap) { cap.close(); cap = null; } }
+  function dropPlayer(p) { if (p.rl) { p.rl.close(); p.rl = null; } p.relay = false; p.rlQ.length = 0; }
+  /* suara lebih tahan jaringan goyang: penyangga sedikit lebih panjang, bitrate hemat */
+  function tuneSenders(pc) {
+    try {
+      pc.getSenders().forEach((s) => {
+        if (!s.track) return;
+        const pr = s.getParameters(); if (!pr.encodings || !pr.encodings.length) return;
+        pr.encodings[0].maxBitrate = 32000; pr.encodings[0].priority = 'high'; pr.encodings[0].networkPriority = 'high';
+        s.setParameters(pr).catch(() => {});
+      });
+    } catch (e) { /* browser lama: biarkan */ }
+  }
+
   /* ---------------- peer ---------------- */
   function iceCfg() { return { iceServers: iceList || [{ urls: STUN }], bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 }; }
   function addPeer(uid, name) {
     let p = peers.get(uid); if (p) return p;
     const pv = pvols[uid];
-    p = { uid, name: name || 'Pemain', polite: String(myUid()) > String(uid), pc: null, sid: '', rsid: '', makingOffer: false, ignoreOffer: false, answering: false, remoteSet: false, gotOffer: false, politeStarted: false, early: {}, candBuf: [], candT: 0, q: Promise.resolve(), rq: Promise.resolve(), state: 'menyambung', since: Date.now(), el: null, recv: null, vol: pv != null ? clamp(+pv, 0, 1) : 1, level: 0, speaking: false, speakT: 0, tries: 0, wd: 0, dc: 0, waitT: 0, wasUp: false };
+    p = { uid, name: name || 'Pemain', polite: String(myUid()) > String(uid), pc: null, sid: '', rsid: '', makingOffer: false, ignoreOffer: false, answering: false, remoteSet: false, gotOffer: false, politeStarted: false, early: {}, candBuf: [], candT: 0, q: Promise.resolve(), rq: Promise.resolve(), state: 'menyambung', since: Date.now(), el: null, recv: null, vol: pv != null ? clamp(+pv, 0, 1) : 1, level: 0, speaking: false, speakT: 0, tries: 0, wd: 0, dc: 0, waitT: 0, wasUp: false, relayCap: null, relay: false, rl: null, rlQ: [], rlBusy: false, heardAt: 0, downAt: Date.now() };
     peers.set(uid, p);
     mkPC(p, '');
+    send(p, 'rc', myCaps(1));
     const pend = stash.get(uid); stash.delete(uid);
     if (pend) pend.forEach((m) => { if (Date.now() - m._at < 20000) handle(p, m); });
     emit('peers');
@@ -291,7 +352,7 @@
     armWD(p);
     return pc;
   }
-  function armWD(p) { clearTimeout(p.wd); p.wd = setTimeout(() => { if (peers.get(p.uid) === p && p.state !== 'terhubung') retry(p); }, 13000 + Math.min(p.tries, 4) * 2500); }
+  function armWD(p) { clearTimeout(p.wd); p.wd = setTimeout(() => { if (peers.get(p.uid) === p && p.state !== 'terhubung') retry(p); }, p.relay ? 45000 : 13000 + Math.min(p.tries, 4) * 2500); }
   function retry(p) {
     if (peers.get(p.uid) !== p) return;
     p.tries++;
@@ -303,7 +364,7 @@
     if (!adoptSid && p.polite) send(p, 'h', {});
   }
   V.reconnect = function (uid) { const p = peers.get(uid); if (p) { p.tries = 0; setState(p, 'menyambung'); rebuild(p); } };
-  function setState(p, s) { if (p.state === s) return; p.state = s; if (s === 'terhubung') { p.wasUp = true; p.tries = 0; } emit('peers'); }
+  function setState(p, s) { if (p.state === s) return; p.state = s; if (s === 'terhubung') { p.wasUp = true; p.tries = 0; p.downAt = 0; p.relay = false; p.rlQ.length = 0; } else if (!p.downAt) p.downAt = Date.now(); emit('peers'); }
   function onNeg(p, pc) {
     if (p.answering) return;
     if (p.polite && !p.gotOffer && !p.politeStarted) {
@@ -324,20 +385,21 @@
   }
   function onIce(p, pc) {
     const s = pc.iceConnectionState;
-    if (s === 'connected' || s === 'completed') { clearTimeout(p.dc); setState(p, 'terhubung'); }
+    if (s === 'connected' || s === 'completed') { clearTimeout(p.dc); setState(p, 'terhubung'); tuneSenders(pc); }
     else if (s === 'disconnected') {
       if (p.state === 'terhubung') setState(p, 'terputus');
-      clearTimeout(p.dc); p.dc = setTimeout(() => { if (p.pc === pc && pc.iceConnectionState === 'disconnected') iceRestart(p, pc); }, 3000);
+      clearTimeout(p.dc); p.dc = setTimeout(() => { if (p.pc === pc && pc.iceConnectionState === 'disconnected') iceRestart(p, pc); }, 4000);
     } else if (s === 'failed') { clearTimeout(p.dc); setState(p, 'terputus'); iceRestart(p, pc); }
   }
   function iceRestart(p, pc) {
     try { if (pc.restartIce) pc.restartIce(); } catch (e) { /* abaikan */ }
-    clearTimeout(p.wd); p.wd = setTimeout(() => { if (peers.get(p.uid) === p && p.state !== 'terhubung') retry(p); }, 8000);
+    clearTimeout(p.wd); p.wd = setTimeout(() => { if (peers.get(p.uid) === p && p.state !== 'terhubung') retry(p); }, p.relay ? 45000 : 8000);
   }
   function attachRemote(p, e) {
     const stream = e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]);
     if (!p.el) { const el = document.createElement('audio'); el.autoplay = true; el.setAttribute('playsinline', ''); el.style.display = 'none'; document.body.appendChild(el); p.el = el; }
     p.recv = e.receiver;
+    try { if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 200; if ('playoutDelayHint' in e.receiver) e.receiver.playoutDelayHint = 0.2; } catch (x) { /* abaikan */ }
     p.el.srcObject = stream; applyVol(p);
     const pr = p.el.play(); if (pr && pr.catch) pr.catch(() => { needUnlock = true; emit('state'); });
   }
@@ -358,6 +420,7 @@
     if (peers.get(p.uid) !== p) return;
     let d; try { d = JSON.parse(m.d); } catch (e) { return; }
     if (m.k === 'b') { if (!p.rsid || m.s === p.rsid) { clearTimeout(p.wd); setState(p, 'terputus'); leftAt.set(p.uid, Date.now()); closePeer(p.uid); } return; }
+    if (m.k === 'rc') { if (d) { p.relayCap = { o: !!d.o }; if (d.q) send(p, 'rc', myCaps(0)); } return; }
     if (m.k === 'h') { if (m.s !== p.rsid) { p.rsid = m.s; if (!p.polite) rebuild(p, ''); } return; }
     if (m.k === 'c') {
       if (m.s === p.rsid && p.remoteSet) await addCands(p, d);
@@ -399,7 +462,7 @@
   }
   function closePeer(uid) {
     const p = peers.get(uid); if (!p) return;
-    closePC(p); if (p.el) { p.el.remove(); p.el = null; }
+    closePC(p); dropPlayer(p); if (p.el) { p.el.remove(); p.el = null; }
     peers.delete(uid); emit('peers');
   }
 
@@ -410,7 +473,8 @@
     const tree = n.ptree || {}, t = nowMs(), want = new Set();
     for (const uid in tree) {
       const p = tree[uid]; if (uid === n.uid || !p || p.vr !== room) continue;
-      const tt = +p.t || 0; if (t - tt > 45000) continue;
+      const tt = +p.t || 0, old = peers.get(uid), alive = !!old && (old.state === 'terhubung' || Date.now() - old.heardAt < 20000);
+      if (t - tt > (alive ? 120000 : 45000)) continue;
       const la = leftAt.get(uid); if (la && tt < la - 1000) continue; // presence lama dari orang yang baru pamit
       want.add(uid);
     }
@@ -433,17 +497,19 @@
     if (myLevel > 0.06) mySpeakT = t;
     const nsp = t - mySpeakT < 320;
     if (nsp !== mySpeaking) { mySpeaking = nsp; emit('speaking'); }
+    relayTick(t);
     peers.forEach((p) => {
       if (p.pc && (p.pc.signalingState === 'closed' || p.pc.connectionState === 'closed') && !p.deadT) { p.deadT = 1; setTimeout(() => { p.deadT = 0; if (peers.get(p.uid) === p && p.pc && (p.pc.signalingState === 'closed' || p.pc.connectionState === 'closed')) retry(p); }, 400); }
       let lvl = 0;
       try { const ss = p.recv && p.recv.getSynchronizationSources ? p.recv.getSynchronizationSources() : null; if (ss && ss.length && pn - ss[0].timestamp < 700) lvl = ss[0].audioLevel || 0; } catch (e) { lvl = 0; }
       p.level = lvl;
       if (lvl > 0.015 && p.state === 'terhubung') p.speakT = t;
+      if (p.state !== 'terhubung' && p.rl && p.rl.busyMs() > 250) p.speakT = t;
       const sp = t - p.speakT < 350;
       if (sp !== p.speaking) { p.speaking = sp; emit('speaking'); }
     });
   }
-  V.peers = () => [...peers.values()].map((p) => ({ uid: p.uid, name: p.name, state: p.state, speaking: p.speaking, vol: p.vol, level: p.level, tries: p.tries, polite: p.polite }));
+  V.peers = () => [...peers.values()].map((p) => ({ uid: p.uid, name: p.name, state: p.state, relay: p.relay || (p.state !== 'terhubung' && Date.now() - p.heardAt < 8000), speaking: p.speaking, vol: p.vol, level: p.level, tries: p.tries, polite: p.polite }));
 
   /* ---------------- masuk / keluar ---------------- */
   V.join = async function (rid) {
@@ -485,7 +551,8 @@
   function leaveNow(why) {
     const rid = room; if (!rid) return;
     peers.forEach((p) => { try { send(p, 'b', {}); } catch (e) { /* abaikan */ } });
-    peers.forEach((p) => { closePC(p); if (p.el) { p.el.remove(); p.el = null; } });
+    stopCapture();
+    peers.forEach((p) => { closePC(p); dropPlayer(p); if (p.el) { p.el.remove(); p.el = null; } });
     peers.clear(); stash.clear();
     clearInterval(tickT); tickT = 0; stopMeter(); stopSignal();
     if (local) { local.getTracks().forEach((t) => t.stop()); local = null; }

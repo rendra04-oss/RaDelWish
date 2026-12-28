@@ -12,7 +12,7 @@
   DJ.on = (e, f) => ((ev[e] = ev[e] || []).push(f), f);
   const emit = (e, d) => (ev[e] || []).forEach((f) => { try { f(d); } catch (x) { console.error(x); } });
 
-  const SV = { '.sv': 'timestamp' }, LS_VOL = 'radelwish.voice.music', MAX_Q = 30, MINE_MAX = 3, LOOK = 1.3;
+  const SV = { '.sv': 'timestamp' }, LS_VOL = 'radelwish.voice.music2', MAX_Q = 30, MINE_MAX = 3, LOOK = 1.3;
   const CHAT_MAX = 60, CHAT_KEEP = 45, BOT = 'RaDel Bot';
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* abaikan */ } };
@@ -180,13 +180,32 @@
 
   /* ---------------- keluaran audio (volume MEDIA) ---------------- */
   let ac = null, out = null, corsEl = null, corsNode = null, rawEl = null, suspT = 0;
-  let vol = clamp(+lsGet(LS_VOL, 0.7), 0, 1), needUnlock = false, lastErr = '';
+  /* bawaan lama 0,7 terlalu keras dibanding suara orang: diturunkan sekali, pilihan sendiri tetap dipakai */
+  const oldVol = +lsGet('radelwish.voice.music', 0.35);
+  let vol = clamp(+lsGet(LS_VOL, Math.abs(oldVol - 0.7) < 0.001 ? 0.35 : oldVol), 0, 1), needUnlock = false, lastErr = '';
+  if (!isFinite(vol)) vol = 0.35;
+  const DUCK = 0.25;
+  let duckOn = lsGet('radelwish.voice.duck', true) !== false, ducked = false, duckT = 0, duckUntil = 0;
+  const level = () => vol * (ducked ? DUCK : 1);
   const deaf = () => !!(VC() && VC().deaf && VC().deaf());
   function applyVol() {
-    if (out) out.gain.setTargetAtTime(deaf() ? 0 : Math.pow(vol, 1.6), ac.currentTime, 0.03);
-    if (rawEl) { rawEl.volume = vol; rawEl.muted = deaf(); }
-    if (Y()) Y().setVolume(vol, deaf());
+    if (out) out.gain.setTargetAtTime(deaf() ? 0 : Math.pow(vol, 1.6) * (ducked ? DUCK : 1), ac.currentTime, ducked ? 0.05 : 0.25);
+    if (rawEl) { rawEl.volume = level(); rawEl.muted = deaf(); }
+    if (Y()) Y().setVolume(level(), deaf());
   }
+  /* ada yang bicara -> musik dikecilkan, kembali pelan-pelan 0,9 detik setelah hening */
+  function duckTick() {
+    const v = VC(); let talk = false;
+    if (duckOn && v && v.room && v.room()) {
+      talk = v.peers().some((p) => p.speaking) || (v.speakingSelf() && v.level() > 0.14); /* ambang sendiri lebih tinggi: musik dari speaker ikut tertangkap mik */
+    }
+    const t = Date.now(); if (talk) duckUntil = t + 900;
+    const want = duckOn && t < duckUntil;
+    if (want !== ducked) { ducked = want; applyVol(); }
+  }
+  DJ.ducking = () => duckOn;
+  DJ.ducked = () => ducked;
+  DJ.setDucking = (on) => { duckOn = !!on; lsSet('radelwish.voice.duck', duckOn); duckTick(); emit('state'); };
   function ensureCtx() {
     if (ac) return ac;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
@@ -234,7 +253,7 @@
   function pump() {
     const c = cur; if (!c || c.paused || !c.ev || !ac || ac.state !== 'running') return;
     const want = posOf(c);
-    if (!c.bus || Math.abs(want - (ac.currentTime - c.t0)) > 0.35) { newBus(c); c.t0 = ac.currentTime - want; c.i = 0; }
+    if (!c.bus || Math.abs(want - (ac.currentTime - c.t0)) > 1.2) { newBus(c); c.t0 = ac.currentTime - want; c.i = 0; }
     const horizon = ac.currentTime - c.t0 + LOOK;
     while (c.i < c.ev.length && c.ev[c.i].s * c.spb < horizon) {
       const e = c.ev[c.i++];
@@ -245,7 +264,7 @@
     }
   }
   const urlOf = (c) => { if (c.kind === 'r') { const r = RADIOS.find((x) => x.id === c.id); return r ? r.u : ''; } return c.kind === 'u' && URL_RE.test(c.id) && !BLOCKED_RE.test(c.id) ? c.id : ''; };
-  function raw() { if (!rawEl) { rawEl = new Audio(); rawEl.preload = 'auto'; } rawEl.volume = vol; rawEl.muted = deaf(); return rawEl; }
+  function raw() { if (!rawEl) { rawEl = new Audio(); rawEl.preload = 'auto'; } rawEl.volume = level(); rawEl.muted = deaf(); return rawEl; }
   function playEl(c, el, url) {
     c.el = el; c.loading = true;
     el.onerror = () => {
@@ -281,7 +300,7 @@
   function startYT(c) {
     const y = Y(); if (!y) { c.err = 'yt'; return; }
     c.loading = !c.paused;
-    y.setVolume(vol, deaf());
+    y.setVolume(level(), deaf());
     y.load({ vid: c.id, title: c.name, paused: c.paused, pos: () => posOf(c), on: (type, v) => ytEvent(c, type, v) });
   }
   function ytEvent(c, type, v) {
@@ -311,6 +330,7 @@
     stop();
     cur = { sig, qid: np.k, kind: e.k, id: e.i, name: String(e.n || 'Lagu').slice(0, 60), by: String(e.by || '').slice(0, 16), paused, st: +np.st || 0, ps: +np.ps || 0, dur: 0, err: '' };
     if (e.k === 'b') { const t = TRACKS.find((x) => x.id === e.i); if (t) { cur.track = t; cur.dur = compose(t).dur; } else cur.err = 'lagu'; }
+    if (e.k === 'u') cur.dur = Math.max(0, +e.d || 0);
     if (e.k === 'y') { cur.dur = Math.max(0, +e.d || 0); startYT(cur); } else if (!paused) start(cur);
     if (!same) { emit('now', cur); localMsg((paused ? '\u266a Sedang dijeda: ' : '\u266a Memutar: ') + cur.name + (cur.by ? ' \u00b7 req ' + cur.by : '')); }
   }
@@ -340,7 +360,7 @@
       } else if (c.dur) {
         const p = posOf(c);
         if (p > c.dur + (host() ? 0.4 : 6)) advance(c);
-        else if (c.kind === 'u' && c.el && !c.el.paused && p < c.dur - 1 && Math.abs(c.el.currentTime - p) > 2.5) { try { c.el.currentTime = p; } catch (e) { /* abaikan */ } }
+        else if (c.kind === 'u' && c.el && !c.el.paused && p < c.dur - 1 && Math.abs(c.el.currentTime - p) > 10 && Date.now() - (c.seekAt || 0) > 30000) { c.seekAt = Date.now(); try { c.el.currentTime = p; } catch (e) { /* abaikan */ } }
       } else if (c.err && c.kind !== 'r' && host() && posOf(c) > 15 && queue().length > 1) advance(c);
     }
     emit('progress');
@@ -385,10 +405,10 @@
     closeStream(); stop(); data = {}; rid = r; lastErr = ''; advSig = ''; resetChat();
     ensureCtx(); clearTimeout(suspT); applyVol(); openStream();
     lastList = null; if (Y()) { Y().reset(); Y().key(); }
-    clearInterval(watchT); watchT = setInterval(watch, 500); emit('state'); emit('chat');
+    clearInterval(watchT); watchT = setInterval(watch, 500); clearInterval(duckT); duckT = setInterval(duckTick, 150); emit('state'); emit('chat');
   };
   DJ.exit = function () {
-    clearInterval(watchT); closeStream(); stop(); rid = ''; data = {}; lastErr = ''; needUnlock = false; resetChat(); lastList = null;
+    clearInterval(watchT); clearInterval(duckT); ducked = false; duckUntil = 0; closeStream(); stop(); rid = ''; data = {}; lastErr = ''; needUnlock = false; resetChat(); lastList = null;
     if (Y()) Y().reset();
     clearTimeout(suspT); suspT = setTimeout(() => { if (!rid && ac && ac.state === 'running') ac.suspend().catch(() => {}); }, 4000);
     emit('state'); emit('chat');
@@ -429,7 +449,7 @@
     if (kind === 'b') { const t = TRACKS.find((x) => x.id === id); return t ? { k: 'b', i: t.id, n: t.n } : null; }
     if (kind === 'r') { const r = RADIOS.find((x) => x.id === id); return r ? { k: 'r', i: r.id, n: r.n } : null; }
     const u = String(id || '').trim();
-    return URL_RE.test(u) && !BLOCKED_RE.test(u) ? { k: 'u', i: u, n: String(name || fileName(u)).slice(0, 60) } : null;
+    return URL_RE.test(u) && !BLOCKED_RE.test(u) ? Object.assign({ k: 'u', i: u, n: cut(String(name || fileName(u)), 60).trim() || 'Lagu' }, dur > 0 ? { d: Math.round(dur) } : {}) : null;
   }
   const mine = () => { const n = NET(); return (n ? queue().filter((x) => x.u === n.uid).length : 0) + adding; };
   /* host boleh selalu; anggota lain hanya saat request dibuka, paling banyak MINE_MAX lagu di antrean */
@@ -524,14 +544,14 @@
     penuh: 'Antrean penuh (maks. ' + MAX_Q + ').', jatah: 'Jatahmu penuh: maksimal ' + MINE_MAX + ' lagu di antrean.', request: 'Request sedang ditutup host.', host: 'Perintah ini khusus host.',
     nokey: 'Pencarian YouTube belum aktif: admin belum memasang API key.', kunci: 'API key YouTube ditolak. Admin perlu cek key-nya.', kuota: 'Jatah cari YouTube hari ini habis (reset sekitar jam 3 sore WIB). Link YouTube masih bisa.',
     video: 'Video itu tidak bisa diputar di luar YouTube.', playlist: 'Link playlist belum bisa. Kirim link satu video, atau tulis judulnya.',
-    aturan: 'Ditolak database. Rules Firebase terbaru belum di-Publish.', jaringan: 'Gagal mengirim. Cek koneksi.' };
+    aturan: 'Ditolak database. Rules Firebase terbaru belum di-Publish.', jaringan: 'Gagal mengirim. Cek koneksi.', audius: 'Pencarian musik tanpa video sedang tidak bisa dihubungi. Coba lagi.' };
   DJ.errText = (e) => ERR[e] || ERR.jaringan;
   const catalog = () => TRACKS.map((t) => ({ k: 'b', i: t.id, n: t.n, mood: t.mood })).concat(RADIOS.map((r) => ({ k: 'r', i: r.id, n: r.n, mood: 'Radio online' })));
   function find(q) {
     const all = catalog(), a = q.toLowerCase();
     return all.find((x) => x.i === a || x.n.toLowerCase() === a) || all.find((x) => x.n.toLowerCase().includes(a)) || all.find((x) => x.mood.toLowerCase().includes(a)) || null;
   }
-  const HELP = ['Perintah musik:', '!songs <judul>  cari lagu di YouTube', '!play <judul>  cari lalu langsung putar', '!play <nomor>  putar dari daftar !songs', '!play <link YouTube>  putar video itu',
+  const HELP = ['Perintah musik:', '!songs <judul>  cari lagu di YouTube', '!play <judul>  cari lalu langsung putar', '!audio <judul>  musik saja tanpa video (Audius)', '!play <nomor>  putar dari daftar !songs', '!play <link YouTube>  putar video itu',
     '(anggota: request, maks. ' + MINE_MAX + ' lagu)', '!request on/off  buka atau tutup request (host)', '!skip  lewati (host)', '!pause  !resume  jeda / lanjut (host)', '!stop  hentikan + kosongkan antrean (host)',
     '!loop off/one/queue  ulang lagu (host)', '!np  lagu sekarang', '!queue  antrean', '!help'].join('\n');
   const fmtT = (s) => (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') : Math.floor(s / 60)) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -542,6 +562,22 @@
   DJ.search = async function (q) {
     if (!Y()) return { ok: false, err: 'nokey' };
     try { return { ok: true, list: await Y().search(q) }; } catch (e) { return { ok: false, err: e && ERR[e.code] ? e.code : 'jaringan' }; }
+  };
+  /* ---------- musik tanpa video: Audius (layanan musik terbuka, tanpa kunci API) ---------- */
+  const AUDIUS = 'https://api.audius.co/v1/tracks/', APP = 'app_name=RaDelWishMANIA', AUDIUS_ID = /^[A-Za-z0-9]{3,20}$/;
+  DJ.audioUrl = (id) => AUDIUS + id + '/stream?' + APP;
+  DJ.searchAudio = async function (q) {
+    q = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!q) return { ok: true, list: [] };
+    const ab = new AbortController(), to = setTimeout(() => ab.abort(), 10000);
+    try {
+      const r = await fetch(AUDIUS + 'search?query=' + encodeURIComponent(q) + '&' + APP, { signal: ab.signal });
+      if (!r.ok) return { ok: false, err: 'audius' };
+      const j = await r.json();
+      const list = ((j && j.data) || []).filter((x) => x && AUDIUS_ID.test(String(x.id || '')) && x.is_streamable !== false && !x.is_stream_gated)
+        .slice(0, 8).map((x) => ({ i: DJ.audioUrl(x.id), n: cut(String(x.title || 'Lagu').replace(/\s+/g, ' ').trim(), 60).trim() || 'Lagu', c: cut(String((x.user && x.user.name) || ''), 40), d: Math.max(0, Math.round(+x.duration || 0)) }));
+      return { ok: true, list };
+    } catch (e) { return { ok: false, err: 'audius' }; } finally { clearTimeout(to); }
   };
   const short = (q) => (q.length > 40 ? cut(q, 39) + '\u2026' : q);
   DJ.isCommand = (text) => /^\s*[!/][a-z]/i.test(String(text || ''));
@@ -570,6 +606,15 @@
       if (!r.list.length) return no('Tidak ada hasil untuk "' + short(arg) + '".');
       lastList = r.list.map((x) => ({ k: 'y', i: x.v, n: x.n, d: x.d }));
       return ok('Hasil YouTube "' + short(arg) + '":\n' + r.list.map((x, i) => (i + 1) + '. ' + x.n + (x.d ? ' (' + fmtT(x.d) + ')' : x.live ? ' (LIVE)' : '')).join('\n') + '\nPutar dengan !play <nomor>');
+    }
+    if (cmd === 'audio' || cmd === 'a') {
+      if (!arg) return ok('Tulis judulnya, contoh: !audio dj santai');
+      const g = gate(); if (g) return no(DJ.errText(g));
+      const r = await DJ.searchAudio(arg);
+      if (!r.ok) return no(DJ.errText(r.err));
+      const f = r.list[0]; if (!f) return no('Tidak ada hasil tanpa video untuk "' + short(arg) + '". Coba !play ' + short(arg));
+      const a = await DJ.add('u', f.i, f.n, f.d);
+      return a.ok ? ok() : no(DJ.errText(a.err));
     }
     if (cmd === 'play' || cmd === 'p' || cmd === 'putar') {
       if (!arg) return host() ? hostOnly(() => DJ.resume()) : ok(HELP);

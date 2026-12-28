@@ -447,7 +447,8 @@
     window.addEventListener('pagehide', () => { savePos(); G.save(); });
     let last = performance.now();
     function loop(t) {
-      const cap = PA.Perf ? PA.Perf.fpsCap() : (S().set.fps || 60);
+      let cap = PA.Perf ? PA.Perf.fpsCap() : (S().set.fps || 60);
+      if (PA.Voice && PA.Voice.room() && cap > 45) cap = 45; /* sisakan tenaga HP untuk suara supaya tidak patah-patah */
       if (cap < 90 && t - last < 1000 / cap - 3) { requestAnimationFrame(loop); return; }
       const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); if (PA.Perf) { PA.Perf.feed(t - last); PA.Perf.tick(dt); } last = t; try { step(dt); } catch (e) { console.error(e); } requestAnimationFrame(loop);
     }

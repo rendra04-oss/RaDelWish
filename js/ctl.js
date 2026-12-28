@@ -71,6 +71,9 @@
   Ctl.voiceOn = () => Ctl.cfg.voice !== false;
   Ctl.muted = false; Ctl.banned = null;
 
+  /* lewat OTA.restart supaya halaman hasil pembaruan (blob:) tidak jadi halaman error */
+  const restart = () => { if (PA.OTA && PA.OTA.restart) PA.OTA.restart(); else location.reload(); };
+
   /* ---------- lapisan blokir (pemeliharaan / banned / versi) ---------- */
   function block(kind, title, msg, canRetry) {
     let el = document.getElementById('ctl-block');
@@ -82,7 +85,7 @@
     el.dataset.kind = kind; el.hidden = false;
     el.querySelector('h3').textContent = title; el.querySelector('p').textContent = msg;
     const bt = el.querySelector('.btns'); bt.textContent = '';
-    if (canRetry) { const b = document.createElement('button'); b.className = 'btn cta'; b.textContent = kind === 'ver' ? 'Muat ulang' : 'Coba lagi'; b.onclick = () => { if (kind === 'ver') { try { PA.OTA && PA.OTA.apply ? PA.OTA.apply() : location.reload(); } catch (e) { location.reload(); } } else pull(true); }; bt.appendChild(b); }
+    if (canRetry) { const b = document.createElement('button'); b.className = 'btn cta'; b.textContent = kind === 'ver' ? 'Muat ulang' : 'Coba lagi'; b.onclick = () => { if (kind === 'ver') { try { PA.OTA && PA.OTA.apply ? PA.OTA.apply() : restart(); } catch (e) { restart(); } } else if (N.status === 'off' || N.status === 'error') N.connect(); else pull(true); }; /* ban memutus sambungan, jadi sambungkan lagi */ bt.appendChild(b); }
   }
   function unblock(kind) { const el = document.getElementById('ctl-block'); if (el && !el.hidden && (!kind || el.dataset.kind === kind)) { el.hidden = true; } }
   Ctl.isBlocked = () => { const el = document.getElementById('ctl-block'); return !!(el && !el.hidden); };
@@ -95,10 +98,11 @@
   function applyCfg(c) {
     Ctl.cfg = c && typeof c === 'object' ? c : {};
     const m = Ctl.cfg.maint;
-    if (m && m.on) block('maint', 'Sedang pemeliharaan', String(m.msg || 'Game sedang dirapikan admin. Kembali sebentar lagi ya.').slice(0, 300), true);
+    const boss = !!(PA.Dev && PA.Dev.role() === 'admin'); /* admin tidak ikut terblokir, supaya bisa mematikan pemeliharaan dari dalam game */
+    if (m && m.on && !boss) block('maint', 'Sedang pemeliharaan', String(m.msg || 'Game sedang dirapikan admin. Kembali sebentar lagi ya.').slice(0, 300), true);
     else unblock('maint');
     const mb = +Ctl.cfg.minBuild || 0;
-    if (mb > (window.PA_BUILD | 0)) block('ver', 'Perlu pembaruan', 'Versi game ini sudah terlalu lama. Muat ulang untuk memperbarui otomatis.', true);
+    if (mb > (window.PA_BUILD | 0) && !boss) block('ver', 'Perlu pembaruan', 'Versi game ini sudah terlalu lama. Muat ulang untuk memperbarui otomatis.', true);
     else unblock('ver');
     const a = Ctl.cfg.ann;
     if (a && a.id && a.text && (!a.until || a.until > Date.now()) && lget('pa_ann') !== String(a.id)) {
@@ -127,7 +131,8 @@
       case 'loc': { if (!D.LI[a]) return false; if (!s.locs.includes(a)) s.locs.push(a); toast('Admin membuka lokasi', 'good'); return true; }
       case 'bait': { const id = a && a.id; if (!D.BI[id]) return false; s.baits[id] = (s.baits[id] || 0) + Math.round(num(a.n, 1, 9999)); toast('Admin memberi umpan', 'good'); return true; }
       case 'name': { s.name = N.cleanName(a); return true; }
-      case 'kick': setTimeout(() => location.reload(), 600); return true;
+      case 'role': if (PA.Dev) PA.Dev.refresh(); return true; /* hak developer/admin akun ini berubah */
+      case 'kick': if (!(c.t && N.now() - c.t > 120000)) setTimeout(restart, 600); return true; /* perintah basi diabaikan */
       default: return false;
     }
   }
@@ -169,6 +174,7 @@
     } finally { pulling = false; }
   }
   Ctl.pull = pull;
+  Ctl.reapply = () => applyCfg(Ctl.cfg);
 
   /* chat dibatasi bila admin menutup chat atau akun dibisukan */
   const say0 = N.say;

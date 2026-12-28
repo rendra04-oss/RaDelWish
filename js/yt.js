@@ -107,7 +107,7 @@
 
   /* ---------------- pemutar ---------------- */
   let box = null, els = {}, player = null, ready = false, apiP = null, want = null, loaded = '';
-  let hidden = false, vol = 1, muted = false, stopT = 0, hintT = 0, lastSeek = 0, floatPos = lsGet(LS_POS);
+  let hidden = false, vol = 1, muted = false, stopT = 0, hintT = 0, lastSeek = 0, aligned = '', floatPos = lsGet(LS_POS);
   YT.onChange = null;
   const changed = () => { if (YT.onChange) safe(YT.onChange); };
 
@@ -194,7 +194,7 @@
     const W = window.innerWidth, H = window.innerHeight;
     let x, y, w, h;
     if (r) { x = r.x; y = r.y; w = r.w; h = r.h; } else {
-      w = 220; h = 236;
+      w = 204; h = 236;
       /* bawaan: kanan, jangan sampai menutup tombol pancing di bawah */
       const p = floatPos && isFinite(floatPos.x) && isFinite(floatPos.y) ? floatPos : { x: W - w - 8, y: Math.max(46, Math.min(Math.round(H * 0.22), H - h - 58)) };
       x = p.x; y = p.y;
@@ -270,24 +270,28 @@
       } else if (want.paused) {
         if (st === 1 || st === 2 || st === 3) { player.pauseVideo(); player.seekTo(pos, true); } else player.cueVideoById({ videoId: want.vid, startSeconds: Math.floor(pos) });
       } else {
-        if (Math.abs((player.getCurrentTime() || 0) - pos) > 1.5 || st === 0) player.seekTo(pos, true);
+        if (Math.abs((player.getCurrentTime() || 0) - pos) > 5 || st === 0) player.seekTo(pos, true);
         player.playVideo();
       }
     });
     applyVol(); armHint();
   }
-  /* kalau posisinya melenceng (buffering/iklan), geser lagi; paling sering 8 detik sekali */
+  /* Sekali diselaraskan saat mulai terdengar; setelah itu hanya kalau melenceng jauh (buffering/iklan),
+     paling sering 45 detik sekali. Terlalu rajin menggeser membuat lagu tersendat di jaringan lambat. */
   function drift() {
     if (!want || want.paused || !ready || hidden || document.hidden) return;
-    if (safe(() => player.getPlayerState()) !== 1 || Date.now() - lastSeek < 8000) return;
+    if (safe(() => player.getPlayerState()) !== 1) return;
+    const first = aligned !== want.vid;
+    if (!first && Date.now() - lastSeek < 45000) return;
+    aligned = want.vid;
     const t = safe(() => player.getCurrentTime()) || 0, p = want.pos(), d = safe(() => player.getDuration()) || 0;
-    if (Math.abs(t - p) > 3 && (!d || p < d - 2)) { lastSeek = Date.now(); safe(() => player.seekTo(p, true)); }
+    if (Math.abs(t - p) > (first ? 4 : 12) && (!d || p < d - 2)) { lastSeek = Date.now(); safe(() => player.seekTo(p, true)); }
   }
 
   /* w = { vid, title, paused, pos(), on(jenis, nilai) } */
   YT.load = function (w) {
     clearTimeout(stopT); build();
-    if (!want || want.vid !== w.vid) { lastSeek = 0; setHint(''); }
+    if (!want || want.vid !== w.vid) { lastSeek = 0; aligned = ''; setHint(''); }
     want = w;
     els.name.textContent = w.title; box.setAttribute('aria-label', 'Video YouTube: ' + w.title);
     apply(); changed();

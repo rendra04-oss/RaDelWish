@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=59;window.PA_BUILD=BUILD;window.PA_VERSION='4.10.1';
+(function(){var BUILD=60;window.PA_BUILD=BUILD;window.PA_VERSION='4.11.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -135,11 +135,13 @@ else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_ap
 <script src="js/cosm2.js"></script>
 <script src="js/lemari.js"></script>
 <script src="js/sail.js"></script>
+<script src="js/vrelay.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/yt.js"></script>
 <script src="js/dj.js"></script>
 <script src="js/voiceui.js"></script>
 <script src="js/ctl.js"></script>
+<script src="js/devui.js"></script>
 <script src="js/perf.js"></script>
 <script src="js/hud2.js"></script>
 <script src="js/ota.js"></script>

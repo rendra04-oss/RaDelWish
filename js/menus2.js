@@ -116,7 +116,7 @@
     } else {
       b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Panduan bermain', h('small', null, 'Kontrol, hotbar, emote, dan tips.')), h('button', { class: 'btn sm cta', onclick: () => { U.close(); U.help(); } }, 'Buka')));
       b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Lihat tutorial lagi'), h('button', { class: 'btn sm', onclick: () => { U.close(); PA.UI.tutorial && PA.UI.tutorial(); } }, 'Tampilkan')));
-      b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Pembaruan game', h('small', null, 'Versi ' + (PA.OTA ? PA.OTA.version() : '') + (PA.OTA && PA.OTA.isApp() ? ' · diperbarui otomatis tanpa hapus APK.' : ' · versi web selalu terbaru.'))), h('button', { class: 'btn sm cta', onclick: () => { if (PA.OTA && PA.OTA.isApp()) PA.OTA.check(true, true); else location.reload(); } }, PA.OTA && PA.OTA.isApp() ? 'Cek & pasang' : 'Muat ulang')));
+      b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Pembaruan game', h('small', null, 'Versi ' + (PA.OTA ? PA.OTA.version() : '') + (PA.OTA && PA.OTA.isApp() ? ' · diperbarui otomatis tanpa hapus APK.' : ' · versi web selalu terbaru.'))), h('button', { class: 'btn sm cta', onclick: () => { if (PA.OTA && PA.OTA.isApp()) PA.OTA.check(true, true); else if (PA.OTA && PA.OTA.restart) PA.OTA.restart(); else location.reload(); } }, PA.OTA && PA.OTA.isApp() ? 'Cek & pasang' : 'Muat ulang')));
       b.appendChild(h('p', { class: 'small muted' }, 'RaDelWish MANIA v' + (window.PA_VERSION || '') + ' · Hotbar, pegang ikan & joran HD, editor HUD, emote, chat, dan pembaruan otomatis.'));
     }
   }
