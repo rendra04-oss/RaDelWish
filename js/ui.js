@@ -312,7 +312,7 @@
     const vis = zi ? (zi.sc < 1 ? 0.72 : Math.min(1.18, 1 + (zi.sc - 1) * 0.28)) : 1;
     const cv = h('canvas', { width: spr.w * 4, height: spr.h * 4, style: `width:${spr.w * sc}px;height:${spr.h * sc}px;${vis !== 1 ? `transform:scale(${vis})` : ''}` });
     const cx = cv.getContext('2d'); let fi = 0;
-    const draw = () => { cx.clearRect(0, 0, spr.w * 4, spr.h * 4); const fr = spr.frames[fi++ % spr.frames.length]; cx.imageSmoothingEnabled = true; cx.drawImage(PA.hdSprite ? PA.hdSprite(fr) : fr, 0, 0, spr.w * 4, spr.h * 4); };
+    const draw = () => { cx.clearRect(0, 0, spr.w * 4, spr.h * 4); const fr = spr.frames[fi++ % spr.frames.length]; cx.imageSmoothingEnabled = !fr.img; cx.drawImage(PA.hdSprite ? PA.hdSprite(fr) : fr, 0, 0, spr.w * 4, spr.h * 4); };
     draw(); clearInterval(cardTimer); cardTimer = setInterval(draw, 150);
     const prism = !!rar.prism, big = ri >= 6;
     const mutEl = [item.mut && D.MI[item.mut], item.size && D.MI[item.size]].filter(Boolean);

@@ -228,7 +228,7 @@ PA.UI = (function () {
     const fl = sub.dexF == null ? -1 : sub.dexF;
     b.appendChild(h('div', { class: 'sub' }, [-1, ...D.RAR.map((r, i) => i)].map((i) => h('button', { class: 'btn sm' + (fl === i ? ' on' : ''), style: i >= 0 && fl !== i ? 'color:' + D.RAR[i].color : '', onclick: () => { sub.dexF = i; PA.Audio.play('tab'); refresh(); } }, i < 0 ? 'Semua' : D.RAR[i].name))));
     const grid = h('div', { class: 'grid' }); b.appendChild(grid);
-    D.FISH.filter((f) => fl < 0 || f.ri === fl).forEach((f) => {
+    D.FISH.filter((f) => fl < 0 || f.ri === fl).sort((a, b) => a.ri - b.ri).forEach((f) => { // spesies tambahan ikut kelompok rarity-nya
       const d = s.dex[f.id], known = !!d || dev;
       grid.appendChild(h('button', { class: 'cell' + (known ? '' : ' unk'), onclick: () => { sub.dexId = f.id; sub.dexMut = null; PA.Audio.play('click'); refresh(); $('mbody').scrollTop = 0; } },
         h('div', { class: 'im' }, fishImg(f, null)),
@@ -246,7 +246,7 @@ PA.UI = (function () {
     const sc = Math.max(1, Math.min(5, Math.floor(150 / Math.max(spr.w, spr.h))));
     const cv = h('canvas', { width: spr.w * 4, height: spr.h * 4, style: `width:${spr.w * sc}px;height:${spr.h * sc}px;${known ? '' : 'filter:brightness(0) opacity(.5)'}` });
     const cx = cv.getContext('2d'); let fi = 0;
-    const draw = () => { cx.clearRect(0, 0, spr.w * 4, spr.h * 4); const fr = spr.frames[fi++ % spr.frames.length]; cx.imageSmoothingEnabled = true; cx.drawImage(PA.hdSprite ? PA.hdSprite(fr) : fr, 0, 0, spr.w * 4, spr.h * 4); };
+    const draw = () => { cx.clearRect(0, 0, spr.w * 4, spr.h * 4); const fr = spr.frames[fi++ % spr.frames.length]; cx.imageSmoothingEnabled = !fr.img; cx.drawImage(PA.hdSprite ? PA.hdSprite(fr) : fr, 0, 0, spr.w * 4, spr.h * 4); };
     draw(); dexTimer = setInterval(draw, 66);
     const r = D.RAR[f.ri];
     b.appendChild(h('div', { class: 'item', style: 'margin-top:.5rem;flex-direction:column;text-align:center' },

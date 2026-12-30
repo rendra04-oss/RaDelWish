@@ -693,11 +693,86 @@
     return c;
   }
 
+  /* ---------- sprite dari gambar (js/imgart.js): mutasi & animasi sama seperti sprite prosedural ---------- */
+  const imgCache = new Map();
+  function imgDecode(name) {
+    let a = imgCache.get(name);
+    if (!a) {
+      const s = PA.IMGART[name], bin = atob(s.d), idx = new Uint8Array(s.w * s.h * s.n);
+      for (let i = 0, o = 0; i < bin.length; i += 2) { const n = bin.charCodeAt(i), v = bin.charCodeAt(i + 1); if (v) idx.fill(v, o, o + n); o += n; }
+      const pal = [null]; for (let i = 0; i < s.p.length; i += 6) pal.push(hex2rgb('#' + s.p.substr(i, 6)));
+      a = { w: s.w, h: s.h, n: s.n, idx, pal };
+      imgCache.set(name, a);
+    }
+    return a;
+  }
+  /* varian warna satu gambar untuk spesies lain (garis tepi gelap dibiarkan) */
+  function tintPal(pal, v) {
+    if (!v) return pal;
+    return pal.map((c) => {
+      if (!c) return null;
+      const [h, s, l] = rgb2hsl(c);
+      if (l < 0.17) return c;
+      let o = hsl2rgb((h + (v.h || 0) + 360) % 360, clamp(s * (v.s || 1), 0, 1), clamp(l * (v.l || 1), 0, 0.97));
+      if (v.m) o = [clamp(o[0] * v.m[0], 0, 255), clamp(o[1] * v.m[1], 0, 255), clamp(o[2] * v.m[2], 0, 255)];
+      return o;
+    });
+  }
+  const rampAt = (ramp, t) => { const v = clamp(t, 0, 1) * (ramp.length - 1), i = Math.min(ramp.length - 2, v | 0), f = v - i, a = ramp[i], b = ramp[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };
+  function buildImg(key, spec, mutId) {
+    const sp = spec.img, art = imgDecode(sp.a), fx = mutId && MUTFX[mutId] ? MUTFX[mutId] : null;
+    const pal = tintPal(art.pal, sp.v), aw = art.w, ah = art.h, idx = art.idx;
+    const k = aw / sp.lw, mg = Math.max(3, Math.round(4 * k)), W = aw + mg * 2, H = ah + mg * 2; // margin 4 px logis, sama seperti sprite prosedural
+    const lum = pal.map((c) => (c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 0));
+    // rentang terang-gelap badan + 5 warna wakil (dipakai mutasi yang mewarnai ulang)
+    const ls = [];
+    for (let i = 0; i < aw * ah; i++) if (idx[i] && lum[idx[i]] >= 0.14) ls.push(lum[idx[i]]);
+    ls.sort((a, b) => a - b);
+    const lo = ls[Math.floor(ls.length * 0.04)] || 0, hi = Math.max(lo + 0.1, ls[Math.floor(ls.length * 0.96)] || 1);
+    const sum = [0, 1, 2, 3, 4].map(() => [0, 0, 0, 0]);
+    for (let i = 0; i < aw * ah; i++) { const v = idx[i]; if (!v || lum[v] < 0.14) continue; const b = sum[Math.round(clamp((lum[v] - lo) / (hi - lo), 0, 1) * 4)], c = pal[v]; b[0] += c[0]; b[1] += c[1]; b[2] += c[2]; b[3]++; }
+    const have = sum.map((b) => (b[3] ? [b[0] / b[3], b[1] / b[3], b[2] / b[3]] : null));
+    const ramp = have.map((c, i) => { if (c) return c.map(Math.round); for (let d = 1; d < 5; d++) { const n = have[i - d] || have[i + d]; if (n) return n.map(Math.round); } return [128, 128, 128]; });
+    // ikan keabu-abuan tetap berubah warna jelas saat bermutasi: saturasi minimum pada warna wakil
+    const part = { name: 'body', kind: 'vol', ramp: PA.mapRamp(ramp, (h, sa, l) => [h, Math.max(0.42, sa), l]) };
+    const rc = fx && fx.recolor ? fx.recolor(part, null) : null;
+    const alpha = Math.round(255 * (rc && rc.alpha != null ? rc.alpha : 1)), olc = rc && rc.ol ? rc.ol : null;
+    const mkRes = (f) => {
+      const rgba = new Uint8ClampedArray(W * H * 4), pp = new Uint8Array(W * H), tt = new Uint8Array(W * H), off = f * aw * ah;
+      for (let y = 0; y < ah; y++)
+        for (let x = 0; x < aw; x++) {
+          const q = off + y * aw + x, v = idx[q];
+          if (!v) continue;
+          const o = (y + mg) * W + x + mg;
+          let c = pal[v];
+          if (lum[v] < 0.2 && (x === 0 || y === 0 || x === aw - 1 || y === ah - 1 || !idx[q - 1] || !idx[q + 1] || !idx[q - aw] || !idx[q + aw])) { tt[o] = 9; if (olc) c = olc; }
+          else { const t = clamp((lum[v] - lo) / (hi - lo), 0, 1); tt[o] = Math.round(t * 4); if (rc && rc.ramp) c = rampAt(rc.ramp, t); }
+          pp[o] = 1;
+          rgba[o * 4] = c[0]; rgba[o * 4 + 1] = c[1]; rgba[o * 4 + 2] = c[2]; rgba[o * 4 + 3] = alpha;
+        }
+      const res = { w: W, h: H, ow: 1, rgba, pp, tt, parts: [null, part], g: { meta: {} } };
+      if (fx && fx.post) fx.post(res, PA.rng(key + mutId), res.g);
+      return res;
+    };
+    const type = art.n > 1 ? 'none' : sp.anim || 'tail';
+    const anim = type === 'tail' ? { type, tailX: Math.round(aw * 0.45), tailSpan: Math.round(aw * 0.45), amp: (sp.amp || 1.5) * k } : type === 'none' ? { type } : { type, amp: (sp.amp || 0.6) * k };
+    const n = 12, frames = [], still = art.n > 1 ? null : mkRes(0);
+    for (let f = 0; f < n; f++) {
+      const res = still || mkRes(f % art.n);
+      let buf = still ? res.rgba.slice() : res.rgba;
+      if (fx && fx.frame) fx.frame(buf, res, f, n);
+      if (anim.type !== 'none') buf = shearFrame(buf, W, H, anim, f, n, mg, k);
+      const c = toCanvas(buf, W, H); c.k2 = k; c.img = true; frames.push(c);
+    }
+    return { frames, w: W / k, h: H / k, pw: W, ph: H, k, key, mut: mutId || null, anchor: null };
+  }
+
   /* Bangun sprite (semua frame) untuk spesies + mutasi visual */
   PA.buildSprite = function (key, spec, mutId) {
     const ck = key + '|' + (mutId || '');
     let s = spriteCache.get(ck);
     if (s) return s;
+    if (spec.img) { s = buildImg(key, spec, mutId); spriteCache.set(ck, s); return s; }
     const e = gridFor(key, spec);
     const fx = mutId && MUTFX[mutId] ? MUTFX[mutId] : null;
     let res = PA.renderGrid(e.g, { ow: e.k2 ? 2 : 1, recolor: fx && fx.recolor ? fx.recolor : null, olColor: fx && fx.recolor && mutId === 'ghost' ? rgb('#6f84aa') : null });
