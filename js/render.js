@@ -617,15 +617,34 @@ PA.Render = (function () {
     }
     const art = PA.WorldArt.get(o.kind, o.v || 0); if (!art) return;
     const sx = Math.round(o.x - cam.x), sy = Math.round(o.y - cam.y), dx = sx - art.ox, dy = sy - art.oy;
-    if (SHAD[o.kind] && !o.water) shadow(sx, sy - 1, SHAD[o.kind]);
-    const K = art.k || 1; if (K > 1) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; }
+    if (art.frames && art.frames.length > 1) { drawPerson(o, art); return; }
+    if (SHAD[o.kind] && !o.water) shadow(sx, sy - 1, art.img ? art.w * 0.36 : SHAD[o.kind]);
+    const K = art.k || 1; if (K > 1 && !art.img) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; }
+    // pohon bergambar tinggi: tembus pandang kalau pemain ada di baliknya
+    const me = PA.Play.P;
+    if (art.img && art.h > 30 && me.y < o.y - 2 && me.y > o.y - art.h + 4 && Math.abs(me.x - o.x) < art.w * 0.55) ctx.globalAlpha = 0.18;
     if (o.water) { const bob = Math.round(Math.sin(TT * 1.4 + o.x) * 0.6); ctx.drawImage(art.c, dx, dy + bob, art.w, art.h); ctx.imageSmoothingEnabled = false; return; }
     if (SWAY[o.kind] && art.h > 16) {
       const wb = PA.G.env.weather === 'storm' ? 1 + PA.G.env.wAmt * 2.4 : 1, sw = Math.round(Math.sin(TT * (1.3 * wb) + o.x * 0.07 + o.y * 0.05) * 0.75 * wb), cut = Math.floor(art.h * 0.55);
       ctx.drawImage(art.c, 0, 0, art.w * K, cut * K, dx + sw, dy, art.w, cut); ctx.drawImage(art.c, 0, cut * K, art.w * K, (art.h - cut) * K, dx, dy + cut, art.w, art.h - cut);
     } else if (SWAY[o.kind]) { const sw = Math.round(Math.sin(TT * 1.6 + o.x * 0.09) * 0.6); ctx.drawImage(art.c, dx + sw, dy, art.w, art.h); }
     else ctx.drawImage(art.c, dx, dy, art.w, art.h);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
+  }
+  /* warga: diam + berkedip (bingkai 0/1); yang punya o.dx jalan bolak-balik mendatar (y tetap, jadi urutan gambar aman) */
+  function drawPerson(o, art) {
+    let x = 0, fr = (TT + o.x * 0.01) % 3.4 < 0.15 ? 1 : 0, left = false;
+    if (o.dx) {
+      const walk = o.dx / 14, rest = 3, half = walk + rest, t = (TT + o.x * 0.1) % (2 * half), back = t >= half, u = (back ? t - half : t) - rest;
+      const p = u > 0 ? u / walk * o.dx : 0;
+      x = back ? o.dx - p : p;
+      if (u > 0) { fr = 2 + (Math.floor(TT * 6) % 4); left = back; }
+    }
+    const sx = Math.round(o.x + x - cam.x), sy = Math.round(o.y - cam.y);
+    shadow(sx, sy - 1, 6);
+    if (left) { ctx.save(); ctx.translate(sx * 2, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(art.frames[fr], sx - art.ox, sy - art.oy, art.w, art.h);
+    if (left) ctx.restore();
   }
 
   /* ---------- karakter / pet ---------- */

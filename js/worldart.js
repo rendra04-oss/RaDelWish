@@ -370,10 +370,24 @@ PA.WorldArt = (function () {
     }
   });
 
+  /* ---------- seni bergambar (js/imgart.js): k = 2, jadi 1 piksel gambar = setengah piksel dunia ---------- */
+  const PEOPLE = ['v_pria', 'v_wanita', 'v_gadis'];
+  function fromImg(kind, v) {
+    const name = kind === 'npc' || kind === 'villager' ? PEOPLE[v % 3] : 'w_' + kind + v, s = PA.IMGART && PA.IMGART[name];
+    if (!s) return null;
+    const a = PA.imgDecode(name), px = a.w * a.h, frames = [];
+    for (let f = 0; f < a.n; f++) {
+      const rgba = new Uint8ClampedArray(px * 4);
+      for (let i = 0; i < px; i++) { const c = a.pal[a.idx[f * px + i]]; if (c) rgba.set([c[0], c[1], c[2], 255], i * 4); }
+      frames.push(PA.toCanvas(rgba, a.w, a.h));
+    }
+    return { c: frames[0], frames, ox: s.ax / 2, oy: a.h / 2, w: a.w / 2, h: a.h / 2, k: 2, img: true };
+  }
+
   /* ---------- API ---------- */
   function get(kind, v) {
     v = v || 0; const key = kind + ':' + (v % 4);
-    if (!(key in cache)) { const f = kinds[kind]; let r = null; try { r = f ? f(v % 4) : null; } catch (e) { if (window.console) console.error('worldart ' + kind, e); } cache[key] = r; }
+    if (!(key in cache)) { const f = kinds[kind]; let r = null; try { r = fromImg(kind, v % 4) || (f ? f(v % 4) : null); } catch (e) { if (window.console) console.error('worldart ' + kind, e); } cache[key] = r; }
     return cache[key];
   }
   return { get, kinds };

@@ -706,6 +706,7 @@
     }
     return a;
   }
+  PA.imgDecode = imgDecode;
   /* varian warna satu gambar untuk spesies lain (garis tepi gelap dibiarkan) */
   function tintPal(pal, v) {
     if (!v) return pal;

@@ -35,5 +35,14 @@
   add('tuna', 'Tuna Sirip Biru', 'epic', 'dalam teluk', [60, 300], 1200, 8, 'Torpedo laut dalam. Nilainya luar biasa.', { a: 'tuna', lw: 66, anim: 'tail', amp: 1.8 }, { mv: 'dart' });
   add('kepiting_raja', 'Kepiting Raja', 'epic', 'beku dalam', [1.5, 9], 1050, 6, 'Kaki panjang berduri dari perairan sedingin es.', { a: 'kingcrab', lw: 46, anim: 'flap', amp: 0.6 });
   add('hiu_putih', 'Hiu Putih', 'legendary', 'dalam', [600, 2000], 5400, 9, 'Penguasa samudra. Jangan sampai joranmu patah.', { a: 'hiu', lw: 84, anim: 'tail', amp: 2.2 }, { mv: 'dart' });
+  // makhluk fantasi (paket "free")
+  add('ikan_bintil', 'Ikan Bintil', 'uncommon', 'rawa teluk', [0.5, 3], 70, 3, 'Wajahnya selalu cemberut, punggungnya penuh benjolan.', { a: 'bintil', lw: 38, anim: 'tail', amp: 0.8 }, { mv: 'float' });
+  add('ubur_kristal', 'Ubur-ubur Kristal', 'rare', 'teluk karang', [0.2, 2], 270, 4, 'Bening kebiruan dan berkilau kalau kena sinar.', { a: 'kristal', lw: 30, anim: 'bob', amp: 0.9 }, { mv: 'float' });
+  add('pari_daun', 'Pari Daun', 'rare', 'rawa karang', [4, 25], 300, 5, 'Hijau seperti daun jatuh, meluncur pelan di air.', { a: 'manta', lw: 48, anim: 'flap', amp: 0.8 }, { mv: 'float' });
+  add('naga_pita', 'Naga Pita Safir', 'epic', 'dalam karang', [2, 14], 1150, 7, 'Meliuk seperti pita biru di arus laut dalam.', { a: 'pita', lw: 56, anim: 'tail', amp: 2 });
+  add('ikan_balon', 'Ikan Balon Udara', 'epic', 'langit', [0.3, 2], 990, 6, 'Terbang pelan digendong tiga gelembung.', { a: 'balon', lw: 30, anim: 'bob', amp: 1 }, { mv: 'float' });
+  add('telur_samudra', 'Gugus Telur Samudra', 'epic', 'palung hampa', [1, 6], 1050, 5, 'Tiga butir berdenyut pelan. Jangan diketuk.', { a: 'gugus', lw: 32, anim: 'bob', amp: 0.5 }, { mv: 'float' });
+  add('udang_naga', 'Udang Naga', 'legendary', 'karang dalam', [3, 18], 4600, 8, 'Berkumis panjang seperti naga, perutnya menyala biru.', { a: 'naga', lw: 52, anim: 'tail', amp: 1.4 }, { mv: 'dart' });
+  add('pari_iblis', 'Pari Iblis', 'legendary', 'palung hampa', [100, 600], 6000, 9, 'Mata kuningnya menyala di palung paling gelap.', { a: 'iblis', lw: 72, anim: 'flap', amp: 1 });
   D.finalize();
 })();

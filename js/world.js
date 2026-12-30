@@ -437,7 +437,7 @@ PA.World = (function () {
   }
   const SC = {
     [T.GRASS]: [['tree', 'flower', 'flower', 'bush', 'tuft', 'tuft', 'tuft', 'flower'], 0.1, { shore: 0.5 }],
-    [T.FOREST]: [['pine', 'pine', 'pine', 'tree', 'bush', 'tuft', 'stump', 'mush'], 0.34],
+    [T.FOREST]: [['pine', 'pine', 'pine', 'tree', 'bush', 'tuft', 'stump', 'mush'], 0.26],
     [T.SAND]: [['palm', 'shell', 'tuft', 'rock', 'starfish'], 0.06, { shore: 0.4 }],
     [T.SNOW]: [['snowpine', 'snowpine', 'snowrock', 'tuft', 'snowpine'], 0.2],
     [T.ASH]: [['lavarock', 'deadtree', 'rock', 'ember', 'lavarock'], 0.17],
@@ -476,6 +476,8 @@ PA.World = (function () {
       board('sign', 99, 54, 'Peta Dunia', 'peta');
       board('sign', 91, 68, 'Statistik & Tas', 'tas');
       lamp4();
+      // warga desa: berjalan bolak-balik (dx = jarak dalam piksel dunia)
+      [[86, 57, 0, 48], [98, 57, 1, 32], [92, 62, 2, 56]].forEach(([x, y, v, dx]) => place({ kind: 'villager', x: x * TS, y: y * TS + 4, v, dx, fp: null }));
       place({ kind: 'well', x: 96 * TS, y: 52 * TS, fp: [95, 51, 2, 1] }); reserve(94, 49, 4, 4);
       [[94, 70], [94, 77]].forEach(([x, y]) => place({ kind: 'lamp', x: x * TS + 3, y: y * TS, fp: null, onWood: true }));
       [[184, 66], [184, 76]].forEach(([x, y]) => place({ kind: 'lamp', x: x * TS + 6, y: y * TS, fp: null, onWood: true }));
@@ -493,7 +495,7 @@ PA.World = (function () {
       place({ kind: 'sign', x: (qx + 9) * TS, y: (qy - 1) * TS, label: M.name, fp: null }); reserve(qx + 8, qy - 2, 2, 2);
       const LM = { teluk: ['lighthouse', 'Mercusuar Pelaut (Indeks Ikan)', 'indeks'], rawa: ['dukun', 'Gubuk Dukun Rawa (Skill)', 'skill'], salju: ['igloo', 'Igloo Penjahit (Lemari)', 'gaya'], api: ['forge', 'Pandai Besi Api (Toko)', 'toko'], awan: ['skytower', 'Menara Langit (Misi)', 'misi'], hampa: ['altar', 'Altar Hampa (Skill)', 'skill'], sakura: ['pavilion', 'Paviliun Teh (Lemari)', 'gaya'] }[id];
       if (LM) bld(LM[0], qx + 11, qy - 8, 6, 5, LM[1], LM[2], { isl: true });
-      const NP = { teluk: ['Kapten Laut', 0], rawa: ['Mbah Rawa', 1], salju: ['Nenek Salju', 2], api: ['Pak Bara', 0], awan: ['Peri Awan', 2], hampa: ['Penjaga Hampa', 3], sakura: ['Nona Hanami', 3] }[id];
+      const NP = { teluk: ['Kapten Laut', 0], rawa: ['Mbah Rawa', 0], salju: ['Nenek Salju', 1], api: ['Pak Bara', 0], awan: ['Peri Awan', 1], hampa: ['Penjaga Hampa', 0], sakura: ['Nona Hanami', 1] }[id];  // 0 pria, 1 wanita
       if (NP) { const nx = qx + 5, ny = qy + 3; const o = place({ kind: 'npc', v: NP[1], x: nx * TS + 4, y: (ny + 1) * TS, fp: [nx, ny, 1, 1], label: NP[0] + ' (Umpan Pulau)', act: 'npcbait' }); reserve(nx - 1, ny - 1, 3, 3); inter.push({ id: 'npcbait', label: 'Bicara: ' + NP[0], x: o.x, y: o.y + 4, r: 16, act: 'npcbait', kind: 'npc', npc: NP[0], isl: true }); }
     }
 
