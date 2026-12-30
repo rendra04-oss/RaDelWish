@@ -720,7 +720,7 @@
     });
   }
   const rampAt = (ramp, t) => { const v = clamp(t, 0, 1) * (ramp.length - 1), i = Math.min(ramp.length - 2, v | 0), f = v - i, a = ramp[i], b = ramp[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };
-  function buildImg(key, spec, mutId) {
+  function buildImg(key, spec, mutId, cnt) {
     const sp = spec.img, art = imgDecode(sp.a), fx = mutId && MUTFX[mutId] ? MUTFX[mutId] : null;
     const pal = tintPal(art.pal, sp.v), aw = art.w, ah = art.h, idx = art.idx;
     const k = aw / sp.lw, mg = Math.max(3, Math.round(4 * k)), W = aw + mg * 2, H = ah + mg * 2; // margin 4 px logis, sama seperti sprite prosedural
@@ -758,7 +758,7 @@
     const type = art.n > 1 ? 'none' : sp.anim || 'tail';
     const anim = type === 'tail' ? { type, tailX: Math.round(aw * 0.45), tailSpan: Math.round(aw * 0.45), amp: (sp.amp || 1.5) * k } : type === 'none' ? { type } : { type, amp: (sp.amp || 0.6) * k };
     const n = 12, frames = [], still = art.n > 1 ? null : mkRes(0);
-    for (let f = 0; f < n; f++) {
+    for (let f = 0; f < cnt; f++) {
       const res = still || mkRes(f % art.n);
       let buf = still ? res.rgba.slice() : res.rgba;
       if (fx && fx.frame) fx.frame(buf, res, f, n);
@@ -769,11 +769,13 @@
   }
 
   /* Bangun sprite (semua frame) untuk spesies + mutasi visual */
-  PA.buildSprite = function (key, spec, mutId) {
+  /* cnt = jumlah bingkai; ikon diam cukup 1 (tidak disimpan di spriteCache, hanya URL-nya) */
+  PA.buildSprite = function (key, spec, mutId, cnt) {
+    cnt = cnt || 12;
     const ck = key + '|' + (mutId || '');
     let s = spriteCache.get(ck);
     if (s) return s;
-    if (spec.img) { s = buildImg(key, spec, mutId); spriteCache.set(ck, s); return s; }
+    if (spec.img) { s = buildImg(key, spec, mutId, cnt); if (cnt === 12) spriteCache.set(ck, s); return s; }
     const e = gridFor(key, spec);
     const fx = mutId && MUTFX[mutId] ? MUTFX[mutId] : null;
     let res = PA.renderGrid(e.g, { ow: e.k2 ? 2 : 1, recolor: fx && fx.recolor ? fx.recolor : null, olColor: fx && fx.recolor && mutId === 'ghost' ? rgb('#6f84aa') : null });
@@ -783,7 +785,7 @@
     if (fx && fx.post) fx.post(res, PA.rng(key + mutId), e.g);
     const n = 12, frames = [];
     const anim = e.g.meta.anim || { type: 'none' };
-    for (let k = 0; k < n; k++) {
+    for (let k = 0; k < cnt; k++) {
       let buf = res.rgba.slice();
       if (fx && fx.frame) fx.frame(buf, res, k, n);
       if (anim.type !== 'none') buf = shearFrame(buf, res.w, res.h, anim, k, n, mg, kk);
@@ -804,7 +806,7 @@
     }
     if (kk > 1) frames.forEach((f) => { f.k2 = kk; });
     s = { frames, w: res.w / kk, h: res.h / kk, pw: res.w, ph: res.h, k: kk, key, mut: mutId || null, anchor: e.g.meta.anchor || null };
-    spriteCache.set(ck, s);
+    if (cnt === 12) spriteCache.set(ck, s);
     return s;
   };
 
@@ -821,7 +823,7 @@
     const ck = key + '|' + (mutId || '');
     let u = urlCache.get(ck);
     if (!u) {
-      u = PA.buildSprite(key, spec, mutId).frames[0].toDataURL();
+      u = PA.buildSprite(key, spec, mutId, 1).frames[0].toDataURL();
       urlCache.set(ck, u);
     }
     return u;

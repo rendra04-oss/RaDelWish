@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=64;window.PA_BUILD=BUILD;window.PA_VERSION='4.14.0';
+(function(){var BUILD=65;window.PA_BUILD=BUILD;window.PA_VERSION='4.14.1';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -1882,7 +1882,7 @@ PA.fmtTime = function (sec) {
     });
   }
   const rampAt = (ramp, t) => { const v = clamp(t, 0, 1) * (ramp.length - 1), i = Math.min(ramp.length - 2, v | 0), f = v - i, a = ramp[i], b = ramp[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };
-  function buildImg(key, spec, mutId) {
+  function buildImg(key, spec, mutId, cnt) {
     const sp = spec.img, art = imgDecode(sp.a), fx = mutId && MUTFX[mutId] ? MUTFX[mutId] : null;
     const pal = tintPal(art.pal, sp.v), aw = art.w, ah = art.h, idx = art.idx;
     const k = aw / sp.lw, mg = Math.max(3, Math.round(4 * k)), W = aw + mg * 2, H = ah + mg * 2; // margin 4 px logis, sama seperti sprite prosedural
@@ -1920,7 +1920,7 @@ PA.fmtTime = function (sec) {
     const type = art.n > 1 ? 'none' : sp.anim || 'tail';
     const anim = type === 'tail' ? { type, tailX: Math.round(aw * 0.45), tailSpan: Math.round(aw * 0.45), amp: (sp.amp || 1.5) * k } : type === 'none' ? { type } : { type, amp: (sp.amp || 0.6) * k };
     const n = 12, frames = [], still = art.n > 1 ? null : mkRes(0);
-    for (let f = 0; f < n; f++) {
+    for (let f = 0; f < cnt; f++) {
       const res = still || mkRes(f % art.n);
       let buf = still ? res.rgba.slice() : res.rgba;
       if (fx && fx.frame) fx.frame(buf, res, f, n);
@@ -1931,11 +1931,13 @@ PA.fmtTime = function (sec) {
   }
 
   /* Bangun sprite (semua frame) untuk spesies + mutasi visual */
-  PA.buildSprite = function (key, spec, mutId) {
+  /* cnt = jumlah bingkai; ikon diam cukup 1 (tidak disimpan di spriteCache, hanya URL-nya) */
+  PA.buildSprite = function (key, spec, mutId, cnt) {
+    cnt = cnt || 12;
     const ck = key + '|' + (mutId || '');
     let s = spriteCache.get(ck);
     if (s) return s;
-    if (spec.img) { s = buildImg(key, spec, mutId); spriteCache.set(ck, s); return s; }
+    if (spec.img) { s = buildImg(key, spec, mutId, cnt); if (cnt === 12) spriteCache.set(ck, s); return s; }
     const e = gridFor(key, spec);
     const fx = mutId && MUTFX[mutId] ? MUTFX[mutId] : null;
     let res = PA.renderGrid(e.g, { ow: e.k2 ? 2 : 1, recolor: fx && fx.recolor ? fx.recolor : null, olColor: fx && fx.recolor && mutId === 'ghost' ? rgb('#6f84aa') : null });
@@ -1945,7 +1947,7 @@ PA.fmtTime = function (sec) {
     if (fx && fx.post) fx.post(res, PA.rng(key + mutId), e.g);
     const n = 12, frames = [];
     const anim = e.g.meta.anim || { type: 'none' };
-    for (let k = 0; k < n; k++) {
+    for (let k = 0; k < cnt; k++) {
       let buf = res.rgba.slice();
       if (fx && fx.frame) fx.frame(buf, res, k, n);
       if (anim.type !== 'none') buf = shearFrame(buf, res.w, res.h, anim, k, n, mg, kk);
@@ -1966,7 +1968,7 @@ PA.fmtTime = function (sec) {
     }
     if (kk > 1) frames.forEach((f) => { f.k2 = kk; });
     s = { frames, w: res.w / kk, h: res.h / kk, pw: res.w, ph: res.h, k: kk, key, mut: mutId || null, anchor: e.g.meta.anchor || null };
-    spriteCache.set(ck, s);
+    if (cnt === 12) spriteCache.set(ck, s);
     return s;
   };
 
@@ -1983,7 +1985,7 @@ PA.fmtTime = function (sec) {
     const ck = key + '|' + (mutId || '');
     let u = urlCache.get(ck);
     if (!u) {
-      u = PA.buildSprite(key, spec, mutId).frames[0].toDataURL();
+      u = PA.buildSprite(key, spec, mutId, 1).frames[0].toDataURL();
       urlCache.set(ck, u);
     }
     return u;
@@ -10441,6 +10443,10 @@ PA.UI = (function () {
   const rarBadge = (ri) => { const r = D.RAR[ri]; return h('span', { class: 'rar' + (r.prism ? ' prism' : ''), style: r.prism ? '' : 'background:' + r.color }, r.name.toUpperCase()); };
   const rarName = (ri) => { const r = D.RAR[ri]; return h('span', { class: r.prism ? 'txt-prism' : '', style: r.prism ? '' : 'color:' + r.color }, r.name); };
   const fishImg = (f, mut, cls) => h('img', { src: PA.fishURL(f, mut), alt: f.name, class: cls || '' });
+  /* daftar panjang: ikon diisi bertahap (maks ~12 ms per giliran) supaya layar tidak beku */
+  const lazyQ = [];
+  function pump() { const t = performance.now(); while (lazyQ.length && performance.now() - t < 12) { const [i, f] = lazyQ.shift(); if (i.isConnected) i.src = PA.fishURL(f, null); } if (lazyQ.length) setTimeout(pump, 16); }
+  function lazyFish(f) { const i = h('img', { alt: '' }); if (!lazyQ.length) setTimeout(pump, 0); lazyQ.push([i, f]); return i; }
   const mutTags = (it) => [it.mut && h('span', { class: 'tag', style: 'color:' + D.MI[it.mut].col }, D.MI[it.mut].name), it.size && h('span', { class: 'tag', style: 'color:' + D.MI[it.size].col }, D.MI[it.size].name)];
   const coin = (n) => h('span', { class: 'gold' }, ico('coin'), ' ', fmt(n));
   const oddsText = (p) => '1 : ' + (p <= 0 ? '∞' : PA.fmtFull(Math.max(1, Math.round(1 / p))));
@@ -10640,7 +10646,7 @@ PA.UI = (function () {
     D.FISH.filter((f) => fl < 0 || f.ri === fl).sort((a, b) => a.ri - b.ri).forEach((f) => { // spesies tambahan ikut kelompok rarity-nya
       const d = s.dex[f.id], known = !!d || dev;
       grid.appendChild(h('button', { class: 'cell' + (known ? '' : ' unk'), onclick: () => { sub.dexId = f.id; sub.dexMut = null; PA.Audio.play('click'); refresh(); $('mbody').scrollTop = 0; } },
-        h('div', { class: 'im' }, fishImg(f, null)),
+        h('div', { class: 'im' }, lazyFish(f)),
         h('div', { class: 'nm' }, known ? f.name : '???'),
         h('div', { class: 'bar', style: `background:${f.ri >= 10 ? 'linear-gradient(90deg,#ff7a8a,#ffd36a,#6ad0ff)' : D.RAR[f.ri].color}`, title: D.RAR[f.ri].name }),
         d && h('div', { class: 'dim' }, '×' + d.n),
@@ -10933,7 +10939,7 @@ PA.UI = (function () {
     b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4' }, 'RaDelWish MANIA v' + (window.PA_VERSION || '3') + ' · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.COSM.length + ' item gaya, ' + D.PETS.length + ' pet.'));
   }
 
-  return { registerTab, setHelpers, settingsData, sellOne, h, $, ico, toast, ask, open, close, refresh, rarBadge, rarName, fishImg, mutTags, coin, oddsText, claimable, TABS, isOpen: () => !$('modal').hidden };
+  return { registerTab, setHelpers, settingsData, sellOne, h, $, ico, toast, ask, open, close, refresh, rarBadge, rarName, fishImg, lazyFish, mutTags, coin, oddsText, claimable, TABS, isOpen: () => !$('modal').hidden };
 })();
 
 ;
@@ -16653,7 +16659,7 @@ PA.Sail = (function () {
     all.slice(0, 12).forEach((f) => {
       const mut = () => F.fmut || null, size = () => F.fsize || null;
       box.appendChild(h('div', { class: 'item mini' },
-        h('div', { class: 'ic' }, h('img', { src: PA.fishURL(f, null), alt: '' })),
+        h('div', { class: 'ic' }, U.lazyFish(f)),
         h('div', { class: 'grow' }, h('h4', null, f.name), h('p', { class: 'small', style: 'margin:0' }, rarName(f))),
         h('div', { class: 'act knrow' },
           btn('Pancing', () => { G.devForce = { id: f.id, mut: mut(), size: size() }; sfx('unlock'); U.toast('Lemparan berikutnya: ' + f.name, 'warn'); U.close(); }, 'cta'),

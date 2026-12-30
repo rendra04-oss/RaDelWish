@@ -153,7 +153,7 @@
     all.slice(0, 12).forEach((f) => {
       const mut = () => F.fmut || null, size = () => F.fsize || null;
       box.appendChild(h('div', { class: 'item mini' },
-        h('div', { class: 'ic' }, h('img', { src: PA.fishURL(f, null), alt: '' })),
+        h('div', { class: 'ic' }, U.lazyFish(f)),
         h('div', { class: 'grow' }, h('h4', null, f.name), h('p', { class: 'small', style: 'margin:0' }, rarName(f))),
         h('div', { class: 'act knrow' },
           btn('Pancing', () => { G.devForce = { id: f.id, mut: mut(), size: size() }; sfx('unlock'); U.toast('Lemparan berikutnya: ' + f.name, 'warn'); U.close(); }, 'cta'),

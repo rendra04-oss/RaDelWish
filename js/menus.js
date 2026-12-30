@@ -32,6 +32,10 @@ PA.UI = (function () {
   const rarBadge = (ri) => { const r = D.RAR[ri]; return h('span', { class: 'rar' + (r.prism ? ' prism' : ''), style: r.prism ? '' : 'background:' + r.color }, r.name.toUpperCase()); };
   const rarName = (ri) => { const r = D.RAR[ri]; return h('span', { class: r.prism ? 'txt-prism' : '', style: r.prism ? '' : 'color:' + r.color }, r.name); };
   const fishImg = (f, mut, cls) => h('img', { src: PA.fishURL(f, mut), alt: f.name, class: cls || '' });
+  /* daftar panjang: ikon diisi bertahap (maks ~12 ms per giliran) supaya layar tidak beku */
+  const lazyQ = [];
+  function pump() { const t = performance.now(); while (lazyQ.length && performance.now() - t < 12) { const [i, f] = lazyQ.shift(); if (i.isConnected) i.src = PA.fishURL(f, null); } if (lazyQ.length) setTimeout(pump, 16); }
+  function lazyFish(f) { const i = h('img', { alt: '' }); if (!lazyQ.length) setTimeout(pump, 0); lazyQ.push([i, f]); return i; }
   const mutTags = (it) => [it.mut && h('span', { class: 'tag', style: 'color:' + D.MI[it.mut].col }, D.MI[it.mut].name), it.size && h('span', { class: 'tag', style: 'color:' + D.MI[it.size].col }, D.MI[it.size].name)];
   const coin = (n) => h('span', { class: 'gold' }, ico('coin'), ' ', fmt(n));
   const oddsText = (p) => '1 : ' + (p <= 0 ? '∞' : PA.fmtFull(Math.max(1, Math.round(1 / p))));
@@ -231,7 +235,7 @@ PA.UI = (function () {
     D.FISH.filter((f) => fl < 0 || f.ri === fl).sort((a, b) => a.ri - b.ri).forEach((f) => { // spesies tambahan ikut kelompok rarity-nya
       const d = s.dex[f.id], known = !!d || dev;
       grid.appendChild(h('button', { class: 'cell' + (known ? '' : ' unk'), onclick: () => { sub.dexId = f.id; sub.dexMut = null; PA.Audio.play('click'); refresh(); $('mbody').scrollTop = 0; } },
-        h('div', { class: 'im' }, fishImg(f, null)),
+        h('div', { class: 'im' }, lazyFish(f)),
         h('div', { class: 'nm' }, known ? f.name : '???'),
         h('div', { class: 'bar', style: `background:${f.ri >= 10 ? 'linear-gradient(90deg,#ff7a8a,#ffd36a,#6ad0ff)' : D.RAR[f.ri].color}`, title: D.RAR[f.ri].name }),
         d && h('div', { class: 'dim' }, '×' + d.n),
@@ -524,5 +528,5 @@ PA.UI = (function () {
     b.appendChild(h('p', { class: 'small muted', style: 'line-height:1.4' }, 'RaDelWish MANIA v' + (window.PA_VERSION || '3') + ' · dibuat dengan HTML5 Canvas, tanpa library. ' + D.FISH.length + ' ikan, ' + D.RODS.length + ' joran, ' + D.BAITS.length + ' umpan, ' + D.MUTS.length + ' mutasi, ' + D.SIZES.length + ' ukuran, ' + D.COSM.length + ' item gaya, ' + D.PETS.length + ' pet.'));
   }
 
-  return { registerTab, setHelpers, settingsData, sellOne, h, $, ico, toast, ask, open, close, refresh, rarBadge, rarName, fishImg, mutTags, coin, oddsText, claimable, TABS, isOpen: () => !$('modal').hidden };
+  return { registerTab, setHelpers, settingsData, sellOne, h, $, ico, toast, ask, open, close, refresh, rarBadge, rarName, fishImg, lazyFish, mutTags, coin, oddsText, claimable, TABS, isOpen: () => !$('modal').hidden };
 })();
