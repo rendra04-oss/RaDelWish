@@ -1,5 +1,5 @@
 /* Service worker RaDelWish MANIA: cache-first agar bisa dimainkan offline. */
-const VERSION = 'radelwish-mania-v4.16.2-sfx';
+const VERSION = 'radelwish-mania-v4.17.0-sfx';
 const CORE = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './js/core.js', './js/sprites.js', './js/imgart.js', './js/builders.js', './js/builders2.js', './js/data.js', './js/fish2.js', './js/imgfish.js', './js/art.js', './js/audio.js', './js/config.js', './js/net.js', './js/game.js', './js/chars.js', './js/world.js', './js/worldart.js', './js/play.js', './js/aqua.js', './js/rodhd.js', './js/render.js', './js/menus.js', './js/mp.js', './js/cloud.js', './js/online_ui.js', './js/menus2.js', './js/cosm.js', './js/cosm2.js', './js/lemari.js', './js/sail.js', './js/vrelay.js', './js/devui.js', './js/voice.js', './js/yt.js', './js/dj.js', './js/voiceui.js', './js/ctl.js', './js/perf.js', './js/hud2.js', './js/ota.js', './js/ui.js',
