@@ -84,7 +84,7 @@
     if (Pl.mode !== 'world') { toast('Ikan hanya bisa dipegang di luar ruangan', 'warn'); return; }
     if (s.hsel === i) { s.hsel = 0; held = false; play('back'); syncMe(); updateHot(); return; }
     if (fs.st !== 'idle') { toast('Selesaikan pancingan dulu', 'warn'); return; }
-    fs.auto = false; s.hsel = i; held = false; play('tab'); syncMe(); updateHot();
+    s.hsel = i; held = false; play('tab'); syncMe(); updateHot();
   };
   Hd.openAssign = function (slot) {
     if (!S().bag.length) { toast('Tasmu kosong. Tangkap ikan dulu!', 'warn'); return; }
@@ -293,20 +293,15 @@
     $('qbait').classList.toggle('off', !bait);
     setS($('qrod').querySelector('img'), 'qri', PA.rodURL(rod));
     const re = $('qrod').querySelector('em'), rt = '⚡' + rod.p; if (re.textContent !== rt) re.textContent = rt;
-    // buff
     const c = G.calc();
-    const bp = $('bf-pow'); setS(bp.querySelector('img'), 'bfp', icon('bolt')); const pw = '×' + rod.p; if (cache.pw !== pw) { cache.pw = pw; bp.querySelector('b').textContent = pw; }
     // strip statistik
     const sv = { luck: pcs(c.luck - 1), xp: pcs(c.xp - 1), mut: mutP(c.mut), val: pcs(c.val - 1), adm: '1:' + fmt(c.adminOdds), gr: '1:' + fmt(c.greatOdds) };
     for (const k in sv) if (cache['sv' + k] !== sv[k]) { cache['sv' + k] = sv[k]; $('st-' + k).querySelector('b').textContent = sv[k]; }
     if (!$('spop').hidden) { const sg = rod.id + '|' + JSON.stringify(sv) + c.speed.toFixed(3); if (cache.spsig !== sg) statPop(c); }
-    const au = $('auto'); const hasAuto = G.skill('auto') > 0 && PA.Play.mode === 'world';
-    if (au.style.display !== (hasAuto || Hd.editing ? '' : 'none')) au.style.display = hasAuto || Hd.editing ? '' : 'none';
-    au.classList.toggle('on', !!G.fs.auto);
     // tujuan level
     const need = D.xpNeed(s.lvl), pct = s.lvl >= D.MAX_LV ? 100 : Math.min(100, (s.xp / need) * 100);
     setT('goaltxt', s.lvl >= D.MAX_LV ? 'Level MAX' : 'Capai Lv ' + (s.lvl + 1));
-    setT('goalsub', s.lvl >= D.MAX_LV ? 'Legenda!' : '+' + ((s.lvl + 1) % 5 === 0 ? 2 : 1) + ' poin skill');
+    const nsp = G.spGain(s.lvl + 1); setT('goalsub', s.lvl >= D.MAX_LV ? 'Legenda!' : nsp ? '+' + nsp + ' poin skill' : 'Terus naik level');
     const gb = $('goalbar'), gw = pct.toFixed(0) + '%'; if (cache.gw !== gw) { cache.gw = gw; gb.style.width = gw; }
     // tombol sosial & menu
     const un = PA.MP && PA.MP.unread ? PA.MP.unread() : 0, bd = $('btn-chat').querySelector('.bd2'); bd.classList.toggle('on', un > 0 && !chOpen);

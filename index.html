@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=65;window.PA_BUILD=BUILD;window.PA_VERSION='4.14.1';
+(function(){var BUILD=66;window.PA_BUILD=BUILD;window.PA_VERSION='4.15.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -32,7 +32,7 @@ else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_ap
 <div id="hud">
   <div id="tl" class="hu" data-hl="Profil">
     <button id="pface" class="pface" aria-label="Profil"><canvas width="22" height="20"></canvas></button>
-    <div class="pinfo"><div class="nrow"><span id="title" class="ttl">Pemula</span><b id="pname">Pemancing</b></div><div class="xpbar"><i id="xpfill"></i><span id="xptxt"></span></div></div>
+    <div class="pinfo"><div class="nrow"><span id="title" class="htitle"></span><b id="pname">Pemancing</b></div><div class="xpbar"><i id="xpfill"></i><span id="xptxt"></span></div></div>
     <div class="lvbox"><small>LV</small><b id="lv">1</b></div>
   </div>
   <div id="social" class="hu" data-hl="Tombol sosial">
@@ -58,6 +58,7 @@ else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_ap
   </div>
   <div id="cur" class="hu" data-hl="Koin & Target">
     <div id="coins"><img id="coinimg" class="ico" alt=""><span id="coinn">0</span></div>
+    <div id="gems" title="RDW Gems" hidden><img id="gemimg" class="ico" alt=""><span id="gemn">0</span></div>
     <button id="goal" class="goal"><span id="goaltxt">Capai Lv 2</span><small id="goalsub">+1 poin skill</small><i id="goalbar"></i></button>
   </div>
   <button id="locchip" class="hu" data-hl="Nama area"><b id="locname">Desa RaDelWish</b><span><img id="wicon" class="ico" alt=""><span id="clock">06:00</span></span></button>
@@ -71,19 +72,15 @@ else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_ap
   <div id="areabn"><b></b><small></small></div>
   <div id="power" class="hu" data-hl="Kekuatan lempar"><div class="bar"><i class="zone"></i><i class="fill"></i><i class="mark"></i></div><span class="cap">KEKUATAN LEMPAR</span></div>
   <div id="joy" class="stick hu" data-hl="Joystick" aria-label="Analog gerak"><i class="knob"></i><span class="cap">GERAK</span></div>
-  <div id="buffs" class="hu" data-hl="Buff">
-    <button id="auto" class="bf tg" title="Auto mancing"><b>AUTO</b><i></i></button>
-    <span id="bf-pow" class="bf" title="Kekuatan joran"><img alt=""><b>×1</b></span>
-  </div>
   <div id="hot" class="hu" data-hl="Hotbar"></div>
   <button id="bagbtn" class="hu" data-hl="Tas" aria-label="Tas"><img alt=""><b id="bagn">0/30</b><span>TAS</span><em></em></button>
   <button id="inter" class="hu btn cta" data-hl="Tombol bangunan" hidden><small>E</small><span>Masuk</span></button>
   <div id="target" class="hu" data-hl="Area & Incaran"><b id="tgarea">Danau</b><span id="tgsp">0/0 spesies</span><i></i><span id="tgtxt"></span></div>
   <button id="qbait" class="qb hu" data-hl="Umpan" aria-label="Umpan"><img alt=""><em>×0</em></button>
   <button id="qrod" class="qb hu" data-hl="Rod" aria-label="Joran"><img alt=""><em>⚡1</em></button>
-  <div id="aimj" class="stick hu" data-hl="Analog bidik" aria-label="Analog bidik"><i class="knob"></i><span class="cap">BIDIK</span></div>
   <div id="actcol" class="hu" data-hl="Tombol aksi">
     <button id="act" data-s="idle" aria-label="Aksi memancing">MANCING</button>
+    <button id="actx" aria-label="Batalkan pancingan" hidden><b>✕</b>BATAL</button>
     <span class="cap" id="actcap">TOMBOL PANCING</span>
   </div>
   <div id="spop" hidden></div>
@@ -100,7 +97,6 @@ else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_ap
 
 <div id="modal" hidden><div class="win px" id="win">
   <header><h2 id="mtitle"></h2><button class="btn sq" id="mclose" aria-label="Tutup"><img alt=""></button></header>
-  <div class="tabs" id="mtabs"></div>
   <div class="body" id="mbody"></div>
 </div></div>
 <div id="card" hidden></div>

@@ -81,6 +81,18 @@
     jamur: I({ p: '#58f0c8', h: '#c8fff0', d: '#20a888', w: '#f4ecd8', s: '#c8b890' }, ['..pppp..', '.pwpppp.', 'phpppwpd', 'pppppppd', '.dddddd.', '...ws...', '...ws...', '...ws...']),
     ceri: I({ r: '#e8304a', h: '#ff9aa8', s: '#a01a30', g: '#4a9a3a', y: '#f2c24a' }, ['....gg..y', '...g.g.y.', '..g..g...', '.rr..gr..', 'rhrr.rhr.', 'rrrs.rrs.', '.ss...ss.']),
     phoenix: I({ o: '#ff8a2a', r: '#e8341a', y: '#ffe060', h: '#fff6b0', s: '#8a1a10' }, ['...o...', '..oro..', '.orryo.', 'orryhro', 'orryyro', '.orrro.', '..sss..']),
+    pelet: I({ b: '#b07040', h: '#e0a870', s: '#704020' }, ['.hb...', 'bbbs..', '.ss.hb', '...bbbs', '.hb.ss.', 'bbbs...', '.ss....']),
+    kerang: I({ c: '#e8d0b0', h: '#fff4e0', s: '#b89878' }, ['..ccc..', '.chchc.', 'chchchc', 'cscscsc', '.cscsc.', '..sss..', '..hch..']),
+    belalang: I({ g: '#8ac050', h: '#c8f090', s: '#4a7a28' }, ['s......', '.s..hg.', '..ghhgs', '.gggggg', 'sgsssg.', 's.s..s.', '..s...s']),
+    tahu: I({ y: '#e8b850', h: '#ffe090', s: '#a87820' }, ['.......', '.hhhhs.', 'hyyyyss', 'hyyhyss', 'hyyyyss', 'sssssss', '.......']),
+    tempe: I({ t: '#c89040', h: '#f4e8c0', s: '#805820' }, ['.......', 'sssssss', 'thtthts', 'httthtt', 'tthtths', 'sssssss', '.......']),
+    cilok: I({ r: '#e86040', h: '#ffc0a0', s: '#a02818', w: '#d8b878' }, ['....hr.', '...rrrs', '..hrss.', '.rrrs..', 'hrrs...', '.ws....', 'w......']),
+    rendang: I({ b: '#8a4a20', h: '#c88048', s: '#4a2008', r: '#e04828' }, ['.......', '..hbr..', '.bbbbh.', 'hbsbbbs', 'bbbrbss', '.sssss.', '.......']),
+    plankton: I({ b: '#40c8ff', h: '#e0faff', s: '#1878c0' }, ['h....b.', '..bh...', '.bbbs.h', '..sb...', 'b...hb.', '...bbbs', '.h..ss.']),
+    esensi: I({ p: '#ff70c0', y: '#ffe060', c: '#60e0ff', g: '#e8f4ff', s: '#8a5a30' }, ['..sss..', '..g.g..', '.g...g.', 'gpppppg', 'gyyyyyg', 'gcccccg', '.ggggg.']),
+    mata: I({ g: '#20e0a0', w: '#f4fff8', k: '#08201a', s: '#107858' }, ['..ggg..', '.gwwwg.', 'gwwkwwg', 'gwkkkwg', 'gwwkwws', '.gwwws.', '..sss..']),
+    jantung: I({ r: '#ff3040', h: '#ff98a0', s: '#901020', y: '#ffd040' }, ['.rr.rr.', 'rhrrrrs', 'rhryrrs', 'rrryyrs', '.rrrrs.', '..rrs..', '...s...']),
+    bintang_jatuh: I({ y: '#fff080', h: '#ffffff', s: '#d8a020', c: '#80d0ff' }, ['c...y..', '.c.yhy.', '..yyhyy', '.syyyys', '..syys.', '..ys.ys', '.......']),
   });
   PA.BAIT_ICON = BAIT_ICON;
 
@@ -243,5 +255,46 @@
     const e = g.flat('e', '#101018'); g.px(9, 2, e);
     const res = PA.renderGrid(g, {});
     return PA.toCanvas(res.rgba, res.w, res.h);
+  };
+})();
+
+/* ---------- pelampung: tiap joran punya model sendiri ----------
+   'M' = setengah kiri (5 kolom, dicerminkan), selain itu 9 kolom penuh.
+   s/a/t/r = warna joran (shaft, aksen, ujung, reel); w putih, k gelap, o garis; R Y G B P pelangi */
+(function () {
+  const M = (rows) => rows.map((r) => r + r.slice(0, 4).split('').reverse().join(''));
+  const B = (PA.BOBBERS = {
+    bambu: M(['....t', '...ot', '...os', '...oa', '...os', '...oa', '..oss', '..oss', '...oo', '....r']),
+    kayu: ['......a..', '.....a...', '....a....', '..ooooo..', '.ossssso.', '.oaaaaao.', '.ossssso.', '.ossssso.', '..ooooo..', '....r....'],
+    besi: M(['...oo', '...o.', '...oo', '..ott', '.otws', '.oaaa', '.osss', '..orr', '...oo', '....r']),
+    karang: ['.a..a..a.', '.a..a..a.', '.aa.a.aa.', '..aaaaa..', '...oao...', '..osssso.', '..osttso.', '..osssso.', '...osso..', '....oo...'],
+    sakura: M(['..ss.', '.stts', '.sttt', '..sta', '.sttt', '.stts', '..ss.', '....r', '....r']),
+    frost: M(['....w', '...ot', '..otw', '.otta', 'otaas', '.otas', '..ota', '...os', '....o', '....r']),
+    petir: ['......oo.', '.....oao.', '....oao..', '...oaaao.', '.....oao.', '....oao..', '...ossso.', '..ossssso', '...ooooo.', '.....r...'],
+    inferno: M(['....a', '....a', '...aa', '..aat', '.aatt', '.atww', '.sttt', '..sss', '....r', '....r']),
+    celestial: M(['....w', '...oa', '...oa', 'oooaa', '.oaat', '..oaa', '..oaa', '.oao.', '.oo..', '....r']),
+    hampa: M(['..rrr', '.r...', '..ooo', '.osss', 'oosat', '.osss', '..ooo', '.r...', '..rrr', '....r']),
+    wortel: ['.a..a..a.', '..a.a.a..', '...aaa...', '..ooooo..', '..ossso..', '..ottso..', '...oso...', '...oso...', '....o....', '....r....'],
+    lidi: M(['.oo..', 'ottot', 'osstt', '.ossc', '..oss', '...os', '....o', '....a', '....a', '....r']).map((r) => r.replace(/c/g, 's')),
+    permen: M(['a....', 'aa.oo', 'aaoss', '.aosw', 'aaoss', 'aa.oo', 'a....', '....r', '....r']),
+    kucing: M(['s....', 'ss...', 'sasss', 'sssss', 'sskss', 'ssswt', '.swww', '..sss', '....r']),
+    kelapa: ['..aaaaa..', '.a..a..a.', 'a...a...a', '..ooooo..', '.ossssso.', '.oskskso.', '.ossssso.', '.ossssso.', '..ooooo..', '....r....'],
+    mutiara: M(['...oo', '..oww', '..owt', '...oo', 'a....', 'aaa..', '.asas', '..sss', '....r']),
+    lumut: M(['...tt', '..tta', '...tt', '....s', '..ooo', '.oaaa', 'oasaa', '.oooo', '....r']),
+    aurora: M(['....w', '....t', '...ot', '..ota', '.otaa', '.oasa', '.osrs', '..orr', '...oo', '....r']),
+    jade: M(['a....', '.a...', '..ooo', '.osss', 'oskss', 'ossss', '.ottt', '..oto', '....o', '....r']),
+    pelangi: M(['....o', '...oR', '..oRY', '.oRYG', '.oYGB', '.oGBP', '..oBP', '...oo', '....r', '....r']),
+    galaksi: ['...ooo...', '..ossso..', '..oswso..', 'a.ossso.a', 'aaaaaaaaa', '..ossso..', '..otsto..', '...ooo...', '....r....', '....r....'],
+    raja: M(['....a', 'a...a', 'aa.aa', 'aaaaa', 'aaraa', 'aaaaa', '.ossw', '..ooo', '....r']),
+  });
+  const FIX = { o: '#10203a', w: '#ffffff', k: '#141a2a', R: '#ff5a5a', Y: '#ffd24a', G: '#5ae07a', B: '#4ab0ff', P: '#b46aff' };
+  const cache = {};
+  PA.bobberImg = function (rod) {
+    let c = cache[rod.id]; if (c) return c;
+    const rows = B[rod.id] || B.bambu, sk = rod.skin, pal = Object.assign({ s: sk.shaft, a: sk.acc, t: sk.tip, r: sk.reel }, FIX);
+    c = cache[rod.id] = document.createElement('canvas'); c.width = 9; c.height = rows.length;
+    const g = c.getContext('2d');
+    rows.forEach((row, y) => { for (let x = 0; x < 9; x++) { const col = pal[row[x]]; if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); } } });
+    return c;
   };
 })();

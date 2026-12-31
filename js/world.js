@@ -436,18 +436,18 @@ PA.World = (function () {
     place(o);
   }
   const SC = {
-    [T.GRASS]: [['tree', 'flower', 'flower', 'bush', 'tuft', 'tuft', 'tuft', 'flower'], 0.1, { shore: 0.5 }],
-    [T.FOREST]: [['pine', 'pine', 'pine', 'tree', 'bush', 'tuft', 'stump', 'mush'], 0.26],
-    [T.SAND]: [['palm', 'shell', 'tuft', 'rock', 'starfish'], 0.06, { shore: 0.4 }],
-    [T.SNOW]: [['snowpine', 'snowpine', 'snowrock', 'tuft', 'snowpine'], 0.2],
-    [T.ASH]: [['lavarock', 'deadtree', 'rock', 'ember', 'lavarock'], 0.17],
-    [T.MUD]: [['swamptree', 'reed', 'reed', 'mush', 'swamptree', 'deadtree'], 0.17, { shore: 2.2 }],
-    [T.CLOUD]: [['cloudtree', 'puff', 'cloudflower', 'puff'], 0.14],
-    [T.VOID]: [['voidcrystal', 'voidshard', 'voidcrystal'], 0.16],
-    [T.CAVE]: [['crystal', 'crystal', 'cavegrass'], 0.18, { shore: 0.5 }],
-    [T.STAR]: [['startree', 'starflower', 'starflower'], 0.15],
+    [T.GRASS]: [['tree', 'flower', 'flower', 'bush', 'tuft', 'tuft', 'tuft', 'flower'], 0.065, { shore: 0.5 }],
+    [T.FOREST]: [['pine', 'pine', 'pine', 'tree', 'bush', 'tuft', 'stump', 'mush'], 0.17],
+    [T.SAND]: [['palm', 'shell', 'tuft', 'rock', 'starfish'], 0.045, { shore: 0.4 }],
+    [T.SNOW]: [['snowpine', 'snowpine', 'snowrock', 'tuft', 'snowpine'], 0.13],
+    [T.ASH]: [['lavarock', 'deadtree', 'rock', 'ember', 'lavarock'], 0.12],
+    [T.MUD]: [['swamptree', 'reed', 'reed', 'mush', 'swamptree', 'deadtree'], 0.11, { shore: 2.2 }],
+    [T.CLOUD]: [['cloudtree', 'puff', 'cloudflower', 'puff'], 0.1],
+    [T.VOID]: [['voidcrystal', 'voidshard', 'voidcrystal'], 0.11],
+    [T.CAVE]: [['crystal', 'crystal', 'cavegrass'], 0.12, { shore: 0.5 }],
+    [T.STAR]: [['startree', 'starflower', 'starflower'], 0.1],
     [T.ABYSS]: [['abysscrystal', 'bigrock'], 0.1],
-    [T.PETAL]: [['sakuratree', 'sakuratree', 'petalflower', 'petalflower', 'bush', 'tuft'], 0.2, { shore: 0.6 }],
+    [T.PETAL]: [['sakuratree', 'sakuratree', 'petalflower', 'petalflower', 'bush', 'tuft'], 0.13, { shore: 0.6 }],
   };
   function placeAll(rnd, id, hb) {
     const free = (x, y) => inb(x, y) && !sol0(x, y) && ter[idx(x, y)] !== T.PATH && ter[idx(x, y)] !== T.WOOD && ter[idx(x, y)] !== T.WET && !taken.has(y * MW + x);
@@ -530,7 +530,7 @@ PA.World = (function () {
     for (let y = 2; y < MH - 2; y++) for (let x = 2; x < MW - 2; x++) {
       const i = idx(x, y); const t = ter[i];
       if (!free(x, y) || noReed.includes(t)) continue;
-      if (nearWater(x, y, 1) && hash2(x, y, 41) < 0.22 && !nearRoad(x, y, 2)) addDecor('reed', x, y);
+      if (nearWater(x, y, 1) && hash2(x, y, 41) < 0.12 && !nearRoad(x, y, 2)) addDecor('reed', x, y);
     }
     for (let y = 2; y < MH - 2; y++) for (let x = 2; x < MW - 2; x++) {
       const i = idx(x, y); if (ter[i] !== T.WATER || taken.has(y * MW + x)) continue;

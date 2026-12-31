@@ -875,7 +875,7 @@ PA.Render = (function () {
   /* gambar joran + tali + pelampung + ikan, dipanggil oleh gambar pemain */
   const FS = { tip: null, bob: null, hand: null };
   function drawRodFor(dx, dy, sh) {
-    const G = PA.G, fs = G.fs, P = PA.Play.P, rod = G.skinOf();
+    const G = PA.G, fs = G.fs, P = PA.Play.P, rod = G.rodOf();
     const showing = fs.st !== 'idle' || P.aimShow > 0 || PA.Hud.rodOut();
     FS.tip = null;
     if (!showing) return;
@@ -940,7 +940,7 @@ PA.Render = (function () {
   }
   /* di atas entitas: tali, pelampung, tanda seru */
   function drawFishingOver(dt) {
-    const G = PA.G, fs = G.fs, P = PA.Play.P, st = fs.st, rod = G.skinOf();
+    const G = PA.G, fs = G.fs, P = PA.Play.P, st = fs.st, rod = G.rodOf();
     if (PA.Play.mode !== 'world') return;
     const tip = FS.tip;
     // efek joran (tebal & terlihat)
@@ -983,10 +983,11 @@ PA.Render = (function () {
     while (baitT > 1 / rate) { baitT -= 1 / rate; emit('p', b.x + (rnd() - 0.5) * 10, b.y + (rnd() - 0.5) * 4, { vy: -5 - rnd() * 6, vx: (rnd() - 0.5) * 6, life: 0.7 + rnd() * 0.5, max: 1.1, col: rnd() < 0.35 ? '#ffffff' : col, sz: rnd() < 0.3 ? 2 : 1 }); }
     ringT += dt; if (ringT > (bite ? 0.45 : 1.25)) { ringT = 0; ring(b.x, b.y, bite ? 15 : 9, bite ? 0.6 : 1.1, col); }
   }
-  function bobberDraw(x, y, dip, sk) { // pelampung mengikuti warna skin joran
-    sk = (sk || PA.G.skinOf()).skin; x = Math.round(x); y = Math.round(y + dip);
-    R(x - 3, y - 1, 7, 2, 'rgba(0,0,0,.2)');
-    R(x - 2, y - 3, 5, 4, sk.tip); R(x - 2, y - 4, 5, 2, sk.reel); R(x - 1, y - 5, 3, 1, sk.reel); R(x, y - 7, 1, 2, sk.acc); R(x - 2, y - 2, 5, 1, sk.shaft);
+  function bobberDraw(x, y, dip, rod) { // model pelampung mengikuti joran
+    const im = PA.bobberImg(rod || PA.G.rodOf()), top = im.height - 2; x = Math.round(x); y = Math.round(y + dip);
+    R(x - 4, y - 1, 9, 2, 'rgba(0,0,0,.22)');
+    ctx.drawImage(im, 0, 0, 9, top, x - 4, y - top, 9, top);
+    ctx.globalAlpha = 0.45; ctx.drawImage(im, 0, top, 9, 2, x - 4, y, 9, 2); ctx.globalAlpha = 1; // bagian terendam
   }
   /* efek joran yang tebal: aura, partikel padat, jejak */
   const RODFXC = { petal: '#ff9ec0', snow: '#a8e8ff', arc: '#fff27a', ember: '#ff7a2a', star: '#c8b8ff', void: '#ff3b4e', bubble: '#a8e8ff', foam: '#e8f8ff', glint: '#ffffff', none: null };
@@ -1033,7 +1034,7 @@ PA.Render = (function () {
   function rvText(g, t, x, y, size, col, al) { g.font = '800 ' + size + 'px ' + rvFF; g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = '#0a1c3c'; g.lineJoin = 'round'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }
   const fadeAlpha = (t) => { const p = t % 3.6; return p < 2.3 ? 1 : p < 2.6 ? 1 - ((p - 2.3) / 0.3) * 0.92 : p < 3.3 ? 0.08 : 0.08 + ((p - 3.3) / 0.3) * 0.92; };
   function drawReel() {
-    const fs = PA.G.fs, reeling = fs.st === 'reel' && fs.reel && !fs.auto, biting = fs.st === 'bite' && fs.biteWin && fs.item && !fs.auto;
+    const fs = PA.G.fs, reeling = fs.st === 'reel' && fs.reel, biting = fs.st === 'bite' && fs.biteWin && fs.item;
     if (!reeling && !biting) { if (rvOn) { rv.style.display = 'none'; rvOn = false; } return; }
     if (!rv) { rv = document.createElement('canvas'); rv.id = 'reelhud'; rv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4;display:none'; document.body.appendChild(rv); rg = rv.getContext('2d'); try { rvFF = getComputedStyle(document.body).fontFamily || rvFF; } catch (e) { /* abaikan */ } }
     const vw = window.innerWidth, vh = window.innerHeight, dp = Math.min(2, window.devicePixelRatio || 1);
@@ -1265,7 +1266,7 @@ PA.Render = (function () {
     // entitas
     const chId = s.char || 'cewek';
     HOLDS.clear();
-    const Hd = PA.Hud, hs = !inRoom ? Hd.holdSelf() : null, rodSt = PA.G.skinOf();
+    const Hd = PA.Hud, hs = !inRoom ? Hd.holdSelf() : null, rodSt = PA.G.rodOf();
     let aura = null;
     if (!inRoom && (hs == null) && (Hd.rodOut() || PA.G.fs.st !== 'idle')) { const ac = RODFXC[rodSt.fx || 'none'] || (rodSt.p >= 3 ? '#8fd8ff' : null); if (ac) aura = { col: ac, k: Math.min(1, 0.35 + rodSt.p * 0.09) * (PA.G.fs.st === 'idle' ? 0.7 : 1) }; }
     if (aura && PARTS() && Math.random() < dt * (3 + aura.k * 8)) emit('p', P.x + (Math.random() - 0.5) * 14, P.y - 3 - Math.random() * 8, { vy: -9 - Math.random() * 7, vx: (Math.random() - 0.5) * 3, life: 0.9 + Math.random() * 0.5, max: 1.3, col: Math.random() < 0.4 ? '#ffffff' : aura.col, sz: Math.random() < 0.3 ? 2 : 1 });
@@ -1344,7 +1345,7 @@ PA.Render = (function () {
   }
   function drawOther(o) {
     const e = { dir: o.dir || 0 }, hold = PA.Hud.parseHold(o.hd), emo = otherEmo(o);
-    const rodo = D.ROI[o.rs] || D.ROI[o.rod] || D.RODS[0], ac = RODFXC[rodo.fx || 'none'] || (rodo.p >= 3 ? '#8fd8ff' : null);
+    const rodo = D.ROI[o.rod] || D.RODS[0], ac = RODFXC[rodo.fx || 'none'] || (rodo.p >= 3 ? '#8fd8ff' : null);
     const hs = { cs: PA.Cosm && PA.Cosm.parse(o.cs), moving: !!o.mv, t: TT + (o.seed || 0), seed: o.seed || 0, rod: null, emo, hold, holdKey: 'u' + o.uid, aura: !hold && ac ? { col: ac, k: Math.min(1, 0.3 + rodo.p * 0.08) * (o.st && o.st !== 'idle' ? 1 : 0.6) } : null };
     if (hold) { const f = D.FI[hold.item.id]; hs.holdLabel = (hold.item.mut ? D.MI[hold.item.mut].name + ' ' : '') + f.name; }
     if (!hold) {
@@ -1374,7 +1375,7 @@ PA.Render = (function () {
       if (tg) { // teks beranimasi di elemen <i> sendiri (background-clip:text tidak boleh berada di bawah latar kapsul)
         if (!tg.in) { tg.in = document.createElement('i'); }
         if (tg.in.parentNode !== tg.sp) { tg.sp.textContent = ''; tg.sp.appendChild(tg.in); }
-        if (tg.anim !== tt.anim) { tg.anim = tt.anim; tg.in.className = 'ti-' + tt.anim; }
+        if (tg.anim !== tt.anim) { tg.anim = tt.anim; tg.in.className = 'ti-' + tt.anim; tg.sp.className = 'tr' + (tt.ti || 0); }
         if (tg.in.textContent !== tt.n) tg.in.textContent = tt.n;
       }
       ey -= 14;

@@ -107,7 +107,6 @@
       b.appendChild(slider('sfx', 'Efek suara', () => PA.Audio.setSfx(set.sfx)));
       b.appendChild(tg('vibrate', 'Getar', 'Getar saat ikan menggigit (perangkat mobile).'));
     } else if (cat === 'main') {
-      b.appendChild(sel('assist', 'Bantuan menarik', [[0, 'Mati'], [1, 'Ringan'], [2, 'Sedang'], [3, 'Besar']], 'Memperlebar zona hijau agar lebih santai.'));
       b.appendChild(sel('autoSell', 'Jual otomatis', [[-1, 'Tidak'], [0, 'Sampah'], [1, '≤ Common'], [2, '≤ Uncommon'], [3, '≤ Rare']], 'Ikan biasa langsung dijual (ikan baru & bermutasi tetap disimpan).'));
       b.appendChild(tg('skipCard', 'Lewati kartu ikan biasa', 'Kartu hanya muncul untuk Rare ke atas, ikan baru, atau mutasi.'));
       b.appendChild(tg('autoHot', 'Ikan baru ke hotbar', 'Ikan yang disimpan otomatis masuk slot hotbar kosong.'));

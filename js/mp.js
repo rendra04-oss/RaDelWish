@@ -31,7 +31,7 @@ PA.MP = (function () {
   const stOf = () => { const s = G.fs.st; return s === 'cast' || s === 'wait' ? 'wait' : s === 'bite' ? 'bite' : s === 'reel' ? 'reel' : 'idle'; };
   function syncMe() {
     const s = S(), Pl = PA.Play, P = Pl && Pl.P, st = stOf();
-    const cur = { n: N.cleanName(s.name), lv: s.lvl, loc: s.loc, rod: s.rod, rs: G.skinOf().id === s.rod ? '' : G.skinOf().id, st, ch: s.char || 'cewek', pt: s.pet || '', md: Pl && Pl.mode === 'aq' ? 'a' : 'w', mp: PA.World ? PA.World.cur : 'pemula' };
+    const cur = { n: N.cleanName(s.name), lv: s.lvl, loc: s.loc, rod: s.rod, st, ch: s.char || 'cewek', pt: s.pet || '', md: Pl && Pl.mode === 'aq' ? 'a' : 'w', mp: PA.World ? PA.World.cur : 'pemula' };
     if (cur.md === 'a') cur.ao = PA.Aqua && PA.Aqua.visiting() ? PA.Aqua.visiting().uid : N.uid;
     if (P) {
       cur.x = Math.round(P.x); cur.y = Math.round(P.y); cur.d = P.dir | 0; cur.aim = Math.round((P.aim || 0) * 100) / 100;
@@ -102,7 +102,7 @@ PA.MP = (function () {
       if (v.mv) v.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); else v.dir = leg ? 0 : p.d;
       if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1) return;
       const ch = p.ch || (hash(p.uid) % 2 ? 'cowok' : 'cewek');
-      out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch, mv: v.mv, st: leg ? 'idle' : p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed, rs: p.rs || '', hd: p.hd || '', em: p.em || '', cs: p.cs || '', ti: p.ti || '', pt: p.pt || '' });
+      out.push({ uid: p.uid, n: p.n, lv: p.lv, x: v.x, y: v.y, dir: v.dir, ch, mv: v.mv, st: leg ? 'idle' : p.st, aim: p.aim, rod: p.rod, bx: p.bx, by: p.by, seed: v.seed, hd: p.hd || '', em: p.em || '', cs: p.cs || '', ti: p.ti || '', pt: p.pt || '' });
     });
     for (const u in vis) if (!seen[u]) delete vis[u];
     return out;

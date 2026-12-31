@@ -6,7 +6,7 @@
 (function () {
   const G = PA.G, D = PA.D, U = PA.UI, h = U.h, $ = U.$, fmt = PA.fmt, Play = PA.Play;
   const S = () => G.state;
-  let down = false, cardOpen = false, cardQueue = [], autoT = 0, tickT = 0, hudT = 0, saveT = 0, castCount = 0, autoWarn = 0, lastCharId = '', mouseT = -1e9, mouseXY = null;
+  let down = false, cardOpen = false, cardQueue = [], tickT = 0, hudT = 0, saveT = 0, castCount = 0, lastCharId = '', mouseT = -1e9, mouseXY = null;
   const keys = {};
 
   /* ---------- HUD ---------- */
@@ -21,12 +21,14 @@
     const s = S(), fs = G.fs, rod = G.rodOf(), bait = G.baitOf();
     if (force) for (const k in cache) delete cache[k];
     setText('lv', String(s.lvl));
-    setText('title', D.titleOf(s.lvl));
+    if (PA.Cosm && cache.ttl !== s.title) { cache.ttl = s.title; $('title').replaceChildren(PA.Cosm.titleEl(s.title)); }
     const need = D.xpNeed(s.lvl);
     const pct = s.lvl >= D.MAX_LV ? 100 : Math.min(100, (s.xp / need) * 100);
     const fill = $('xpfill'); const w = pct.toFixed(1) + '%'; if (cache.xpw !== w) { cache.xpw = w; fill.style.width = w; }
     setText('xptxt', s.lvl >= D.MAX_LV ? 'MAX' : fmt(s.xp) + '/' + fmt(need));
     setText('coinn', PA.fmtFull(s.coins));
+    if ($('gems').hidden !== !s.gems) $('gems').hidden = !s.gems;
+    setText('gemn', PA.fmtFull(s.gems | 0));
     setText('locname', G.area ? G.area.name : '');
     setText('clock', G.fmtClock());
     setSrc('wicon', PA.iconURL({ rain: 'rain', snow: 'snow', storm: 'storm', sakura: 'sakura', heat: 'heat' }[G.env.weather] || (G.isNight() ? 'moon' : 'sun')));
@@ -40,25 +42,25 @@
     const act = $('act');
     if (act.dataset.s !== ds) { act.dataset.s = ds; }
     if (document.body.dataset.s !== st) document.body.dataset.s = st;
-    const key = lb[0] + lb[1] + (fs.auto ? 'A' : '');
-    if (cache.act !== key) { cache.act = key; act.innerHTML = ''; act.append(fs.auto && st === 'idle' && !sel ? 'AUTO' : lb[0], lb[1] && h('small', null, fs.auto && !sel ? 'aktif' : lb[1])); }
+    const key = lb[0] + lb[1];
+    if (cache.act !== key) { cache.act = key; act.innerHTML = ''; act.append(lb[0], lb[1] && h('small', null, lb[1])); }
+    $('actx').hidden = !canCancel();
     let msg = '';
     if (Hd.editing) msg = 'Contoh petunjuk';
-    else if (fs.auto && st !== 'bite') msg = st === 'reel' ? 'Auto menarik…' : st === 'wait' ? 'Auto menunggu gigitan…' : 'Auto memancing aktif';
     else if (inRoom) msg = Play.near ? '' : 'Jelajahi kolam raksasa lewat jembatan kaca. Atur ikan di Panel Ikan, tema di Konsol.';
     else if (sel) msg = Hd.isHeld() ? 'Memegang ' + D.FI[sel.id].name + ' · tekan LEPAS' : 'Pratinjau ikan · tekan PEGANG';
-    else msg = { idle: castCount < 3 ? 'Bidik ke air (analog kanan), tahan MANCING' : '', charge: 'Lepas di zona emas!', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: 'Tahan: zona naik · Lepas: turun. Jaga ikan di zona hijau!', result: '' }[st] || '';
-    if (st === 'idle' && !bait && !fs.auto && !inRoom && !sel && castCount >= 3) msg = 'Tanpa umpan: ketuk ikon umpan';
+    else msg = { idle: castCount < 3 ? 'Tahan MANCING lalu geser ke arah air' : '', charge: 'Geser = bidik · lepas di zona emas', cast: '', wait: 'Menunggu gigitan…', bite: 'ANGKAT!!', reel: 'Tahan: zona naik · Lepas: turun. Jaga ikan di zona hijau!', result: '' }[st] || '';
+    if (st === 'idle' && !bait && !inRoom && !sel && castCount >= 3) msg = 'Tanpa umpan: ketuk ikon umpan';
     setText('status', msg);
     const stat = $('status'); if (!Hd.editing) stat.style.display = msg ? '' : 'none'; stat.classList.toggle('alert', st === 'bite');
     const pw = $('power'); const showP = st === 'charge';
     if (!Hd.editing) pw.style.display = showP ? 'block' : 'none';
     if (showP) { pw.querySelector('.fill').style.width = (fs.power * 100).toFixed(1) + '%'; pw.querySelector('.mark').style.left = `calc(${(fs.power * 100).toFixed(1)}% - 2px)`; }
     // tombol interaksi
-    const n = Play.near, ib = $('inter'), show = !!n && st === 'idle' && !Play.fade && !Play.sail && !fs.auto;
+    const n = Play.near, ib = $('inter'), show = !!n && st === 'idle' && !Play.fade && !Play.sail;
     if (!Hd.editing) ib.hidden = !show;
     if (show) { const t = (n.isl && n.label) || NEAR_VERB[n.act] || n.label; if (cache.inter !== t) { cache.inter = t; ib.querySelector('span').textContent = t; } }
-    $('actcap').textContent = inRoom ? '' : sel ? (Hd.isHeld() ? 'LEPAS IKAN' : 'PEGANG IKAN') : st === 'idle' ? 'LEMPAR PANCING' : st === 'reel' ? 'TARIK IKAN' : st === 'bite' ? 'ANGKAT!' : 'TOMBOL PANCING';
+    $('actcap').textContent = inRoom ? '' : sel ? (Hd.isHeld() ? 'LEPAS IKAN' : 'PEGANG IKAN') : st === 'idle' ? 'TAHAN + GESER' : st === 'reel' ? 'TARIK IKAN' : st === 'bite' ? 'ANGKAT!' : 'TOMBOL PANCING';
   }
   U.hud = hud;
 
@@ -71,7 +73,7 @@
     if (PA.Hud.onAct()) { down = false; return; }
     down = true;
     const fs = G.fs;
-    if (fs.auto || Play.mode !== 'world') return;
+    if (Play.mode !== 'world') return;
     if (fs.st === 'idle') { if (G.beginCharge()) PA.Audio.play('charge'); }
     else if (fs.st === 'bite') G.hook();
   }
@@ -83,6 +85,12 @@
       if (Play.releaseCast()) { castCount++; PA.Audio.play('cast'); if (fs.perfect) { PA.Audio.play('perfect'); U.toast('PERFECT CAST!  Luck +10%', 'good'); } else if (p < 0.2) U.toast('Lemparan pendek', ''); }
       else PA.Audio.play('error');
     }
+  }
+  /* batal: saat mengisi tenaga, melempar, atau menunggu (umpan yang sudah terlempar tetap terpakai) */
+  const canCancel = () => ['charge', 'cast', 'wait'].includes(G.fs.st);
+  function cancelFish() {
+    if (!canCancel()) return false;
+    down = false; G.cancelFishing(); PA.Audio.play('back'); U.toast('Pancingan ditarik', ''); $('actx').hidden = true; return true;
   }
   let musicOn = false;
   function startMusicOnce() { if (musicOn) return; musicOn = true; applyAudio(); PA.Audio.startMusic(); tryLandscape(); }
@@ -98,15 +106,14 @@
     el.addEventListener('pointermove', (e) => { if (e.pointerId === pid) { e.preventDefault(); set(e.clientX - cx, e.clientY - cy); } }, { passive: false });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => el.addEventListener(ev, end));
   }
-  const stickState = { mx: 0, my: 0, ax: 0, ay: 0, aimOn: false };
+  const stickState = { mx: 0, my: 0 };
   function updateInput() {
     const inp = Play.inp;
     let kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), ky = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
     if (kx && ky) { kx *= 0.7071; ky *= 0.7071; }
     const sm = Math.hypot(stickState.mx, stickState.my);
     inp.mx = sm > 0.015 ? stickState.mx : kx; inp.my = sm > 0.015 ? stickState.my : ky;
-    if (stickState.aimOn) { inp.aimOn = true; inp.ax = stickState.ax; inp.ay = stickState.ay; }
-    else if (mouseXY && performance.now() - mouseT < 1400) {
+    if (mouseXY && performance.now() - mouseT < 1400) {
       const sp = PA.Render.toScreen(Play.P.x, Play.P.y - 10); const dx = mouseXY.x - sp.x, dy = mouseXY.y - sp.y;
       if (Math.hypot(dx, dy) > 6) { inp.aimOn = true; inp.ax = dx; inp.ay = dy; } else inp.aimOn = false;
     } else inp.aimOn = false;
@@ -115,10 +122,19 @@
   function bindInput() {
     const act = $('act'), sc = $('scene');
     const on = (el, ev, fn) => el.addEventListener(ev, fn, { passive: false });
-    on(act, 'pointerdown', (e) => { e.preventDefault(); act.classList.add('held'); try { act.setPointerCapture(e.pointerId); } catch (x) { /* abaikan */ } press(); });
-    ['pointerup', 'pointercancel'].forEach((ev) => on(act, ev, () => { act.classList.remove('held'); release(); }));
+    /* tombol mancing: tahan = isi tenaga, geser = bidik, geser ke ✕ lalu lepas = batal */
+    const actx = $('actx'); let tid = null, tx = 0, ty = 0, aim0 = 0;
+    const overX = (e) => { if (actx.hidden) return false; const r = actx.getBoundingClientRect(); return e.clientX > r.left - 6 && e.clientX < r.right + 6 && e.clientY > r.top - 6 && e.clientY < r.bottom + 6; };
+    on(act, 'pointerdown', (e) => { e.preventDefault(); tid = e.pointerId; tx = e.clientX; ty = e.clientY; aim0 = Play.P.aim; act.classList.add('held'); try { act.setPointerCapture(e.pointerId); } catch (x) { /* abaikan */ } press(); });
+    on(act, 'pointermove', (e) => {
+      if (e.pointerId !== tid || G.fs.st !== 'charge') return;
+      const hot = overX(e), dx = e.clientX - tx, dy = e.clientY - ty; actx.classList.toggle('hot', hot);
+      if (!hot && Math.hypot(dx, dy) > 14) Play.setAim(Math.atan2(dy, dx));
+    });
+    ['pointerup', 'pointercancel'].forEach((ev) => on(act, ev, (e) => { if (e.pointerId !== tid) return; tid = null; act.classList.remove('held'); actx.classList.remove('hot'); if (G.fs.st === 'charge' && overX(e)) { cancelFish(); Play.setAim(aim0); } else release(); /* geser ke ✕ tidak mengubah arah bidik */ }));
+    on(actx, 'pointerdown', (e) => { e.preventDefault(); cancelFish(); });
+    on(actx, 'click', cancelFish);
     makeStick($('joy'), (x, y, a) => { stickState.mx = a ? x : 0; stickState.my = a ? y : 0; });
-    makeStick($('aimj'), (x, y, a) => { stickState.aimOn = a && Math.hypot(x, y) > 0.06; if (stickState.aimOn) { stickState.ax = x; stickState.ay = y; } });
     // mouse: bidik ke kursor, klik tahan = lempar
     on(sc, 'pointermove', (e) => { if (e.pointerType === 'mouse') { mouseXY = { x: e.clientX, y: e.clientY }; mouseT = performance.now(); } });
     on(sc, 'pointerdown', (e) => { if (e.pointerType !== 'mouse') return; e.preventDefault(); mouseXY = { x: e.clientX, y: e.clientY }; mouseT = performance.now(); updateInput(); if (Play.inp.aimOn) Play.setAim(Math.atan2(Play.inp.ay, Play.inp.ax)); press(); });
@@ -144,7 +160,7 @@
     window.addEventListener('blur', () => { down = false; for (const k in keys) keys[k] = false; });
     window.addEventListener('keydown', (e) => {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-      if (e.key === 'Escape') { if (!$('help').hidden) { closeHelp(); return; } if (!$('dlg').hidden) { $('dlg').hidden = true; return; } if (PA.Hud.editing) { PA.Hud.edit(false, true); return; } if (U.isOpen()) U.close(); else closeMenu(); return; }
+      if (e.key === 'Escape') { if (!$('help').hidden) { closeHelp(); return; } if (!$('dlg').hidden) { $('dlg').hidden = true; return; } if (PA.Hud.editing) { PA.Hud.edit(false, true); return; } if (U.isOpen()) U.close(); else if (!cancelFish()) closeMenu(); return; }
       if (blocked()) return;
       if (/^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/.test(e.code)) { keys[e.code] = true; e.preventDefault(); return; }
       if (e.code === 'Space' || e.code === 'Enter') {
@@ -163,12 +179,6 @@
       if (e.code === 'Space' || e.code === 'Enter') { $('act').classList.remove('held'); release(); }
     });
     $('inter').addEventListener('click', () => { if (Play.interact()) PA.Audio.play('click'); });
-    $('auto').addEventListener('click', () => {
-      if (!G.skill('auto')) return;
-      G.fs.auto = !G.fs.auto; PA.Audio.play('click'); U.toast(G.fs.auto ? 'Auto mancing: AKTIF (arahkan ke air dulu)' : 'Auto mancing: mati', G.fs.auto ? 'good' : '');
-      if (!G.fs.auto) G.fs.autoWait = 0;
-      hud(true);
-    });
     $('btn-net').addEventListener('click', () => { PA.Audio.init(); U.open('online'); });
     $('btn-help').addEventListener('click', () => openHelp());
     $('locchip').addEventListener('click', () => U.open('peta'));
@@ -200,19 +210,19 @@
           row('EMOTE', 'Tombol 😀 di kiri atas: emoji, Joget, Muter, Lompat, Rebahan. Pemain lain ikut melihat.'),
           row('LEMARI', 'Ketuk wajahmu di kiri atas untuk Profil. Di Lemari (PC: tombol C) kamu bisa ganti avatar cowok/cewek, rambut, baju, aksesori, dan menyimpan outfit. Item bisa dicoba dulu sebelum dibeli.'),
           row('ZOOM', 'Cubit 2 jari di layar untuk zoom in/out kamera (seperti Roblox). Di PC: scroll mouse.'),
-          row('BIDIK', 'Analog kanan menentukan arah lempar. Di PC: gerakkan mouse.'),
+          row('BIDIK', 'Tahan tombol MANCING lalu geser jarimu ke arah air. Di PC: arahkan mouse.'),
+          row('BATAL', 'Tombol ✕ di samping tombol mancing menarik kembali pancingan (umpan yang sudah dilempar tetap terpakai).'),
           row('LEMPAR', 'Tahan lalu lepas di zona emas. Jarak lempar mengikuti kekuatan. (PC: Spasi atau klik tahan)'),
           row('AKSI', 'Tombol kuning muncul saat dekat bangunan atau papan. (PC: E)'),
-          row('AUTO', 'Memancing otomatis ke arah bidik terakhir (butuh skill Auto).'),
           row('TARIK', 'Saat ikan menggigit tekan ANGKAT!, lalu tahan untuk menaikkan zona hijau. Bar tarikan selalu ada di samping karaktermu, ukurannya tetap walau di-zoom.'),
           row('MISTERI', 'Ikan yang menggigit tidak kelihatan. Satu-satunya petunjuk adalah kekuatan tarikan: makin kuat, makin langka. Awas tantangan acak: Arus, Goyang, Beranak, Sentakan, Menghilang, Zona Menyempit, Arus Balik.'),
           row('JORAN ⚡', 'Ikan langka butuh joran lebih kuat. Joran terlalu lemah: senar tegang lalu PUTUS. Lihat syarat tiap ikan di Indeks. Angka ⚡ di tombol joran (kanan bawah) = kekuatan jorannmu; ketuk strip statistik untuk melihat batasnya.'),
-          row('STATISTIK', 'Strip di kiri atas: Luck, EXP, peluang Mutasi, Harga jual, plus peluang ADMIN dan GREATEST per lemparan. Ketuk untuk rincian.')),
+          row('STATISTIK', 'Deretan di atas hotbar: Luck, EXP, peluang Mutasi, Harga jual, plus peluang ADMIN dan GREATEST per lemparan. Ketuk untuk rincian.')),
         h('div', { class: 'sect' }, 'Tombol di layar'),
         h('div', { class: 'hgrid' },
           row('', 'Tas: ikan hasil tangkapan, jual atau simpan.', 'bag'),
           row('', 'Toko: beli joran, umpan, dan perluasan tas.', 'store'),
-          row('', 'Peta: daftar perairan, buka kunci dan teleport.', 'map'),
+          row('', 'Peta: buka perairan baru dan pindah antar pulau.', 'map'),
           row('', 'Misi: tugas harian dengan hadiah koin dan XP.', 'scroll'),
           row('', 'Menu: Toko, Tas, Indeks ikan, Skill, Peta, Misi, Akuarium, Lemari (ganti avatar & baju), Pet, Statistik, Atur.', 'book'),
           row('', 'Online: mabar, chat, dan papan peringkat.', 'users'),
@@ -263,10 +273,11 @@
     U.toast(why === 'late' ? 'Terlambat! Ikan kabur.' : why === 'snap' ? 'Senar putus! Tarikannya terlalu kuat untuk jorannya.' : 'Ikan lepas…', 'bad');
   });
   G.on('tick', () => { const t = performance.now(); if (t - tickT > 130) { tickT = t; PA.Audio.play('tick'); } });
-  G.on('level', (lv) => { PA.Audio.play('level'); U.toast(`LEVEL NAIK! Lv ${lv} · +poin skill`, 'good'); });
+  G.on('level', (lv) => { PA.Audio.play('level'); U.toast(`LEVEL NAIK! Lv ${lv}${G.spGain(lv) ? ' · +poin skill' : ''}`, 'good'); });
   G.on('ach', (a) => { PA.Audio.play('unlock'); U.toast('Pencapaian: ' + a.n, 'warn'); });
   G.on('baitOut', (b) => U.toast(b.name + ' habis!', 'warn'));
   G.on('weather', (w) => U.toast((G.WEATHER[w] && G.WEATHER[w].msg) || 'Cuaca cerah kembali', ''));
+  G.on('gems', (e) => { PA.Audio.play('unlock'); U.toast('+' + e.n + ' RDW Gems', 'good'); });
   G.on('loc', (id) => { U.toast('Memancing di ' + D.LI[id].name, ''); hud(true); });
   G.on('baitOut', () => hud(true));
 
@@ -278,8 +289,7 @@
       const mutated = !!(item.mut || item.size);
       const bigSize = item.size && D.MI[item.size].tier >= 2;
       const forceCard = ri >= 5 || bigSize || (ri >= 3 && (mutated || info.isNew));
-      const autoMode = G.fs.auto;
-      if (!forceCard && (autoMode || (set.skipCard && ri < 3 && !info.isNew && !mutated))) { autoHandle(item, info); return; }
+      if (!forceCard && set.skipCard && ri < 3 && !info.isNew && !mutated) { autoHandle(item, info); return; }
       queue.push(r);
     });
     if (!queue.length) { setTimeout(() => { if (G.fs.st === 'result') G.doneResult(); }, 450); return; }
@@ -360,7 +370,7 @@
   /* ---------- tutorial ---------- */
   const TUT = [
     ['Selamat datang di RaDelWish MANIA!', 'Pulau ini bisa kamu jelajahi bebas. Gerakkan analog kiri (atau W A S D) untuk berjalan.'],
-    ['Bidik & lempar', 'Arahkan analog kanan ke air, tahan tombol LEMPAR lalu lepas saat garis putih di zona emas. Makin kuat, makin jauh.'],
+    ['Bidik & lempar', 'Tahan tombol MANCING, geser jarimu ke arah air, lalu lepas saat garis putih di zona emas. Makin kuat, makin jauh. Ketuk ✕ untuk batal.'],
     ['Tunggu & angkat', 'Saat pelampung bergoyang dan muncul tanda seru, tekan ANGKAT! lalu tahan untuk menarik ikan.'],
     ['Bangunan & rahasia', 'Dekati Toko, Rumah Akuarium, Salon & Lemari, dan Kuil Skill lalu tekan tombol AKSI. Ada 3 spot rahasia untuk ikan di atas Eternal.'],
     ['Nama setiap tombol', 'Tekan tombol ? kapan saja untuk melihat fungsi semua tombol. Selamat memancing!'],
@@ -376,7 +386,7 @@
 
   /* ---------- reset / muat ulang ---------- */
   U.afterReset = function () {
-    G.fs.auto = false; G.fs.item = null; G.fs.reel = null; G.setState('idle');
+    G.fs.item = null; G.fs.reel = null; G.setState('idle');
     G.ensureQuests(); applySettings(); Play.resetPos(); PA.Render.reset(); lastCharId = ''; PA.Hud.reset(); PA.Hud.applyAll(); hud(true);
   };
   function applySettings() {
@@ -389,19 +399,10 @@
 
   /* ---------- loop ---------- */
   function step(dt) {
-    /* layar voice room menutup dunia; auto-mancing tetap jalan, selain itu game dijeda seperti membuka menu */
-    const modal = U.isOpen() || (voiceOpen() && !G.fs.auto), pausedUi = modal || cardOpen || !$('help').hidden || !$('dlg').hidden;
+    /* layar voice room menutup dunia dan menjeda game seperti membuka menu */
+    const modal = U.isOpen() || voiceOpen();
     if (!modal) {
-      const fs = G.fs;
-      if (fs.st === 'reel') G.setHold(down && !fs.auto);
-      if (fs.auto && fs.st === 'idle' && !cardOpen && Play.mode === 'world' && !PA.Hud.fishSel()) {
-        autoT += dt;
-        if (autoT > 0.9) {
-          autoT = 0; const r = Play.autoCast();
-          if (r === 1) { castCount++; PA.Audio.play('cast'); }
-          else if (r < 0 && performance.now() - autoWarn > 7000) { autoWarn = performance.now(); U.toast(r === -1 ? 'Auto: arahkan bidikan ke air.' : 'Auto: perairan itu belum terbuka.', 'warn'); }
-        }
-      }
+      if (G.fs.st === 'reel') G.setHold(down);
       G.update(dt);
     }
     updateInput();
@@ -418,18 +419,23 @@
     PA.Audio.init(); PA.Audio.resume(); startMusicOnce();
     sp.classList.add('out'); setTimeout(() => { if (sp.parentNode) sp.remove(); }, 450);
     if (!S().seenTut) setTimeout(() => tutorial(0), 500);
-    avMigNote();
+    avMigNote(); skillMigNote();
   }
   function avMigNote() { // sekali saja, setelah save lama (avatar anime) dipindah ke avatar cowok/cewek
     if (!S().avMig) return;
     S().avMig = 0; G.save();
     setTimeout(() => U.toast('Avatar anime diganti avatar cowok/cewek. Kamu dapat 4 item imut di Lemari!', 'good'), 1200);
   }
+  function skillMigNote() { // sekali saja untuk simpanan lama: kabari apa yang dikembalikan
+    const m = S().mig2; if (!m || m.seen) return;
+    const got = [m.sp && m.sp + ' poin skill', m.gems && m.gems + ' RDW Gems (dari bintang)', m.coins && PA.fmtFull(m.coins) + ' koin (dari skin joran)'].filter(Boolean);
+    setTimeout(() => { m.seen = true; G.save(); U.ask('Update besar: skill sekarang berbentuk pohon; auto-mancing, rebirth, dan skin joran dihapus.\nDikembalikan: ' + got.join(', ') + '.', null, { yes: 'Oke', noCancel: true }); }, 1500);
+  }
   function boot() {
     G.load(); G.ensureQuests();
     Play.init();
     PA.Render.init($('scene'));
-    $('coinimg').src = PA.iconURL('coin');
+    $('coinimg').src = PA.iconURL('coin'); $('gemimg').src = PA.iconURL('gem');
     $('btn-set').firstChild.src = PA.iconURL('gear');
     $('btn-net').firstChild.src = PA.iconURL('users');
     PA.Hud.init(); bindInput(); applySettings();
@@ -442,7 +448,7 @@
     if (sp && !/nosplash/.test(location.search)) {
       $('splash-go').addEventListener('click', startGame);
       window.addEventListener('keydown', (e) => { if ($('splash') && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); startGame(); } });
-    } else { if (sp) sp.remove(); if (!S().seenTut) setTimeout(() => tutorial(0), 600); avMigNote(); }
+    } else { if (sp) sp.remove(); if (!S().seenTut) setTimeout(() => tutorial(0), 600); avMigNote(); skillMigNote(); }
     document.addEventListener('visibilitychange', () => { if (document.hidden) { savePos(); G.save(); down = false; } });
     window.addEventListener('pagehide', () => { savePos(); G.save(); });
     let last = performance.now();

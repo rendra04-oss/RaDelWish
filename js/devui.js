@@ -127,7 +127,7 @@
   function setLevel(n) {
     const s = G.state; n = Math.max(1, Math.min(D.MAX_LV, Math.round(n)));
     const up = n > s.lvl;
-    while (s.lvl < n) { s.lvl++; s.sp += 1 + (s.lvl % 5 === 0 ? 1 : 0); }
+    while (s.lvl < n) { s.lvl++; s.sp += G.spGain(s.lvl); }
     s.lvl = n; s.xp = 0;
     if (up) G.emit('level', s.lvl);
   }

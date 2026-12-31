@@ -1,5 +1,5 @@
 /* RaDelWish MANIA — layar voice room.
-   Daftar room, buat room, isi room (anggota + RaDel Bot), chat room, musik, dan pil kecil saat diminimalkan.
+   Daftar room, buat room, isi room (anggota + RDWbot), chat room, musik, dan pil kecil saat diminimalkan.
    Mesin suara di voice.js, bot musik & chat di dj.js. Semua teks dari pemain ditulis lewat textContent. */
 (function () {
   'use strict';
@@ -259,7 +259,7 @@
     cards.forEach((c, id) => { if (!keep.has(id)) { c.el.remove(); cards.delete(id); } });
     let msg = null;
     if (!V().supported()) msg = ['Perangkat ini belum mendukung voice.', null];
-    else if (!on) msg = ['Voice butuh koneksi online. Aktifkan di tab Online.', ['Buka Online', () => { UI.close(); U().open('online'); }]];
+    else if (!on) msg = ['Voice butuh koneksi online. Aktifkan di menu Online.', ['Buka Online', () => { UI.close(); U().open('online'); }]];
     else if (locked) msg = ['Voice room belum diaktifkan. Pemilik game perlu menempel isi firebase-rules.json terbaru di Firebase Console, bagian Realtime Database > Rules, lalu tekan Publish.', ['Coba lagi', () => V().refresh()]];
     else if (!ready && err) msg = ['Daftar room gagal dimuat. Cek koneksi internetmu.', ['Coba lagi', () => V().refresh()]];
     else if (!ready) msg = ['Memuat daftar room…', null];
@@ -329,12 +329,12 @@
       let t = tiles.get(key);
       if (!t) { t = makeTile(key); tiles.set(key, t); }
       if (key === 'bot') {
-        setText(t.name, 'RaDel Bot'); t.mo.style.display = 'none'; t.tag.hidden = true;
+        setText(t.name, 'RDWbot'); t.mo.style.display = 'none'; t.tag.hidden = true;
         face(t.av, { bot: true });
         t.el.classList.add('bot'); t.el.classList.toggle('talk', !!(np && !np.paused && !np.err));
         t.sub.hidden = false; setText(t.sub, np ? (np.err ? 'Gagal diputar' : np.hidden ? 'Video disembunyikan' : np.paused ? 'Dijeda: ' + np.name : np.name) : 'Antrean ' + ds.queue.length + ' lagu');
         t.st.hidden = !(np && np.loading); setText(t.st, 'Memuat…');
-        t.el.setAttribute('aria-label', 'RaDel Bot, ' + t.sub.textContent + '. Buka musik');
+        t.el.setAttribute('aria-label', 'RDWbot, ' + t.sub.textContent + '. Buka musik');
       } else {
         const m = mem.find((x) => x.uid === key), p = peers.get(key);
         setText(t.name, m.me ? m.n + ' (kamu)' : m.n);
@@ -421,7 +421,7 @@
   }
   function msgEl(m) {
     const mine = !m.b && NET() && m.u === NET().uid;
-    const who = m.b ? 'RaDel Bot' : mine ? 'Kamu' : m.n;
+    const who = m.b ? 'RDWbot' : mine ? 'Kamu' : m.n;
     return h('div', { class: 'vx-m' + (m.b ? ' bot' : mine ? ' mine' : '') },
       h('span', { class: 'vx-mh' }, h('b', m.b || mine ? null : { style: 'color:hsl(' + hue(m.u || m.n) + ',80%,76%)' }, who), h('time', null, clock(m.t))),
       h('span', { class: 'vx-mx' }, m.x));

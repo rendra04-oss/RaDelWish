@@ -168,19 +168,6 @@ PA.Play = (function () {
     G.releaseCast();
     return true;
   };
-  /* auto-mancing: lempar sendiri ke arah bidik terakhir */
-  Play.autoCast = function () {
-    if (Play.mode !== 'world' || G.fs.st !== 'idle' || Play.fade || Play.sail) return 0;
-    const tg = Play.target(0.86);
-    if (!tg.ok) return -1;
-    if (isleGate(tg.x, tg.y)) return -2;
-    const cz = Play.canFishZone(tg.zone);
-    if (!cz.ok) return -2;
-    if (!G.beginCharge()) return 0;
-    G.fs.power = 0.84 + Math.random() * 0.1;
-    return Play.releaseCast(true) ? 1 : -2;
-  };
-
   /* ---------- interaksi ---------- */
   Play.interact = function () {
     const n = Play.near; if (!n || Play.fade || Play.sail || G.fs.st !== 'idle') return false;

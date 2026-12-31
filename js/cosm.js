@@ -70,44 +70,57 @@
   const SLOTN = { hat: 'Topi', face: 'Wajah', back: 'Punggung / Sayap', aura: 'Aura kaki', top: 'Baju', pants: 'Celana / Rok', shoes: 'Sepatu' }, SLOTS4 = ['hat', 'face', 'back', 'aura', 'top', 'pants', 'shoes'];
   const bar = (s, ri) => { const t = s.stats.byRar || {}; let n = 0; for (const k in t) if (+k >= ri) n += t[k] || 0; return n; };
   const dexN = (s) => Object.keys(s.dex || {}).length;
+  /* gelar = hadiah tugas. p(s) = kemajuan sekarang, g = target (dipakai juga untuk bilah kemajuan) */
+  const T = (id, n, anim, need, g, p) => ({ id, n, anim, need, g, p, test: (s) => p(s) >= g });
+  const rare = (s, ri) => bar(s, ri);
+  const skMax = (s) => D.SKILLS.filter((k) => (s.skills[k.id] | 0) >= k.max).length;
   D.STITLES = [
-    { id: 'pemula', n: 'Pemula', anim: 'none', need: 'Dari awal', test: () => true },
-    { id: 'penyabar', n: 'Si Penyabar', anim: 'shine', need: '100 kali melempar pancing', test: (s) => s.stats.casts >= 100 },
-    { id: 'pemburu', n: 'Pemburu Langka', anim: 'shine', need: 'Tangkap ikan Legendary', test: (s) => bar(s, 5) >= 1 },
-    { id: 'kolektor', n: 'Kolektor Ikan', anim: 'rainbow', need: 'Isi 40 spesies di indeks', test: (s) => dexN(s) >= 40 },
-    { id: 'mutan', n: 'Pemburu Mutasi', anim: 'glitch', need: '50 ikan bermutasi', test: (s) => s.stats.muts >= 50 },
-    { id: 'raja', n: 'Raja Danau', anim: 'gold', need: 'Capai level 25', test: (s) => s.lvl >= 25 },
-    { id: 'juragan', n: 'Juragan Koin', anim: 'gold', need: 'Total penghasilan 1 juta', test: (s) => s.stats.earned >= 1e6 },
-    { id: 'es', n: 'Penguasa Es', anim: 'ice', need: 'Buka Danau Beku', test: (s) => s.locs.includes('beku') },
-    { id: 'kosmik', n: 'Penjelajah Kosmik', anim: 'neon', need: 'Buka Danau Langit', test: (s) => s.locs.includes('langit') },
-    { id: 'legenda', n: 'Legenda Samudra', anim: 'neon', need: 'Tangkap ikan Eternal', test: (s) => bar(s, 8) >= 1 },
-    { id: 'sultan', n: 'Sultan Pancing', anim: 'gold', need: 'Punya 10 juta koin', test: (s) => s.coins >= 1e7 },
-    { id: 'dewa', n: 'Dewa Pancing', anim: 'fire', need: 'Capai level 60', test: (s) => s.lvl >= 60 },
-    { id: 'admin', n: 'Pembasmi ADMIN', anim: 'fire', need: 'Tangkap ikan ADMIN', test: (s) => bar(s, 9) >= 1 },
-    { id: 'greatest', n: 'SANG GREATEST', anim: 'prism', need: 'Tangkap ikan GREATEST', test: (s) => bar(s, 10) >= 1 },
-    { id: 'tunas', n: 'Tunas Baru', anim: 'none', need: 'Tangkap 1 ikan', test: (s) => s.stats.catches >= 1 },
-    { id: 'tukang', n: 'Tukang Umpan', anim: 'none', need: 'Lempar pancing 25 kali', test: (s) => s.stats.casts >= 25 },
-    { id: 'bocah', n: 'Bocah Danau', anim: 'shine', need: 'Capai level 5', test: (s) => s.lvl >= 5 },
-    { id: 'penabung', n: 'Si Penabung', anim: 'gold', need: 'Punya 1.000 koin', test: (s) => s.coins >= 1000 },
-    { id: 'sahabat', n: 'Sahabat Hewan', anim: 'shine', need: 'Miliki 2 pet', test: (s) => (s.pets || []).length >= 2 },
-    { id: 'modis', n: 'Si Modis', anim: 'rainbow', need: 'Miliki 3 kosmetik', test: (s) => (s.cosOwn || []).length >= 3 },
-    { id: 'jelajah', n: 'Penjelajah', anim: 'shine', need: 'Buka 3 danau', test: (s) => s.locs.length >= 3 },
-    { id: 'juru', n: 'Juru Kail', anim: 'ice', need: 'Tangkap 500 ikan', test: (s) => s.stats.catches >= 500 },
-    { id: 'jitu', n: 'Penembak Jitu', anim: 'neon', need: '50 tarikan sempurna', test: (s) => (s.stats.perfect || 0) >= 50 },
-    { id: 'ahliaq', n: 'Ahli Akuarium', anim: 'ice', need: 'Buka 12 slot kolam raksasa', test: (s) => (s.aqSlots || 0) >= 12 },
-    { id: 'maniak', n: 'Maniak Joran', anim: 'gold', need: 'Miliki 5 joran', test: (s) => s.rods.length >= 5 },
-    { id: 'setia', n: 'Pemain Setia', anim: 'rainbow', need: 'Bermain 10 jam', test: (s) => (s.stats.play || 0) >= 36000 },
-    { id: 'badai', n: 'Penguasa Badai', anim: 'neon', need: 'Tangkap 5.000 ikan', test: (s) => s.stats.catches >= 5000 },
-    { id: 'arsip', n: 'Sang Arsiparis', anim: 'prism', need: 'Isi 100 spesies di indeks', test: (s) => dexN(s) >= 100 },
-    { id: 'raksasa', n: 'Penakluk Raksasa', anim: 'fire', need: 'Tangkap ikan 1 ton atau lebih', test: (s) => (s.stats.best || 0) >= 1000 },
-    { id: 'miliarder', n: 'Miliarder Laut', anim: 'prism', need: 'Total penghasilan 1 miliar', test: (s) => s.stats.earned >= 1e9 },
-    { id: 'mitos', n: 'Pemburu Mitos', anim: 'fire', need: 'Tangkap 10 ikan Eternal atau lebih langka', test: (s) => bar(s, 8) >= 10 },
+    T('pemula', 'Pemula', 'none', 'Dari awal', 1, () => 1),
+    T('tunas', 'Tunas Baru', 'none', 'Tangkap 1 ikan', 1, (s) => s.stats.catches),
+    T('tukang', 'Tukang Umpan', 'none', 'Lempar pancing 25 kali', 25, (s) => s.stats.casts),
+    T('penabung', 'Si Penabung', 'gold', 'Kumpulkan 1.000 koin', 1000, (s) => s.coins),
+    T('sahabat', 'Sahabat Hewan', 'shine', 'Miliki 2 pet', 2, (s) => (s.pets || []).length),
+    T('modis', 'Si Modis', 'rainbow', 'Miliki 3 kosmetik', 3, (s) => (s.cosOwn || []).length),
+    T('jelajah', 'Penjelajah', 'shine', 'Buka 3 area memancing', 3, (s) => s.locs.length),
+    T('penyabar', 'Si Penyabar', 'shine', '100 kali melempar pancing', 100, (s) => s.stats.casts),
+    T('rajin', 'Anak Rajin', 'shine', 'Klaim 10 misi harian', 10, (s) => s.stats.quests || 0),
+    T('sampah', 'Sahabat Lingkungan', 'ice', 'Angkut 30 sampah dari air', 30, (s) => rare(s, 0) - rare(s, 1)),
+    T('pemburu', 'Pemburu Langka', 'shine', 'Tangkap ikan Legendary', 1, (s) => rare(s, 5)),
+    T('kolektor', 'Kolektor Ikan', 'rainbow', 'Isi 40 spesies di indeks', 40, dexN),
+    T('mutan', 'Pemburu Mutasi', 'glitch', '50 ikan bermutasi', 50, (s) => s.stats.muts),
+    T('es', 'Penguasa Es', 'ice', 'Buka Danau Beku', 1, (s) => +s.locs.includes('beku')),
+    T('juru', 'Juru Kail', 'ice', 'Tangkap 500 ikan', 500, (s) => s.stats.catches),
+    T('jitu', 'Penembak Jitu', 'neon', '50 lemparan sempurna', 50, (s) => s.stats.perfect || 0),
+    T('ahliaq', 'Ahli Akuarium', 'ice', 'Buka 12 slot akuarium', 12, (s) => s.aqSlots || 0),
+    T('maniak', 'Maniak Joran', 'gold', 'Miliki 5 joran', 5, (s) => s.rods.length),
+    T('setia', 'Pemain Setia', 'rainbow', 'Bermain 10 jam', 36000, (s) => Math.floor(s.stats.play || 0)),
+    T('spesialis', 'Sang Spesialis', 'neon', 'Maksimalkan 4 skill', 4, skMax),
+    T('juragan', 'Juragan Koin', 'gold', 'Total penghasilan 1 juta', 1e6, (s) => s.stats.earned),
+    T('kosmik', 'Penjelajah Kosmik', 'neon', 'Buka Danau Langit', 1, (s) => +s.locs.includes('langit')),
+    T('legenda', 'Legenda Samudra', 'neon', 'Tangkap ikan Eternal', 1, (s) => rare(s, 8)),
+    T('sultan', 'Sultan Pancing', 'gold', 'Punya 10 juta koin', 1e7, (s) => s.coins),
+    T('badai', 'Penguasa Badai', 'neon', 'Tangkap 5.000 ikan', 5000, (s) => s.stats.catches),
+    T('arsip', 'Sang Arsiparis', 'prism', 'Isi 100 spesies di indeks', 100, dexN),
+    T('raksasa', 'Penakluk Raksasa', 'fire', 'Tangkap ikan 1 ton atau lebih', 1000, (s) => Math.floor(s.stats.best || 0)),
+    T('grandmaster', 'Grand Master', 'prism', 'Maksimalkan semua skill', 16, skMax),
+    T('miliarder', 'Miliarder Laut', 'prism', 'Total penghasilan 1 miliar', 1e9, (s) => s.stats.earned),
+    T('mitos', 'Pemburu Mitos', 'fire', 'Tangkap 10 ikan Eternal atau lebih langka', 10, (s) => rare(s, 8)),
+    T('admin', 'Pembasmi ADMIN', 'fire', 'Tangkap ikan ADMIN', 1, (s) => rare(s, 9)),
+    T('greatest', 'SANG GREATEST', 'prism', 'Tangkap ikan GREATEST', 1, (s) => rare(s, 10)),
   ];
-  const TIERS = [['Mudah', ['pemula', 'tunas', 'tukang', 'bocah', 'penabung', 'sahabat', 'modis', 'jelajah', 'penyabar']],
-    ['Sedang', ['pemburu', 'kolektor', 'mutan', 'raja', 'es', 'juru', 'jitu', 'ahliaq', 'maniak', 'setia']],
-    ['Sulit', ['juragan', 'kosmik', 'legenda', 'sultan', 'badai', 'arsip', 'raksasa']],
-    ['Legenda', ['dewa', 'miliarder', 'mitos', 'admin', 'greatest']]];
-  D.STITLES.forEach((t) => { TIERS.forEach(([n, ids], ti) => { const k = ids.indexOf(t.id); if (k >= 0) { t.tier = n; t.ord = ti * 100 + k; } }); if (t.ord == null) t.ord = 999; });
+  const isleOf = (l) => (D.IL && D.IL[l] ? 'rahasia' : PA.World.mapOfLoc(l)); // perairan pulau rahasia di laut punya kelompok sendiri
+  D.inIsle = (f, mid) => f.locs.some((l) => isleOf(l) === mid);
+  D.isleFish = (mid) => D.FISH.filter((f) => f.rar !== 'trash' && D.inIsle(f, mid));
+  /* satu gelar per pulau: lengkapi sebagian besar indeks pulau itu */
+  [['pemula', 'Penjaga Desa', 'gold'], ['teluk', 'Penguasa Teluk', 'ice'], ['sakura', 'Pendekar Sakura', 'rainbow'], ['salju', 'Raja Es Abadi', 'ice'], ['api', 'Penakluk Api', 'fire'], ['awan', 'Penunggang Awan', 'shine'], ['rawa', 'Tetua Rawa', 'glitch'], ['hampa', 'Tuan Kehampaan', 'neon']].forEach(([mid, n, anim]) => {
+    const g = Math.min(20, Math.ceil(D.isleFish(mid).length * 0.8)); // pulau kecil ikannya sedikit: cukup 80%
+    D.STITLES.push(T('isle_' + mid, n, anim, 'Temukan ' + g + ' spesies di pulaunya', g, (s) => D.isleFish(mid).filter((f) => s.dex[f.id]).length));
+  });
+  const TIERS = [['Mudah', ['pemula', 'tunas', 'tukang', 'penabung', 'sahabat', 'modis', 'jelajah', 'penyabar']],
+    ['Sedang', ['rajin', 'sampah', 'pemburu', 'kolektor', 'mutan', 'es', 'juru', 'jitu', 'ahliaq', 'maniak', 'setia', 'spesialis']],
+    ['Sulit', ['juragan', 'kosmik', 'legenda', 'sultan', 'badai', 'arsip', 'raksasa', 'isle_pemula', 'isle_teluk', 'isle_sakura', 'isle_salju', 'isle_api', 'isle_awan', 'isle_rawa', 'isle_hampa']],
+    ['Legenda', ['grandmaster', 'miliarder', 'mitos', 'admin', 'greatest']]];
+  D.STITLES.forEach((t) => { TIERS.forEach(([n, ids], ti) => { const k = ids.indexOf(t.id); if (k >= 0) { t.tier = n; t.ti = ti; t.ord = ti * 100 + k; } }); if (t.ord == null) { t.ord = 999; t.ti = 0; } });
   D.STITLES.sort((a, b) => a.ord - b.ord);
   D.STI = {}; D.STITLES.forEach((t) => (D.STI[t.id] = t));
 
@@ -408,7 +421,7 @@
 
   /* ---------- UI: pembantu (tab Lemari & profil ada di lemari.js) ---------- */
   const U = () => PA.UI;
-  function titleEl(id, big) { const t = C.titleOf(id); const w = document.createElement('span'); w.className = 'tw'; const e = document.createElement('span'); e.className = 'stl ti-' + t.anim + (big ? ' big' : ''); e.textContent = t.n; w.appendChild(e); return w; }
+  function titleEl(id, big) { const t = C.titleOf(id); const w = document.createElement('span'); w.className = 'tw tr' + (t.ti || 0); const e = document.createElement('span'); e.className = 'stl ti-' + t.anim + (big ? ' big' : ''); e.textContent = t.n; w.appendChild(e); return w; }
   C.titleEl = titleEl;
   /* ---------- profil pemain ---------- */
   const wt = (m) => (m >= 60 ? Math.floor(m / 60) + ' jam ' + (m % 60) + ' mnt' : m + ' mnt');

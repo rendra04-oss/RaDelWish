@@ -17,25 +17,43 @@
   /* ---------- state ---------- */
   function newState() {
     return {
-      v: 1, name: 'Pemancing', coins: 60, lvl: 1, xp: 0, sp: 0, stars: 0,
+      v: 1, name: 'Pemancing', coins: 60, lvl: 1, xp: 0, sp: 0, stars: 0, gems: 0,
       skills: {}, rods: ['bambu'], rod: 'bambu', baits: { roti: 12 }, bait: 'roti',
       loc: 'danau', locs: ['danau'], bag: [], hot: [null, null, null, null, null, null, null, null], hsel: 0, bagUp: 0, uid: 1, dex: {}, ach: {},
       stats: { casts: 0, catches: 0, muts: 0, earned: 0, byRar: {}, perfect: 0, sinceAdmin: 0, escapes: 0, play: 0, best: 0, bestFish: null },
       quests: { day: '', list: [] },
       aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
       char: 'cewek', look: null, outfits: [], pet: 'oren', pets: ['oren'], found: {}, pos: null, boats: [], boat: '', wv: 0, sailed: 0,
-      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, assist: 0, scale: 0, zoom: 1, autoHot: true, gfx: 'auto', fps: 60, parts: true, wanim: true, chatShow: true },
+      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, scale: 0, zoom: 1, autoHot: true, gfx: 'auto', fps: 60, parts: true, wanim: true, chatShow: true },
       hud: {}, daily: { day: '', got: 0 }, cos: { hat: '', back: '', aura: '' }, cosOwn: [], title: 'pemula',
       seenTut: false,
     };
   }
   G.state = newState();
 
+  /* v4.15: pohon skill, rebirth & skin joran dihapus. Simpanan lama dikembalikan nilainya, sekali saja. */
+  G.migrate = function (s) {
+    if (s.mig2) return;
+    const OLD = { dbl: 3, auto: 5 }; let sp = 0;
+    for (const id in s.skills || {}) {
+      const sd = D.SI[id];
+      for (let i = 0; i < (s.skills[id] | 0); i++) sp += sd ? (Array.isArray(sd.cost) ? sd.cost[i] || 0 : sd.cost) : OLD[id] || 0;
+    }
+    s.skills = {}; s.sp = (s.sp | 0) + sp;
+    const gems = (s.stars | 0) * 150; s.gems = (s.gems | 0) + gems; s.stars = 0;
+    let coins = 0; (s.rodSkins || []).forEach((id) => { if (D.ROI[id]) coins += Math.max(50, Math.round(D.ROI[id].price * 0.25)); });
+    s.coins += coins; delete s.rodSkins; delete s.rodSkin;
+    if (s.set) delete s.set.assist;
+    if (s.hud) { delete s.hud.stats; delete s.hud.aimj; delete s.hud.buffs; }
+    if (D.STI && !D.STI[s.title]) s.title = 'pemula';
+    s.mig2 = { sp, gems, coins, seen: !(sp || gems || coins) };
+  };
   G.load = function () {
     try {
       const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_SAVE_KEY);
       if (raw) G.state = merge(newState(), JSON.parse(raw));
       if (PA.fixAvatar) PA.fixAvatar(G.state); /* avatar anime lama -> cowok/cewek + hadiah item imut */
+      G.migrate(G.state);
       if (G.state.set) { delete G.state.set.dev; if (!G.state.set.gfxMig) { G.state.set.gfxMig = 1; if (G.state.set.gfx === 'med') G.state.set.gfx = 'auto'; } }
     } catch (e) { console.warn('save rusak', e); }
     return G.state;
@@ -53,12 +71,12 @@
   G.exportSave = () => btoa(unescape(encodeURIComponent(JSON.stringify(G.state))));
   G.importState = function (obj) {
     if (!obj || typeof obj !== 'object' || obj.v !== 1 || !Array.isArray(obj.rods)) return false;
-    G.state = merge(newState(), obj); if (PA.fixAvatar) PA.fixAvatar(G.state); G.save(); return true;
+    G.state = merge(newState(), obj); if (PA.fixAvatar) PA.fixAvatar(G.state); G.migrate(G.state); G.save(); return true;
   };
   G.importSave = function (str) {
     try { return G.importState(JSON.parse(decodeURIComponent(escape(atob(str.trim()))))); } catch (e) { return false; }
   };
-  G.reset = function () { G.state = newState(); G.save(); G.emit('reset'); };
+  G.reset = function () { G.state = newState(); G.state.mig2 = { seen: true }; G.save(); G.emit('reset'); };
 
   /* ---------- lingkungan: waktu & cuaca ---------- */
   G.env = { t: 0.18, weather: 'clear', wTimer: 120, wAmt: 0, wk: 'rain' };
@@ -88,29 +106,19 @@
   const sk = (id) => G.state.skills[id] || 0;
   G.skill = sk;
   G.rodOf = () => D.ROI[G.state.rod] || D.RODS[0];
-  /* skin joran: tampilan terpisah dari statistik (joran yang dimiliki gratis, joran lain bisa dibeli ±25% harga) */
-  G.skinOk = (id) => { const s = G.state; return !!D.ROI[id] && (s.rods.includes(id) || (s.rodSkins || []).includes(id)); };
-  G.skinOf = () => { const s = G.state; return (s.rodSkin && G.skinOk(s.rodSkin) && D.ROI[s.rodSkin]) || G.rodOf(); };
-  G.skinPrice = (id) => (D.ROI[id] ? Math.max(50, Math.round(D.ROI[id].price * 0.25)) : 0);
-  G.skinUse = (id) => { const s = G.state; if (id && !G.skinOk(id)) return false; s.rodSkin = id === s.rod ? '' : (id || ''); G.save(); return true; };
-  G.skinBuy = (id) => {
-    const s = G.state, r = D.ROI[id]; if (!r) return 'none'; if (G.skinOk(id)) return 'own';
-    const pr = G.skinPrice(id); if (s.coins < pr) return 'coin';
-    s.coins -= pr; (s.rodSkins = s.rodSkins || []).push(id); s.rodSkin = id; G.save(); return 'ok';
-  };
   G.locOf = () => D.LI[G.state.loc] || D.LOCS[0];
   G.baitOf = () => { const s = G.state; return s.bait && s.baits[s.bait] > 0 ? D.BI[s.bait] : null; };
 
   G.calc = function (perfect) {
     const s = G.state, rod = G.rodOf(), loc = G.locOf(), bait = G.baitOf();
-    const st = s.stars || 0, rc = G.rcm || ((k) => 1);
+    const rc = G.rcm || ((k) => 1);
     const secB = !!(PA.World && PA.World.secretAt && PA.Play && PA.Play.P && PA.Play.mode === 'world' && PA.World.secretAt((G.fs && G.fs.cast ? G.fs.cast.x : PA.Play.P.x), (G.fs && G.fs.cast ? G.fs.cast.y : PA.Play.P.y)));
-    let luck = (secB ? 0.12 : 0) + 1 + rod.luck + sk('luck') * 0.04 + s.lvl * 0.004 + loc.luck + st * 0.03 + (perfect ? 0.1 : 0) + (G.wx().luck || 0);
+    let luck = (secB ? 0.12 : 0) + 1 + rod.luck + sk('luck') * 0.04 + Math.min(s.lvl, 100) * 0.004 + Math.max(0, s.lvl - 100) * 0.0005 + loc.luck + (perfect ? 0.1 : 0) + (G.wx().luck || 0);
     let speed = 1 + rod.speed + sk('speed') * 0.05 + (G.wx().speed || 0);
     let mut = 0.03 + rod.mut + sk('mut') * 0.006 + (G.wx().mut || 0);
-    let val = 1 + rod.val + sk('merch') * 0.05 + st * 0.05 + (G.wx().val || 0);
+    let val = 1 + rod.val + sk('merch') * 0.05 + (G.wx().val || 0);
     let trash = 1 - sk('hunter') * 0.08;
-    let admin = rod.admin * Math.pow(1.25, sk('admin')) * (1 + st * 0.02) * (loc.id === 'hampa' ? 1.5 : 1);
+    let admin = rod.admin * Math.pow(1.25, sk('admin')) * (loc.id === 'hampa' ? 1.5 : 1);
     if (bait) {
       luck += bait.luck; speed += bait.speed; mut += bait.mut || 0; val += bait.val || 0;
       trash *= 1 - bait.trash; admin *= bait.admin || 1;
@@ -123,13 +131,13 @@
     luck += cb.luck || 0; speed += cb.speed || 0; mut += cb.mut || 0; val += cb.val || 0;
     luck *= rc('luck'); speed *= rc('speed'); mut *= rc('mut'); val *= rc('coin'); admin *= rc('adm');
     const strength = 1 + sk('str') * 0.04;
-    const ctrl = rod.ctrl + (G.wx().ctrl || 0) + sk('ctrl') * 0.03 + (s.set.assist || 0) * 0.07 + (pk.ctrl || 0);
+    const ctrl = rod.ctrl + (G.wx().ctrl || 0) + sk('ctrl') * 0.03 + 0.14 /* bantuan tarik tetap: Sedang */ + (pk.ctrl || 0);
     const aB = loc.aBase || D.ADMIN_BASE_ODDS, aM = loc.aMin || D.ADMIN_MIN_ODDS;
     const odds = clamp(aB / admin, aM, aB);
     const godds = clamp(D.GREAT_BASE_ODDS / (admin * rc('great')), D.GREAT_MIN_ODDS, D.GREAT_BASE_ODDS);
     return {
       luck, speed, mut: Math.min(mut, 0.6), val, trash: Math.max(0.05, trash), admin, adminOdds: odds, greatOdds: godds,
-      strength, ctrl, xp: (1 + sk('xp') * 0.06) * (1 + (pk.xp || 0)) * (1 + (cb.xp || 0)) * (1 + (G.wx().xp || 0)) * rc('xp'), hook: 1.1 + sk('hook') * 0.4, dbl: (rod.dbl || 0) + sk('dbl') * 0.02,
+      strength, ctrl, xp: (1 + sk('xp') * 0.06) * (1 + (pk.xp || 0)) * (1 + (cb.xp || 0)) * (1 + (G.wx().xp || 0)) * rc('xp'), hook: 1.1 + sk('hook') * 0.4, dbl: rod.dbl || 0, lelang: sk('lelang') * 0.04, senar: sk('senar') * 0.06, kilat: sk('kilat') * 0.02,
       hunter: sk('hunter'), power: rod.p, save: sk('bait') * 0.06, szb: secB ? Math.max((loc.szb || 1) * 2.5, 3) : (loc.szb || 1), pet: G.petPerk ? G.petPerk() : {},
     };
   };
@@ -203,7 +211,7 @@
     if (size) m *= D.MI[size].m;
     return { uid: G.state.uid++, id: fish.id, kg, mut: mut || null, size: size || null, base: Math.round(fish.price * sizeF * m), t: Date.now(), fav: false };
   };
-  G.valueOf = (it, c) => Math.max(1, Math.round(it.base * (c || G.calc()).val));
+  G.valueOf = (it, c) => { c = c || G.calc(); return Math.max(1, Math.round(it.base * c.val * (it.mut ? 1 + (c.lelang || 0) : 1))); };
 
   /* simulasi satu tangkapan (dipakai game & uji statistik) */
   G.rollCatch = function (c, opts) {
@@ -227,6 +235,7 @@
   };
 
   /* ---------- XP / level ---------- */
+  G.spGain = (lv) => (lv <= 200 ? 1 : 0) + (lv % 5 === 0 ? 1 : 0); // poin skill saat mencapai level lv
   G.addXp = function (n) {
     const s = G.state;
     if (s.lvl >= D.MAX_LV) return;
@@ -234,10 +243,11 @@
     let up = 0;
     while (s.lvl < D.MAX_LV && s.xp >= D.xpNeed(s.lvl)) {
       s.xp -= D.xpNeed(s.lvl); s.lvl++; up++;
-      s.sp += 1 + (s.lvl % 5 === 0 ? 1 : 0);
+      s.sp += G.spGain(s.lvl);
     }
     if (up) { G.emit('level', s.lvl); }
   };
+  G.addGems = function (n, why) { const s = G.state; s.gems = Math.max(0, (s.gems | 0) + Math.round(n)); if (n > 0) G.emit('gems', { n, why }); };
   G.addCoins = function (n) { G.state.coins += Math.round(n); G.state.stats.earned += Math.max(0, Math.round(n)); };
 
   /* ---------- tangkapan selesai ---------- */
@@ -269,6 +279,7 @@
     if (ri >= 3) G.qEvent('catchR', 1);
     if (item.mut || item.size) G.qEvent('mut', 1);
     if (ri === 0) G.qEvent('trash', 1);
+    if (ri > 0 && Math.random() < sk('permata') * 0.005) G.addGems(5, 'skill');
     G.checkAch();
     return { isNew, rec, newMut, xp: Math.round(xp), target };
   };
@@ -367,9 +378,11 @@
     s.coins -= c; s.bagUp++; return true;
   };
   G.skillCost = (sd, lv) => (Array.isArray(sd.cost) ? sd.cost[lv] : sd.cost);
+  G.skillOpen = (sd) => !sd.req || sk(sd.req) >= D.SI[sd.req].max;
   G.upSkill = function (id) {
     const s = G.state, sd = D.SI[id], lv = sk(id);
     if (lv >= sd.max) return 'max';
+    if (!G.skillOpen(sd)) return 'lock';
     const c = G.skillCost(sd, lv);
     if (s.sp < c) return 'sp';
     s.sp -= c; s.skills[id] = lv + 1; return 'ok';
@@ -380,16 +393,6 @@
     s.skills = {}; s.sp += back;
     return back;
   };
-  G.canAscend = () => G.state.lvl >= 50;
-  G.ascendGain = () => Math.max(1, Math.floor(G.state.lvl / 10) - 3);
-  G.ascend = function () {
-    const s = G.state; if (!G.canAscend()) return false;
-    s.stars += G.ascendGain();
-    const keep = { dex: s.dex, ach: s.ach, stats: s.stats, set: s.set, stars: s.stars, name: s.name, uid: s.uid, aq: s.aq, aqSlots: s.aqSlots, aqLast: s.aqLast, aqTheme: s.aqTheme, aqThemes: s.aqThemes, char: s.char, look: s.look, cos: s.cos, cosOwn: s.cosOwn, outfits: s.outfits, pet: s.pet, pets: s.pets };
-    G.state = Object.assign(newState(), keep, { seenTut: true });
-    G.save(); G.emit('reset'); return true;
-  };
-
   /* ---------- quest harian ---------- */
   const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   G.ensureQuests = function () {
@@ -414,7 +417,7 @@
   G.claimQuest = function (i) {
     const q = G.state.quests.list[i]; if (!q || q.claimed || q.prog < q.n) return false;
     const t = D.QUESTS.find((x) => x.id === q.tid), r = t.r(q.n);
-    q.claimed = true; G.addCoins(r.coin); G.addXp(r.xp); return r;
+    q.claimed = true; G.addCoins(r.coin); G.addXp(r.xp); G.state.stats.quests = (G.state.stats.quests || 0) + 1; return r;
   };
   G.checkAch = function () {
     const s = G.state;
@@ -463,7 +466,7 @@
      MESIN MEMANCING
      idle → charge → cast → wait → bite → reel → (result)
      ============================================================ */
-  const fs = (G.fs = { st: 'idle', t: 0, power: 0, pdir: 1, perfect: false, auto: false });
+  const fs = (G.fs = { st: 'idle', t: 0, power: 0, pdir: 1, perfect: false });
   G.setState = function (st) { fs.st = st; fs.t = 0; G.emit('state', st); };
 
   G.canCast = () => fs.st === 'idle';
@@ -532,17 +535,16 @@
     const np = G.needP(f), def = it.dev ? 0 : Math.max(0, np - G.rodOf().p); // joran terlalu lemah → senar putus
     const tw = G.pickTwists(ri, szT);
     fs.reel = {
-      z: 0.2, vz: 0, f: 0.5, ft: 0.5, tt: 0, prog: 0.3, time: 0, diff, mv, round: 1, rounds, hard,
+      z: 0.2, vz: 0, f: 0.5, ft: 0.5, tt: 0, prog: 0.3 + (c.kilat || 0), time: 0, diff, mv, round: 1, rounds, hard,
       zoneH: clamp(0.24 + c.ctrl - 0.012 * diff, 0.12, 0.62) * (1 - ri * 0.008) * (G.ZM[ri] || 1),
       fill: (0.2 + 0.025 * c.power) * c.strength, drain: Math.max(0.06, 0.1 + 0.022 * diff - 0.004 * c.power),
       speed: (0.2 + 0.05 * diff) * hard, hold: false, inside: false, shake: 0, flash: 0,
-      np, def, pull: G.pullOf(ri), tw, line: 1, snapRate: def > 0 ? 0.42 + 0.22 * Math.min(3, def) : 0,
+      np, def, pull: G.pullOf(ri), tw, line: 1, snapRate: def > 0 ? (0.42 + 0.22 * Math.min(3, def)) * (1 - (c.senar || 0)) : 0, tough: 1 - (c.senar || 0),
       cur: 0, curT: 0.5, kickT: 1.6 + Math.random(), swayK: 0, kids: null, kidIn: false, jPh: 0, jT: 2 + Math.random() * 1.5, fadeT: Math.random() * 2, revPh: 0, revT: 3 + Math.random() * 2, rev: false, msg: '', msgT: 0, zh: 0,
     };
     const r = fs.reel;
     r.zh = r.zoneH; r.z = r.zoneH / 2;
     if (tw.includes('anak')) { r.kids = []; for (let i = 0; i < (ri >= 8 ? 3 : 2); i++) r.kids.push({ f: 0.1 + Math.random() * 0.8, ft: 0.5, tt: Math.random() * 0.8 }); }
-    fs.autoWait = 2.2 + Math.random() * 1.2 + (r.rounds - 1) * 0.9;
     G.setState('reel');
     PA.Audio.play('hook');
   };
@@ -580,7 +582,6 @@
         if (fs.t >= fs.biteIn) { G.setState('bite'); fs.biteWin = fs.calc.hook; G.emit('bite'); }
         break;
       case 'bite':
-        if (fs.auto && fs.t > 0.35) { G.hook(); break; }
         if (fs.t > fs.biteWin) { s.stats.escapes++; G.emit('escape', 'late'); fs.item = null; G.setState('idle'); }
         break;
       case 'reel': updateReel(dt); break;
@@ -592,17 +593,6 @@
     const r = fs.reel; if (!r) return;
     r.time += dt; if (r.msgT > 0) r.msgT -= dt;
     if (G.devEasy && G.devEasy() && r.time > 0.5) return finishCatch();
-    if (fs.auto) {
-      fs.autoWait -= dt;
-      r.prog = clamp(0.3 + (2.2 - Math.max(0, fs.autoWait)) * 0.1, 0.05, 0.9); r.round = Math.min(r.rounds, 1 + Math.floor((r.time / (2.2 + (r.rounds - 1) * 0.9 + 1.2)) * r.rounds));
-      if (fs.autoWait <= 0) {
-        if (r.def > 0) return failCatch('snap');
-        const c = fs.calc;
-        const p = clamp(0.62 + 0.045 * c.power - 0.055 * r.diff + (G.state.set.assist || 0) * 0.08 - (r.rounds - 1) * 0.05 - r.tw.length * 0.05, 0.1, 0.97);
-        if (Math.random() < p) finishCatch(); else failCatch();
-      }
-      return;
-    }
     const has = (k) => r.tw.indexOf(k) >= 0;
     // zona menyempit-melebar
     r.zh = has('sempit') ? r.zoneH * (1 - 0.36 * (0.5 + 0.5 * Math.sin(r.time * 1.9))) : r.zoneH;
@@ -633,7 +623,7 @@
       else if (r.jPh === 1 && r.jT <= 0) { r.jPh = 2; r.jT = 0.95; r.msg = 'SENTAKAN!'; r.msgT = 0.95; r.ft = clamp(r.f + (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.25), 0.06, 0.94); r.tt = 0.9; }
       else if (r.jPh === 2 && r.jT <= 0) { r.jPh = 0; r.jT = 2.1 + Math.random() * 2.2; }
       jerk = r.jPh === 2;
-      if (jerk && r.hold) r.line -= dt * 0.62; else if (!(r.def > 0)) r.line = Math.min(1, r.line + dt * 0.1);
+      if (jerk && r.hold) r.line -= dt * 0.62 * r.tough; else if (!(r.def > 0)) r.line = Math.min(1, r.line + dt * 0.1);
     }
     // joran terlalu lemah: senar menegang terus sampai putus (tidak bisa menang)
     if (r.def > 0) { r.line -= dt * r.snapRate; r.prog = Math.min(r.prog, 0.9); }

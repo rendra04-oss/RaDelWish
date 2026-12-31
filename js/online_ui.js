@@ -54,7 +54,7 @@
       p ? h('div', { class: 'act' }, h('button', { class: 'btn sm', onclick: () => PA.Cosm && PA.Cosm.openProfile(p.uid) }, 'Profil'), h('button', { class: 'btn sm', onclick: () => PA.Cosm && PA.Cosm.visitAq(p.uid, p.n) }, 'Akuarium'), goBtn(p)) : null);
     list.appendChild(row(N.cleanName(S().name), S().lvl, S().loc, S().rod, null, true));
     N.players.forEach((p) => list.appendChild(row(p.n, p.lv, p.loc, p.rod, p.st, false, p)));
-    if (!N.players.length) r.appendChild(note('Belum ada pemain lain. Ajak teman membuka alamat game yang sama, nama kamu bisa diganti di tab Atur.'));
+    if (!N.players.length) r.appendChild(note('Belum ada pemain lain. Ajak teman membuka alamat game yang sama, nama kamu bisa diganti di menu Pengaturan.'));
     r.appendChild(h('div', { class: 'sect' }, 'Tangkapan langka terbaru'));
     const fl = h('div', { class: 'list' }); r.appendChild(fl);
     const items = N.feed.slice().reverse().slice(0, 12);
@@ -237,7 +237,7 @@
         N.configured() ? h('button', { class: 'btn sm bad', onclick: () => { N.clearConfig(); U.toast('Konfigurasi dihapus', 'warn'); U.refresh(); } }, 'Hapus') : null));
     } else r.appendChild(note('Server diatur oleh pemilik game lewat js/config.js.'));
     r.appendChild(h('div', { class: 'sect' }, 'Privasi'));
-    r.appendChild(note('Yang dikirim ke server: nama panggilan, level, lokasi, joran, status memancing, tangkapan langka, data peringkat, dan pesan obrolan. Tidak ada email atau data pribadi. Ganti nama di tab Atur.'));
+    r.appendChild(note('Yang dikirim ke server: nama panggilan, level, lokasi, joran, status memancing, tangkapan langka, data peringkat, dan pesan obrolan. Tidak ada email atau data pribadi. Ganti nama di menu Pengaturan.'));
   }
 
   function softRefresh(subs) {

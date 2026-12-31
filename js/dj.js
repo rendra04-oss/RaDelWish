@@ -13,7 +13,7 @@
   const emit = (e, d) => (ev[e] || []).forEach((f) => { try { f(d); } catch (x) { console.error(x); } });
 
   const SV = { '.sv': 'timestamp' }, LS_VOL = 'radelwish.voice.music2', MAX_Q = 30, MINE_MAX = 3, LOOK = 1.3;
-  const CHAT_MAX = 60, CHAT_KEEP = 45, BOT = 'RaDel Bot';
+  const CHAT_MAX = 60, CHAT_KEEP = 45, BOT = 'RDWbot';
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* abaikan */ } };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

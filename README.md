@@ -341,11 +341,11 @@ Font **Pixelify Sans** dimuat dari Google Fonts. Tanpa internet, game memakai fo
 - Ringan: pratinjau digambar ±20 fps dan berhenti total saat jendela ditutup; satu bingkai pratinjau lengkap dengan 7 aksesori memakan <3 ms.
 - Teknis: `js/lemari.js` (Lemari & profil), `js/cosm2.js` (item imut), `js/chars.js` (gaya rambut, pakaian & pola baru, migrasi), hook `C.ext`/`C.int` di `js/cosm.js`. Tes: `dev/v43_lemari.py` (87 pengecekan: migrasi save lama termasuk reload, kode penampilan, semua gaya rambut × arah, semua kosmetik & ikon, coba/beli/pakai, outfit, profil, tata letak HP landscape & portrait).
 
-## 4.10.0 — Voice room ala Discord, RaDel Bot & lagu dari YouTube
+## 4.10.0 — Voice room ala Discord, RDWbot & lagu dari YouTube
 - **Voice room buatan pemain**: tombol **Buat Room** (nama, isi 4/6/8, request bebas atau host saja), daftar room berisi host, jumlah orang, lagu yang sedang diputar, dan umur room (menit → jam → hari → bulan). Maksimal 3 room per pemain; "Lobi Umum" selalu ada.
 - **Layar ala Discord**: kotak anggota dengan cincin hijau saat bicara, tombol bawah Mik · Chat · Musik · Speaker · Keluar, volume per orang, sambung ulang, dan pil kecil saat diminimalkan supaya bisa sambil memancing.
 - **Dua volume**: penggeser **Musik** (volume media HP) terpisah dari **Suara orang** (volume panggilan). Pembagian ini tergantung perangkat.
-- **RaDel Bot** (ketik di chat room): `!songs <judul>` menampilkan daftar hasil YouTube, `!play <judul>` langsung memutar, `!play <nomor>`, `!play <link YouTube>`, `!skip`, `!pause`, `!resume`, `!stop`, `!loop`, `!queue`, `!np`, `!request on/off`, `!help`. Semua anggota mendengar lagu yang sama di posisi yang sama.
+- **RDWbot** (ketik di chat room): `!songs <judul>` menampilkan daftar hasil YouTube, `!play <judul>` langsung memutar, `!play <nomor>`, `!play <link YouTube>`, `!skip`, `!pause`, `!resume`, `!stop`, `!loop`, `!queue`, `!np`, `!request on/off`, `!help`. Semua anggota mendengar lagu yang sama di posisi yang sama.
 - **Video selalu tampil**: aturan YouTube mewajibkan pemutar terlihat (minimal 200×200) dan tidak boleh jalan di latar belakang. Saat bermain videonya jadi kotak kecil yang bisa digeser; kalau ditutup, suaranya berhenti di HP itu saja. Iklan YouTube bisa muncul.
 - **Tanpa YouTube**: 8 lagu bawaan, 7 radio online, dan link file audio tetap tersedia.
 

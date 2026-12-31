@@ -84,7 +84,7 @@
   }
 
   /* ---------- tab Lemari ---------- */
-  const SUBS = [['avatar', 'Avatar'], ['pakaian', 'Pakaian'], ['aksesori', 'Aksesori'], ['outfit', 'Outfit'], ['joran', 'Skin Joran'], ['title', 'Title']];
+  const SUBS = [['avatar', 'Avatar'], ['pakaian', 'Pakaian'], ['aksesori', 'Aksesori'], ['outfit', 'Outfit'], ['title', 'Title']];
   const GROUPS = { pakaian: [['top', 'Atasan'], ['pants', 'Bawahan'], ['shoes', 'Sepatu']], aksesori: [['hat', 'Topi'], ['face', 'Wajah'], ['back', 'Punggung'], ['aura', 'Aura']] };
   let sub = 'avatar', slotP = 'top', slotA = 'hat', sel = '', tryOn = {}, viewDir = 0, delArm = -1;
   const previewSrc = () => { const s = S(), cos = curCos(); Object.keys(tryOn).forEach((k) => { cos[k] = tryOn[k]; }); return { char: s.char, look: s.look, cos }; };
@@ -210,22 +210,6 @@
     return wrap;
   }
 
-  function paneRod() {
-    const s = S(), u = U(), wrap = h('div', null);
-    wrap.appendChild(h('p', { class: 'small dim lmhint' }, 'Skin hanya mengubah tampilan joran, efek, dan warna pelampung. Statistik tetap dari joran yang kamu pegang. Joran yang kamu miliki gratis dipakai sebagai skin.'));
-    const list = h('div', { class: 'list' }); wrap.appendChild(list);
-    const cur = G.skinOf().id;
-    D.RODS.forEach((r) => {
-      const ok = G.skinOk(r.id), on = cur === r.id;
-      let btn;
-      if (ok) btn = h('button', { class: 'btn sm ' + (on ? '' : 'ok'), disabled: on, onclick: () => { G.skinUse(r.id); PA.Audio.play('unlock'); u.refresh(); } }, on ? 'Dipakai' : 'Pakai');
-      else btn = h('button', { class: 'btn sm cta', disabled: s.coins < G.skinPrice(r.id), onclick: () => { const x = G.skinBuy(r.id); PA.Audio.play(x === 'ok' ? 'unlock' : 'error'); u.refresh(); } }, u.coin ? u.coin(G.skinPrice(r.id)) : '$' + G.skinPrice(r.id));
-      list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') },
-        h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), alt: r.name, style: 'image-rendering:auto;max-width:92%;max-height:92%' })),
-        h('div', { class: 'grow' }, h('h4', null, r.name), h('p', null, 'Efek: ' + r.eff)), h('div', { class: 'act' }, btn)));
-    });
-    return wrap;
-  }
   function paneTitle() {
     const s = S(), u = U(), wrap = h('div', null);
     wrap.appendChild(h('p', { class: 'small dim lmhint' }, 'Title tampil di atas namamu dan terlihat semua pemain. Buka dengan mencapai syaratnya.'));
@@ -233,7 +217,7 @@
     D.STITLES.forEach((t) => {
       const ok = t.test(s), on = s.title === t.id;
       list.appendChild(h('div', { class: 'item' + (on ? ' eq' : '') + (ok ? '' : ' lock') },
-        h('div', { class: 'grow' }, h('h4', null, C.titleEl(t.id, true)), h('p', null, h('b', { class: 'gold' }, '[' + (t.tier || '?') + '] '), ok ? 'Terbuka · ' + t.need : 'Syarat: ' + t.need)),
+        h('div', { class: 'grow' }, h('h4', null, C.titleEl(t.id, true)), h('p', null, h('b', { class: 'gold' }, '[' + (t.tier || '?') + '] '), ok ? 'Terbuka · ' + t.need : 'Tugas: ' + t.need), ok || t.g <= 1 ? null : h('div', { class: 'tbar' }, h('i', { style: 'width:' + Math.min(100, (t.p(s) / t.g) * 100).toFixed(1) + '%' }), h('span', null, PA.fmt(Math.floor(Math.min(t.p(s), t.g))) + ' / ' + PA.fmt(t.g)))),
         h('div', { class: 'act' }, on ? h('button', { class: 'btn sm', disabled: true }, 'Dipakai') : h('button', { class: 'btn sm ' + (ok ? 'ok' : ''), disabled: !ok, onclick: () => { G.titleUse(t.id); PA.Audio.play('unlock'); u.refresh(); } }, ok ? 'Pakai' : 'Terkunci'))));
     });
     return wrap;
@@ -247,7 +231,7 @@
     const wrap = h('div', { class: 'lm' }), main = h('div', { class: 'lmm' });
     wrap.appendChild(previewCard());
     main.appendChild(h('div', { class: 'sub' }, SUBS.map(([id, n]) => h('button', { class: 'btn sm' + (sub === id ? ' on' : ''), onclick: () => { if (sub !== id) { sub = id; sel = ''; tryOn = {}; delArm = -1; PA.Audio.play('tab'); u.refresh(); } } }, n))));
-    main.appendChild(sub === 'avatar' ? paneAvatar() : sub === 'pakaian' || sub === 'aksesori' ? paneItems(sub) : sub === 'outfit' ? paneOutfit() : sub === 'joran' ? paneRod() : paneTitle());
+    main.appendChild(sub === 'avatar' ? paneAvatar() : sub === 'pakaian' || sub === 'aksesori' ? paneItems(sub) : sub === 'outfit' ? paneOutfit() : paneTitle());
     wrap.appendChild(main); b.appendChild(wrap);
   }
   const prevClose = U().onClose;

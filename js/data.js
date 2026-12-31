@@ -224,34 +224,49 @@
     { id: 'jamur', name: 'Jamur Neon', price: 1500, lvl: 33, luck: 0.7, speed: 0.3, mut: 0.1, trash: 0.2, admin: 1, col: '#58f0c8', d: 'Mutasi +10%. Untuk pemburu ikan aneh.' },
     { id: 'ceri', name: 'Ceri Bintang', price: 2600, lvl: 38, luck: 1.4, speed: 0.4, mut: 0.04, trash: 0.3, admin: 1, col: '#e8304a', d: 'Luck +140%, gigitan +40%.' },
     { id: 'phoenix', name: 'Abu Phoenix', price: 9500, lvl: 48, luck: 2.8, speed: 0.5, mut: 0.05, trash: 0.45, admin: 1.6, col: '#ff8a2a', d: 'Luck +280%. Peluang ADMIN & GREATEST x1,6.' },
+    /* ---- umpan v4.15 ---- */
+    { id: 'pelet', name: 'Pelet Ikan', price: 9, lvl: 2, luck: 0.06, speed: 0.22, mut: 0, trash: 0.25, admin: 1, col: '#b07040', d: 'Gigitan +22%, sampah -25%.' },
+    { id: 'kerang', name: 'Daging Kerang', price: 24, lvl: 5, luck: 0.1, speed: 0.2, mut: 0, trash: 0.15, admin: 1, col: '#e8d0b0', water: 'salt', wluck: 0.3, d: 'Luck +30% tambahan di air laut.' },
+    { id: 'belalang', name: 'Belalang', price: 38, lvl: 8, luck: 0.18, speed: 0.22, mut: 0, trash: 0.1, admin: 1, col: '#8ac050', water: 'fresh', wluck: 0.3, d: 'Luck +30% tambahan di air tawar.' },
+    { id: 'tahu', name: 'Tahu Goreng', price: 75, lvl: 11, luck: 0.25, speed: 0.3, mut: 0, trash: 0.2, admin: 1, col: '#e8b850', val: 0.04, d: 'Luck +25%, harga jual +4%.' },
+    { id: 'tempe', name: 'Tempe Mendoan', price: 120, lvl: 15, luck: 0.35, speed: 0.35, mut: 0.01, trash: 0.2, admin: 1, col: '#c89040', d: 'Renyah. Luck +35%, gigitan +35%.' },
+    { id: 'cilok', name: 'Cilok Pedas', price: 320, lvl: 21, luck: 0.6, speed: 0.45, mut: 0.02, trash: 0.2, admin: 1, col: '#e86040', d: 'Pedas bikin ikan lapar. Gigitan +45%.' },
+    { id: 'rendang', name: 'Sisa Rendang', price: 700, lvl: 26, luck: 1.0, speed: 0.35, mut: 0.02, trash: 0.3, admin: 1, col: '#8a4a20', val: 0.08, d: 'Luck +100%, harga jual +8%.' },
+    { id: 'plankton', name: 'Plankton Biru', price: 1800, lvl: 32, luck: 1.1, speed: 0.4, mut: 0.07, trash: 0.3, admin: 1, col: '#40c8ff', water: 'salt', wluck: 0.4, d: 'Bercahaya. Mutasi +7%.' },
+    { id: 'esensi', name: 'Esensi Pelangi', price: 4500, lvl: 42, luck: 2.2, speed: 0.45, mut: 0.1, trash: 0.4, admin: 1.3, col: '#ff70c0', d: 'Luck +220%, mutasi +10%.' },
+    { id: 'mata', name: 'Mata Kraken', price: 14000, lvl: 52, luck: 3.2, speed: 0.55, mut: 0.06, trash: 0.45, admin: 2, col: '#20e0a0', d: 'Luck +320%. Peluang ADMIN x2.' },
+    { id: 'jantung', name: 'Jantung Naga', price: 30000, lvl: 65, luck: 4.2, speed: 0.6, mut: 0.07, trash: 0.6, admin: 3.5, col: '#ff3040', d: 'Luck +420%. Peluang ADMIN & GREATEST x3,5.' },
+    { id: 'bintang_jatuh', name: 'Serpihan Bintang', price: 60000, lvl: 80, luck: 5.0, speed: 0.6, mut: 0.12, trash: 0.7, admin: 4, col: '#fff080', d: 'Umpan para legenda. Luck +500%, ADMIN x4.' },
   ];
   D.BI = {}; D.BAITS.forEach((b) => (D.BI[b.id] = b));
 
   /* ---------- SKILL ---------- */
   // per level: efek. cost = biaya poin per level (array atau angka)
+  /* pohon skill: 4 cabang; skill berikutnya (req) terbuka kalau yang sebelumnya sudah MAX */
+  D.BRANCH = ['Keberuntungan', 'Tarikan', 'Kecepatan', 'Cuan'];
   D.SKILLS = [
-    { id: 'luck', name: 'Keberuntungan', icon: 'clover', max: 10, cost: 1, per: 0.04, d: (l) => `Luck +${l * 4}%`, dn: 'Menaikkan peluang ikan langka.' },
-    { id: 'speed', name: 'Gigitan Cepat', icon: 'bolt', max: 8, cost: 1, per: 0.05, d: (l) => `Ikan menggigit ${l * 5}% lebih cepat`, dn: 'Waktu tunggu lebih singkat.' },
-    { id: 'ctrl', name: 'Kendali Tarik', icon: 'target', max: 8, cost: 1, per: 0.03, d: (l) => `Zona tangkap +${l * 3}%`, dn: 'Zona hijau lebih lebar.' },
-    { id: 'str', name: 'Tenaga Tarik', icon: 'fist', max: 8, cost: 1, per: 0.04, d: (l) => `Progress menarik +${l * 4}%`, dn: 'Ikan lebih cepat lelah.' },
-    { id: 'merch', name: 'Pedagang', icon: 'coin', max: 10, cost: 1, per: 0.05, d: (l) => `Harga jual +${l * 5}%`, dn: 'Dapat uang lebih banyak.' },
-    { id: 'xp', name: 'Pelajar Cepat', icon: 'book', max: 8, cost: 1, per: 0.06, d: (l) => `XP +${l * 6}%`, dn: 'Naik level lebih cepat.' },
-    { id: 'mut', name: 'Ahli Mutasi', icon: 'dna', max: 8, cost: 2, per: 0.006, d: (l) => `Peluang mutasi +${(l * 0.6).toFixed(1)}%`, dn: 'Ikan aneh lebih sering muncul.' },
-    { id: 'bait', name: 'Hemat Umpan', icon: 'worm', max: 8, cost: 1, per: 0.06, d: (l) => `${l * 6}% umpan tidak habis`, dn: 'Umpanmu awet.' },
-    { id: 'hunter', name: 'Pemburu Langka', icon: 'eye', max: 5, cost: 2, per: 0.08, d: (l) => `Sampah -${l * 8}%, bobot rare+ naik`, dn: 'Lebih jarang dapat sampah.' },
-    { id: 'hook', name: 'Refleks Kail', icon: 'hook', max: 3, cost: 2, per: 0.4, d: (l) => `Waktu angkat +${(l * 0.4).toFixed(1)} detik`, dn: 'Lebih mudah mengangkat tepat waktu.' },
-    { id: 'dbl', name: 'Tangkapan Ganda', icon: 'twin', max: 5, cost: 3, per: 0.02, d: (l) => `${l * 2}% dapat 2 ikan sekaligus`, dn: 'Kadang dapat bonus ikan.' },
-    { id: 'giant', name: 'Mata Raksasa', icon: 'eye', max: 5, cost: [2, 2, 3, 4, 5], per: 0.2, d: (l) => `Peluang ikan Giant ke atas ×${(1 + l * 0.2).toFixed(1)}`, dn: 'Ikan berukuran Giant, Ultra Giant, Kolosal, dan Gigantic lebih sering muncul.' },
-    { id: 'auto', name: 'Auto Mancing', icon: 'robot', max: 1, cost: 5, per: 1, d: () => 'Membuka tombol Auto Mancing', dn: 'Pancing sendiri saat kamu istirahat.' },
-    { id: 'admin', name: 'Berkah Admin', icon: 'crown', max: 5, cost: [4, 5, 6, 8, 10], per: 0.25, d: (l) => `Peluang ADMIN x${Math.pow(1.25, l).toFixed(2)}`, dn: 'Memperkecil angka 1 : 10 juta (ADMIN) dan 1 : 100 juta (GREATEST).' },
+    { id: 'luck', br: 0, name: 'Keberuntungan', icon: 'clover', max: 10, cost: 1, per: 0.04, d: (l) => `Luck +${l * 4}%`, dn: 'Menaikkan peluang ikan langka.' },
+    { id: 'hunter', br: 0, req: 'luck', name: 'Pemburu Langka', icon: 'eye', max: 5, cost: 2, per: 0.08, d: (l) => `Sampah -${l * 8}%, bobot rare+ naik`, dn: 'Lebih jarang dapat sampah.' },
+    { id: 'admin', br: 0, req: 'hunter', name: 'Berkah Admin', icon: 'crown', max: 5, cost: [4, 5, 6, 8, 10], per: 0.25, d: (l) => `Peluang ADMIN x${Math.pow(1.25, l).toFixed(2)}`, dn: 'Memperkecil angka 1 : 10 juta (ADMIN) dan 1 : 100 juta (GREATEST).' },
+    { id: 'permata', br: 0, req: 'admin', name: 'Pencari Gems', icon: 'gem', max: 20, cost: 2, per: 0.005, d: (l) => `${(l * 0.5).toFixed(1)}% tiap tangkapan dapat 5 RDW Gems`, dn: 'Gems ikut tersangkut di kail.' },
+    { id: 'ctrl', br: 1, name: 'Kendali Tarik', icon: 'target', max: 8, cost: 1, per: 0.03, d: (l) => `Zona tangkap +${l * 3}%`, dn: 'Zona hijau lebih lebar.' },
+    { id: 'str', br: 1, req: 'ctrl', name: 'Tenaga Tarik', icon: 'fist', max: 8, cost: 1, per: 0.04, d: (l) => `Progress menarik +${l * 4}%`, dn: 'Ikan lebih cepat lelah.' },
+    { id: 'hook', br: 1, req: 'str', name: 'Refleks Kail', icon: 'hook', max: 3, cost: 2, per: 0.4, d: (l) => `Waktu angkat +${(l * 0.4).toFixed(1)} detik`, dn: 'Lebih mudah mengangkat tepat waktu.' },
+    { id: 'senar', br: 1, req: 'hook', name: 'Senar Baja', icon: 'lock', max: 10, cost: 2, per: 0.06, d: (l) => `Senar ${l * 6}% lebih tahan putus`, dn: 'Sentakan ikan tidak mudah memutus senar.' },
+    { id: 'speed', br: 2, name: 'Gigitan Cepat', icon: 'bolt', max: 8, cost: 1, per: 0.05, d: (l) => `Ikan menggigit ${l * 5}% lebih cepat`, dn: 'Waktu tunggu lebih singkat.' },
+    { id: 'bait', br: 2, req: 'speed', name: 'Hemat Umpan', icon: 'worm', max: 8, cost: 1, per: 0.06, d: (l) => `${l * 6}% umpan tidak habis`, dn: 'Umpanmu awet.' },
+    { id: 'giant', br: 2, req: 'bait', name: 'Mata Raksasa', icon: 'eye', max: 5, cost: [2, 2, 3, 4, 5], per: 0.2, d: (l) => `Peluang ikan Giant ke atas ×${(1 + l * 0.2).toFixed(1)}`, dn: 'Ikan berukuran Giant, Ultra Giant, Kolosal, dan Gigantic lebih sering muncul.' },
+    { id: 'kilat', br: 2, req: 'giant', name: 'Tarikan Kilat', icon: 'sun', max: 10, cost: 2, per: 0.02, d: (l) => `Tarikan mulai dari ${30 + l * 2}%`, dn: 'Progres menarik sudah terisi lebih banyak.' },
+    { id: 'merch', br: 3, name: 'Pedagang', icon: 'coin', max: 10, cost: 1, per: 0.05, d: (l) => `Harga jual +${l * 5}%`, dn: 'Dapat uang lebih banyak.' },
+    { id: 'xp', br: 3, req: 'merch', name: 'Pelajar Cepat', icon: 'book', max: 8, cost: 1, per: 0.06, d: (l) => `XP +${l * 6}%`, dn: 'Naik level lebih cepat.' },
+    { id: 'mut', br: 3, req: 'xp', name: 'Ahli Mutasi', icon: 'dna', max: 8, cost: 2, per: 0.006, d: (l) => `Peluang mutasi +${(l * 0.6).toFixed(1)}%`, dn: 'Ikan aneh lebih sering muncul.' },
+    { id: 'lelang', br: 3, req: 'mut', name: 'Juru Lelang', icon: 'store', max: 20, cost: 2, per: 0.04, d: (l) => `Ikan mutasi dijual +${l * 4}%`, dn: 'Pembeli berani bayar mahal untuk ikan aneh.' },
   ];
   D.SI = {}; D.SKILLS.forEach((s) => (D.SI[s.id] = s));
 
   /* ---------- LEVEL ---------- */
-  D.xpNeed = (lv) => Math.round(45 * Math.pow(lv, 1.6));
-  D.MAX_LV = 100;
-  D.TITLES = [[1, 'Pemula'], [5, 'Pemancing Santai'], [12, 'Pemancing Mahir'], [22, 'Penakluk Perairan'], [35, 'Legenda Dermaga'], [50, 'Raja Pancing'], [70, 'Penguasa Samudra'], [90, 'Mitos Hidup']];
-  D.titleOf = (lv) => { let t = D.TITLES[0][1]; D.TITLES.forEach(([l, n]) => { if (lv >= l) t = n; }); return t; };
+  D.xpNeed = (lv) => Math.round(45 * Math.pow(Math.min(lv, 100), 1.6) + Math.max(0, lv - 100) * 300); /* di atas 100 naik lurus supaya 1500 masih masuk akal */
+  D.MAX_LV = 1500;
 
   /* ---------- IKAN ---------- */
   D.FISH = [];

@@ -106,16 +106,9 @@ PA.UI = (function () {
     clearInterval(dexTimer); clearInterval(aqTimer);
     const t = TI[cur], body = $('mbody'), keep = reset ? 0 : body.scrollTop;
     $('mtitle').textContent = t.n;
-    const tabs = $('mtabs'); tabs.innerHTML = '';
-    TABS.forEach((x) => {
-      if (x.hid && x.id !== cur) return; /* tab tersembunyi (mis. Pelabuhan) hanya tampil saat dibuka */
-      const bd = badgeOf(x);
-      tabs.appendChild(h('button', { class: 'tab' + (x.id === cur ? ' on' : ''), onclick: () => { if (x.id !== cur) open(x.id); } }, h('img', { src: PA.iconURL(x.i), alt: '' }), x.n, bd && h('em', null, bd)));
-    });
     body.innerHTML = ''; body.dataset.tab = cur;
     t.fn(body);
     body.scrollTop = keep;
-    const on = tabs.querySelector('.on'); if (on && reset) on.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
   const subBar = (key, list, def) => h('div', { class: 'sub' }, list.map(([k, n]) => h('button', { class: 'btn sm' + ((sub[key] || def) === k ? ' on' : ''), onclick: () => { sub[key] = k; PA.Audio.play('tab'); refresh(); } }, n)));
 
@@ -227,12 +220,16 @@ PA.UI = (function () {
   function tabDex(b) {
     const s = S(), dev = false; // mode dev dihapus: kontrol game kini lewat Admin Panel web
     if (sub.dexId && D.FI[sub.dexId]) return dexDetail(b, D.FI[sub.dexId]);
-    const total = D.FISH.filter((f) => f.rar !== 'trash').length, got = PA.discovered(s);
-    b.appendChild(h('div', { class: 'row', style: 'margin-bottom:.4rem' }, h('b', null, `Ditemukan ${got}/${total}`), h('div', { class: 'grow bar' }, h('i', { style: `width:${(got / total) * 100}%` }))));
+    /* indeks dipisah per pulau; bawaan: pulau tempatmu berdiri */
+    const isle = sub.dexI || PA.World.cur, pool = D.FISH.filter((f) => isle === 'all' || D.inIsle(f, isle));
+    const mids = [...new Set(D.LOCS.map((l) => (D.IL && D.IL[l.id] ? 'rahasia' : PA.World.mapOfLoc(l.id))))];
+    b.appendChild(h('div', { class: 'sub' }, ['all', ...mids].map((m) => h('button', { class: 'btn sm' + (isle === m ? ' on' : ''), 'data-dexisle': m, onclick: () => { sub.dexI = m; PA.Audio.play('tab'); refresh(); } }, m === 'all' ? 'Semua pulau' : m === 'rahasia' ? 'Pulau Rahasia' : PA.World.mapInfo(m).name))));
+    const real = pool.filter((f) => f.rar !== 'trash'), total = real.length, got = real.filter((f) => s.dex[f.id]).length;
+    b.appendChild(h('div', { class: 'row', style: 'margin-bottom:.4rem' }, h('b', null, `Ditemukan ${got}/${total}`), h('div', { class: 'grow bar' }, h('i', { style: `width:${total ? (got / total) * 100 : 0}%` }))));
     const fl = sub.dexF == null ? -1 : sub.dexF;
     b.appendChild(h('div', { class: 'sub' }, [-1, ...D.RAR.map((r, i) => i)].map((i) => h('button', { class: 'btn sm' + (fl === i ? ' on' : ''), style: i >= 0 && fl !== i ? 'color:' + D.RAR[i].color : '', onclick: () => { sub.dexF = i; PA.Audio.play('tab'); refresh(); } }, i < 0 ? 'Semua' : D.RAR[i].name))));
     const grid = h('div', { class: 'grid' }); b.appendChild(grid);
-    D.FISH.filter((f) => fl < 0 || f.ri === fl).sort((a, b) => a.ri - b.ri).forEach((f) => { // spesies tambahan ikut kelompok rarity-nya
+    pool.filter((f) => fl < 0 || f.ri === fl).sort((a, b) => a.ri - b.ri).forEach((f) => { // spesies tambahan ikut kelompok rarity-nya
       const d = s.dex[f.id], known = !!d || dev;
       grid.appendChild(h('button', { class: 'cell' + (known ? '' : ' unk'), onclick: () => { sub.dexId = f.id; sub.dexMut = null; PA.Audio.play('click'); refresh(); $('mbody').scrollTop = 0; } },
         h('div', { class: 'im' }, lazyFish(f)),
@@ -282,27 +279,26 @@ PA.UI = (function () {
   }
 
   /* ============================================================
-     SKILL & KEBANGKITAN
+     POHON SKILL: maksimalkan satu skill untuk membuka skill di bawahnya
      ============================================================ */
   function tabSkill(b) {
     const s = S();
-    b.appendChild(h('div', { class: 'row', style: 'margin-bottom:.5rem' }, h('span', { class: 'big gold' }, ico('star'), ' ', s.sp), h('span', { class: 'muted small' }, 'poin skill · +1 tiap level, +1 bonus tiap kelipatan 5'),
-      h('button', { class: 'btn sm right', onclick: () => { const cost = s.lvl * 100; const spent = D.SKILLS.some((x) => G.skill(x.id) > 0); if (!spent) return toast('Belum ada skill dipakai'); ask(`Reset semua skill? Biaya ${PA.fmtFull(cost)} koin. Poin dikembalikan.`, () => { if (s.coins < cost) { PA.Audio.play('error'); return toast('Koin kurang', 'bad'); } s.coins -= cost; G.respec(); PA.Audio.play('unlock'); refresh(); }); } }, 'Reset')));
-    const list = h('div', { class: 'list' }); b.appendChild(list);
-    D.SKILLS.forEach((sd) => {
-      const lv = G.skill(sd.id), max = lv >= sd.max, c = max ? 0 : G.skillCost(sd, lv);
-      list.appendChild(h('div', { class: 'item' },
-        h('div', { class: 'ic' }, h('img', { src: PA.iconURL(sd.icon), style: 'width:2rem', alt: '' })),
-        h('div', { class: 'grow' }, h('h4', null, sd.name, h('span', { class: 'pw' }, `Lv ${lv}/${sd.max}`)), h('p', null, sd.dn), h('p', { class: 'gold' }, lv ? sd.d(lv) : 'Belum aktif', !max && ' → ' + sd.d(lv + 1)), h('div', { class: 'pips' }, Array.from({ length: sd.max }, (_, i) => h('i', { class: i < lv ? 'on' : '' })))),
-        h('div', { class: 'act' }, h('button', { class: 'btn sm cta', disabled: max || s.sp < c, onclick: () => { const r = G.upSkill(sd.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); refresh(); } }, max ? 'MAX' : '+ ' + c + ' poin'))));
+    b.appendChild(h('div', { class: 'row', style: 'margin-bottom:.3rem' }, h('span', { class: 'big gold' }, ico('star'), ' ', s.sp), h('span', { class: 'muted small' }, 'poin skill'),
+      h('button', { class: 'btn sm right', onclick: () => { const cost = s.lvl * 100; const spent = D.SKILLS.some((x) => G.skill(x.id) > 0); if (!spent) return toast('Belum ada skill dipakai'); ask(`Reset semua skill? Biaya ${PA.fmtFull(cost)} koin. Poin dikembalikan.`, () => { if (s.coins < cost) { PA.Audio.play('error'); return toast('Koin kurang', 'bad'); } s.coins -= cost; G.resetSkills(); refresh(); }); } }, 'Reset')));
+    b.appendChild(h('p', { class: 'small dim', style: 'margin:0 0 .5rem' }, 'Maksimalkan satu skill untuk membuka skill di bawahnya. Poin: tiap naik level (sampai Lv 200) dan tiap kelipatan 5.'));
+    const tree = h('div', { class: 'tree' }); b.appendChild(tree);
+    D.BRANCH.forEach((bn, bi) => {
+      const col = h('div', { class: 'branch' }, h('h5', null, bn)); tree.appendChild(col);
+      D.SKILLS.filter((x) => x.br === bi).forEach((sd) => {
+        const lv = G.skill(sd.id), max = lv >= sd.max, open = G.skillOpen(sd) || lv > 0, c = max ? 0 : G.skillCost(sd, lv);
+        if (sd.req) col.appendChild(h('i', { class: 'link' + (open ? ' on' : '') }));
+        col.appendChild(h('div', { class: 'node' + (max ? ' max' : open ? '' : ' lock') },
+          h('div', { class: 'nh' }, h('img', { src: PA.iconURL(open ? sd.icon : 'lock'), alt: '' }), h('b', null, sd.name), h('span', { class: 'pw' }, `${lv}/${sd.max}`)),
+          h('p', null, open ? sd.dn : 'Terkunci: maksimalkan ' + D.SI[sd.req].name + ' dulu.'),
+          h('p', { class: 'gold' }, lv ? sd.d(lv) : sd.d(1), lv && !max ? ' → ' + sd.d(lv + 1) : ''),
+          h('button', { class: 'btn sm cta', disabled: max || !open || s.sp < c, onclick: () => { const r = G.upSkill(sd.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); if (r === 'ok') G.save(); refresh(); } }, max ? 'MAX' : !open ? 'Terkunci' : '+ ' + c + ' poin')));
+      });
     });
-    // kebangkitan
-    const gain = G.ascendGain();
-    b.appendChild(h('div', { class: 'sect' }, 'Kebangkitan (Prestise)'));
-    b.appendChild(h('div', { class: 'item' },
-      h('div', { class: 'ic' }, ico('crown', 'big')),
-      h('div', { class: 'grow' }, h('h4', null, 'Bintang: ' + (s.stars || 0) + ' ★'), h('p', null, 'Mulai ulang dari Lv 1 (koin, joran, level, skill hilang). Indeks, akuarium, statistik tetap. Tiap ★: Luck +3%, harga +5%, peluang ADMIN & GREATEST +2%.'), h('p', { class: 'gold' }, G.canAscend() ? `Dapat +${gain} ★ sekarang` : 'Butuh Lv 50')),
-      h('div', { class: 'act' }, h('button', { class: 'btn sm bad', disabled: !G.canAscend(), onclick: () => ask(`Bangkit sekarang? Kamu mendapat +${gain} ★ tetapi kembali ke Lv 1.`, () => { G.ascend(); PA.Audio.play('level'); PA.UI.afterReset && PA.UI.afterReset(); close(); toast('Kebangkitan! +' + gain + ' ★', 'good'); }, { cls: 'bad', yes: 'Bangkit' }) }, 'Bangkit'))));
   }
 
   /* ============================================================
@@ -342,7 +338,7 @@ PA.UI = (function () {
     cx.fillStyle = '#000'; cx.fillRect(mx - 5, my - 1, 11, 3); cx.fillRect(mx - 1, my - 5, 3, 11);
     cx.fillStyle = '#ff3b4e'; cx.fillRect(mx - 4, my, 9, 1); cx.fillRect(mx, my - 4, 1, 9);
     b.appendChild(cvs);
-    b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0 .6rem' }, 'Kamu di ' + Wd.mapInfo(Wd.cur).name + '. Tanda merah = posisimu, titik hijau = pemain lain. Kotak berwarna = bangunan (kuning Toko, biru Akuarium, merah muda Salon, ungu Skill, oranye Misi). Ketuk "Ke sana" untuk langsung berpindah ke tepi perairan.'));
+    b.appendChild(h('p', { class: 'small dim', style: 'margin:.3rem 0 .6rem' }, 'Kamu di ' + Wd.mapInfo(Wd.cur).name + '. Tanda merah = posisimu, titik hijau = pemain lain. Kotak berwarna = bangunan (kuning Toko, biru Akuarium, merah muda Salon, ungu Skill, oranye Misi). Pindah cepat hanya antar pulau; di dalam satu pulau, jalan kaki ke perairannya.'));
     const list = h('div', { class: 'list' }); b.appendChild(list);
     if (D.ISLES && PA.Sail) {
       const nf = D.ISLES.filter((i) => s.found && s.found[i.id]).length;
@@ -350,25 +346,33 @@ PA.UI = (function () {
         h('div', { class: 'grow' }, h('h4', null, 'Pelabuhan Kapal'), h('p', null, 'Beli kapal, lalu berlayar ke pulau rahasia di tengah laut. Pulau rahasia ditemukan: ' + nf + '/' + D.ISLES.length + '.')),
         h('div', { class: 'act' }, h('button', { class: 'btn sm cta', onclick: () => open('pelabuhan') }, 'Buka'))));
     }
-    D.LOCS.forEach((l) => {
-      const hid = !!l.hidden, found = !hid || (s.found && s.found[l.id]), own = s.locs.includes(l.id), lock = !own && s.lvl < l.lvl;
-      if (!found) {
-        list.appendChild(h('div', { class: 'item lock' }, h('div', { class: 'ic' }, ico('lock', 'big')),
-          h('div', { class: 'grow' }, h('h4', null, '??? Spot Tersembunyi'), h('p', null, (D.IL && D.IL[l.id] && D.IL[l.id].clue) || HINT[l.id] || 'Jelajahi ujung-ujung dunia.'), h('p', { class: 'gold' }, 'Ikan di sini bisa jauh melampaui Eternal!'))));
-        return;
-      }
+    const travel = (locId) => { if (G.fs.st !== 'idle') { toast('Selesaikan memancing dulu', 'warn'); return; } close(); Pl.teleportTo(locId); };
+    const known = (l) => !l.hidden || (s.found && s.found[l.id]);
+    const zoneRow = (l) => {
+      const hid = !!l.hidden, islet = !!(D.IL && D.IL[l.id]), own = s.locs.includes(l.id), lock = !own && s.lvl < l.lvl;
+      if (!known(l)) return h('div', { class: 'item lock' }, h('div', { class: 'ic' }, ico('lock', 'big')),
+        h('div', { class: 'grow' }, h('h4', null, '??? Spot Tersembunyi'), h('p', null, (D.IL && D.IL[l.id] && D.IL[l.id].clue) || HINT[l.id] || 'Jelajahi ujung-ujung dunia.'), h('p', { class: 'gold' }, 'Ikan di sini bisa jauh melampaui Eternal!')));
       const n = D.FISH.filter((f) => f.locs.includes(l.id)).length;
-      const go = () => { if (G.fs.st !== 'idle') { toast('Selesaikan memancing dulu', 'warn'); return; } close(); Pl.teleportTo(l.id); };
       let btn;
-      if (own && D.IL && D.IL[l.id]) btn = h('button', { class: 'btn sm cta', onclick: () => { if (G.fs.st !== 'idle') { toast('Selesaikan memancing dulu', 'warn'); return; } if (PA.Sail) PA.Sail.openFor(l.id); } }, 'Naik Kapal');
-      else if (own) btn = h('button', { class: 'btn sm ok', onclick: go }, 'Ke sana');
+      if (own && islet) btn = h('button', { class: 'btn sm cta', onclick: () => { if (G.fs.st !== 'idle') { toast('Selesaikan memancing dulu', 'warn'); return; } if (PA.Sail) PA.Sail.openFor(l.id); } }, 'Naik Kapal');
+      else if (own) btn = h('span', { class: 'tag', style: 'color:var(--ok)' }, 'Terbuka');
       else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + l.lvl);
       else btn = h('button', { class: 'btn sm cta', disabled: s.coins < l.cost, onclick: () => { const r = G.unlockLoc(l.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); if (r === 'ok') { toast(l.name + ' terbuka!', 'good'); refresh(); } } }, 'Buka ', coin(l.cost));
-      list.appendChild(h('div', { class: 'item' + (lock ? ' lock' : '') },
+      return h('div', { class: 'item' + (lock ? ' lock' : '') },
         h('div', { class: 'ic', style: `background:linear-gradient(${l.sky[0]} 0 45%, ${l.water[0]} 45% 70%, ${l.water[2]} 70%);width:4rem` }),
-        h('div', { class: 'grow' }, h('h4', null, l.name, hid && h('span', { class: 'tag', style: 'color:#ffd36a' }, 'Rahasia'), h('span', { class: 'tag' }, Wd.mapInfo(Wd.mapOfLoc(l.id)).name)), h('p', null, l.desc), h('p', { class: 'gold' }, `Luck +${Math.round(l.luck * 100)}% · ${n} spesies` + (l.szb > 1 ? ` · ikan raksasa ×${l.szb}` : '') + (l.id === 'hampa' ? ' · ADMIN & GREATEST ×1,5' : ''))),
-        h('div', { class: 'act' }, btn)));
+        h('div', { class: 'grow' }, h('h4', null, l.name, hid && h('span', { class: 'tag', style: 'color:#ffd36a' }, 'Rahasia')), h('p', null, l.desc), h('p', { class: 'gold' }, `Luck +${Math.round(l.luck * 100)}% · ${n} spesies` + (l.szb > 1 ? ` · ikan raksasa ×${l.szb}` : '') + (l.id === 'hampa' ? ' · ADMIN & GREATEST ×1,5' : ''))),
+        h('div', { class: 'act' }, btn));
+    };
+    /* satu tombol pindah per pulau */
+    const land = D.LOCS.filter((l) => !(D.IL && D.IL[l.id]));
+    [...new Set(land.map((l) => Wd.mapOfLoc(l.id)))].forEach((mid) => {
+      const zones = land.filter((l) => Wd.mapOfLoc(l.id) === mid), here = mid === Wd.cur, mine = zones.find((l) => s.locs.includes(l.id) && known(l));
+      list.appendChild(h('div', { class: 'row isle' }, h('b', { class: 'grow' }, Wd.mapInfo(mid).name),
+        h('button', { class: 'btn sm ok', 'data-isle-go': mid, disabled: here || !mine, onclick: () => travel(mine.id) }, here ? 'Kamu di sini' : mine ? 'Pergi' : 'Buka areanya dulu')));
+      zones.forEach((l) => list.appendChild(zoneRow(l)));
     });
+    const sea = D.LOCS.filter((l) => D.IL && D.IL[l.id]);
+    if (sea.length) { list.appendChild(h('div', { class: 'row isle' }, h('b', null, 'Pulau rahasia di laut'))); sea.forEach((l) => list.appendChild(zoneRow(l))); }
   }
 
   /* ============================================================
@@ -505,7 +509,6 @@ PA.UI = (function () {
     b.appendChild(sw('comfort', 'Mode nyaman mata', 'Warna lebih lembut dan sedikit lebih redup.', () => document.body.classList.toggle('comfort', set.comfort)));
     b.appendChild(sw('reduceFx', 'Kurangi efek', 'Partikel & kilau dikurangi (hemat baterai).'));
     b.appendChild(sw('vibrate', 'Getar', 'Getar saat ikan menggigit (perangkat mobile).'));
-    b.appendChild(sel('assist', 'Bantuan menarik', [[0, 'Mati'], [1, 'Ringan'], [2, 'Sedang'], [3, 'Besar']], 'Memperlebar zona hijau agar lebih santai.'));
     b.appendChild(sel('autoSell', 'Jual otomatis', [[-1, 'Tidak'], [0, 'Sampah'], [1, '≤ Common'], [2, '≤ Uncommon'], [3, '≤ Rare']], 'Ikan biasa langsung dijual (ikan baru & bermutasi tetap ditampilkan).'));
     b.appendChild(sw('skipCard', 'Lewati kartu ikan biasa', 'Kartu hanya muncul untuk Rare ke atas, ikan baru, atau mutasi.'));
     b.appendChild(sel('scale', 'Ukuran pixel', [[0, 'Otomatis'], [2, '2×'], [3, '3×'], [4, '4×'], [5, '5×'], [6, '6×']], 'Perbesar jika layar terlalu kecil.', () => PA.Render.resize()));

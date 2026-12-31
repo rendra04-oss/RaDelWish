@@ -201,7 +201,7 @@ PA.Cloud = (function () {
       if (!N.isGoogle()) { setStatus('off'); paused = false; } else if (N.status === 'online') C.sync('login');
       emit('account', N.account());
     });
-    N.on('sessionLost', () => toast('Sesi Google berakhir. Masuk lagi di tab Online > Akun.', 'warn'));
+    N.on('sessionLost', () => toast('Sesi Google berakhir. Masuk lagi di menu Online > Akun.', 'warn'));
     setInterval(tick, TICK);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { if (N.isGoogle() && N.status === 'online' && sig(S()) !== (meta() || {}).sig) { try { G.save(); } catch (e) { /* abaikan */ } C.sync('hide'); } }

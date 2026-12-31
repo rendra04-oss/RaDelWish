@@ -518,7 +518,8 @@ PA.Sail = (function () {
       const lz = D.LI[it.zone] || D.LI.danau;
       const chip = (okc, txt) => h('span', { class: 'tag ' + (okc ? 'okc' : 'badc') }, txt);
       let btn;
-      if (!ready) btn = h('button', { class: 'btn sm', onclick: () => { focusId = it.id; if (toHarbor(it.map, () => PA.UI.open('pelabuhan'))) U.close(); else toast('Selesaikan memancing dulu', 'warn'); } }, 'Ke Pelabuhan');
+      if (!ready && it.map === Wd.cur) btn = h('button', { class: 'btn sm', disabled: true }, 'Jalan ke dermaga');
+      else if (!ready) btn = h('button', { class: 'btn sm', onclick: () => { focusId = it.id; if (toHarbor(it.map, () => PA.UI.open('pelabuhan'))) U.close(); else toast('Selesaikan memancing dulu', 'warn'); } }, 'Ke pulaunya');
       else if (!ck.ok) btn = h('button', { class: 'btn sm', disabled: true }, ck.code === 'tier' ? 'Kapal kurang' : ck.msg);
       else btn = h('button', { class: 'btn sm cta', onclick: () => U.ask('Berlayar ke ' + (found ? it.name : 'pulau rahasia') + '? Tiket ' + fmtFull(it.fee) + ' koin, perjalanan sekitar ' + ck.secs + ' detik.', () => { U.close(); go(it.id); }) }, 'Berlayar');
       const row = h('div', { class: 'item' + (focusId === it.id ? ' focus' : ''), 'data-isle': it.id },
