@@ -512,6 +512,7 @@ PA.Render = (function () {
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
   function drawLights() {
+    if (PA.Perf && PA.Perf.level() === 0 && (PA.G.env.night || 0) < 0.25) return;
     if (PA.Perf && !PA.Perf.lv().fx) return;
     const dk = clamp(ambDark * 1.5, 0, 1), soft = softMap();
     ctx.globalCompositeOperation = 'lighter';
@@ -987,7 +988,7 @@ PA.Render = (function () {
   }
   /* di atas entitas: tali, pelampung, tanda seru */
   /* VFX trail ringan terinspirasi palet elemental (tanpa ctx.filter, ramah RAM 2 GB / 60 FPS) */
-  const TRAIL_MAX = (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) ? 14 : 20;
+  const TRAIL_MAX = (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) ? 8 : 16;
   const castTrail = [];
   const rodTrail = [];
   function pushTrail(arr, x, y, life) {
@@ -1129,7 +1130,7 @@ PA.Render = (function () {
     const fs = PA.G.fs, reeling = fs.st === 'reel' && fs.reel, biting = fs.st === 'bite' && fs.biteWin && fs.item;
     if (!reeling && !biting) { if (rvOn) { rv.style.display = 'none'; rvOn = false; } return; }
     if (!rv) { rv = document.createElement('canvas'); rv.id = 'reelhud'; rv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4;display:none'; document.body.appendChild(rv); rg = rv.getContext('2d'); try { rvFF = getComputedStyle(document.body).fontFamily || rvFF; } catch (e) { /* abaikan */ } }
-    const vw = window.innerWidth, vh = window.innerHeight, dp = Math.min(/Android|Mobile/i.test(navigator.userAgent) ? 1.25 : 2, window.devicePixelRatio || 1);
+    const vw = window.innerWidth, vh = window.innerHeight, dp = Math.min(/Android|Mobile/i.test(navigator.userAgent) ? 1 : 2, window.devicePixelRatio || 1);
     if (rvW !== vw || rvH !== vh || rvD !== dp) { rvW = vw; rvH = vh; rvD = dp; rv.width = Math.round(vw * dp); rv.height = Math.round(vh * dp); }
     if (!rvOn) { rv.style.display = ''; rvOn = true; }
     const g = rg; g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, vw, vh);
@@ -1146,7 +1147,7 @@ PA.Render = (function () {
     }
     const r = fs.reel, has = (k) => r.tw.indexOf(k) >= 0, tt = TT;
     const showLine = has('sentak') || r.def > 0, hd = showLine ? 36 : 12;
-    const bh = Math.round(clamp(vh * 0.3, 96, 190)), bw = 28, pw = 11, gw = 11, gap = 7, pad = 9, inner = bw + gap + pw + gap + gw, tot = inner + pad * 2, ph = bh + hd + 40;
+    const bh = Math.round(clamp(vh * 0.44, 150, 260)), bw = 18, pw = 7, gw = 6, gap = 5, pad = 7, inner = bw + gap + pw + gap + gw, tot = inner + pad * 2, ph = bh + hd + 34;
     let x0 = toRight ? ax + half : ax - half - tot;
     if (x0 + tot > vw - 6) x0 = ax - half - tot; if (x0 < 6) x0 = ax + half; x0 = clamp(x0, 6, vw - tot - 6);
     const y0 = Math.max(34, Math.min(ay - ph / 2, vh - ph - 125));
@@ -1155,7 +1156,7 @@ PA.Render = (function () {
     const sw = r.swayK > 0 ? r.swayK : 0, jk = r.jPh === 2 ? 1 : 0;
     if (sw > 0 || jk) { g.translate(x0 + tot / 2, y0 + ph / 2); g.translate(Math.sin(tt * 17) * (sw * 7 + jk * 3), Math.cos(tt * 23) * jk * 2); g.rotate(Math.sin(tt * 13) * sw * 0.07); g.translate(-(x0 + tot / 2), -(y0 + ph / 2)); }
     // panel
-    g.lineWidth = 6; g.strokeStyle = '#14284a'; rrect(g, x0, y0, tot, ph, 14); g.stroke(); g.fillStyle = 'rgba(9,20,38,.86)'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = r.def > 0 && Math.sin(tt * 16) > 0 ? '#ff5a3a' : '#f4f8ff'; g.stroke();
+    g.lineWidth = 3.5; g.strokeStyle = '#102240'; rrect(g, x0, y0, tot, ph, 12); g.stroke(); g.fillStyle = 'rgba(9,20,38,.82)'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = r.def > 0 && Math.sin(tt * 16) > 0 ? '#ff5a3a' : 'rgba(244,248,255,.9)'; g.stroke();
     // kolom: zona paling dekat avatar
     const cx0 = x0 + pad, order = toRight ? [bw, pw, gw] : [gw, pw, bw];
     const colZ = toRight ? cx0 : cx0 + gw + pw + gap * 2, colP = cx0 + (toRight ? bw + gap : gw + gap), colG = toRight ? cx0 + bw + pw + gap * 2 : cx0;
@@ -1197,8 +1198,8 @@ PA.Render = (function () {
     for (let i = 0; i < sgn; i++) { const yy = tb - (i + 1) * sg - i * 3, on = i < lit, pulse = on && i === lit - 1 ? 0.75 + 0.25 * Math.sin(tt * 8) : 1; g.globalAlpha = on ? pulse : 0.2; g.fillStyle = on ? GC[i] : '#5a6a80'; rrect(g, colG, yy, gw, sg, 3); g.fill(); }
     g.globalAlpha = 1;
     // ---- keterangan bawah
-    rvText(g, 'RONDE ' + r.round, x0 + tot / 2, tb + 13, 12, '#ffe27a');
-    rvText(g, 'Tarikan: ' + PA.G.PULLN[r.pull], x0 + tot / 2, tb + 29, 11, GC[r.pull]);
+    rvText(g, 'R' + r.round + '/' + r.rounds, x0 + tot / 2, tb + 12, 11, '#ffe27a');
+    rvText(g, PA.G.PULLN[r.pull], x0 + tot / 2, tb + 24, 9.5, GC[r.pull]);
     if (r.flash > 0 && r.round > 1) { g.globalAlpha = Math.min(1, r.flash * 1.6); rvText(g, 'RONDE ' + r.round + '!', x0 + tot / 2, ty + bh / 2, 17, '#ffd24a'); g.globalAlpha = 1; }
     g.restore();
   }
