@@ -25,28 +25,52 @@ PA.Audio = (function () {
     wave: 'audio/wave.mp3',
     chest: 'audio/chest.mp3',
   };
+  const AUDIO_BASE = (typeof location !== 'undefined' && location.protocol === 'blob:' && /^https?:/.test(location.origin))
+    ? (location.origin + '/')
+    : '';
+  const rawBufs = Object.create(null);
   const bufs = Object.create(null);
-  let loadingClips = false;
+  const fetching = Object.create(null);
+  const decoding = Object.create(null);
 
-  function loadClips() {
-    if (loadingClips || !ctx || typeof fetch !== 'function') return;
-    loadingClips = true;
+  function decodeOne(k, ab) {
+    if (!ctx || !ab || bufs[k] || decoding[k]) return;
+    decoding[k] = true;
+    const copy = ab.slice ? ab.slice(0) : ab;
+    try {
+      const done = (b) => { decoding[k] = false; if (b) bufs[k] = b; };
+      const res = ctx.decodeAudioData(copy, done, () => { decoding[k] = false; });
+      if (res && typeof res.then === 'function') res.then(done, () => { decoding[k] = false; });
+    } catch (e) { decoding[k] = false; }
+  }
+
+  function prefetchRaw() {
+    if (typeof fetch !== 'function' || (typeof location !== 'undefined' && location.protocol === 'file:')) return;
     Object.keys(CLIPS).forEach((k) => {
-      fetch(CLIPS[k])
+      if (bufs[k] || rawBufs[k] || fetching[k]) return;
+      fetching[k] = true;
+      fetch(AUDIO_BASE + CLIPS[k], { cache: 'force-cache' })
         .then((r) => (r && r.ok ? r.arrayBuffer() : null))
         .then((ab) => {
-          if (!ab || !ctx) return null;
-          return new Promise((resolve) => {
-            try {
-              const res = ctx.decodeAudioData(ab, resolve, () => resolve(null));
-              if (res && typeof res.then === 'function') res.then(resolve, () => resolve(null));
-            } catch (e) { resolve(null); }
-          });
+          fetching[k] = false;
+          if (!ab) return;
+          rawBufs[k] = ab;
+          if (ctx) decodeOne(k, ab);
         })
-        .then((b) => { if (b) bufs[k] = b; })
-        .catch(() => { /* fallback ke synth bila file audio tidak tersedia */ });
+        .catch(() => { fetching[k] = false; });
     });
   }
+
+  function loadClips() {
+    prefetchRaw();
+    if (!ctx) return;
+    Object.keys(rawBufs).forEach((k) => {
+      if (!bufs[k] && rawBufs[k]) decodeOne(k, rawBufs[k]);
+    });
+  }
+
+  // Mulai prefetch file suara ringan di belakang layar (tanpa AudioContext)
+  if (typeof window !== 'undefined') setTimeout(prefetchRaw, 600);
 
   function playClip(key, vol, rate, opt) {
     const b = bufs[key];
@@ -298,5 +322,6 @@ PA.Audio = (function () {
     startMusic, stopMusic,
     setLoc(i) { locIdx = i; },
     get ready() { return !!ctx; },
+    get loadedCount() { return Object.keys(bufs).length; },
   };
 })();
