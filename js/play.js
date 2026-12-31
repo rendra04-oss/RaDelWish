@@ -160,7 +160,7 @@ PA.Play = (function () {
         const li = cz.li, s = S();
         G.setState('idle');
         if (silent) return false;
-        if (s.lvl < li.lvl) { U().toast(li.name + ' butuh Lv ' + li.lvl + '.', 'warn'); return false; }
+        if ((li.hidden || (D.IL && D.IL[li.id])) && s.lvl < li.lvl) { U().toast(li.name + ' butuh Lv ' + li.lvl + '.', 'warn'); return false; }
         U().ask(`${li.name} masih terkunci.\nBuka sekarang seharga ${PA.fmtFull(li.cost)} koin?`, () => {
           const r = G.unlockLoc(li.id);
           if (r === 'ok') { PA.Audio.play('unlock'); U().toast(li.name + ' terbuka!', 'good'); G.save(); U().hud && U().hud(true); }
