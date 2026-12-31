@@ -17,7 +17,7 @@
   /* ---------- state ---------- */
   function newState() {
     return {
-      v: 1, name: 'Pemancing', coins: 60, lvl: 1, xp: 0, sp: 0, stars: 0, gems: 0,
+      v: 1, name: 'PlayerNew', coins: 60, lvl: 1, xp: 0, sp: 0, stars: 0, gems: 0,
       skills: {}, rods: ['bambu'], rod: 'bambu', baits: { roti: 12 }, bait: 'roti',
       loc: 'danau', locs: ['danau'], bag: [], hot: [null, null, null, null, null, null, null, null], hsel: 0, bagUp: 0, uid: 1, dex: {}, ach: {},
       stats: { casts: 0, catches: 0, muts: 0, earned: 0, byRar: {}, perfect: 0, sinceAdmin: 0, escapes: 0, play: 0, best: 0, bestFish: null },
@@ -188,11 +188,15 @@
   /* tingkat ukuran: tiny / giant / ultra / kolosal / gigantic (terpisah dari mutasi) */
   G.rollSize = function (c, force) {
     if (force) return force;
-    const hb = c.szb || 1, k = (1 + G.skill('giant') * 0.2) * (1 + Math.max(0, c.luck - 1) * 0.2);
+    const rp = (G.rodOf && G.rodOf().p) || 1;
+    // joran pemula (p=1..2) sangat jarang menarik ukuran Giant ke atas agar ekonomi seimbang
+    const rodMul = rp <= 1 ? 0.08 : rp === 2 ? 0.25 : rp === 3 ? 0.45 : rp === 4 ? 0.65 : Math.min(1.2, 0.75 + (rp - 5) * 0.09);
+    const hb = c.szb || 1, k = rodMul * (1 + G.skill('giant') * 0.15) * (1 + Math.max(0, c.luck - 1) * 0.12);
     let r = Math.random();
     for (let i = D.SIZES.length - 1; i >= 0; i--) {
       const z = D.SIZES[i];
-      const p = z.p * (z.tier > 0 ? k * (1 + (hb - 1) * z.hb) : 1);
+      const tierPenalty = z.tier >= 3 && rp <= 2 ? 0.15 : z.tier >= 2 && rp <= 1 ? 0.2 : 1;
+      const p = z.p * (z.tier > 0 ? k * tierPenalty * (1 + (hb - 1) * z.hb) : 1);
       if (r < p) return z.id;
       r -= p;
     }
@@ -367,7 +371,7 @@
   G.unlockLoc = function (id) {
     const s = G.state, l = D.LI[id];
     if (s.locs.includes(id)) return 'own';
-    if (s.lvl < l.lvl) return 'lvl';
+    if ((l.hidden || (D.IL && D.IL[id])) && s.lvl < l.lvl) return 'lvl';
     if (s.coins < l.cost) return 'coin';
     s.coins -= l.cost; s.locs.push(id); s.loc = id; return 'ok';
   };
@@ -504,13 +508,13 @@
   };
   /* ---------- syarat joran, tarikan, dan tantangan minigame ---------- */
   G.needP = (f) => (f && f.np) || 1; // kekuatan joran (⚡) minimum agar senar tidak putus
-  G.TWISTS = { arus: 'Arus Kuat', goyang: 'Bar Goyang', anak: 'Beranak', sentak: 'Sentakan', hilang: 'Menghilang', sempit: 'Zona Menyempit', balik: 'Arus Balik' };
+  G.TWISTS = { arus: 'Arus Kuat', goyang: 'Bar Goyang', anak: 'Beranak', sentak: 'Sentakan', hilang: 'Menghilang', sempit: 'Zona Menyempit', balik: 'Arus Balik', kilat: 'Lompatan Kilat', gelombang: 'Gelombang Arus' };
   const TW_IDS = Object.keys(G.TWISTS);
   /* makin tinggi tier ikan, makin banyak tantangan yang menyertai tarikannya (tersembunyi sampai terjadi) */
   G.pickTwists = function (ri, szT) {
-    let n = ri <= 1 ? 0 : ri === 2 ? (Math.random() < 0.3 ? 1 : 0) : ri === 3 ? 1 : ri === 4 ? 1 + (Math.random() < 0.5 ? 1 : 0) : ri <= 6 ? 2 : 3;
-    if (szT >= 3) n++;
-    n = Math.min(3, n);
+    let n = ri <= 1 ? 0 : ri === 2 ? (Math.random() < 0.35 ? 1 : 0) : ri === 3 ? 2 : ri === 4 ? 2 + (Math.random() < 0.5 ? 1 : 0) : ri <= 6 ? 3 + (Math.random() < 0.5 ? 1 : 0) : 4 + (ri >= 9 ? 1 : 0);
+    if (szT >= 2) n++;
+    n = Math.min(5, n);
     const pool = TW_IDS.slice(), out = [];
     while (n-- > 0 && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     return out;
@@ -530,17 +534,17 @@
     const mv = f.mv || 'smooth';
     // jumlah ronde: makin langka (dan makin besar) ikannya, makin banyak ronde & makin sulit
     const it = fs.item, szT = it.size && D.MI[it.size] ? D.MI[it.size].tier || 0 : 0, ri = f.ri;
-    const rounds = Math.min(8, [1, 1, 1, 2, 2, 3, 3, 3, 4, 5, 6][ri] + (szT >= 1 ? 1 : 0) + (szT >= 3 ? 1 : 0));
+    const rounds = Math.min(9, [1, 1, 1, 2, 3, 4, 4, 5, 6, 7, 8][ri] + (szT >= 1 ? 1 : 0) + (szT >= 3 ? 1 : 0));
     const hard = (1 + ri * 0.012) * (1 + ri * 0.022);
     const np = G.needP(f), def = it.dev ? 0 : Math.max(0, np - G.rodOf().p); // joran terlalu lemah → senar putus
     const tw = G.pickTwists(ri, szT);
     fs.reel = {
       z: 0.2, vz: 0, f: 0.5, ft: 0.5, tt: 0, prog: 0.3 + (c.kilat || 0), time: 0, diff, mv, round: 1, rounds, hard,
-      zoneH: clamp(0.24 + c.ctrl - 0.012 * diff, 0.12, 0.62) * (1 - ri * 0.008) * (G.ZM[ri] || 1),
+      zoneH: clamp(0.275 + c.ctrl - 0.012 * diff, 0.14, 0.66) * (1 - ri * 0.008) * (G.ZM[ri] || 1),
       fill: (0.2 + 0.025 * c.power) * c.strength, drain: Math.max(0.06, 0.1 + 0.022 * diff - 0.004 * c.power),
       speed: (0.2 + 0.05 * diff) * hard, hold: false, inside: false, shake: 0, flash: 0,
       np, def, pull: G.pullOf(ri), tw, line: 1, snapRate: def > 0 ? (0.42 + 0.22 * Math.min(3, def)) * (1 - (c.senar || 0)) : 0, tough: 1 - (c.senar || 0),
-      cur: 0, curT: 0.5, kickT: 1.6 + Math.random(), swayK: 0, kids: null, kidIn: false, jPh: 0, jT: 2 + Math.random() * 1.5, fadeT: Math.random() * 2, revPh: 0, revT: 3 + Math.random() * 2, rev: false, msg: '', msgT: 0, zh: 0,
+      cur: 0, curT: 0.5, kickT: 1.6 + Math.random(), swayK: 0, kids: null, kidIn: false, jPh: 0, jT: 2 + Math.random() * 1.5, fadeT: Math.random() * 2, revPh: 0, revT: 3 + Math.random() * 2, rev: false, flashT: 1.8 + Math.random() * 1.4, msg: '', msgT: 0, zh: 0,
     };
     const r = fs.reel;
     r.zh = r.zoneH; r.z = r.zoneH / 2;
@@ -599,6 +603,14 @@
     // arus: menyeret zona naik/turun
     let cur = 0;
     if (has('arus')) { r.curT -= dt; if (r.curT <= 0) { let v = Math.random() * 2 - 1; if (Math.abs(v) < 0.4) v = v < 0 ? -0.4 : 0.4; r.cur = v; r.curT = 1.1 + Math.random() * 1.4; } cur = r.cur * 1.5; }
+    // gelombang: arus naik-turun ritmis seperti ombak
+    if (has('gelombang')) cur += Math.sin(r.time * 2.4) * 1.35;
+    // kilat: ikan melompat mendadak ke posisi baru
+    if (has('kilat')) {
+      r.flashT -= dt;
+      if (r.flashT <= 0.45 && r.flashT > 0.35 && r.msgT <= 0) { r.msg = 'KILAT!'; r.msgT = 0.45; }
+      if (r.flashT <= 0) { r.ft = 0.08 + Math.random() * 0.84; r.f = clamp(r.f + (Math.random() < 0.5 ? -1 : 1) * (0.18 + Math.random() * 0.16), 0.05, 0.95); r.tt = 0.5; r.flashT = 2.0 + Math.random() * 1.6; }
+    }
     // goyang: zona terlonjak tiba-tiba, bar bergoyang
     if (has('goyang')) {
       r.kickT -= dt;
@@ -662,7 +674,12 @@
     if (r.flash > 0) r.flash -= dt;
     if (r.prog >= 1) {
       if (r.round < r.rounds) { // ronde berikutnya: lebih cepat, zona lebih sempit, pola gerak makin liar
-        r.round++; r.prog = 0.5; r.flash = 1.1; r.speed *= 1.06; r.zoneH = Math.max(0.1, r.zoneH * 0.97); r.drain *= 1.02;
+        r.round++; r.prog = 0.5; r.flash = 1.1; r.speed *= 1.07; r.zoneH = Math.max(0.11, r.zoneH * 0.96); r.drain *= 1.03;
+        const mvs = ['smooth', 'dart', 'float']; r.mv = mvs[(mvs.indexOf(r.mv) + 1) % mvs.length];
+        if (r.tw.length < 5 && D.FI[fs.item.id].ri >= 3) {
+          const extra = TW_IDS.filter((k) => r.tw.indexOf(k) < 0);
+          if (extra.length && Math.random() < 0.65) r.tw.push(extra[Math.floor(Math.random() * extra.length)]);
+        }
         r.tt = 0; G.emit('round', r.round); PA.Audio.play('unlock');
       } else finishCatch();
     }
