@@ -328,7 +328,7 @@ PA.Render = (function () {
     const GU = GUV();
     if (GU > 1) { // resolusi dasar 2–3×: haluskan piksel tunggal (death-pixel) & tangga diagonal, lalu pertajam sedikit
       const big = document.createElement('canvas'); big.width = big.height = CH * GU; const bg = big.getContext('2d');
-      bg.imageSmoothingEnabled = true; bg.imageSmoothingQuality = 'high'; bg.filter = 'contrast(1.07) saturate(1.06)'; bg.drawImage(base, 0, 0, CH * GU, CH * GU); bg.filter = 'none';
+      bg.imageSmoothingEnabled = false; bg.drawImage(base, 0, 0, CH * GU, CH * GU);
       base = big;
     }
     let lava = null;
@@ -344,7 +344,7 @@ PA.Render = (function () {
     return (fbChunk = { c, foam: null, h1: null, h2: null, sp: [], water: false });
   }
   /* dunia 320×224 = 1120 chunk: simpan paling banyak CHUNK_CAP, buang yang terjauh dari kamera supaya memori tetap ringan */
-  const CHUNK_CAP = 400; let chunkN = 0;
+  const CHUNK_CAP = (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.deviceMemory || 4) <= 3) ? 90 : 200; let chunkN = 0;
   function clearChunks() { chunks.fill(undefined); chunkN = 0; }
   function evictChunks(cx, cy) {
     const arr = [];
@@ -738,7 +738,7 @@ PA.Render = (function () {
     const r = fr.k2 ? (fr.k2 >= 3 ? fr : epx(fr)) : epx(epx(fr)); o = document.createElement('canvas'); o.width = r.width; o.height = r.height; const g = o.getContext('2d');
     try {
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-      g.filter = 'blur(' + (fr.k2 >= 3 ? 1.1 : 1.5) + 'px)'; g.drawImage(r, 0, 0); g.filter = 'none'; // haluskan dither/noise piksel jadi gradasi warna
+      if (!PA.Perf || PA.Perf.level() >= 2) { g.filter = 'blur(' + (fr.k2 >= 3 ? 1.1 : 1.5) + 'px)'; g.drawImage(r, 0, 0); g.filter = 'none'; } else { g.drawImage(r, 0, 0); }
       g.globalAlpha = 0.5; g.drawImage(r, 0, 0); g.globalAlpha = 1; // pertahankan detail & garis tepi
       g.globalCompositeOperation = 'destination-in'; g.drawImage(r, 0, 0); // siluet tetap tajam
       g.globalCompositeOperation = 'source-atop';
@@ -768,7 +768,7 @@ PA.Render = (function () {
         tg.putImageData(im, 0, 0);
       }
       tg.globalCompositeOperation = 'source-in'; tg.fillStyle = glowOnly ? '#ffffff' : '#101428'; tg.fillRect(0, 0, W, H);
-      g.filter = 'blur(' + (glowOnly ? 5 : 3) + 'px)'; g.globalAlpha = glowOnly ? 0.9 : 0.28; g.drawImage(t, 0, 0); g.drawImage(t, 0, 0); g.filter = 'none'; g.globalAlpha = 1;
+      if (!PA.Perf || PA.Perf.level() >= 2) { g.filter = 'blur(' + (glowOnly ? 5 : 3) + 'px)'; g.globalAlpha = glowOnly ? 0.9 : 0.28; g.drawImage(t, 0, 0); g.drawImage(t, 0, 0); g.filter = 'none'; g.globalAlpha = 1; } else { g.globalAlpha = glowOnly ? 0.55 : 0.22; g.drawImage(t, 0, 0); g.globalAlpha = 1; }
       if (!glowOnly) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.drawImage(t, Math.round(Math.cos(a) * 2), Math.round(Math.sin(a) * 2)); }
       g.drawImage(c, P, P);
       if (!glowOnly) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.16; g.drawImage(c, P, P - 1); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
@@ -1037,7 +1037,7 @@ PA.Render = (function () {
     const fs = PA.G.fs, reeling = fs.st === 'reel' && fs.reel, biting = fs.st === 'bite' && fs.biteWin && fs.item;
     if (!reeling && !biting) { if (rvOn) { rv.style.display = 'none'; rvOn = false; } return; }
     if (!rv) { rv = document.createElement('canvas'); rv.id = 'reelhud'; rv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4;display:none'; document.body.appendChild(rv); rg = rv.getContext('2d'); try { rvFF = getComputedStyle(document.body).fontFamily || rvFF; } catch (e) { /* abaikan */ } }
-    const vw = window.innerWidth, vh = window.innerHeight, dp = Math.min(2, window.devicePixelRatio || 1);
+    const vw = window.innerWidth, vh = window.innerHeight, dp = Math.min(/Android|Mobile/i.test(navigator.userAgent) ? 1.25 : 2, window.devicePixelRatio || 1);
     if (rvW !== vw || rvH !== vh || rvD !== dp) { rvW = vw; rvH = vh; rvD = dp; rv.width = Math.round(vw * dp); rv.height = Math.round(vh * dp); }
     if (!rvOn) { rv.style.display = ''; rvOn = true; }
     const g = rg; g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, vw, vh);
