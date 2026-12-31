@@ -58,10 +58,10 @@
   // size = pengali berat, m = pengali harga, p = peluang dasar per tangkapan (bukan sampah), sc = skala tampilan, hb = seberapa kuat spot tersembunyi menaikkan peluangnya
   D.SIZES = [
     { id: 'tiny', name: 'Mungil', tier: 0, m: 1.4, size: 0.45, p: 0.045, hb: 0, sc: 0.72, col: '#f8c8d8', d: 'Kecil menggemaskan, dicari kolektor.' },
-    { id: 'giant', name: 'Giant', tier: 1, m: 2, size: 2, p: 0.022, hb: 0.3, sc: 1.1, isl: 0.3, col: '#f0a860', d: 'Tubuhnya jauh lebih besar dari biasa. Berat 2× dari biasa.' },
-    { id: 'ultra', name: 'Ultra Giant', tier: 2, m: 3.6, size: 3.2, p: 0.0045, hb: 0.6, sc: 1.18, isl: 0.42, col: '#ff9a4a', d: 'Raksasa yang memenuhi layar. Berat 3,2× dari biasa.' },
-    { id: 'kolosal', name: 'Kolosal', tier: 3, m: 7, size: 6, p: 0.0007, hb: 1, sc: 1.28, isl: 0.55, col: '#ff5a3a', d: 'Hampir tak muat di layar. Berat 6× dari biasa.' },
-    { id: 'gigantic', name: 'Gigantic', tier: 4, m: 18, size: 12, p: 0.00008, hb: 1, sc: 1.4, isl: 0.7, col: '#ff2a6a', d: 'Legenda yang menutupi perairan. Berat 12× dari biasa.' },
+    { id: 'giant', name: 'Giant', tier: 1, m: 2, size: 2, p: 0.006, hb: 0.3, sc: 1.1, isl: 0.3, col: '#f0a860', d: 'Tubuhnya jauh lebih besar dari biasa. Berat 2× dari biasa.' },
+    { id: 'ultra', name: 'Ultra Giant', tier: 2, m: 3.6, size: 3.2, p: 0.001, hb: 0.6, sc: 1.18, isl: 0.42, col: '#ff9a4a', d: 'Raksasa yang memenuhi layar. Berat 3,2× dari biasa.' },
+    { id: 'kolosal', name: 'Kolosal', tier: 3, m: 7, size: 6, p: 0.00015, hb: 1, sc: 1.28, isl: 0.55, col: '#ff5a3a', d: 'Hampir tak muat di layar. Berat 6× dari biasa.' },
+    { id: 'gigantic', name: 'Gigantic', tier: 4, m: 18, size: 12, p: 0.000015, hb: 1, sc: 1.4, isl: 0.7, col: '#ff2a6a', d: 'Legenda yang menutupi perairan. Berat 12× dari biasa.' },
   ];
   D.MI = {}; D.MUTS.forEach((m) => (D.MI[m.id] = m)); D.SIZES.forEach((m) => (D.MI[m.id] = m));
 
