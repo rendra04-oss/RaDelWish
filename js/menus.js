@@ -349,7 +349,7 @@ PA.UI = (function () {
     const travel = (locId) => { if (G.fs.st !== 'idle') { toast('Selesaikan memancing dulu', 'warn'); return; } close(); Pl.teleportTo(locId); };
     const known = (l) => !l.hidden || (s.found && s.found[l.id]);
     const zoneRow = (l) => {
-      const hid = !!l.hidden, islet = !!(D.IL && D.IL[l.id]), own = s.locs.includes(l.id), lock = !own && s.lvl < l.lvl;
+      const hid = !!l.hidden, islet = !!(D.IL && D.IL[l.id]), own = s.locs.includes(l.id), lock = !own && (hid || islet) && s.lvl < l.lvl;
       if (!known(l)) return h('div', { class: 'item lock' }, h('div', { class: 'ic' }, ico('lock', 'big')),
         h('div', { class: 'grow' }, h('h4', null, '??? Spot Tersembunyi'), h('p', null, (D.IL && D.IL[l.id] && D.IL[l.id].clue) || HINT[l.id] || 'Jelajahi ujung-ujung dunia.'), h('p', { class: 'gold' }, 'Ikan di sini bisa jauh melampaui Eternal!')));
       const n = D.FISH.filter((f) => f.locs.includes(l.id)).length;
