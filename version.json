@@ -1,1 +1,1 @@
-{ "build": 68, "name": "4.16.1", "file": "dist/radelwish-mania.html", "notes": "Perbaikan audio hybrid di OTA blob URL + preload cepat, hapus file sampah audio/1, sinkron dist & SW" }
+{ "build": 69, "name": "4.16.2", "file": "dist/radelwish-mania.html", "notes": "Semua 15 SFX di-inline base64 langsung di js/audio.js (bebas fetch/CORS/OTA blob bug)" }
