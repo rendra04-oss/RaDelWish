@@ -274,7 +274,7 @@
     PA.Audio.play(why === 'snap' ? 'snap' : 'escape'); if (why === 'snap') vib([120, 60, 160]);
     U.toast(why === 'late' ? 'Terlambat! Ikan kabur.' : why === 'snap' ? 'Senar putus! Tarikannya terlalu kuat untuk jorannya.' : 'Ikan lepas…', 'bad');
   });
-  G.on('tick', () => { const t = performance.now(); if (t - tickT > 130) { tickT = t; PA.Audio.play('tick'); } });
+  G.on('tick', () => { const t = performance.now(); if (t - tickT > 380) { tickT = t; PA.Audio.play('reel'); } });
   G.on('level', (lv) => { PA.Audio.play('level'); U.toast(`LEVEL NAIK! Lv ${lv}${G.spGain(lv) ? ' · +poin skill' : ''}`, 'good'); });
   G.on('ach', (a) => { PA.Audio.play('unlock'); U.toast('Pencapaian: ' + a.n, 'warn'); });
   G.on('baitOut', (b) => U.toast(b.name + ' habis!', 'warn'));
