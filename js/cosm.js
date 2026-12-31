@@ -27,6 +27,12 @@
     { id: 'galaksi', slot: 'aura', n: 'Cincin Galaksi', price: 1200000, lvl: 40, b: { luck: 0.12, xp: 0.1 }, d: 'Debu bintang ungu berpendar.' },
     { id: 'pelangi', slot: 'aura', n: 'Cincin Pelangi', price: 6000000, lvl: 56, b: { luck: 0.18, val: 0.08 }, d: 'Warna berganti tanpa henti.' },
     { id: 'hampa', slot: 'aura', n: 'Cincin Hampa', price: 20000000, lvl: 70, b: { luck: 0.28, mut: 0.05 }, d: 'Pusaran gelap berurat merah.' },
+    { id: 'sy_elang', slot: 'back', n: 'Sayap Elang', price: 2500000, lvl: 48, b: { luck: 0.15, val: 0.05 }, d: 'Bulu cokelat lebar, gagah saat terbang.' },
+    { id: 'sy_gagak', slot: 'back', n: 'Sayap Gagak', price: 7000000, lvl: 60, b: { luck: 0.19, mut: 0.04 }, d: 'Hitam berkilau kebiruan.' },
+    { id: 'sy_fenix', slot: 'back', n: 'Sayap Fenix', price: 45000000, lvl: 80, b: { luck: 0.34, val: 0.1, mut: 0.04 }, d: 'Bulu emas merah yang menyala.' },
+    { id: 'au_daun', slot: 'aura', n: 'Cincin Daun', price: 90000, lvl: 18, b: { luck: 0.04, xp: 0.03 }, d: 'Daun hijau mengikuti langkahmu.' },
+    { id: 'au_salju', slot: 'aura', n: 'Cincin Salju', price: 700000, lvl: 34, b: { luck: 0.09, mut: 0.015 }, d: 'Butiran es putih kebiruan.' },
+    { id: 'au_emas', slot: 'aura', n: 'Cincin Emas', price: 10000000, lvl: 64, b: { luck: 0.2, val: 0.09 }, d: 'Debu emas di setiap jejak.' },
     { id: 'kupluk', slot: 'hat', n: 'Kupluk Salju', price: 20000, lvl: 6, b: { luck: 0.04, mut: 0.005 }, d: 'Kupluk rajut merah dengan pom-pom putih.' },
     { id: 'bando', slot: 'hat', n: 'Bando Sakura', price: 20000, lvl: 6, b: { luck: 0.03, xp: 0.04 }, d: 'Bunga sakura merah muda di kedua sisi.' },
     { id: 'kristal', slot: 'back', n: 'Sayap Kristal', price: 28000000, lvl: 75, b: { luck: 0.3, mut: 0.05, val: 0.08 }, d: 'Bulu kristal es yang berkilau tajam.' },
@@ -275,6 +281,9 @@
   }
   /* ---------- sayap tebal: kipas bulu berlapis + selaput + cahaya ---------- */
   const WINGS = {
+    sy_elang: { fans: [{ n: 9, a0: -70, a1: 2, L: 36, w: 6 }, { n: 6, a0: 12, a1: 58, L: 24, w: 5 }], cols: ['#8a5a30', '#a8733c', '#3a2414'], edge: '#e8c888', out: '#24160a', glow: '#ffcf80' },
+    sy_gagak: { fans: [{ n: 10, a0: -74, a1: 4, L: 36, w: 6 }, { n: 6, a0: 14, a1: 62, L: 24, w: 5 }], cols: ['#20222e', '#2c3148', '#0a0c14'], edge: '#5a78c8', out: '#000000', glow: '#4a5aa8' },
+    sy_fenix: { fans: [{ n: 10, a0: -82, a1: -2, L: 39, w: 7 }, { n: 7, a0: 10, a1: 66, L: 28, w: 6 }], cols: ['#ffb020', '#ff5a1a', '#c81e14'], edge: '#fff0a0', out: '#6a1204', glow: '#ff9a20', fire: true, sparkle: true },
     kupu: { fans: [{ n: 7, a0: -78, a1: -8, L: 30, w: 6 }, { n: 5, a0: 14, a1: 62, L: 21, w: 5 }], cols: ['#ffb0d8', '#ff7ab8', '#8ac8ff'], edge: '#ffffff', out: '#5a2a58', glow: '#ffa8e0', mem: '#ffc8e8', dots: true },
     malaikat: { fans: [{ n: 9, a0: -74, a1: -4, L: 33, w: 6 }, { n: 6, a0: 10, a1: 58, L: 23, w: 5 }], cols: ['#ffffff', '#f4f8ff', '#ffe9a6'], edge: '#ffd24a', out: '#b8a070', glow: '#fff0b0', halo: true },
     iblis: { fans: [{ n: 5, a0: -84, a1: -4, L: 34, w: 3 }, { n: 3, a0: 14, a1: 46, L: 22, w: 3 }], cols: ['#8a1a2a', '#c8283a', '#4a0a18'], edge: '#ff5a6a', out: '#200408', glow: '#ff2a3a', mem: '#7a1424', bat: true },
@@ -282,6 +291,14 @@
     kristal: { fans: [{ n: 8, a0: -80, a1: -6, L: 36, w: 6 }, { n: 5, a0: 12, a1: 56, L: 25, w: 5 }], cols: ['#bdf4ff', '#7ae0ff', '#e8fcff'], edge: '#ffffff', out: '#2a6a9a', glow: '#7af0ff', sparkle: true },
     semesta: { fans: [{ n: 10, a0: -80, a1: -2, L: 38, w: 7 }, { n: 7, a0: 10, a1: 64, L: 27, w: 6 }], cols: ['#6a3ad8', '#b04af0', '#3a1a8a'], edge: '#ffe0ff', out: '#12062e', glow: '#a86aff', mem: '#2a1260', sparkle: true, stars: true },
   };
+  /* satu bulu: daun meruncing + tulang tengah, ujung berwarna lain */
+  function feather(g, x0, y0, x1, y1, w, col, tip, out, edge) {
+    const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l * w * 0.62, ny = dx / l * w * 0.62, mx = x0 + dx * 0.55, my = y0 + dy * 0.55;
+    const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, col); gr.addColorStop(0.62, col); gr.addColorStop(1, tip);
+    g.fillStyle = gr; g.strokeStyle = out; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx + nx, my + ny, x1, y1); g.quadraticCurveTo(mx - nx, my - ny, x0, y0); g.fill(); g.stroke();
+    g.strokeStyle = edge; g.globalAlpha = 0.6; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx + nx * 0.1, my + ny * 0.1, x0 + dx * 0.86, y0 + dy * 0.86); g.stroke(); g.globalAlpha = 1;
+  }
   function thickWings(g, W, cx, cy, dir, t) {
     const side = dir === 2 || dir === 3, flap = Math.sin(t * 3.4), sq = side ? 0.5 : 1;
     const draw1 = (sgn, ox) => {
@@ -296,18 +313,8 @@
           const ang = base + flap * 0.2 * (fi ? 0.7 : 1) * (1 - k * 0.3) + Math.sin(t * 2 + j) * 0.03;
           const len = fan.L * (W.bat ? 0.8 + 0.2 * Math.sin(Math.PI * Math.min(1, k * 0.9 + 0.1)) : 0.72 + 0.28 * Math.sin(Math.PI * (0.25 + 0.75 * (1 - Math.abs(k - 0.25)))) ) * Math.max(0.55, sq + (side ? 0.2 : 0));
           const dx = Math.cos(ang) * sgn * (side ? 0.6 : 1), dy = Math.sin(ang);
-          const col = W.cols[(j + fi) % 2], col2 = W.cols[2];
-          for (let sidx = 2, st = Math.ceil(len); sidx <= st; sidx++) {
-            const u = sidx / len, wd = Math.max(1, Math.round(fan.w * (W.bat ? 0.5 : 1) * (1 - Math.pow(u, 1.6) * 0.78)));
-            const x = px0 + dx * sidx, y = py0 + dy * sidx + u * u * 5;
-            px(g, x - wd / 2 - 1 * (sgn < 0 ? 0 : 0), y - wd / 2, 2, wd, W.out);          // garis tepi
-          }
-          for (let sidx = 2, st = Math.ceil(len); sidx <= st; sidx++) {
-            const u = sidx / len, wd = Math.max(1, Math.round(fan.w * (W.bat ? 0.5 : 1) * (1 - Math.pow(u, 1.6) * 0.78)) - 1);
-            const x = px0 + dx * sidx, y = py0 + dy * sidx + u * u * 5;
-            px(g, x - wd / 2, y - wd / 2, 2, wd, u > 0.7 ? col2 : col);
-            if (wd > 1) px(g, x - wd / 2, y - wd / 2, 2, 1, W.edge);                         // kilau atas
-          }
+          if (!W.bat) feather(g, px0 + sgn * 2 * sq, py0, px0 + dx * len, py0 + dy * len + 5, fan.w * (fi ? 0.95 : 1), W.cols[(j + fi) % 2], W.cols[2], W.out, W.edge);
+          else { g.strokeStyle = W.cols[(j + fi) % 2]; g.lineCap = 'round'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(px0, py0); g.quadraticCurveTo(px0 + dx * len * 0.55, py0 + dy * len * 0.55 - 4, px0 + dx * len, py0 + dy * len + 5); g.stroke(); }
           const tx = px0 + dx * len, ty = py0 + Math.sin(ang) * len + 5;
           tips.push([tx, ty]);
           if (W.sparkle && Math.sin(t * 5 + j * 1.9 + fi) > 0.7) star(g, Math.round(tx), Math.round(ty), '#ffffff');
@@ -318,6 +325,10 @@
           for (let i = 1; i < tips.length; i++) { const q = tips[i], pq = tips[i - 1], mx = (q[0] + pq[0]) / 2 * 0.9 + px0 * 0.1, my = (q[1] + pq[1]) / 2 - 1; if (i > 1) g.quadraticCurveTo(mx, my + 3, q[0], q[1]); else g.lineTo(q[0], q[1]); }
           g.closePath(); g.fill(); g.restore();
           if (W.bat) for (let i = 1; i < tips.length; i++) { g.strokeStyle = W.out; g.lineWidth = 1.2; g.beginPath(); g.moveTo(tips[0][0], tips[0][1]); g.lineTo(tips[i][0], tips[i][1]); g.stroke(); }
+        }
+        if (!W.bat && !fi) for (let j = 0; j < 6; j++) { // bulu penutup pendek bertumpuk di pangkal
+          const k = j / 5, an = (fan.a0 * 0.8 + (fan.a1 - fan.a0) * k * 0.8 + 14) * Math.PI / 180 + flap * 0.16, ln = fan.L * 0.42 * Math.max(0.6, sq);
+          feather(g, px0, py0 - 1, px0 + Math.cos(an) * sgn * (side ? 0.6 : 1) * ln, py0 + Math.sin(an) * ln + 3, fan.w * 0.9, W.cols[0], W.cols[1], W.out, W.edge);
         }
         // pangkal sayap tebal (otot/penutup bulu)
         g.fillStyle = W.cols[0]; g.beginPath(); g.ellipse(px0 + sgn * 5 * sq, py0 + (fi ? 4 : -2), 7 * Math.max(0.6, sq), 5, sgn * -0.3, 0, 6.2832); g.fill();
@@ -332,7 +343,7 @@
   }
   function drawAura(g, id, gx, gy, t) { if (C.ext.aura[id]) return C.ext.aura[id](g, id, gx, gy, t); // aura tebal: cincin berpendar (pita), partikel besar, efek khas per jenis
     const n = 30, spin = t * (id === 'petir' ? 5 : 2);
-    const col = { sakura: ['#ffb0cc', '#ff7aa8'], air: ['#a8e8ff', '#4ab8f0'], petir: ['#fff27a', '#ffffff'], galaksi: ['#c8b8ff', '#7a58e8'], pelangi: null, hampa: ['#ff3b4e', '#5a2a9a'] }[id];
+    const col = { sakura: ['#ffb0cc', '#ff7aa8'], air: ['#a8e8ff', '#4ab8f0'], petir: ['#fff27a', '#ffffff'], galaksi: ['#c8b8ff', '#7a58e8'], pelangi: null, hampa: ['#ff3b4e', '#5a2a9a'], au_daun: ['#b8f070', '#3aa848'], au_salju: ['#ffffff', '#8ad0ff'], au_emas: ['#fff2a0', '#e8a818'] }[id];
     const base = col ? col[1] : '#ffffff', rim = col ? col[0] : '#ffffff';
     g.save(); g.globalCompositeOperation = 'lighter';
     const gr = g.createRadialGradient(gx, gy, 1, gx, gy, 20); gr.addColorStop(0, base + '88'); gr.addColorStop(0.6, base + '44'); gr.addColorStop(1, base + '00'); g.fillStyle = gr; g.beginPath(); g.ellipse(gx, gy, 20, 9, 0, 0, 6.2832); g.fill();

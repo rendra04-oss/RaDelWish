@@ -197,6 +197,8 @@ PA.Audio = (function () {
     wave() {
       if (!playClip('wave', 0.52, 0.95 + Math.random() * 0.08)) noise(0.7, 0.05, 500, { sweep: 180 });
     },
+    tp() { if (!playClip('sparkle', 0.55, 0.8, { wet: 0.3 })) tone(520, 0.3, 'sine', 0.06, { slide: 1200, wet: 0.4 }); },
+    fly() { if (!playClip('wave', 0.4, 1.7)) noise(0.35, 0.07, 900, { sweep: 2200, type: 'bandpass' }); },
     tick() { tone(1200, 0.02, 'square', 0.012, { lp: 3000 }); },
     escape() {
       if (!playClip('escape', 0.65, 1.0)) tone(330, 0.3, 'triangle', 0.07, { slide: 110, wet: 0.3 });

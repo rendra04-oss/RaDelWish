@@ -587,10 +587,13 @@ PA.World = (function () {
   function secretAt(px, py) { const i = tileAt(px, py); if (i < 0 || ter[i] !== T.WATER) return false; const k = wnm[i]; return !!(k && wn[k - 1] && wn[k - 1].sec); }
   function blocked(px, py) { const i = tileAt(px, py); return i < 0 || !!sol[i]; }
   function boxBlocked(x, y) { return blocked(x - 3, y - 2) || blocked(x + 3, y - 2) || blocked(x - 3, y + 1) || blocked(x + 3, y + 1); }
-  function move(e, dx, dy) {
+  /* terbang: lewati air & rintangan, tapi pulau rahasia tetap harus dicapai dengan kapal */
+  const intoIsle = (e, x, y) => hidden.some((h) => Math.hypot(x - h.x, y - h.y) < h.r && Math.hypot(e.x - h.x, e.y - h.y) >= h.r);
+  function move(e, dx, dy, fly) {
     let moved = false;
-    if (dx && !boxBlocked(e.x + dx, e.y)) { e.x += dx; moved = true; }
-    if (dy && !boxBlocked(e.x, e.y + dy)) { e.y += dy; moved = true; }
+    const stop = (x, y) => (fly ? intoIsle(e, x, y) : boxBlocked(x, y));
+    if (dx && !stop(e.x + dx, e.y)) { e.x += dx; moved = true; }
+    if (dy && !stop(e.x, e.y + dy)) { e.y += dy; moved = true; }
     e.x = Math.max(6, Math.min(MW * TS - 6, e.x)); e.y = Math.max(8, Math.min(MH * TS - 4, e.y));
     return moved;
   }
@@ -626,7 +629,7 @@ PA.World = (function () {
     TS, MW: WW, MH: WH, WW, WH, OX, OY, IW: GW, IH: GH, T, ZN, ZI, AREAS, AI, MAPS,
     build: build0, load, mapOfLoc: (l) => LOCMAP[l] || 'pemula', mapInfo: (id) => MI[id],
     get cur() { return curMap; },
-    tileAt, zoneAt, areaAt, secretAt, move, castTarget, nearestInter, checkHidden, shoreSpot, boxBlocked, isleAt,
+    tileAt, zoneAt, areaAt, secretAt, blockedAt: boxBlocked, move, castTarget, nearestInter, checkHidden, shoreSpot, boxBlocked, isleAt,
     get harbor() { return harbor; }, get isles() { return isles; },
     get ter() { return ter; }, get zon() { return zon; }, get are() { return are; }, get sol() { return sol; }, get dist() { return dist; },
     get objs() { return objs; }, get inter() { return inter; }, get spawn() { return spawn; }, get hidden() { return hidden; }, get reach() { return reach; },

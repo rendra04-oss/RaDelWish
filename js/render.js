@@ -793,19 +793,44 @@ PA.Render = (function () {
     const e0 = epxN() === 0, pd = c._pad || 0, k0 = e0 ? 1 : 0.5; ctx.imageSmoothingEnabled = !e0; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(c, Math.round((dx - MX - pd * k0) * Q) / Q, Math.round((dy - MT - pd * k0) * Q) / Q, c.width * k0, c.height * k0); ctx.imageSmoothingEnabled = false;
   }
+  /* terbang: diri sendiri dari P.fly; pemain lain terlihat terbang kalau bersayap di atas air/rintangan */
+  const lifts = new WeakMap(), trails = new WeakMap();
+  function liftOf(e, x, y, cs) {
+    const me = e === PA.Play.P, up = me ? !!e.fly : !!(cs && cs.back && PA.Cosm.int.WINGS[cs.back] && PA.Play.mode === 'world' && PA.World.blockedAt(x, y));
+    const h = (lifts.get(e) || 0); const n = up ? Math.min(15, h + 1) : Math.max(0, h - 1.5); lifts.set(e, n); return n;
+  }
+  const TRAIL = { sakura: '#ff8ab8', air: '#6ac8ff', petir: '#ffe84a', galaksi: '#a888ff', hampa: '#ff3b6a', au_daun: '#7ae060', au_salju: '#d8f4ff', au_emas: '#ffd040' };
+  function drawTrail(e, x, y, cs, moving) {
+    const w = cs.back && PA.Cosm.int.WINGS[cs.back];
+    const col = cs.aura ? (cs.aura === 'pelangi' ? 'hsl(' + ((TT * 120) % 360 | 0) + ',95%,65%)' : TRAIL[cs.aura] || '#ffd0f0') : (w && e.fly ? w.glow : null);
+    let q = trails.get(e); if (!q) { if (!col || !moving) return; q = []; trails.set(e, q); }
+    const last = q[q.length - 1];
+    if (last && Math.hypot(last.x - x, last.y - y) > 40) q.length = 0; // teleport: jangan tarik garis panjang
+    if (col && moving && (!last || Math.hypot(last.x - x, last.y - y) > 2)) q.push({ x, y, t: TT });
+    while (q.length && (TT - q[0].t > 0.55 || TT < q[0].t || q.length > 24)) q.shift();
+    if (!col || q.length < 2) return;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.strokeStyle = col;
+    for (let i = 1; i < q.length; i++) {
+      const k = (i / q.length) * Math.max(0, 1 - (TT - q[i].t) / 0.55);
+      for (const [wd, al, dy] of [[9, 0.22, -6], [3, 0.7, -6], [1.5, 0.5, -1]]) { ctx.globalAlpha = al * k; ctx.lineWidth = wd * k + 0.5; ctx.beginPath(); ctx.moveTo(q[i - 1].x - cam.x, q[i - 1].y - cam.y + dy); ctx.lineTo(q[i].x - cam.x, q[i].y - cam.y + dy); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
   function drawChar(id, e, x, y, opt) {
     const cs = opt.cs && PA.Cosm ? opt.cs : null, sh = PA.charSheet(id, cs), fx = opt.emo ? emoFx(opt.emo.k, opt.emo.age) : null;
     const dir = fx && fx.dir != null ? fx.dir : e.dir, dn = DIRN[dir], moving = opt.moving && !fx;
+    const lift = liftOf(e, x, y, cs), walk = moving && lift < 1; // saat terbang tidak ada gerak langkah
     const seed = opt.seed || 0;
-    const fr = moving ? Math.floor(opt.t * 10) % 4 : 0;
-    const walkWave = moving ? Math.sin(opt.t * 10) : 0;
-    const bob = moving ? -Math.abs(walkWave) * 1.9 : Math.sin(TT * 2.5 + seed) * 0.45;
-    const sxA = moving ? (1 + Math.abs(walkWave) * 0.025) : (1 - Math.sin(TT * 2.5 + seed) * 0.012);
-    const syA = moving ? (1 - Math.abs(walkWave) * 0.025) : (1 + Math.sin(TT * 2.5 + seed) * 0.022);
-    const tilt = moving ? Math.sin(opt.t * 10) * (dir === 2 ? -0.045 : dir === 3 ? 0.045 : 0.025) : Math.sin(TT * 1.6 + seed) * 0.008;
-    const ox = fx ? fx.ox : 0, oy = fx ? fx.oy : 0;
+    const fr = walk ? Math.floor(opt.t * 10) % 4 : 0;
+    const walkWave = walk ? Math.sin(opt.t * 10) : 0;
+    const bob = walk ? -Math.abs(walkWave) * 1.9 : Math.sin(TT * 2.5 + seed) * 0.45;
+    const sxA = walk ? (1 + Math.abs(walkWave) * 0.025) : (1 - Math.sin(TT * 2.5 + seed) * 0.012);
+    const syA = walk ? (1 - Math.abs(walkWave) * 0.025) : (1 + Math.sin(TT * 2.5 + seed) * 0.022);
+    const tilt = walk ? Math.sin(opt.t * 10) * (dir === 2 ? -0.045 : dir === 3 ? 0.045 : 0.025) : Math.sin(TT * 1.6 + seed) * 0.008;
+    const ox = fx ? fx.ox : 0, oy = (fx ? fx.oy : 0) - (lift ? Math.round(lift + Math.sin(TT * 5) * 1.5) : 0);
     const dx = Math.round(x - cam.x - sh.w / 2 + ox), dy = Math.round(y - cam.y - sh.feetY + bob + oy), dx0 = x - cam.x - sh.w / 2 + ox, dy0 = y - cam.y - sh.feetY + bob + oy;
-    const shR = oy < -2 ? 5 : (moving ? Math.max(5.6, 7 - Math.abs(walkWave) * 0.9) : 7);
+    const shR = oy < -2 ? 5 : (walk ? Math.max(5.6, 7 - Math.abs(walkWave) * 0.9) : 7);
+    if (cs) drawTrail(e, x, y - lift, cs, opt.moving);
     shadow(x - cam.x, y - cam.y - 1, shR);
     if (opt.aura) drawAura(x, y, opt.aura.col, opt.aura.k);
     if (fx && fx.rot) {
@@ -1339,7 +1364,7 @@ PA.Render = (function () {
     if (aura && PARTS() && Math.random() < dt * (3 + aura.k * 8)) emit('p', P.x + (Math.random() - 0.5) * 14, P.y - 3 - Math.random() * 8, { vy: -9 - Math.random() * 7, vx: (Math.random() - 0.5) * 3, life: 0.9 + Math.random() * 0.5, max: 1.3, col: Math.random() < 0.4 ? '#ffffff' : aura.col, sz: Math.random() < 0.3 ? 2 : 1 });
     const hf = hs && hs.item ? D.FI[hs.item.id] : null;
     const hlabel = hf ? ((hs.item.mut && D.MI[hs.item.mut] ? D.MI[hs.item.mut].name + ' ' : '') + hf.name + ' · ' + D.RAR[hf.ri].name + ' · ' + PA.Hud.wt(hs.item.kg).replace('gr', ' gr').replace('kg', ' kg')) : '';
-    ents.push({ y: P.y, f: () => drawChar(chId, P, P.x, P.y, { moving: P.moving, t: P.wt, rod: hs ? null : drawRodFor, seed: 1, emo: Hd.emoSelf(), cs: PA.Cosm && PA.Cosm.self(), hold: hs, holdLabel: hlabel, aura }) });
+    ents.push({ y: P.y + (P.fly ? 200 : 0), f: () => drawChar(chId, P, P.x, P.y, { moving: P.moving, t: P.wt, rod: hs ? null : drawRodFor, seed: 1, emo: Hd.emoSelf(), cs: PA.Cosm && PA.Cosm.self(), hold: hs, holdLabel: hlabel, aura }) });
     ents.push({ y: pet.y - 0.5, f: () => drawPet(s.pet || 'oren', pet, pet.x, pet.y) });
     const others = PA.MP && PA.MP.others ? PA.MP.others(inRoom ? 'aq' : 'world', cam.x - 30, cam.y - 40, cam.x + W + 30, cam.y + H + 40) : [];
     others.forEach((o) => {

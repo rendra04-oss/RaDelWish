@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=66;window.PA_BUILD=BUILD;window.PA_VERSION='4.15.0';
+(function(){var BUILD=67;window.PA_BUILD=BUILD;window.PA_VERSION='4.16.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -948,6 +948,10 @@ input.vx-in:disabled { opacity: .45; }
 .knmsg .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .knmsg b { display: inline; }
 
+/* tombol terbang: di atas tombol pancing, muncul kalau memakai sayap */
+#fly { position: absolute; right: calc(100% + .7rem); bottom: .9rem; min-width: 4.6rem; min-height: 2.6rem; padding: .3rem .7rem; border: 3px solid #fff; border-radius: 2rem; background: linear-gradient(#8ad8ff,#3a8ad8); color: #fff; font: inherit; font-weight: 700; font-size: .75rem; text-shadow: 0 1px 2px #123; box-shadow: 0 3px 0 rgba(0,0,0,.35); pointer-events: auto; }
+#fly[hidden] { display: none; }
+
 </style>
 </head>
 <body>
@@ -1006,6 +1010,7 @@ input.vx-in:disabled { opacity: .45; }
   <button id="qrod" class="qb hu" data-hl="Rod" aria-label="Joran"><img alt=""><em>⚡1</em></button>
   <div id="actcol" class="hu" data-hl="Tombol aksi">
     <button id="act" data-s="idle" aria-label="Aksi memancing">MANCING</button>
+    <button id="fly" aria-label="Terbang atau mendarat" hidden>TERBANG</button>
     <button id="actx" aria-label="Batalkan pancingan" hidden><b>✕</b>BATAL</button>
     <span class="cap" id="actcap">TOMBOL PANCING</span>
   </div>
@@ -3852,6 +3857,7 @@ PA.IMGART = {
     { id: 'str', br: 1, req: 'ctrl', name: 'Tenaga Tarik', icon: 'fist', max: 8, cost: 1, per: 0.04, d: (l) => `Progress menarik +${l * 4}%`, dn: 'Ikan lebih cepat lelah.' },
     { id: 'hook', br: 1, req: 'str', name: 'Refleks Kail', icon: 'hook', max: 3, cost: 2, per: 0.4, d: (l) => `Waktu angkat +${(l * 0.4).toFixed(1)} detik`, dn: 'Lebih mudah mengangkat tepat waktu.' },
     { id: 'senar', br: 1, req: 'hook', name: 'Senar Baja', icon: 'lock', max: 10, cost: 2, per: 0.06, d: (l) => `Senar ${l * 6}% lebih tahan putus`, dn: 'Sentakan ikan tidak mudah memutus senar.' },
+    { id: 'lari', br: 2, name: 'Langkah Angin', icon: 'bolt', max: 5, cost: 2, per: 0.05, d: (l) => `Jalan & terbang +${l * 5}% lebih cepat`, dn: 'Gerak lebih cepat, maksimal +25%.' },
     { id: 'speed', br: 2, name: 'Gigitan Cepat', icon: 'bolt', max: 8, cost: 1, per: 0.05, d: (l) => `Ikan menggigit ${l * 5}% lebih cepat`, dn: 'Waktu tunggu lebih singkat.' },
     { id: 'bait', br: 2, req: 'speed', name: 'Hemat Umpan', icon: 'worm', max: 8, cost: 1, per: 0.06, d: (l) => `${l * 6}% umpan tidak habis`, dn: 'Umpanmu awet.' },
     { id: 'giant', br: 2, req: 'bait', name: 'Mata Raksasa', icon: 'eye', max: 5, cost: [2, 2, 3, 4, 5], per: 0.2, d: (l) => `Peluang ikan Giant ke atas ×${(1 + l * 0.2).toFixed(1)}`, dn: 'Ikan berukuran Giant, Ultra Giant, Kolosal, dan Gigantic lebih sering muncul.' },
@@ -4995,11 +5001,75 @@ PA.IMGART = {
 /* js/audio.js */
 'use strict';
 /* ============================================================
-   RADELWISH MANIA — audio sintetis (tanpa file). Lembut, tidak melelahkan.
+   RADELWISH MANIA — audio hybrid (sample OGG/MP3 ringan + fallback sintetis).
+   Total aset ±336 KB, lazy-load tanpa bikin berat RAM 2 GB / Android 7.
    ============================================================ */
 PA.Audio = (function () {
   let ctx = null, master, sfxG, musG, verb, verbG, noiseBuf;
   let sfxVol = 0.8, musVol = 0.5, musicOn = false, locIdx = 0, nextBar = 0, timer = null, bar = 0;
+
+  /* ---------- sample loader (non-blocking, auto fallback ke synth) ---------- */
+  const CLIPS = {
+    click: 'audio/click.ogg',
+    cast: 'audio/cast.ogg',
+    splash: 'audio/splash.ogg',
+    catchSplash: 'audio/catch_splash.ogg',
+    flop: 'audio/flop.ogg',
+    reel: 'audio/reel.ogg',
+    oar: 'audio/oar.ogg',
+    perfect: 'audio/perfect.ogg',
+    level: 'audio/level.ogg',
+    escape: 'audio/escape.ogg',
+    sparkle: 'audio/sparkle.ogg',
+    rare: 'audio/rare.ogg',
+    bite: 'audio/bite.mp3',
+    wave: 'audio/wave.mp3',
+    chest: 'audio/chest.mp3',
+  };
+  const bufs = Object.create(null);
+  let loadingClips = false;
+
+  function loadClips() {
+    if (loadingClips || !ctx || typeof fetch !== 'function') return;
+    loadingClips = true;
+    Object.keys(CLIPS).forEach((k) => {
+      fetch(CLIPS[k])
+        .then((r) => (r && r.ok ? r.arrayBuffer() : null))
+        .then((ab) => {
+          if (!ab || !ctx) return null;
+          return new Promise((resolve) => {
+            try {
+              const res = ctx.decodeAudioData(ab, resolve, () => resolve(null));
+              if (res && typeof res.then === 'function') res.then(resolve, () => resolve(null));
+            } catch (e) { resolve(null); }
+          });
+        })
+        .then((b) => { if (b) bufs[k] = b; })
+        .catch(() => { /* fallback ke synth bila file audio tidak tersedia */ });
+    });
+  }
+
+  function playClip(key, vol, rate, opt) {
+    const b = bufs[key];
+    if (!ctx || !b) return false;
+    opt = opt || {};
+    const t0 = ctx.currentTime + (opt.delay || 0);
+    const s = ctx.createBufferSource();
+    s.buffer = b;
+    if (rate && rate !== 1) s.playbackRate.value = rate;
+    const g = ctx.createGain();
+    g.gain.value = vol == null ? 0.7 : vol;
+    s.connect(g);
+    g.connect(opt.bus || sfxG);
+    if (opt.wet && verb) {
+      const w = ctx.createGain();
+      w.gain.value = opt.wet;
+      g.connect(w);
+      w.connect(verb);
+    }
+    try { s.start(t0); } catch (e) { return false; }
+    return true;
+  }
 
   const SCALES = [
     [0, 2, 4, 7, 9],      // danau  (C mayor pentatonik)
@@ -5016,7 +5086,7 @@ PA.Audio = (function () {
   const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
   function init() {
-    if (ctx) return true;
+    if (ctx) { loadClips(); return true; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     try {
@@ -5024,18 +5094,20 @@ PA.Audio = (function () {
       master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
       sfxG = ctx.createGain(); sfxG.gain.value = sfxVol; sfxG.connect(master);
       musG = ctx.createGain(); musG.gain.value = musVol * 0.5; musG.connect(master);
-      // reverb ringan
+      // reverb ringan (durasi lebih hemat di HP RAM kecil)
+      const lowMem = (navigator.deviceMemory || 4) <= 3;
       verb = ctx.createConvolver();
-      const len = Math.floor(ctx.sampleRate * 1.6), buf = ctx.createBuffer(2, len, ctx.sampleRate);
-      for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
-      verb.buffer = buf; verbG = ctx.createGain(); verbG.gain.value = 0.35; verb.connect(verbG); verbG.connect(master);
-      const nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), nd = nb.getChannelData(0);
+      const len = Math.floor(ctx.sampleRate * (lowMem ? 0.9 : 1.4)), buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8); }
+      verb.buffer = buf; verbG = ctx.createGain(); verbG.gain.value = 0.32; verb.connect(verbG); verbG.connect(master);
+      const nb = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.6), ctx.sampleRate), nd = nb.getChannelData(0);
       for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
       noiseBuf = nb;
+      loadClips();
     } catch (e) { ctx = null; return false; }
     return true;
   }
-  function resume() { if (ctx && ctx.state === 'suspended') ctx.resume(); }
+  function resume() { if (ctx && ctx.state === 'suspended') ctx.resume(); if (ctx) loadClips(); }
 
   function tone(f, dur, type, vol, opt) {
     if (!ctx) return;
@@ -5074,28 +5146,92 @@ PA.Audio = (function () {
   }
 
   const sfx = {
-    click() { tone(660, 0.05, 'square', 0.04, { lp: 2400 }); },
-    tab() { tone(520, 0.05, 'triangle', 0.06); tone(780, 0.06, 'triangle', 0.05, { delay: 0.04 }); },
-    back() { tone(440, 0.07, 'triangle', 0.06, { slide: 300 }); },
+    click() {
+      if (!playClip('click', 0.42, 0.96 + Math.random() * 0.08)) tone(660, 0.05, 'square', 0.04, { lp: 2400 });
+    },
+    tab() {
+      if (!playClip('click', 0.36, 1.18)) { tone(520, 0.05, 'triangle', 0.06); tone(780, 0.06, 'triangle', 0.05, { delay: 0.04 }); }
+    },
+    back() {
+      if (!playClip('click', 0.34, 0.78)) tone(440, 0.07, 'triangle', 0.06, { slide: 300 });
+    },
     error() { tone(180, 0.14, 'square', 0.05, { lp: 900 }); tone(140, 0.16, 'square', 0.05, { lp: 900, delay: 0.1 }); },
     charge(p) { tone(220 + p * 500, 0.05, 'triangle', 0.025, { lp: 2000 }); },
-    cast() { noise(0.35, 0.09, 1800, { sweep: 300, type: 'bandpass' }); tone(500, 0.2, 'sine', 0.04, { slide: 220 }); },
-    perfect() { tone(880, 0.12, 'sine', 0.06, { wet: 0.4 }); tone(1320, 0.18, 'sine', 0.05, { delay: 0.07, wet: 0.4 }); },
-    splash() { noise(0.28, 0.13, 900, { sweep: 200, wet: 0.2 }); tone(300, 0.1, 'sine', 0.05, { slide: 120 }); },
-    bite() { tone(740, 0.1, 'triangle', 0.1, { wet: 0.2 }); tone(990, 0.14, 'triangle', 0.1, { delay: 0.09, wet: 0.2 }); noise(0.1, 0.05, 1200); },
-    hook() { tone(300, 0.08, 'square', 0.05, { lp: 1500, slide: 600 }); noise(0.12, 0.05, 2400, { type: 'highpass' }); },
+    cast() {
+      if (!playClip('cast', 0.78, 0.94 + Math.random() * 0.12)) {
+        noise(0.35, 0.09, 1800, { sweep: 300, type: 'bandpass' });
+        tone(500, 0.2, 'sine', 0.04, { slide: 220 });
+      }
+    },
+    perfect() {
+      if (playClip('perfect', 0.65, 1.0, { wet: 0.25 })) {
+        tone(880, 0.12, 'sine', 0.035, { wet: 0.3 });
+      } else {
+        tone(880, 0.12, 'sine', 0.06, { wet: 0.4 });
+        tone(1320, 0.18, 'sine', 0.05, { delay: 0.07, wet: 0.4 });
+      }
+    },
+    splash() {
+      if (!playClip('splash', 0.85, 0.95 + Math.random() * 0.12)) {
+        noise(0.28, 0.13, 900, { sweep: 200, wet: 0.2 });
+        tone(300, 0.1, 'sine', 0.05, { slide: 120 });
+      }
+    },
+    bite() {
+      const ok = playClip('bite', 0.72, 1.0);
+      tone(740, 0.1, 'triangle', ok ? 0.06 : 0.1, { wet: 0.2 });
+      tone(990, 0.14, 'triangle', ok ? 0.06 : 0.1, { delay: 0.09, wet: 0.2 });
+      if (!ok) noise(0.1, 0.05, 1200);
+    },
+    hook() {
+      if (!playClip('catchSplash', 0.68, 1.05)) {
+        tone(300, 0.08, 'square', 0.05, { lp: 1500, slide: 600 });
+        noise(0.12, 0.05, 2400, { type: 'highpass' });
+      }
+    },
+    reel() {
+      if (!playClip('reel', 0.36, 0.95 + Math.random() * 0.1)) tone(960, 0.025, 'square', 0.014, { lp: 2600 });
+    },
+    oar() {
+      if (!playClip('oar', 0.65, 0.95 + Math.random() * 0.1)) noise(0.35, 0.06, 650, { sweep: 260 });
+    },
+    wave() {
+      if (!playClip('wave', 0.52, 0.95 + Math.random() * 0.08)) noise(0.7, 0.05, 500, { sweep: 180 });
+    },
+    tp() { if (!playClip('sparkle', 0.55, 0.8, { wet: 0.3 })) tone(520, 0.3, 'sine', 0.06, { slide: 1200, wet: 0.4 }); },
+    fly() { if (!playClip('wave', 0.4, 1.7)) noise(0.35, 0.07, 900, { sweep: 2200, type: 'bandpass' }); },
     tick() { tone(1200, 0.02, 'square', 0.012, { lp: 3000 }); },
-    escape() { tone(330, 0.3, 'triangle', 0.07, { slide: 110, wet: 0.3 }); },
+    escape() {
+      if (!playClip('escape', 0.65, 1.0)) tone(330, 0.3, 'triangle', 0.07, { slide: 110, wet: 0.3 });
+    },
     snap() { noise(0.12, 0.12, 3200, { type: 'highpass' }); tone(900, 0.08, 'square', 0.06, { slide: 140, lp: 2600 }); tone(240, 0.4, 'triangle', 0.07, { delay: 0.08, slide: 70, wet: 0.35 }); },
-    sell() { tone(988, 0.06, 'square', 0.04, { lp: 3000 }); tone(1319, 0.14, 'square', 0.04, { delay: 0.06, lp: 3000 }); },
-    buy() { tone(523, 0.07, 'triangle', 0.07); tone(659, 0.07, 'triangle', 0.07, { delay: 0.07 }); tone(784, 0.14, 'triangle', 0.07, { delay: 0.14 }); },
-    level() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.08, { delay: i * 0.09, wet: 0.35 })); },
+    sell() {
+      if (!playClip('sparkle', 0.55, 1.05)) { tone(988, 0.06, 'square', 0.04, { lp: 3000 }); tone(1319, 0.14, 'square', 0.04, { delay: 0.06, lp: 3000 }); }
+    },
+    buy() {
+      if (!playClip('sparkle', 0.6, 0.92)) { tone(523, 0.07, 'triangle', 0.07); tone(659, 0.07, 'triangle', 0.07, { delay: 0.07 }); tone(784, 0.14, 'triangle', 0.07, { delay: 0.14 }); }
+    },
+    level() {
+      playClip('level', 0.72, 1.0, { wet: 0.25 });
+      [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.065, { delay: i * 0.09, wet: 0.35 }));
+    },
     thunder() { tone(46, 1.4, 'sawtooth', 0.05, { attack: 0.02, wet: 0.7 }); tone(70, 0.9, 'triangle', 0.05, { delay: 0.08, wet: 0.6 }); tone(33, 1.8, 'sine', 0.08, { delay: 0.15, wet: 0.8 }); },
-    unlock() { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'sine', 0.07, { delay: i * 0.07, wet: 0.5 })); },
+    unlock() {
+      if (playClip('chest', 0.68, 1.0, { wet: 0.2 })) {
+        [523, 784, 1047].forEach((f, i) => tone(f, 0.2, 'sine', 0.04, { delay: i * 0.08, wet: 0.4 }));
+      } else {
+        [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'sine', 0.07, { delay: i * 0.07, wet: 0.5 }));
+      }
+    },
     trash() { tone(160, 0.25, 'triangle', 0.08, { slide: 90, lp: 700 }); noise(0.15, 0.04, 500); },
-    /* jingle tangkapan berdasarkan rarity (0..9) */
+    /* jingle tangkapan berdasarkan rarity (0..10) + layer sample */
     catch(r) {
       if (r === 0) return sfx.trash();
+      playClip('flop', 0.48, 0.95 + Math.random() * 0.1);
+      if (r >= 2) playClip('catchSplash', 0.42, 0.92 + Math.min(0.25, r * 0.02));
+      if (r >= 4 && r <= 6) playClip('rare', 0.52, 0.96 + (r - 4) * 0.05, { wet: 0.25 });
+      if (r >= 7) { playClip('chest', 0.65, 1.0, { wet: 0.25 }); playClip('rare', 0.58, 1.08, { delay: 0.12, wet: 0.3 }); }
+
       const base = [0, 523, 587, 659, 698, 784, 880, 988, 1047, 1175, 1319][r];
       const sc = [0, 2, 4, 7, 9, 12, 14, 16];
       if (r <= 2) { for (let i = 0; i < r; i++) tone(midiHz(base, sc[i]), 0.14, 'triangle', 0.09, { delay: i * 0.08, wet: 0.2 }); return; }
@@ -5128,7 +5264,7 @@ PA.Audio = (function () {
       const scale = SCALES[locIdx % SCALES.length], root = ROOTS[locIdx % ROOTS.length];
       const chordDeg = [0, 2, 3, 1][bar % 4];
       // pad
-      [0, 2, 4].forEach((k, i) => {
+      [0, 2, 4].forEach((k) => {
         const deg = chordDeg + k, oct = Math.floor(deg / 5);
         const n = root + scale[deg % 5] + oct * 12;
         tone(midi(n), barLen * 1.05, 'sine', 0.05, { delay: t0, attack: 1.2, lp: 900, bus: musG, wet: 0.6 });
@@ -6252,7 +6388,7 @@ PA.Net = (function () {
     r.zh = r.zoneH; r.z = r.zoneH / 2;
     if (tw.includes('anak')) { r.kids = []; for (let i = 0; i < (ri >= 8 ? 3 : 2); i++) r.kids.push({ f: 0.1 + Math.random() * 0.8, ft: 0.5, tt: Math.random() * 0.8 }); }
     G.setState('reel');
-    PA.Audio.play('hook');
+    PA.Audio.play('hook'); PA.Audio.play('reel', D.FI[fs.item.id].ri);
   };
   G.setHold = (h) => { if (fs.reel) fs.reel.hold = h; };
   G.cancelFishing = function () { fs.item = null; fs.reel = null; G.setState('idle'); };
@@ -7560,10 +7696,13 @@ PA.World = (function () {
   function secretAt(px, py) { const i = tileAt(px, py); if (i < 0 || ter[i] !== T.WATER) return false; const k = wnm[i]; return !!(k && wn[k - 1] && wn[k - 1].sec); }
   function blocked(px, py) { const i = tileAt(px, py); return i < 0 || !!sol[i]; }
   function boxBlocked(x, y) { return blocked(x - 3, y - 2) || blocked(x + 3, y - 2) || blocked(x - 3, y + 1) || blocked(x + 3, y + 1); }
-  function move(e, dx, dy) {
+  /* terbang: lewati air & rintangan, tapi pulau rahasia tetap harus dicapai dengan kapal */
+  const intoIsle = (e, x, y) => hidden.some((h) => Math.hypot(x - h.x, y - h.y) < h.r && Math.hypot(e.x - h.x, e.y - h.y) >= h.r);
+  function move(e, dx, dy, fly) {
     let moved = false;
-    if (dx && !boxBlocked(e.x + dx, e.y)) { e.x += dx; moved = true; }
-    if (dy && !boxBlocked(e.x, e.y + dy)) { e.y += dy; moved = true; }
+    const stop = (x, y) => (fly ? intoIsle(e, x, y) : boxBlocked(x, y));
+    if (dx && !stop(e.x + dx, e.y)) { e.x += dx; moved = true; }
+    if (dy && !stop(e.x, e.y + dy)) { e.y += dy; moved = true; }
     e.x = Math.max(6, Math.min(MW * TS - 6, e.x)); e.y = Math.max(8, Math.min(MH * TS - 4, e.y));
     return moved;
   }
@@ -7599,7 +7738,7 @@ PA.World = (function () {
     TS, MW: WW, MH: WH, WW, WH, OX, OY, IW: GW, IH: GH, T, ZN, ZI, AREAS, AI, MAPS,
     build: build0, load, mapOfLoc: (l) => LOCMAP[l] || 'pemula', mapInfo: (id) => MI[id],
     get cur() { return curMap; },
-    tileAt, zoneAt, areaAt, secretAt, move, castTarget, nearestInter, checkHidden, shoreSpot, boxBlocked, isleAt,
+    tileAt, zoneAt, areaAt, secretAt, blockedAt: boxBlocked, move, castTarget, nearestInter, checkHidden, shoreSpot, boxBlocked, isleAt,
     get harbor() { return harbor; }, get isles() { return isles; },
     get ter() { return ter; }, get zon() { return zon; }, get are() { return are; }, get sol() { return sol; }, get dist() { return dist; },
     get objs() { return objs; }, get inter() { return inter; }, get spawn() { return spawn; }, get hidden() { return hidden; }, get reach() { return reach; },
@@ -8048,7 +8187,14 @@ PA.Play = (function () {
   Play.facingDir = () => dirOf(P.aim);
 
   /* ---------- gerak ---------- */
-  function moveEnt(e, dx, dy) { return Play.mode === 'aq' && PA.Aqua ? PA.Aqua.move(e, dx, dy) : Wd.move(e, dx, dy); }
+  function moveEnt(e, dx, dy) { return Play.mode === 'aq' && PA.Aqua ? PA.Aqua.move(e, dx, dy) : Wd.move(e, dx, dy, e.fly); }
+  Play.hasWings = () => { const s = S(), id = s.cos && s.cos.back; return !!(id && PA.Cosm && PA.Cosm.int.WINGS[id]); };
+  const land = () => { P.fly = false; if (Wd.blockedAt(P.x, P.y) && P.gx != null) { P.x = P.gx; P.y = P.gy; } };
+  Play.toggleFly = function () {
+    if (P.fly) { if (Wd.blockedAt(P.x, P.y)) return 'blocked'; P.fly = false; return 'land'; }
+    if (!Play.hasWings() || Play.mode !== 'world' || G.fs.st !== 'idle' || Play.fade || Play.sail) return 'no';
+    PA.Audio.play('fly'); P.gx = P.x; P.gy = P.y; P.fly = true; Play.near = null; return 'fly';
+  };
   Play.update = function (dt, canMove) {
     if (!Play.inited) return;
     const fs = G.fs;
@@ -8059,11 +8205,12 @@ PA.Play = (function () {
       else if (f.dir < 0 && f.a <= 0) Play.fade = null;
     }
     let mx = inp.mx, my = inp.my, mag = Math.hypot(mx, my);
+    if (P.fly && (!Play.hasWings() || Play.mode !== 'world' || Play.sail)) land();
     const free = canMove && fs.st === 'idle' && !Play.fade && !Play.sail;
     P.moving = false;
     if (free && mag > 0.02) {
       if (mag > 1) { mx /= mag; my /= mag; mag = 1; }
-      const sp = Play.speed * Math.min(1, 0.1 + mag * 1.05) * ({ rain: 0.95, snow: 0.94, storm: 0.9, heat: 0.97 }[G.env.weather] || 1);
+      const sp = Play.speed * (1 + Math.min(5, G.skill('lari')) * 0.05) * Math.min(1, 0.1 + mag * 1.05) * ({ rain: 0.95, snow: 0.94, storm: 0.9, heat: 0.97 }[G.env.weather] || 1);
       const dx = mx * sp * dt, dy = my * sp * dt * 0.92;
       if (moveEnt(P, dx, dy)) {
         P.moving = true; P.wt += dt;
@@ -8083,14 +8230,14 @@ PA.Play = (function () {
       if (Play.mode === 'world') {
         const a = Wd.areaAt(P.x, P.y);
         if (!P.area || P.area.id !== a.id) { P.area = a; G.area = a; PA.Audio.setLoc(Math.max(0, D.LOCS.indexOf(D.LI[a.loc] || D.LOCS[0]))); G.emit('area', a); }
-        Play.near = Wd.nearestInter(P.x, P.y);
+        Play.near = P.fly ? null : Wd.nearestInter(P.x, P.y);
       } else {
         Play.near = PA.Aqua ? PA.Aqua.nearest(P.x, P.y) : null;
         if (P.area && P.area.id !== 'aq') { P.area = G.area = { id: 'aq', name: 'Rumah Akuarium', loc: 'danau' }; G.emit('area', P.area); }
       }
     }
     if (hidT > 0.3 && Play.mode === 'world' && !Play.sail) { hidT = 0; checkHidden(); }
-    if (saveT > 4 && Play.mode === 'world' && fs.st === 'idle' && !Play.sail) { saveT = 0; S().pos = { x: Math.round(P.x), y: Math.round(P.y) }; }
+    if (saveT > 4 && Play.mode === 'world' && fs.st === 'idle' && !Play.sail) { saveT = 0; S().pos = { x: Math.round(P.fly ? P.gx : P.x), y: Math.round(P.fly ? P.gy : P.y) }; }
   };
   function updatePet(dt) {
     const sh = PA.petSheet && PA.petSheet(S().pet);
@@ -8199,8 +8346,8 @@ PA.Play = (function () {
     if (!PA.Aqua) return;
     PA.Aqua.setVisit(visit || null);
     Play.startFade(() => {
-      if (Play.mode !== 'aq') S().pos = { x: Math.round(P.x), y: Math.round(P.y) };
-      Play.mode = 'aq';
+      if (Play.mode !== 'aq') S().pos = { x: Math.round(P.fly ? P.gx : P.x), y: Math.round(P.fly ? P.gy : P.y) };
+      Play.mode = 'aq'; P.fly = false;
       const sp = PA.Aqua.spawn(); P.x = sp.x; P.y = sp.y; P.dir = 1; P.aim = -Math.PI / 2;
       pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null; areaT = 1;
       G.emit('aqenter');
@@ -8220,7 +8367,7 @@ PA.Play = (function () {
   };
   /* teleport dari Peta: berdiri di tepi perairan */
   /* pindah ke peta (pulau) lain; dipanggil di dalam fade layar */
-  Play.setMap = function (mid) {
+  Play.setMap = function (mid) { P.fly = false;
     if (Wd.cur === mid) return;
     Wd.load(mid); S().map = mid; if (PA.Render && PA.Render.reloadWorld) PA.Render.reloadWorld();
     P.area = null; trail = []; G.emit('mapchange', mid);
@@ -8228,23 +8375,24 @@ PA.Play = (function () {
   Play.teleportTo = function (loc) {
     if (G.fs.st !== 'idle' || Play.sail) return false;
     if (D.IL && D.IL[loc]) { if (PA.Sail) PA.Sail.openFor(loc); return true; } /* pulau rahasia di laut: hanya lewat kapal */
+    PA.Audio.play('tp');
     const mid = Wd.mapOfLoc(loc);
     const go = () => {
       if (Wd.cur !== mid) Play.setMap(mid);
       const sp = Wd.shoreSpot(loc);
-      Play.mode = 'world'; P.x = sp.x; P.y = sp.y; P.dir = 0; pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null;
+      Play.mode = 'world'; P.fly = false; P.x = sp.x; P.y = sp.y; P.dir = 0; pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null;
       // hadapkan ke air terdekat
       let best = 0, bd = 1e9;
       for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2, ct = Wd.castTarget(P.x, P.y, an, 70); const d = ct.first ? ct.first.d : 999; if (d < bd) { bd = d; best = an; } }
       P.aim = best; P.dir = dirOf(best); P.aimShow = 3; areaT = 1; hidT = 1;
-      S().pos = { x: Math.round(P.x), y: Math.round(P.y) };
+      S().pos = { x: Math.round(P.fly ? P.gx : P.x), y: Math.round(P.fly ? P.gy : P.y) };
     };
     if (Play.mode === 'aq') { Play.mode = 'world'; go(); return true; }
     Play.startFade(go);
     return true;
   };
-  Play.teleportMapXY = function (mid, x, y) { const go = () => { if (Wd.cur !== mid) Play.setMap(mid); Play.teleportXY(x, y); S().pos = { x: Math.round(x), y: Math.round(y) }; }; if (Play.mode === 'aq') { Play.mode = 'world'; go(); return; } Play.startFade(go); };
-  Play.teleportXY = function (x, y) { P.x = x; P.y = y; pet.x = x - 16; pet.y = y - 4; Play.near = null; };
+  Play.teleportMapXY = function (mid, x, y) { PA.Audio.play('tp'); const go = () => { if (Wd.cur !== mid) Play.setMap(mid); Play.teleportXY(x, y); S().pos = { x: Math.round(x), y: Math.round(y) }; }; if (Play.mode === 'aq') { Play.mode = 'world'; go(); return; } Play.startFade(go); };
+  Play.teleportXY = function (x, y) { P.fly = false; P.x = x; P.y = y; pet.x = x - 16; pet.y = y - 4; Play.near = null; };
   /* tempatkan pemain (dipakai kapal): posisi + hadap + label area + cek tempat rahasia + simpan posisi */
   Play.placeAt = function (x, y, dir) {
     const AIMS = [Math.PI / 2, -Math.PI / 2, Math.PI, 0];
@@ -9360,7 +9508,7 @@ PA.Render = (function () {
     const GU = GUV();
     if (GU > 1) { // resolusi dasar 2–3×: haluskan piksel tunggal (death-pixel) & tangga diagonal, lalu pertajam sedikit
       const big = document.createElement('canvas'); big.width = big.height = CH * GU; const bg = big.getContext('2d');
-      bg.imageSmoothingEnabled = true; bg.imageSmoothingQuality = 'high'; bg.filter = 'contrast(1.07) saturate(1.06)'; bg.drawImage(base, 0, 0, CH * GU, CH * GU); bg.filter = 'none';
+      bg.imageSmoothingEnabled = false; bg.drawImage(base, 0, 0, CH * GU, CH * GU);
       base = big;
     }
     let lava = null;
@@ -9376,7 +9524,7 @@ PA.Render = (function () {
     return (fbChunk = { c, foam: null, h1: null, h2: null, sp: [], water: false });
   }
   /* dunia 320×224 = 1120 chunk: simpan paling banyak CHUNK_CAP, buang yang terjauh dari kamera supaya memori tetap ringan */
-  const CHUNK_CAP = 400; let chunkN = 0;
+  const CHUNK_CAP = (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.deviceMemory || 4) <= 3) ? 90 : 200; let chunkN = 0;
   function clearChunks() { chunks.fill(undefined); chunkN = 0; }
   function evictChunks(cx, cy) {
     const arr = [];
@@ -9770,7 +9918,7 @@ PA.Render = (function () {
     const r = fr.k2 ? (fr.k2 >= 3 ? fr : epx(fr)) : epx(epx(fr)); o = document.createElement('canvas'); o.width = r.width; o.height = r.height; const g = o.getContext('2d');
     try {
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-      g.filter = 'blur(' + (fr.k2 >= 3 ? 1.1 : 1.5) + 'px)'; g.drawImage(r, 0, 0); g.filter = 'none'; // haluskan dither/noise piksel jadi gradasi warna
+      if (!PA.Perf || PA.Perf.level() >= 2) { g.filter = 'blur(' + (fr.k2 >= 3 ? 1.1 : 1.5) + 'px)'; g.drawImage(r, 0, 0); g.filter = 'none'; } else { g.drawImage(r, 0, 0); }
       g.globalAlpha = 0.5; g.drawImage(r, 0, 0); g.globalAlpha = 1; // pertahankan detail & garis tepi
       g.globalCompositeOperation = 'destination-in'; g.drawImage(r, 0, 0); // siluet tetap tajam
       g.globalCompositeOperation = 'source-atop';
@@ -9800,7 +9948,7 @@ PA.Render = (function () {
         tg.putImageData(im, 0, 0);
       }
       tg.globalCompositeOperation = 'source-in'; tg.fillStyle = glowOnly ? '#ffffff' : '#101428'; tg.fillRect(0, 0, W, H);
-      g.filter = 'blur(' + (glowOnly ? 5 : 3) + 'px)'; g.globalAlpha = glowOnly ? 0.9 : 0.28; g.drawImage(t, 0, 0); g.drawImage(t, 0, 0); g.filter = 'none'; g.globalAlpha = 1;
+      if (!PA.Perf || PA.Perf.level() >= 2) { g.filter = 'blur(' + (glowOnly ? 5 : 3) + 'px)'; g.globalAlpha = glowOnly ? 0.9 : 0.28; g.drawImage(t, 0, 0); g.drawImage(t, 0, 0); g.filter = 'none'; g.globalAlpha = 1; } else { g.globalAlpha = glowOnly ? 0.55 : 0.22; g.drawImage(t, 0, 0); g.globalAlpha = 1; }
       if (!glowOnly) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.drawImage(t, Math.round(Math.cos(a) * 2), Math.round(Math.sin(a) * 2)); }
       g.drawImage(c, P, P);
       if (!glowOnly) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.16; g.drawImage(c, P, P - 1); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
@@ -9825,14 +9973,45 @@ PA.Render = (function () {
     const e0 = epxN() === 0, pd = c._pad || 0, k0 = e0 ? 1 : 0.5; ctx.imageSmoothingEnabled = !e0; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(c, Math.round((dx - MX - pd * k0) * Q) / Q, Math.round((dy - MT - pd * k0) * Q) / Q, c.width * k0, c.height * k0); ctx.imageSmoothingEnabled = false;
   }
+  /* terbang: diri sendiri dari P.fly; pemain lain terlihat terbang kalau bersayap di atas air/rintangan */
+  const lifts = new WeakMap(), trails = new WeakMap();
+  function liftOf(e, x, y, cs) {
+    const me = e === PA.Play.P, up = me ? !!e.fly : !!(cs && cs.back && PA.Cosm.int.WINGS[cs.back] && PA.Play.mode === 'world' && PA.World.blockedAt(x, y));
+    const h = (lifts.get(e) || 0); const n = up ? Math.min(15, h + 1) : Math.max(0, h - 1.5); lifts.set(e, n); return n;
+  }
+  const TRAIL = { sakura: '#ff8ab8', air: '#6ac8ff', petir: '#ffe84a', galaksi: '#a888ff', hampa: '#ff3b6a', au_daun: '#7ae060', au_salju: '#d8f4ff', au_emas: '#ffd040' };
+  function drawTrail(e, x, y, cs, moving) {
+    const w = cs.back && PA.Cosm.int.WINGS[cs.back];
+    const col = cs.aura ? (cs.aura === 'pelangi' ? 'hsl(' + ((TT * 120) % 360 | 0) + ',95%,65%)' : TRAIL[cs.aura] || '#ffd0f0') : (w && e.fly ? w.glow : null);
+    let q = trails.get(e); if (!q) { if (!col || !moving) return; q = []; trails.set(e, q); }
+    const last = q[q.length - 1];
+    if (last && Math.hypot(last.x - x, last.y - y) > 40) q.length = 0; // teleport: jangan tarik garis panjang
+    if (col && moving && (!last || Math.hypot(last.x - x, last.y - y) > 2)) q.push({ x, y, t: TT });
+    while (q.length && (TT - q[0].t > 0.55 || TT < q[0].t || q.length > 24)) q.shift();
+    if (!col || q.length < 2) return;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.strokeStyle = col;
+    for (let i = 1; i < q.length; i++) {
+      const k = (i / q.length) * Math.max(0, 1 - (TT - q[i].t) / 0.55);
+      for (const [wd, al, dy] of [[9, 0.22, -6], [3, 0.7, -6], [1.5, 0.5, -1]]) { ctx.globalAlpha = al * k; ctx.lineWidth = wd * k + 0.5; ctx.beginPath(); ctx.moveTo(q[i - 1].x - cam.x, q[i - 1].y - cam.y + dy); ctx.lineTo(q[i].x - cam.x, q[i].y - cam.y + dy); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
   function drawChar(id, e, x, y, opt) {
     const cs = opt.cs && PA.Cosm ? opt.cs : null, sh = PA.charSheet(id, cs), fx = opt.emo ? emoFx(opt.emo.k, opt.emo.age) : null;
     const dir = fx && fx.dir != null ? fx.dir : e.dir, dn = DIRN[dir], moving = opt.moving && !fx;
-    const fr = moving ? Math.floor(opt.t * 8) % 4 : 0;
-    const bob = moving ? (fr % 2 ? -1 : 0) : 0;
-    const ox = fx ? fx.ox : 0, oy = fx ? fx.oy : 0;
+    const lift = liftOf(e, x, y, cs), walk = moving && lift < 1; // saat terbang tidak ada gerak langkah
+    const seed = opt.seed || 0;
+    const fr = walk ? Math.floor(opt.t * 10) % 4 : 0;
+    const walkWave = walk ? Math.sin(opt.t * 10) : 0;
+    const bob = walk ? -Math.abs(walkWave) * 1.9 : Math.sin(TT * 2.5 + seed) * 0.45;
+    const sxA = walk ? (1 + Math.abs(walkWave) * 0.025) : (1 - Math.sin(TT * 2.5 + seed) * 0.012);
+    const syA = walk ? (1 - Math.abs(walkWave) * 0.025) : (1 + Math.sin(TT * 2.5 + seed) * 0.022);
+    const tilt = walk ? Math.sin(opt.t * 10) * (dir === 2 ? -0.045 : dir === 3 ? 0.045 : 0.025) : Math.sin(TT * 1.6 + seed) * 0.008;
+    const ox = fx ? fx.ox : 0, oy = (fx ? fx.oy : 0) - (lift ? Math.round(lift + Math.sin(TT * 5) * 1.5) : 0);
     const dx = Math.round(x - cam.x - sh.w / 2 + ox), dy = Math.round(y - cam.y - sh.feetY + bob + oy), dx0 = x - cam.x - sh.w / 2 + ox, dy0 = y - cam.y - sh.feetY + bob + oy;
-    shadow(x - cam.x, y - cam.y - 1, oy < -2 ? 5 : 7);
+    const shR = oy < -2 ? 5 : (walk ? Math.max(5.6, 7 - Math.abs(walkWave) * 0.9) : 7);
+    if (cs) drawTrail(e, x, y - lift, cs, opt.moving);
+    shadow(x - cam.x, y - cam.y - 1, shR);
     if (opt.aura) drawAura(x, y, opt.aura.col, opt.aura.k);
     if (fx && fx.rot) {
       ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y - 2)); ctx.rotate(-Math.PI / 2 * fx.rot); blitHD(sh.right[0], -Math.round(sh.w / 2), -sh.feetY); ctx.restore();
@@ -9841,7 +10020,15 @@ PA.Render = (function () {
     const rodCb = fx ? null : opt.rod; ROD_HAND = null;
     if (cs) cosHD(cs, dx, dy, sh, dir, 0);
     if (rodCb && dir === 1) rodCb(dx, dy, sh);
+    // squash & stretch + tilt halus berpusat di kaki (ringan, tanpa filter)
+    const pvX = x - cam.x + ox, pvY = y - cam.y + oy;
+    ctx.save();
+    ctx.translate(pvX, pvY);
+    if (tilt) ctx.rotate(tilt);
+    ctx.scale(sxA, syA);
+    ctx.translate(-pvX, -pvY);
     blitHD(sh[dn][fr], dx0, dy0);
+    ctx.restore();
     if (cs) cosHD(cs, dx, dy, sh, dir, 1);
     if (rodCb && dir !== 1) rodCb(dx, dy, sh);
     if (rodCb && ROD_HAND && !opt.hold) { // dua tangan menggenggam joran: tangan utama di gagang, tangan bantu sedikit di belakangnya
@@ -9855,9 +10042,17 @@ PA.Render = (function () {
   function drawPet(id, p, x, y) {
     const sh = PA.petSheet(id), fr = p.moving ? Math.floor(p.wt * 8) % 4 : (Math.floor(p.wt * 2) % 2) * (sh.floats ? 1 : 0);
     const img = (p.dir === 2 ? sh.left : sh.right)[fr];
-    const hover = sh.floats ? Math.sin(TT * 3) * 1.4 - 3 : 0;
-    shadow(x - cam.x, y - cam.y - 1, sh.floats ? 4 : 6);
-    blitHD(img, x - cam.x - sh.w / 2, y - cam.y - sh.h + 3 + hover);
+    const pWave = Math.sin(TT * (p.moving ? 10 : 3.2) + x * 0.05);
+    const hover = sh.floats ? Math.sin(TT * 3) * 1.7 - 3 : (p.moving ? -Math.abs(pWave) * 1.6 : pWave * 0.35);
+    const pSy = sh.floats ? 1 : (1 + (p.moving ? -Math.abs(pWave) * 0.04 : pWave * 0.025));
+    const pSx = sh.floats ? 1 : (1 / pSy);
+    const px = x - cam.x, py = y - cam.y;
+    shadow(px, py - 1, sh.floats ? 4 : (p.moving ? Math.max(4.8, 6 - Math.abs(pWave) * 0.8) : 6));
+    ctx.save();
+    ctx.translate(px, py + hover);
+    ctx.scale(pSx, pSy);
+    blitHD(img, -sh.w / 2, -sh.h + 3);
+    ctx.restore();
   }
 
   /* ---------- memancing (top-down) ---------- */
@@ -9971,13 +10166,49 @@ PA.Render = (function () {
     }
   }
   /* di atas entitas: tali, pelampung, tanda seru */
+  /* VFX trail ringan terinspirasi palet elemental (tanpa ctx.filter, ramah RAM 2 GB / 60 FPS) */
+  const TRAIL_MAX = (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) ? 14 : 20;
+  const castTrail = [];
+  const rodTrail = [];
+  function pushTrail(arr, x, y, life) {
+    arr.push({ x, y, life, max: life });
+    if (arr.length > TRAIL_MAX) arr.shift();
+  }
+  function drawRibbonTrail(arr, dt, col, coreCol, wBase) {
+    if (!arr.length) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life -= dt;
+      if (arr[i].life <= 0) arr.splice(i, 1);
+    }
+    if (arr.length < 2) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let i = 1; i < arr.length; i++) {
+      const a = arr[i - 1], b = arr[i];
+      const f = clamp(b.life / b.max, 0, 1);
+      ctx.globalAlpha = f * 0.42;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = Math.max(1, wBase * f);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.globalAlpha = f * 0.72;
+      ctx.strokeStyle = coreCol;
+      ctx.lineWidth = Math.max(0.6, wBase * 0.42 * f);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    ctx.restore();
+  }
   function drawFishingOver(dt) {
     const G = PA.G, fs = G.fs, P = PA.Play.P, st = fs.st, rod = G.rodOf();
     if (PA.Play.mode !== 'world') return;
     const tip = FS.tip;
     // efek joran (tebal & terlihat)
     if (tip && !hdOn) rodEffects(dt, tip, rod, st);
+    const trailCol = (rod && RODFXC[rod.fx || 'none']) || '#8be8ff';
     if (!tip || !fs.cast || (st !== 'cast' && st !== 'wait' && st !== 'bite' && st !== 'reel')) {
+      if (castTrail.length) castTrail.length = 0;
+      if (rodTrail.length) drawRibbonTrail(rodTrail, dt, trailCol, '#ffffff', 3.2);
       if (tip && (st === 'charge' || st === 'result')) lineTo(tip.x, tip.y, tip.x + (st === 'charge' ? -1 : 2), tip.y + 8, 2, '#e6eef0', 0.75);
       return;
     }
@@ -9988,12 +10219,21 @@ PA.Render = (function () {
       bx = lerp(tx, c.x, e); by = lerp(ty, c.y, e); lift = Math.sin(Math.PI * p) * (16 + 22 * (fs.power || 0.5));
       if (p > 0 && p < 1 && Math.random() < dt * 40) FX.foam(bx, by - lift);
       const px = bx - cam.x, py = by - cam.y - lift;
+      if (p > 0.02 && p < 0.99) pushTrail(castTrail, px, py, 0.24);
+      drawRibbonTrail(castTrail, dt, trailCol, '#ffffff', 3.6);
       lineTo(tip.x, tip.y, px, py, 4, '#e6eef0', 0.85);
       bobberDraw(px, py, 0);
       return;
     }
     const b = bobWorld(fs, P) || { x: c.x, y: c.y };
     const px = b.x - cam.x, py = b.y - cam.y;
+    if (castTrail.length) drawRibbonTrail(castTrail, dt, trailCol, '#ffffff', 3.2);
+    if (st === 'bite' || st === 'reel') {
+      pushTrail(rodTrail, tip.x, tip.y, st === 'reel' ? 0.26 : 0.18);
+      drawRibbonTrail(rodTrail, dt, st === 'bite' ? '#ffe27a' : trailCol, '#ffffff', st === 'reel' ? 3.8 : 2.6);
+    } else if (rodTrail.length) {
+      drawRibbonTrail(rodTrail, dt, trailCol, '#ffffff', 2.6);
+    }
     const tense = st === 'reel' && fs.reel && fs.reel.inside;
     lineTo(tip.x, tip.y, px, py - 1, st === 'wait' ? 4 : st === 'bite' ? 1.5 : tense ? 0.4 : 1.2, st === 'reel' ? (tense ? '#ffffff' : '#ffd2a0') : '#e6eef0', 0.9);
     bobberDraw(px, py, st === 'bite' ? 2 + Math.sin(TT * 30) : st === 'wait' ? Math.sin(TT * 2.2) * 0.8 : 1);
@@ -10069,7 +10309,7 @@ PA.Render = (function () {
     const fs = PA.G.fs, reeling = fs.st === 'reel' && fs.reel, biting = fs.st === 'bite' && fs.biteWin && fs.item;
     if (!reeling && !biting) { if (rvOn) { rv.style.display = 'none'; rvOn = false; } return; }
     if (!rv) { rv = document.createElement('canvas'); rv.id = 'reelhud'; rv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4;display:none'; document.body.appendChild(rv); rg = rv.getContext('2d'); try { rvFF = getComputedStyle(document.body).fontFamily || rvFF; } catch (e) { /* abaikan */ } }
-    const vw = window.innerWidth, vh = window.innerHeight, dp = Math.min(2, window.devicePixelRatio || 1);
+    const vw = window.innerWidth, vh = window.innerHeight, dp = Math.min(/Android|Mobile/i.test(navigator.userAgent) ? 1.25 : 2, window.devicePixelRatio || 1);
     if (rvW !== vw || rvH !== vh || rvD !== dp) { rvW = vw; rvH = vh; rvD = dp; rv.width = Math.round(vw * dp); rv.height = Math.round(vh * dp); }
     if (!rvOn) { rv.style.display = ''; rvOn = true; }
     const g = rg; g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, vw, vh);
@@ -10304,7 +10544,7 @@ PA.Render = (function () {
     if (aura && PARTS() && Math.random() < dt * (3 + aura.k * 8)) emit('p', P.x + (Math.random() - 0.5) * 14, P.y - 3 - Math.random() * 8, { vy: -9 - Math.random() * 7, vx: (Math.random() - 0.5) * 3, life: 0.9 + Math.random() * 0.5, max: 1.3, col: Math.random() < 0.4 ? '#ffffff' : aura.col, sz: Math.random() < 0.3 ? 2 : 1 });
     const hf = hs && hs.item ? D.FI[hs.item.id] : null;
     const hlabel = hf ? ((hs.item.mut && D.MI[hs.item.mut] ? D.MI[hs.item.mut].name + ' ' : '') + hf.name + ' · ' + D.RAR[hf.ri].name + ' · ' + PA.Hud.wt(hs.item.kg).replace('gr', ' gr').replace('kg', ' kg')) : '';
-    ents.push({ y: P.y, f: () => drawChar(chId, P, P.x, P.y, { moving: P.moving, t: P.wt, rod: hs ? null : drawRodFor, seed: 1, emo: Hd.emoSelf(), cs: PA.Cosm && PA.Cosm.self(), hold: hs, holdLabel: hlabel, aura }) });
+    ents.push({ y: P.y + (P.fly ? 200 : 0), f: () => drawChar(chId, P, P.x, P.y, { moving: P.moving, t: P.wt, rod: hs ? null : drawRodFor, seed: 1, emo: Hd.emoSelf(), cs: PA.Cosm && PA.Cosm.self(), hold: hs, holdLabel: hlabel, aura }) });
     ents.push({ y: pet.y - 0.5, f: () => drawPet(s.pet || 'oren', pet, pet.x, pet.y) });
     const others = PA.MP && PA.MP.others ? PA.MP.others(inRoom ? 'aq' : 'world', cam.x - 30, cam.y - 40, cam.x + W + 30, cam.y + H + 40) : [];
     others.forEach((o) => {
@@ -11936,6 +12176,12 @@ PA.Cloud = (function () {
     { id: 'galaksi', slot: 'aura', n: 'Cincin Galaksi', price: 1200000, lvl: 40, b: { luck: 0.12, xp: 0.1 }, d: 'Debu bintang ungu berpendar.' },
     { id: 'pelangi', slot: 'aura', n: 'Cincin Pelangi', price: 6000000, lvl: 56, b: { luck: 0.18, val: 0.08 }, d: 'Warna berganti tanpa henti.' },
     { id: 'hampa', slot: 'aura', n: 'Cincin Hampa', price: 20000000, lvl: 70, b: { luck: 0.28, mut: 0.05 }, d: 'Pusaran gelap berurat merah.' },
+    { id: 'sy_elang', slot: 'back', n: 'Sayap Elang', price: 2500000, lvl: 48, b: { luck: 0.15, val: 0.05 }, d: 'Bulu cokelat lebar, gagah saat terbang.' },
+    { id: 'sy_gagak', slot: 'back', n: 'Sayap Gagak', price: 7000000, lvl: 60, b: { luck: 0.19, mut: 0.04 }, d: 'Hitam berkilau kebiruan.' },
+    { id: 'sy_fenix', slot: 'back', n: 'Sayap Fenix', price: 45000000, lvl: 80, b: { luck: 0.34, val: 0.1, mut: 0.04 }, d: 'Bulu emas merah yang menyala.' },
+    { id: 'au_daun', slot: 'aura', n: 'Cincin Daun', price: 90000, lvl: 18, b: { luck: 0.04, xp: 0.03 }, d: 'Daun hijau mengikuti langkahmu.' },
+    { id: 'au_salju', slot: 'aura', n: 'Cincin Salju', price: 700000, lvl: 34, b: { luck: 0.09, mut: 0.015 }, d: 'Butiran es putih kebiruan.' },
+    { id: 'au_emas', slot: 'aura', n: 'Cincin Emas', price: 10000000, lvl: 64, b: { luck: 0.2, val: 0.09 }, d: 'Debu emas di setiap jejak.' },
     { id: 'kupluk', slot: 'hat', n: 'Kupluk Salju', price: 20000, lvl: 6, b: { luck: 0.04, mut: 0.005 }, d: 'Kupluk rajut merah dengan pom-pom putih.' },
     { id: 'bando', slot: 'hat', n: 'Bando Sakura', price: 20000, lvl: 6, b: { luck: 0.03, xp: 0.04 }, d: 'Bunga sakura merah muda di kedua sisi.' },
     { id: 'kristal', slot: 'back', n: 'Sayap Kristal', price: 28000000, lvl: 75, b: { luck: 0.3, mut: 0.05, val: 0.08 }, d: 'Bulu kristal es yang berkilau tajam.' },
@@ -12184,6 +12430,9 @@ PA.Cloud = (function () {
   }
   /* ---------- sayap tebal: kipas bulu berlapis + selaput + cahaya ---------- */
   const WINGS = {
+    sy_elang: { fans: [{ n: 9, a0: -70, a1: 2, L: 36, w: 6 }, { n: 6, a0: 12, a1: 58, L: 24, w: 5 }], cols: ['#8a5a30', '#a8733c', '#3a2414'], edge: '#e8c888', out: '#24160a', glow: '#ffcf80' },
+    sy_gagak: { fans: [{ n: 10, a0: -74, a1: 4, L: 36, w: 6 }, { n: 6, a0: 14, a1: 62, L: 24, w: 5 }], cols: ['#20222e', '#2c3148', '#0a0c14'], edge: '#5a78c8', out: '#000000', glow: '#4a5aa8' },
+    sy_fenix: { fans: [{ n: 10, a0: -82, a1: -2, L: 39, w: 7 }, { n: 7, a0: 10, a1: 66, L: 28, w: 6 }], cols: ['#ffb020', '#ff5a1a', '#c81e14'], edge: '#fff0a0', out: '#6a1204', glow: '#ff9a20', fire: true, sparkle: true },
     kupu: { fans: [{ n: 7, a0: -78, a1: -8, L: 30, w: 6 }, { n: 5, a0: 14, a1: 62, L: 21, w: 5 }], cols: ['#ffb0d8', '#ff7ab8', '#8ac8ff'], edge: '#ffffff', out: '#5a2a58', glow: '#ffa8e0', mem: '#ffc8e8', dots: true },
     malaikat: { fans: [{ n: 9, a0: -74, a1: -4, L: 33, w: 6 }, { n: 6, a0: 10, a1: 58, L: 23, w: 5 }], cols: ['#ffffff', '#f4f8ff', '#ffe9a6'], edge: '#ffd24a', out: '#b8a070', glow: '#fff0b0', halo: true },
     iblis: { fans: [{ n: 5, a0: -84, a1: -4, L: 34, w: 3 }, { n: 3, a0: 14, a1: 46, L: 22, w: 3 }], cols: ['#8a1a2a', '#c8283a', '#4a0a18'], edge: '#ff5a6a', out: '#200408', glow: '#ff2a3a', mem: '#7a1424', bat: true },
@@ -12191,6 +12440,14 @@ PA.Cloud = (function () {
     kristal: { fans: [{ n: 8, a0: -80, a1: -6, L: 36, w: 6 }, { n: 5, a0: 12, a1: 56, L: 25, w: 5 }], cols: ['#bdf4ff', '#7ae0ff', '#e8fcff'], edge: '#ffffff', out: '#2a6a9a', glow: '#7af0ff', sparkle: true },
     semesta: { fans: [{ n: 10, a0: -80, a1: -2, L: 38, w: 7 }, { n: 7, a0: 10, a1: 64, L: 27, w: 6 }], cols: ['#6a3ad8', '#b04af0', '#3a1a8a'], edge: '#ffe0ff', out: '#12062e', glow: '#a86aff', mem: '#2a1260', sparkle: true, stars: true },
   };
+  /* satu bulu: daun meruncing + tulang tengah, ujung berwarna lain */
+  function feather(g, x0, y0, x1, y1, w, col, tip, out, edge) {
+    const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l * w * 0.62, ny = dx / l * w * 0.62, mx = x0 + dx * 0.55, my = y0 + dy * 0.55;
+    const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, col); gr.addColorStop(0.62, col); gr.addColorStop(1, tip);
+    g.fillStyle = gr; g.strokeStyle = out; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx + nx, my + ny, x1, y1); g.quadraticCurveTo(mx - nx, my - ny, x0, y0); g.fill(); g.stroke();
+    g.strokeStyle = edge; g.globalAlpha = 0.6; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx + nx * 0.1, my + ny * 0.1, x0 + dx * 0.86, y0 + dy * 0.86); g.stroke(); g.globalAlpha = 1;
+  }
   function thickWings(g, W, cx, cy, dir, t) {
     const side = dir === 2 || dir === 3, flap = Math.sin(t * 3.4), sq = side ? 0.5 : 1;
     const draw1 = (sgn, ox) => {
@@ -12205,18 +12462,8 @@ PA.Cloud = (function () {
           const ang = base + flap * 0.2 * (fi ? 0.7 : 1) * (1 - k * 0.3) + Math.sin(t * 2 + j) * 0.03;
           const len = fan.L * (W.bat ? 0.8 + 0.2 * Math.sin(Math.PI * Math.min(1, k * 0.9 + 0.1)) : 0.72 + 0.28 * Math.sin(Math.PI * (0.25 + 0.75 * (1 - Math.abs(k - 0.25)))) ) * Math.max(0.55, sq + (side ? 0.2 : 0));
           const dx = Math.cos(ang) * sgn * (side ? 0.6 : 1), dy = Math.sin(ang);
-          const col = W.cols[(j + fi) % 2], col2 = W.cols[2];
-          for (let sidx = 2, st = Math.ceil(len); sidx <= st; sidx++) {
-            const u = sidx / len, wd = Math.max(1, Math.round(fan.w * (W.bat ? 0.5 : 1) * (1 - Math.pow(u, 1.6) * 0.78)));
-            const x = px0 + dx * sidx, y = py0 + dy * sidx + u * u * 5;
-            px(g, x - wd / 2 - 1 * (sgn < 0 ? 0 : 0), y - wd / 2, 2, wd, W.out);          // garis tepi
-          }
-          for (let sidx = 2, st = Math.ceil(len); sidx <= st; sidx++) {
-            const u = sidx / len, wd = Math.max(1, Math.round(fan.w * (W.bat ? 0.5 : 1) * (1 - Math.pow(u, 1.6) * 0.78)) - 1);
-            const x = px0 + dx * sidx, y = py0 + dy * sidx + u * u * 5;
-            px(g, x - wd / 2, y - wd / 2, 2, wd, u > 0.7 ? col2 : col);
-            if (wd > 1) px(g, x - wd / 2, y - wd / 2, 2, 1, W.edge);                         // kilau atas
-          }
+          if (!W.bat) feather(g, px0 + sgn * 2 * sq, py0, px0 + dx * len, py0 + dy * len + 5, fan.w * (fi ? 0.95 : 1), W.cols[(j + fi) % 2], W.cols[2], W.out, W.edge);
+          else { g.strokeStyle = W.cols[(j + fi) % 2]; g.lineCap = 'round'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(px0, py0); g.quadraticCurveTo(px0 + dx * len * 0.55, py0 + dy * len * 0.55 - 4, px0 + dx * len, py0 + dy * len + 5); g.stroke(); }
           const tx = px0 + dx * len, ty = py0 + Math.sin(ang) * len + 5;
           tips.push([tx, ty]);
           if (W.sparkle && Math.sin(t * 5 + j * 1.9 + fi) > 0.7) star(g, Math.round(tx), Math.round(ty), '#ffffff');
@@ -12227,6 +12474,10 @@ PA.Cloud = (function () {
           for (let i = 1; i < tips.length; i++) { const q = tips[i], pq = tips[i - 1], mx = (q[0] + pq[0]) / 2 * 0.9 + px0 * 0.1, my = (q[1] + pq[1]) / 2 - 1; if (i > 1) g.quadraticCurveTo(mx, my + 3, q[0], q[1]); else g.lineTo(q[0], q[1]); }
           g.closePath(); g.fill(); g.restore();
           if (W.bat) for (let i = 1; i < tips.length; i++) { g.strokeStyle = W.out; g.lineWidth = 1.2; g.beginPath(); g.moveTo(tips[0][0], tips[0][1]); g.lineTo(tips[i][0], tips[i][1]); g.stroke(); }
+        }
+        if (!W.bat && !fi) for (let j = 0; j < 6; j++) { // bulu penutup pendek bertumpuk di pangkal
+          const k = j / 5, an = (fan.a0 * 0.8 + (fan.a1 - fan.a0) * k * 0.8 + 14) * Math.PI / 180 + flap * 0.16, ln = fan.L * 0.42 * Math.max(0.6, sq);
+          feather(g, px0, py0 - 1, px0 + Math.cos(an) * sgn * (side ? 0.6 : 1) * ln, py0 + Math.sin(an) * ln + 3, fan.w * 0.9, W.cols[0], W.cols[1], W.out, W.edge);
         }
         // pangkal sayap tebal (otot/penutup bulu)
         g.fillStyle = W.cols[0]; g.beginPath(); g.ellipse(px0 + sgn * 5 * sq, py0 + (fi ? 4 : -2), 7 * Math.max(0.6, sq), 5, sgn * -0.3, 0, 6.2832); g.fill();
@@ -12241,7 +12492,7 @@ PA.Cloud = (function () {
   }
   function drawAura(g, id, gx, gy, t) { if (C.ext.aura[id]) return C.ext.aura[id](g, id, gx, gy, t); // aura tebal: cincin berpendar (pita), partikel besar, efek khas per jenis
     const n = 30, spin = t * (id === 'petir' ? 5 : 2);
-    const col = { sakura: ['#ffb0cc', '#ff7aa8'], air: ['#a8e8ff', '#4ab8f0'], petir: ['#fff27a', '#ffffff'], galaksi: ['#c8b8ff', '#7a58e8'], pelangi: null, hampa: ['#ff3b4e', '#5a2a9a'] }[id];
+    const col = { sakura: ['#ffb0cc', '#ff7aa8'], air: ['#a8e8ff', '#4ab8f0'], petir: ['#fff27a', '#ffffff'], galaksi: ['#c8b8ff', '#7a58e8'], pelangi: null, hampa: ['#ff3b4e', '#5a2a9a'], au_daun: ['#b8f070', '#3aa848'], au_salju: ['#ffffff', '#8ad0ff'], au_emas: ['#fff2a0', '#e8a818'] }[id];
     const base = col ? col[1] : '#ffffff', rim = col ? col[0] : '#ffffff';
     g.save(); g.globalCompositeOperation = 'lighter';
     const gr = g.createRadialGradient(gx, gy, 1, gx, gy, 20); gr.addColorStop(0, base + '88'); gr.addColorStop(0.6, base + '44'); gr.addColorStop(1, base + '00'); g.fillStyle = gr; g.beginPath(); g.ellipse(gx, gy, 20, 9, 0, 0, 6.2832); g.fill();
@@ -13477,7 +13728,7 @@ PA.Sail = (function () {
   function resize() {
     if (!V || !cvs) return;
     const cw = window.innerWidth || 800, ch = window.innerHeight || 400;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2); if (cw * ch * dpr * dpr > 2.1e6) dpr = Math.sqrt(2.1e6 / (cw * ch));
+    let dpr = Math.min(window.devicePixelRatio || 1, /Android|Mobile/i.test(navigator.userAgent) ? 1.25 : 2); const mx = /Android|Mobile/i.test(navigator.userAgent) ? 9e5 : 2.1e6; if (cw * ch * dpr * dpr > mx) dpr = Math.sqrt(mx / (cw * ch));
     cvs.width = Math.max(2, Math.round(cw * dpr)); cvs.height = Math.max(2, Math.round(ch * dpr));
     const u = Math.min(cvs.height / 200, cvs.width / 250);
     V.u = u; V.LW = cvs.width / u; V.LH = cvs.height / u; V.HY = V.LH * 0.5; V.WY = V.LH * 0.74; V.bx = V.LW * 0.46;
@@ -13507,7 +13758,7 @@ PA.Sail = (function () {
     if (t >= V.tE) { finish(); return; }
     const sf = V.sfx;
     if (!sf.cast && t >= T_IN + T_BOARD - 0.5) { sf.cast = true; play('cast'); }
-    if (!sf.hop && t >= T_IN + 1.45) { sf.hop = true; play('splash'); }
+    if (!sf.hop && t >= T_IN + 1.45) { sf.hop = true; play('splash'); play('oar'); } if (!sf.wv && t >= T_IN + 2.8) { sf.wv = true; play('wave'); }
     if (!sf.dock && t >= V.tS) { sf.dock = true; play('unlock'); }
     root.style.opacity = clamp(t < T_IN ? t / T_IN : t > V.tA ? 1 - (t - V.tA) / T_OUT : 1, 0, 1).toFixed(3);
     motion(dt); scene(); bars();
@@ -17040,9 +17291,9 @@ PA.Sail = (function () {
   const PA = window.PA, G = PA.G;
   const P = (PA.Perf = {});
   const LV = [
-    { n: 'Hemat', cap: 380000, qMax: 1, hd: true, hdDpr: 0.85, epx: 0, parts: 0.55, cosFps: 3, fps: 30, fx: false, gu: 1, sm: '' },
-    { n: 'Sedang', cap: 900000, qMax: 2, hd: true, hdDpr: 1, epx: 1, parts: 0.6, cosFps: 5, fps: 60, fx: true, gu: 2, sm: 'low' },
-    { n: 'HD', cap: 1900000, qMax: 3, hd: true, hdDpr: 1.5, epx: 2, parts: 1, cosFps: 9, fps: 120, fx: true, gu: 3, sm: 'low' },
+    { n: 'Hemat', cap: 320000, qMax: 1, hd: true, hdDpr: 0.75, epx: 0, parts: 0.35, cosFps: 3, fps: 60, fx: false, gu: 1, sm: '' },
+    { n: 'Sedang', cap: 580000, qMax: 1, hd: true, hdDpr: 1, epx: 0, parts: 0.55, cosFps: 5, fps: 60, fx: true, gu: 1, sm: '' },
+    { n: 'HD', cap: 1400000, qMax: 2, hd: true, hdDpr: 1.25, epx: 1, parts: 0.85, cosFps: 8, fps: 60, fx: true, gu: 2, sm: 'low' },
   ];
   const LS = (() => { try { return window.localStorage; } catch (e) { return null; } })();
   const lget = (k) => { try { return LS && LS.getItem(k); } catch (e) { return null; } };
@@ -17052,9 +17303,9 @@ PA.Sail = (function () {
   if (auto == null) { // tebakan awal dari perangkat
     const dpr = window.devicePixelRatio || 1, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
     const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || !!window.Capacitor;
-    auto = mobile ? (cores >= 8 && mem >= 6 && dpr <= 3 ? 1 : mem <= 3 || cores <= 4 ? 0 : 1) : 2;
+    auto = mobile ? (mem >= 6 && cores >= 8 && dpr <= 2.5 ? 1 : 0) : 2;
   }
-  P.floor = (() => { const mem = navigator.deviceMemory || 4; return mem <= 2 ? 0 : 1; })(); // otomatis tidak turun ke Rendah di perangkat biasa
+  P.floor = 0; // selalu boleh turun ke Hemat agar HP RAM 2GB & Android lama tetap stabil 60 FPS
   if (auto < P.floor) auto = P.floor;
   P.level = () => { const m = mode(); return m === 'low' ? 0 : m === 'med' ? 1 : m === 'high' ? 2 : auto; };
   P.lv = () => LV[P.level()];
@@ -17662,6 +17913,7 @@ PA.Sail = (function () {
     down = true;
     const fs = G.fs;
     if (Play.mode !== 'world') return;
+    if (Play.P.fly) { down = false; U.toast('Mendarat dulu buat mancing'); return; }
     if (fs.st === 'idle') { if (G.beginCharge()) PA.Audio.play('charge'); }
     else if (fs.st === 'bite') G.hook();
   }
@@ -17711,6 +17963,7 @@ PA.Sail = (function () {
     const act = $('act'), sc = $('scene');
     const on = (el, ev, fn) => el.addEventListener(ev, fn, { passive: false });
     /* tombol mancing: tahan = isi tenaga, geser = bidik, geser ke ✕ lalu lepas = batal */
+    $('fly').addEventListener('click', () => { PA.Audio.init(); const r = Play.toggleFly(); if (r === 'blocked') U.toast('Tidak bisa mendarat di sini'); else if (r === 'no') U.toast('Belum bisa terbang sekarang'); flyHud(); });
     const actx = $('actx'); let tid = null, tx = 0, ty = 0, aim0 = 0;
     const overX = (e) => { if (actx.hidden) return false; const r = actx.getBoundingClientRect(); return e.clientX > r.left - 6 && e.clientX < r.right + 6 && e.clientY > r.top - 6 && e.clientY < r.bottom + 6; };
     on(act, 'pointerdown', (e) => { e.preventDefault(); tid = e.pointerId; tx = e.clientX; ty = e.clientY; aim0 = Play.P.aim; act.classList.add('held'); try { act.setPointerCapture(e.pointerId); } catch (x) { /* abaikan */ } press(); });
@@ -17999,8 +18252,14 @@ PA.Sail = (function () {
     hudT += dt; saveT += dt;
     if (hudT > 0.09) { hudT = 0; hud(false); }
     if (saveT > 10) { saveT = 0; savePos(); G.save(); }
+    flyHud();
   }
-  function savePos() { if (Play.mode === 'world') S().pos = { x: Math.round(Play.P.x), y: Math.round(Play.P.y) }; }
+  function flyHud() {
+    const b = $('fly'), show = Play.mode === 'world' && G.fs.st === 'idle' && !Play.sail && (Play.P.fly || Play.hasWings()), t = Play.P.fly ? 'DARAT' : 'TERBANG';
+    if (b.hidden === show) b.hidden = !show;
+    if (b.textContent !== t) b.textContent = t;
+  }
+  function savePos() { if (Play.mode !== 'world') return; const q = Play.P, f = q.fly; S().pos = { x: Math.round(f ? q.gx : q.x), y: Math.round(f ? q.gy : q.y) }; }
 
   function startGame() {
     const sp = $('splash'); if (!sp || sp.classList.contains('out')) return;
@@ -18041,6 +18300,7 @@ PA.Sail = (function () {
     window.addEventListener('pagehide', () => { savePos(); G.save(); });
     let last = performance.now();
     function loop(t) {
+      if (document.hidden) { last = t; requestAnimationFrame(loop); return; }
       let cap = PA.Perf ? PA.Perf.fpsCap() : (S().set.fps || 60);
       if (PA.Voice && PA.Voice.room() && cap > 45) cap = 45; /* sisakan tenaga HP untuk suara supaya tidak patah-patah */
       if (cap < 90 && t - last < 1000 / cap - 3) { requestAnimationFrame(loop); return; }

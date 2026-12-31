@@ -74,6 +74,7 @@
     down = true;
     const fs = G.fs;
     if (Play.mode !== 'world') return;
+    if (Play.P.fly) { down = false; U.toast('Mendarat dulu buat mancing'); return; }
     if (fs.st === 'idle') { if (G.beginCharge()) PA.Audio.play('charge'); }
     else if (fs.st === 'bite') G.hook();
   }
@@ -123,6 +124,7 @@
     const act = $('act'), sc = $('scene');
     const on = (el, ev, fn) => el.addEventListener(ev, fn, { passive: false });
     /* tombol mancing: tahan = isi tenaga, geser = bidik, geser ke ✕ lalu lepas = batal */
+    $('fly').addEventListener('click', () => { PA.Audio.init(); const r = Play.toggleFly(); if (r === 'blocked') U.toast('Tidak bisa mendarat di sini'); else if (r === 'no') U.toast('Belum bisa terbang sekarang'); flyHud(); });
     const actx = $('actx'); let tid = null, tx = 0, ty = 0, aim0 = 0;
     const overX = (e) => { if (actx.hidden) return false; const r = actx.getBoundingClientRect(); return e.clientX > r.left - 6 && e.clientX < r.right + 6 && e.clientY > r.top - 6 && e.clientY < r.bottom + 6; };
     on(act, 'pointerdown', (e) => { e.preventDefault(); tid = e.pointerId; tx = e.clientX; ty = e.clientY; aim0 = Play.P.aim; act.classList.add('held'); try { act.setPointerCapture(e.pointerId); } catch (x) { /* abaikan */ } press(); });
@@ -411,8 +413,14 @@
     hudT += dt; saveT += dt;
     if (hudT > 0.09) { hudT = 0; hud(false); }
     if (saveT > 10) { saveT = 0; savePos(); G.save(); }
+    flyHud();
   }
-  function savePos() { if (Play.mode === 'world') S().pos = { x: Math.round(Play.P.x), y: Math.round(Play.P.y) }; }
+  function flyHud() {
+    const b = $('fly'), show = Play.mode === 'world' && G.fs.st === 'idle' && !Play.sail && (Play.P.fly || Play.hasWings()), t = Play.P.fly ? 'DARAT' : 'TERBANG';
+    if (b.hidden === show) b.hidden = !show;
+    if (b.textContent !== t) b.textContent = t;
+  }
+  function savePos() { if (Play.mode !== 'world') return; const q = Play.P, f = q.fly; S().pos = { x: Math.round(f ? q.gx : q.x), y: Math.round(f ? q.gy : q.y) }; }
 
   function startGame() {
     const sp = $('splash'); if (!sp || sp.classList.contains('out')) return;

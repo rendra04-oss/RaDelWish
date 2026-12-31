@@ -40,7 +40,14 @@ PA.Play = (function () {
   Play.facingDir = () => dirOf(P.aim);
 
   /* ---------- gerak ---------- */
-  function moveEnt(e, dx, dy) { return Play.mode === 'aq' && PA.Aqua ? PA.Aqua.move(e, dx, dy) : Wd.move(e, dx, dy); }
+  function moveEnt(e, dx, dy) { return Play.mode === 'aq' && PA.Aqua ? PA.Aqua.move(e, dx, dy) : Wd.move(e, dx, dy, e.fly); }
+  Play.hasWings = () => { const s = S(), id = s.cos && s.cos.back; return !!(id && PA.Cosm && PA.Cosm.int.WINGS[id]); };
+  const land = () => { P.fly = false; if (Wd.blockedAt(P.x, P.y) && P.gx != null) { P.x = P.gx; P.y = P.gy; } };
+  Play.toggleFly = function () {
+    if (P.fly) { if (Wd.blockedAt(P.x, P.y)) return 'blocked'; P.fly = false; return 'land'; }
+    if (!Play.hasWings() || Play.mode !== 'world' || G.fs.st !== 'idle' || Play.fade || Play.sail) return 'no';
+    PA.Audio.play('fly'); P.gx = P.x; P.gy = P.y; P.fly = true; Play.near = null; return 'fly';
+  };
   Play.update = function (dt, canMove) {
     if (!Play.inited) return;
     const fs = G.fs;
@@ -51,11 +58,12 @@ PA.Play = (function () {
       else if (f.dir < 0 && f.a <= 0) Play.fade = null;
     }
     let mx = inp.mx, my = inp.my, mag = Math.hypot(mx, my);
+    if (P.fly && (!Play.hasWings() || Play.mode !== 'world' || Play.sail)) land();
     const free = canMove && fs.st === 'idle' && !Play.fade && !Play.sail;
     P.moving = false;
     if (free && mag > 0.02) {
       if (mag > 1) { mx /= mag; my /= mag; mag = 1; }
-      const sp = Play.speed * Math.min(1, 0.1 + mag * 1.05) * ({ rain: 0.95, snow: 0.94, storm: 0.9, heat: 0.97 }[G.env.weather] || 1);
+      const sp = Play.speed * (1 + Math.min(5, G.skill('lari')) * 0.05) * Math.min(1, 0.1 + mag * 1.05) * ({ rain: 0.95, snow: 0.94, storm: 0.9, heat: 0.97 }[G.env.weather] || 1);
       const dx = mx * sp * dt, dy = my * sp * dt * 0.92;
       if (moveEnt(P, dx, dy)) {
         P.moving = true; P.wt += dt;
@@ -75,14 +83,14 @@ PA.Play = (function () {
       if (Play.mode === 'world') {
         const a = Wd.areaAt(P.x, P.y);
         if (!P.area || P.area.id !== a.id) { P.area = a; G.area = a; PA.Audio.setLoc(Math.max(0, D.LOCS.indexOf(D.LI[a.loc] || D.LOCS[0]))); G.emit('area', a); }
-        Play.near = Wd.nearestInter(P.x, P.y);
+        Play.near = P.fly ? null : Wd.nearestInter(P.x, P.y);
       } else {
         Play.near = PA.Aqua ? PA.Aqua.nearest(P.x, P.y) : null;
         if (P.area && P.area.id !== 'aq') { P.area = G.area = { id: 'aq', name: 'Rumah Akuarium', loc: 'danau' }; G.emit('area', P.area); }
       }
     }
     if (hidT > 0.3 && Play.mode === 'world' && !Play.sail) { hidT = 0; checkHidden(); }
-    if (saveT > 4 && Play.mode === 'world' && fs.st === 'idle' && !Play.sail) { saveT = 0; S().pos = { x: Math.round(P.x), y: Math.round(P.y) }; }
+    if (saveT > 4 && Play.mode === 'world' && fs.st === 'idle' && !Play.sail) { saveT = 0; S().pos = { x: Math.round(P.fly ? P.gx : P.x), y: Math.round(P.fly ? P.gy : P.y) }; }
   };
   function updatePet(dt) {
     const sh = PA.petSheet && PA.petSheet(S().pet);
@@ -191,8 +199,8 @@ PA.Play = (function () {
     if (!PA.Aqua) return;
     PA.Aqua.setVisit(visit || null);
     Play.startFade(() => {
-      if (Play.mode !== 'aq') S().pos = { x: Math.round(P.x), y: Math.round(P.y) };
-      Play.mode = 'aq';
+      if (Play.mode !== 'aq') S().pos = { x: Math.round(P.fly ? P.gx : P.x), y: Math.round(P.fly ? P.gy : P.y) };
+      Play.mode = 'aq'; P.fly = false;
       const sp = PA.Aqua.spawn(); P.x = sp.x; P.y = sp.y; P.dir = 1; P.aim = -Math.PI / 2;
       pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null; areaT = 1;
       G.emit('aqenter');
@@ -212,7 +220,7 @@ PA.Play = (function () {
   };
   /* teleport dari Peta: berdiri di tepi perairan */
   /* pindah ke peta (pulau) lain; dipanggil di dalam fade layar */
-  Play.setMap = function (mid) {
+  Play.setMap = function (mid) { P.fly = false;
     if (Wd.cur === mid) return;
     Wd.load(mid); S().map = mid; if (PA.Render && PA.Render.reloadWorld) PA.Render.reloadWorld();
     P.area = null; trail = []; G.emit('mapchange', mid);
@@ -220,23 +228,24 @@ PA.Play = (function () {
   Play.teleportTo = function (loc) {
     if (G.fs.st !== 'idle' || Play.sail) return false;
     if (D.IL && D.IL[loc]) { if (PA.Sail) PA.Sail.openFor(loc); return true; } /* pulau rahasia di laut: hanya lewat kapal */
+    PA.Audio.play('tp');
     const mid = Wd.mapOfLoc(loc);
     const go = () => {
       if (Wd.cur !== mid) Play.setMap(mid);
       const sp = Wd.shoreSpot(loc);
-      Play.mode = 'world'; P.x = sp.x; P.y = sp.y; P.dir = 0; pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null;
+      Play.mode = 'world'; P.fly = false; P.x = sp.x; P.y = sp.y; P.dir = 0; pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null;
       // hadapkan ke air terdekat
       let best = 0, bd = 1e9;
       for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2, ct = Wd.castTarget(P.x, P.y, an, 70); const d = ct.first ? ct.first.d : 999; if (d < bd) { bd = d; best = an; } }
       P.aim = best; P.dir = dirOf(best); P.aimShow = 3; areaT = 1; hidT = 1;
-      S().pos = { x: Math.round(P.x), y: Math.round(P.y) };
+      S().pos = { x: Math.round(P.fly ? P.gx : P.x), y: Math.round(P.fly ? P.gy : P.y) };
     };
     if (Play.mode === 'aq') { Play.mode = 'world'; go(); return true; }
     Play.startFade(go);
     return true;
   };
-  Play.teleportMapXY = function (mid, x, y) { const go = () => { if (Wd.cur !== mid) Play.setMap(mid); Play.teleportXY(x, y); S().pos = { x: Math.round(x), y: Math.round(y) }; }; if (Play.mode === 'aq') { Play.mode = 'world'; go(); return; } Play.startFade(go); };
-  Play.teleportXY = function (x, y) { P.x = x; P.y = y; pet.x = x - 16; pet.y = y - 4; Play.near = null; };
+  Play.teleportMapXY = function (mid, x, y) { PA.Audio.play('tp'); const go = () => { if (Wd.cur !== mid) Play.setMap(mid); Play.teleportXY(x, y); S().pos = { x: Math.round(x), y: Math.round(y) }; }; if (Play.mode === 'aq') { Play.mode = 'world'; go(); return; } Play.startFade(go); };
+  Play.teleportXY = function (x, y) { P.fly = false; P.x = x; P.y = y; pet.x = x - 16; pet.y = y - 4; Play.near = null; };
   /* tempatkan pemain (dipakai kapal): posisi + hadap + label area + cek tempat rahasia + simpan posisi */
   Play.placeAt = function (x, y, dir) {
     const AIMS = [Math.PI / 2, -Math.PI / 2, Math.PI, 0];

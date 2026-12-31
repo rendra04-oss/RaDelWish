@@ -546,7 +546,7 @@
     r.zh = r.zoneH; r.z = r.zoneH / 2;
     if (tw.includes('anak')) { r.kids = []; for (let i = 0; i < (ri >= 8 ? 3 : 2); i++) r.kids.push({ f: 0.1 + Math.random() * 0.8, ft: 0.5, tt: Math.random() * 0.8 }); }
     G.setState('reel');
-    PA.Audio.play('hook');
+    PA.Audio.play('hook'); PA.Audio.play('reel', D.FI[fs.item.id].ri);
   };
   G.setHold = (h) => { if (fs.reel) fs.reel.hold = h; };
   G.cancelFishing = function () { fs.item = null; fs.reel = null; G.setState('idle'); };
