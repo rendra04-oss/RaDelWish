@@ -7,7 +7,7 @@
   const { clamp } = PA;
   const G = (PA.G = {});
   const SAVE_KEY = 'radelwish.save.v1', OLD_SAVE_KEY = 'pixelangler.save.v1';
-  const DAY_LEN = 420; // detik per hari-game
+  const DAY_LEN = 3600; // detik per hari-game
 
   /* ---------- event kecil ---------- */
   const L = {};
@@ -17,13 +17,13 @@
   /* ---------- state ---------- */
   function newState() {
     return {
-      v: 1, name: 'PlayerNew', coins: 60, lvl: 1, xp: 0, sp: 0, stars: 0, gems: 0,
+      v: 1, name: 'PlayerNew', coins: 100, lvl: 1, xp: 0, sp: 0, stars: 0, gems: 0,
       skills: {}, rods: ['bambu'], rod: 'bambu', baits: { roti: 12 }, bait: 'roti',
       loc: 'danau', locs: ['danau'], bag: [], hot: [null, null, null, null, null, null, null, null], hsel: 0, bagUp: 0, uid: 1, dex: {}, ach: {},
       stats: { casts: 0, catches: 0, muts: 0, earned: 0, byRar: {}, perfect: 0, sinceAdmin: 0, escapes: 0, play: 0, best: 0, bestFish: null },
       quests: { day: '', list: [] },
       aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
-      char: 'cewek', look: null, outfits: [], pet: 'oren', pets: ['oren'], found: {}, pos: null, boats: [], boat: '', wv: 0, sailed: 0,
+      char: 'cowok', look: null, outfits: [], pet: 'oren', pets: ['oren'], found: {}, pos: null, boats: [], boat: '', wv: 0, sailed: 0,
       set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, scale: 0, zoom: 1, autoHot: true, gfx: 'auto', fps: 60, parts: true, wanim: true, chatShow: true },
       hud: {}, daily: { day: '', got: 0 }, cos: { hat: '', back: '', aura: '' }, cosOwn: [], title: 'pemula',
       seenTut: false,
@@ -508,7 +508,7 @@
   };
   /* ---------- syarat joran, tarikan, dan tantangan minigame ---------- */
   G.needP = (f) => (f && f.np) || 1; // kekuatan joran (⚡) minimum agar senar tidak putus
-  G.TWISTS = { arus: 'Arus Kuat', goyang: 'Bar Goyang', anak: 'Beranak', sentak: 'Sentakan', hilang: 'Menghilang', sempit: 'Zona Menyempit', balik: 'Arus Balik', kilat: 'Lompatan Kilat', gelombang: 'Gelombang Arus' };
+  G.TWISTS = { arus: 'Arus Kuat', goyang: 'Bar Goyang', anak: 'Beranak', sentak: 'Sentakan', hilang: 'Menghilang', sempit: 'Zona Menyempit', balik: 'Arus Balik', kilat: 'Lompatan Kilat', gelombang: 'Gelombang Arus', pindah: 'Bar Pindah' };
   const TW_IDS = Object.keys(G.TWISTS);
   /* makin tinggi tier ikan, makin banyak tantangan yang menyertai tarikannya (tersembunyi sampai terjadi) */
   G.pickTwists = function (ri, szT) {
@@ -544,7 +544,7 @@
       fill: (0.2 + 0.025 * c.power) * c.strength, drain: Math.max(0.06, 0.1 + 0.022 * diff - 0.004 * c.power),
       speed: (0.2 + 0.05 * diff) * hard, hold: false, inside: false, shake: 0, flash: 0,
       np, def, pull: G.pullOf(ri), tw, line: 1, snapRate: def > 0 ? (0.42 + 0.22 * Math.min(3, def)) * (1 - (c.senar || 0)) : 0, tough: 1 - (c.senar || 0),
-      cur: 0, curT: 0.5, kickT: 1.6 + Math.random(), swayK: 0, kids: null, kidIn: false, jPh: 0, jT: 2 + Math.random() * 1.5, fadeT: Math.random() * 2, revPh: 0, revT: 3 + Math.random() * 2, rev: false, flashT: 1.8 + Math.random() * 1.4, msg: '', msgT: 0, zh: 0,
+      cur: 0, curT: 0.5, kickT: 1.6 + Math.random(), swayK: 0, kids: null, kidIn: false, jPh: 0, jT: 2 + Math.random() * 1.5, fadeT: Math.random() * 2, revPh: 0, revT: 3 + Math.random() * 2, rev: false, flashT: 1.8 + Math.random() * 1.4, shiftT: 2.2 + Math.random() * 1.5, laneOff: 0, laneTgt: 0, tauntT: 2.4 + Math.random() * 2, msg: '', msgT: 0, zh: 0,
     };
     const r = fs.reel;
     r.zh = r.zoneH; r.z = r.zoneH / 2;
@@ -610,6 +610,28 @@
       r.flashT -= dt;
       if (r.flashT <= 0.45 && r.flashT > 0.35 && r.msgT <= 0) { r.msg = 'KILAT!'; r.msgT = 0.45; }
       if (r.flashT <= 0) { r.ft = 0.08 + Math.random() * 0.84; r.f = clamp(r.f + (Math.random() < 0.5 ? -1 : 1) * (0.18 + Math.random() * 0.16), 0.05, 0.95); r.tt = 0.5; r.flashT = 2.0 + Math.random() * 1.6; }
+    }
+    // pindah: seluruh bar bergeser / melompat ke atas-bawah (seperti 'Pindah!' di video)
+    if (has('pindah')) {
+      r.shiftT -= dt;
+      if (r.shiftT <= 0) {
+        const opts = [-34, 0, 34].filter((v) => v !== r.laneTgt);
+        r.laneTgt = opts[Math.floor(Math.random() * opts.length)];
+        r.shiftT = 2.4 + Math.random() * 1.8;
+        r.msg = 'PINDAH!'; r.msgT = 0.7;
+      }
+      r.laneOff += (r.laneTgt - r.laneOff) * Math.min(1, dt * 8);
+    } else if (r.laneOff) {
+      r.laneOff *= Math.max(0, 1 - dt * 8);
+    }
+    // ocehan/tantangan singkat khusus ikan Epic ke atas (ri >= 3)
+    if (D.FI[fs.item.id].ri >= 3 && r.msgT <= 0) {
+      r.tauntT -= dt;
+      if (r.tauntT <= 0) {
+        const T = r.prog > 0.75 ? ['Dikit lagi!', 'Awas lepas!', 'Hampir!'] : ['Awas loncat!', 'Tahan kuat!', 'Ikan menyelam!', 'Zona dihentak!'];
+        r.msg = T[Math.floor(Math.random() * T.length)]; r.msgT = 0.95;
+        r.tauntT = 3.2 + Math.random() * 2.5;
+      }
     }
     // goyang: zona terlonjak tiba-tiba, bar bergoyang
     if (has('goyang')) {
