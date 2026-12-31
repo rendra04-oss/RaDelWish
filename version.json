@@ -1,1 +1,1 @@
-{ "build": 69, "name": "4.16.2", "file": "dist/radelwish-mania.html", "notes": "Semua 15 SFX di-inline base64 langsung di js/audio.js (bebas fetch/CORS/OTA blob bug)" }
+{ "build": 70, "name": "4.17.0", "file": "dist/radelwish-mania.html", "notes": "FPS lebih ringan, suara reel baru, UI reel kurus & panjang, bar hijau sedikit lebih besar, minigame Epic+ lebih banyak/bervariasi, peluang Giant+ turun, zona kolam biasa bebas level" }
