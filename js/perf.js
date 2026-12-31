@@ -8,9 +8,9 @@
   const PA = window.PA, G = PA.G;
   const P = (PA.Perf = {});
   const LV = [
-    { n: 'Hemat', cap: 380000, qMax: 1, hd: true, hdDpr: 0.85, epx: 0, parts: 0.55, cosFps: 3, fps: 30, fx: false, gu: 1, sm: '' },
-    { n: 'Sedang', cap: 900000, qMax: 2, hd: true, hdDpr: 1, epx: 1, parts: 0.6, cosFps: 5, fps: 60, fx: true, gu: 2, sm: 'low' },
-    { n: 'HD', cap: 1900000, qMax: 3, hd: true, hdDpr: 1.5, epx: 2, parts: 1, cosFps: 9, fps: 120, fx: true, gu: 3, sm: 'low' },
+    { n: 'Hemat', cap: 320000, qMax: 1, hd: true, hdDpr: 0.75, epx: 0, parts: 0.35, cosFps: 3, fps: 60, fx: false, gu: 1, sm: '' },
+    { n: 'Sedang', cap: 580000, qMax: 1, hd: true, hdDpr: 1, epx: 0, parts: 0.55, cosFps: 5, fps: 60, fx: true, gu: 1, sm: '' },
+    { n: 'HD', cap: 1400000, qMax: 2, hd: true, hdDpr: 1.25, epx: 1, parts: 0.85, cosFps: 8, fps: 60, fx: true, gu: 2, sm: 'low' },
   ];
   const LS = (() => { try { return window.localStorage; } catch (e) { return null; } })();
   const lget = (k) => { try { return LS && LS.getItem(k); } catch (e) { return null; } };
@@ -20,9 +20,9 @@
   if (auto == null) { // tebakan awal dari perangkat
     const dpr = window.devicePixelRatio || 1, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
     const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || !!window.Capacitor;
-    auto = mobile ? (cores >= 8 && mem >= 6 && dpr <= 3 ? 1 : mem <= 3 || cores <= 4 ? 0 : 1) : 2;
+    auto = mobile ? (mem >= 6 && cores >= 8 && dpr <= 2.5 ? 1 : 0) : 2;
   }
-  P.floor = (() => { const mem = navigator.deviceMemory || 4; return mem <= 2 ? 0 : 1; })(); // otomatis tidak turun ke Rendah di perangkat biasa
+  P.floor = 0; // selalu boleh turun ke Hemat agar HP RAM 2GB & Android lama tetap stabil 60 FPS
   if (auto < P.floor) auto = P.floor;
   P.level = () => { const m = mode(); return m === 'low' ? 0 : m === 'med' ? 1 : m === 'high' ? 2 : auto; };
   P.lv = () => LV[P.level()];
