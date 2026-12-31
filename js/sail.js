@@ -367,7 +367,7 @@ PA.Sail = (function () {
   function resize() {
     if (!V || !cvs) return;
     const cw = window.innerWidth || 800, ch = window.innerHeight || 400;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2); if (cw * ch * dpr * dpr > 2.1e6) dpr = Math.sqrt(2.1e6 / (cw * ch));
+    let dpr = Math.min(window.devicePixelRatio || 1, /Android|Mobile/i.test(navigator.userAgent) ? 1.25 : 2); const mx = /Android|Mobile/i.test(navigator.userAgent) ? 9e5 : 2.1e6; if (cw * ch * dpr * dpr > mx) dpr = Math.sqrt(mx / (cw * ch));
     cvs.width = Math.max(2, Math.round(cw * dpr)); cvs.height = Math.max(2, Math.round(ch * dpr));
     const u = Math.min(cvs.height / 200, cvs.width / 250);
     V.u = u; V.LW = cvs.width / u; V.LH = cvs.height / u; V.HY = V.LH * 0.5; V.WY = V.LH * 0.74; V.bx = V.LW * 0.46;
