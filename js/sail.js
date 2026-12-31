@@ -397,7 +397,7 @@ PA.Sail = (function () {
     if (t >= V.tE) { finish(); return; }
     const sf = V.sfx;
     if (!sf.cast && t >= T_IN + T_BOARD - 0.5) { sf.cast = true; play('cast'); }
-    if (!sf.hop && t >= T_IN + 1.45) { sf.hop = true; play('splash'); }
+    if (!sf.hop && t >= T_IN + 1.45) { sf.hop = true; play('splash'); play('oar'); } if (!sf.wv && t >= T_IN + 2.8) { sf.wv = true; play('wave'); }
     if (!sf.dock && t >= V.tS) { sf.dock = true; play('unlock'); }
     root.style.opacity = clamp(t < T_IN ? t / T_IN : t > V.tA ? 1 - (t - V.tA) / T_OUT : 1, 0, 1).toFixed(3);
     motion(dt); scene(); bars();

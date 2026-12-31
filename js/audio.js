@@ -1,10 +1,74 @@
 'use strict';
 /* ============================================================
-   RADELWISH MANIA — audio sintetis (tanpa file). Lembut, tidak melelahkan.
+   RADELWISH MANIA — audio hybrid (sample OGG/MP3 ringan + fallback sintetis).
+   Total aset ±336 KB, lazy-load tanpa bikin berat RAM 2 GB / Android 7.
    ============================================================ */
 PA.Audio = (function () {
   let ctx = null, master, sfxG, musG, verb, verbG, noiseBuf;
   let sfxVol = 0.8, musVol = 0.5, musicOn = false, locIdx = 0, nextBar = 0, timer = null, bar = 0;
+
+  /* ---------- sample loader (non-blocking, auto fallback ke synth) ---------- */
+  const CLIPS = {
+    click: 'audio/click.ogg',
+    cast: 'audio/cast.ogg',
+    splash: 'audio/splash.ogg',
+    catchSplash: 'audio/catch_splash.ogg',
+    flop: 'audio/flop.ogg',
+    reel: 'audio/reel.ogg',
+    oar: 'audio/oar.ogg',
+    perfect: 'audio/perfect.ogg',
+    level: 'audio/level.ogg',
+    escape: 'audio/escape.ogg',
+    sparkle: 'audio/sparkle.ogg',
+    rare: 'audio/rare.ogg',
+    bite: 'audio/bite.mp3',
+    wave: 'audio/wave.mp3',
+    chest: 'audio/chest.mp3',
+  };
+  const bufs = Object.create(null);
+  let loadingClips = false;
+
+  function loadClips() {
+    if (loadingClips || !ctx || typeof fetch !== 'function') return;
+    loadingClips = true;
+    Object.keys(CLIPS).forEach((k) => {
+      fetch(CLIPS[k])
+        .then((r) => (r && r.ok ? r.arrayBuffer() : null))
+        .then((ab) => {
+          if (!ab || !ctx) return null;
+          return new Promise((resolve) => {
+            try {
+              const res = ctx.decodeAudioData(ab, resolve, () => resolve(null));
+              if (res && typeof res.then === 'function') res.then(resolve, () => resolve(null));
+            } catch (e) { resolve(null); }
+          });
+        })
+        .then((b) => { if (b) bufs[k] = b; })
+        .catch(() => { /* fallback ke synth bila file audio tidak tersedia */ });
+    });
+  }
+
+  function playClip(key, vol, rate, opt) {
+    const b = bufs[key];
+    if (!ctx || !b) return false;
+    opt = opt || {};
+    const t0 = ctx.currentTime + (opt.delay || 0);
+    const s = ctx.createBufferSource();
+    s.buffer = b;
+    if (rate && rate !== 1) s.playbackRate.value = rate;
+    const g = ctx.createGain();
+    g.gain.value = vol == null ? 0.7 : vol;
+    s.connect(g);
+    g.connect(opt.bus || sfxG);
+    if (opt.wet && verb) {
+      const w = ctx.createGain();
+      w.gain.value = opt.wet;
+      g.connect(w);
+      w.connect(verb);
+    }
+    try { s.start(t0); } catch (e) { return false; }
+    return true;
+  }
 
   const SCALES = [
     [0, 2, 4, 7, 9],      // danau  (C mayor pentatonik)
@@ -21,7 +85,7 @@ PA.Audio = (function () {
   const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
   function init() {
-    if (ctx) return true;
+    if (ctx) { loadClips(); return true; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     try {
@@ -29,18 +93,20 @@ PA.Audio = (function () {
       master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
       sfxG = ctx.createGain(); sfxG.gain.value = sfxVol; sfxG.connect(master);
       musG = ctx.createGain(); musG.gain.value = musVol * 0.5; musG.connect(master);
-      // reverb ringan
+      // reverb ringan (durasi lebih hemat di HP RAM kecil)
+      const lowMem = (navigator.deviceMemory || 4) <= 3;
       verb = ctx.createConvolver();
-      const len = Math.floor(ctx.sampleRate * 1.6), buf = ctx.createBuffer(2, len, ctx.sampleRate);
-      for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
-      verb.buffer = buf; verbG = ctx.createGain(); verbG.gain.value = 0.35; verb.connect(verbG); verbG.connect(master);
-      const nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), nd = nb.getChannelData(0);
+      const len = Math.floor(ctx.sampleRate * (lowMem ? 0.9 : 1.4)), buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8); }
+      verb.buffer = buf; verbG = ctx.createGain(); verbG.gain.value = 0.32; verb.connect(verbG); verbG.connect(master);
+      const nb = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.6), ctx.sampleRate), nd = nb.getChannelData(0);
       for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
       noiseBuf = nb;
+      loadClips();
     } catch (e) { ctx = null; return false; }
     return true;
   }
-  function resume() { if (ctx && ctx.state === 'suspended') ctx.resume(); }
+  function resume() { if (ctx && ctx.state === 'suspended') ctx.resume(); if (ctx) loadClips(); }
 
   function tone(f, dur, type, vol, opt) {
     if (!ctx) return;
@@ -79,28 +145,90 @@ PA.Audio = (function () {
   }
 
   const sfx = {
-    click() { tone(660, 0.05, 'square', 0.04, { lp: 2400 }); },
-    tab() { tone(520, 0.05, 'triangle', 0.06); tone(780, 0.06, 'triangle', 0.05, { delay: 0.04 }); },
-    back() { tone(440, 0.07, 'triangle', 0.06, { slide: 300 }); },
+    click() {
+      if (!playClip('click', 0.42, 0.96 + Math.random() * 0.08)) tone(660, 0.05, 'square', 0.04, { lp: 2400 });
+    },
+    tab() {
+      if (!playClip('click', 0.36, 1.18)) { tone(520, 0.05, 'triangle', 0.06); tone(780, 0.06, 'triangle', 0.05, { delay: 0.04 }); }
+    },
+    back() {
+      if (!playClip('click', 0.34, 0.78)) tone(440, 0.07, 'triangle', 0.06, { slide: 300 });
+    },
     error() { tone(180, 0.14, 'square', 0.05, { lp: 900 }); tone(140, 0.16, 'square', 0.05, { lp: 900, delay: 0.1 }); },
     charge(p) { tone(220 + p * 500, 0.05, 'triangle', 0.025, { lp: 2000 }); },
-    cast() { noise(0.35, 0.09, 1800, { sweep: 300, type: 'bandpass' }); tone(500, 0.2, 'sine', 0.04, { slide: 220 }); },
-    perfect() { tone(880, 0.12, 'sine', 0.06, { wet: 0.4 }); tone(1320, 0.18, 'sine', 0.05, { delay: 0.07, wet: 0.4 }); },
-    splash() { noise(0.28, 0.13, 900, { sweep: 200, wet: 0.2 }); tone(300, 0.1, 'sine', 0.05, { slide: 120 }); },
-    bite() { tone(740, 0.1, 'triangle', 0.1, { wet: 0.2 }); tone(990, 0.14, 'triangle', 0.1, { delay: 0.09, wet: 0.2 }); noise(0.1, 0.05, 1200); },
-    hook() { tone(300, 0.08, 'square', 0.05, { lp: 1500, slide: 600 }); noise(0.12, 0.05, 2400, { type: 'highpass' }); },
+    cast() {
+      if (!playClip('cast', 0.78, 0.94 + Math.random() * 0.12)) {
+        noise(0.35, 0.09, 1800, { sweep: 300, type: 'bandpass' });
+        tone(500, 0.2, 'sine', 0.04, { slide: 220 });
+      }
+    },
+    perfect() {
+      if (playClip('perfect', 0.65, 1.0, { wet: 0.25 })) {
+        tone(880, 0.12, 'sine', 0.035, { wet: 0.3 });
+      } else {
+        tone(880, 0.12, 'sine', 0.06, { wet: 0.4 });
+        tone(1320, 0.18, 'sine', 0.05, { delay: 0.07, wet: 0.4 });
+      }
+    },
+    splash() {
+      if (!playClip('splash', 0.85, 0.95 + Math.random() * 0.12)) {
+        noise(0.28, 0.13, 900, { sweep: 200, wet: 0.2 });
+        tone(300, 0.1, 'sine', 0.05, { slide: 120 });
+      }
+    },
+    bite() {
+      const ok = playClip('bite', 0.72, 1.0);
+      tone(740, 0.1, 'triangle', ok ? 0.06 : 0.1, { wet: 0.2 });
+      tone(990, 0.14, 'triangle', ok ? 0.06 : 0.1, { delay: 0.09, wet: 0.2 });
+      if (!ok) noise(0.1, 0.05, 1200);
+    },
+    hook() {
+      if (!playClip('catchSplash', 0.68, 1.05)) {
+        tone(300, 0.08, 'square', 0.05, { lp: 1500, slide: 600 });
+        noise(0.12, 0.05, 2400, { type: 'highpass' });
+      }
+    },
+    reel() {
+      if (!playClip('reel', 0.36, 0.95 + Math.random() * 0.1)) tone(960, 0.025, 'square', 0.014, { lp: 2600 });
+    },
+    oar() {
+      if (!playClip('oar', 0.65, 0.95 + Math.random() * 0.1)) noise(0.35, 0.06, 650, { sweep: 260 });
+    },
+    wave() {
+      if (!playClip('wave', 0.52, 0.95 + Math.random() * 0.08)) noise(0.7, 0.05, 500, { sweep: 180 });
+    },
     tick() { tone(1200, 0.02, 'square', 0.012, { lp: 3000 }); },
-    escape() { tone(330, 0.3, 'triangle', 0.07, { slide: 110, wet: 0.3 }); },
+    escape() {
+      if (!playClip('escape', 0.65, 1.0)) tone(330, 0.3, 'triangle', 0.07, { slide: 110, wet: 0.3 });
+    },
     snap() { noise(0.12, 0.12, 3200, { type: 'highpass' }); tone(900, 0.08, 'square', 0.06, { slide: 140, lp: 2600 }); tone(240, 0.4, 'triangle', 0.07, { delay: 0.08, slide: 70, wet: 0.35 }); },
-    sell() { tone(988, 0.06, 'square', 0.04, { lp: 3000 }); tone(1319, 0.14, 'square', 0.04, { delay: 0.06, lp: 3000 }); },
-    buy() { tone(523, 0.07, 'triangle', 0.07); tone(659, 0.07, 'triangle', 0.07, { delay: 0.07 }); tone(784, 0.14, 'triangle', 0.07, { delay: 0.14 }); },
-    level() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.08, { delay: i * 0.09, wet: 0.35 })); },
+    sell() {
+      if (!playClip('sparkle', 0.55, 1.05)) { tone(988, 0.06, 'square', 0.04, { lp: 3000 }); tone(1319, 0.14, 'square', 0.04, { delay: 0.06, lp: 3000 }); }
+    },
+    buy() {
+      if (!playClip('sparkle', 0.6, 0.92)) { tone(523, 0.07, 'triangle', 0.07); tone(659, 0.07, 'triangle', 0.07, { delay: 0.07 }); tone(784, 0.14, 'triangle', 0.07, { delay: 0.14 }); }
+    },
+    level() {
+      playClip('level', 0.72, 1.0, { wet: 0.25 });
+      [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.065, { delay: i * 0.09, wet: 0.35 }));
+    },
     thunder() { tone(46, 1.4, 'sawtooth', 0.05, { attack: 0.02, wet: 0.7 }); tone(70, 0.9, 'triangle', 0.05, { delay: 0.08, wet: 0.6 }); tone(33, 1.8, 'sine', 0.08, { delay: 0.15, wet: 0.8 }); },
-    unlock() { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'sine', 0.07, { delay: i * 0.07, wet: 0.5 })); },
+    unlock() {
+      if (playClip('chest', 0.68, 1.0, { wet: 0.2 })) {
+        [523, 784, 1047].forEach((f, i) => tone(f, 0.2, 'sine', 0.04, { delay: i * 0.08, wet: 0.4 }));
+      } else {
+        [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'sine', 0.07, { delay: i * 0.07, wet: 0.5 }));
+      }
+    },
     trash() { tone(160, 0.25, 'triangle', 0.08, { slide: 90, lp: 700 }); noise(0.15, 0.04, 500); },
-    /* jingle tangkapan berdasarkan rarity (0..9) */
+    /* jingle tangkapan berdasarkan rarity (0..10) + layer sample */
     catch(r) {
       if (r === 0) return sfx.trash();
+      playClip('flop', 0.48, 0.95 + Math.random() * 0.1);
+      if (r >= 2) playClip('catchSplash', 0.42, 0.92 + Math.min(0.25, r * 0.02));
+      if (r >= 4 && r <= 6) playClip('rare', 0.52, 0.96 + (r - 4) * 0.05, { wet: 0.25 });
+      if (r >= 7) { playClip('chest', 0.65, 1.0, { wet: 0.25 }); playClip('rare', 0.58, 1.08, { delay: 0.12, wet: 0.3 }); }
+
       const base = [0, 523, 587, 659, 698, 784, 880, 988, 1047, 1175, 1319][r];
       const sc = [0, 2, 4, 7, 9, 12, 14, 16];
       if (r <= 2) { for (let i = 0; i < r; i++) tone(midiHz(base, sc[i]), 0.14, 'triangle', 0.09, { delay: i * 0.08, wet: 0.2 }); return; }
@@ -133,7 +261,7 @@ PA.Audio = (function () {
       const scale = SCALES[locIdx % SCALES.length], root = ROOTS[locIdx % ROOTS.length];
       const chordDeg = [0, 2, 3, 1][bar % 4];
       // pad
-      [0, 2, 4].forEach((k, i) => {
+      [0, 2, 4].forEach((k) => {
         const deg = chordDeg + k, oct = Math.floor(deg / 5);
         const n = root + scale[deg % 5] + oct * 12;
         tone(midi(n), barLen * 1.05, 'sine', 0.05, { delay: t0, attack: 1.2, lp: 900, bus: musG, wet: 0.6 });

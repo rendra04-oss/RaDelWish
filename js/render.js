@@ -796,11 +796,17 @@ PA.Render = (function () {
   function drawChar(id, e, x, y, opt) {
     const cs = opt.cs && PA.Cosm ? opt.cs : null, sh = PA.charSheet(id, cs), fx = opt.emo ? emoFx(opt.emo.k, opt.emo.age) : null;
     const dir = fx && fx.dir != null ? fx.dir : e.dir, dn = DIRN[dir], moving = opt.moving && !fx;
-    const fr = moving ? Math.floor(opt.t * 8) % 4 : 0;
-    const bob = moving ? (fr % 2 ? -1 : 0) : 0;
+    const seed = opt.seed || 0;
+    const fr = moving ? Math.floor(opt.t * 10) % 4 : 0;
+    const walkWave = moving ? Math.sin(opt.t * 10) : 0;
+    const bob = moving ? -Math.abs(walkWave) * 1.9 : Math.sin(TT * 2.5 + seed) * 0.45;
+    const sxA = moving ? (1 + Math.abs(walkWave) * 0.025) : (1 - Math.sin(TT * 2.5 + seed) * 0.012);
+    const syA = moving ? (1 - Math.abs(walkWave) * 0.025) : (1 + Math.sin(TT * 2.5 + seed) * 0.022);
+    const tilt = moving ? Math.sin(opt.t * 10) * (dir === 2 ? -0.045 : dir === 3 ? 0.045 : 0.025) : Math.sin(TT * 1.6 + seed) * 0.008;
     const ox = fx ? fx.ox : 0, oy = fx ? fx.oy : 0;
     const dx = Math.round(x - cam.x - sh.w / 2 + ox), dy = Math.round(y - cam.y - sh.feetY + bob + oy), dx0 = x - cam.x - sh.w / 2 + ox, dy0 = y - cam.y - sh.feetY + bob + oy;
-    shadow(x - cam.x, y - cam.y - 1, oy < -2 ? 5 : 7);
+    const shR = oy < -2 ? 5 : (moving ? Math.max(5.6, 7 - Math.abs(walkWave) * 0.9) : 7);
+    shadow(x - cam.x, y - cam.y - 1, shR);
     if (opt.aura) drawAura(x, y, opt.aura.col, opt.aura.k);
     if (fx && fx.rot) {
       ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y - 2)); ctx.rotate(-Math.PI / 2 * fx.rot); blitHD(sh.right[0], -Math.round(sh.w / 2), -sh.feetY); ctx.restore();
@@ -809,7 +815,15 @@ PA.Render = (function () {
     const rodCb = fx ? null : opt.rod; ROD_HAND = null;
     if (cs) cosHD(cs, dx, dy, sh, dir, 0);
     if (rodCb && dir === 1) rodCb(dx, dy, sh);
+    // squash & stretch + tilt halus berpusat di kaki (ringan, tanpa filter)
+    const pvX = x - cam.x + ox, pvY = y - cam.y + oy;
+    ctx.save();
+    ctx.translate(pvX, pvY);
+    if (tilt) ctx.rotate(tilt);
+    ctx.scale(sxA, syA);
+    ctx.translate(-pvX, -pvY);
     blitHD(sh[dn][fr], dx0, dy0);
+    ctx.restore();
     if (cs) cosHD(cs, dx, dy, sh, dir, 1);
     if (rodCb && dir !== 1) rodCb(dx, dy, sh);
     if (rodCb && ROD_HAND && !opt.hold) { // dua tangan menggenggam joran: tangan utama di gagang, tangan bantu sedikit di belakangnya
@@ -823,9 +837,17 @@ PA.Render = (function () {
   function drawPet(id, p, x, y) {
     const sh = PA.petSheet(id), fr = p.moving ? Math.floor(p.wt * 8) % 4 : (Math.floor(p.wt * 2) % 2) * (sh.floats ? 1 : 0);
     const img = (p.dir === 2 ? sh.left : sh.right)[fr];
-    const hover = sh.floats ? Math.sin(TT * 3) * 1.4 - 3 : 0;
-    shadow(x - cam.x, y - cam.y - 1, sh.floats ? 4 : 6);
-    blitHD(img, x - cam.x - sh.w / 2, y - cam.y - sh.h + 3 + hover);
+    const pWave = Math.sin(TT * (p.moving ? 10 : 3.2) + x * 0.05);
+    const hover = sh.floats ? Math.sin(TT * 3) * 1.7 - 3 : (p.moving ? -Math.abs(pWave) * 1.6 : pWave * 0.35);
+    const pSy = sh.floats ? 1 : (1 + (p.moving ? -Math.abs(pWave) * 0.04 : pWave * 0.025));
+    const pSx = sh.floats ? 1 : (1 / pSy);
+    const px = x - cam.x, py = y - cam.y;
+    shadow(px, py - 1, sh.floats ? 4 : (p.moving ? Math.max(4.8, 6 - Math.abs(pWave) * 0.8) : 6));
+    ctx.save();
+    ctx.translate(px, py + hover);
+    ctx.scale(pSx, pSy);
+    blitHD(img, -sh.w / 2, -sh.h + 3);
+    ctx.restore();
   }
 
   /* ---------- memancing (top-down) ---------- */
@@ -939,13 +961,49 @@ PA.Render = (function () {
     }
   }
   /* di atas entitas: tali, pelampung, tanda seru */
+  /* VFX trail ringan terinspirasi palet elemental (tanpa ctx.filter, ramah RAM 2 GB / 60 FPS) */
+  const TRAIL_MAX = (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) ? 14 : 20;
+  const castTrail = [];
+  const rodTrail = [];
+  function pushTrail(arr, x, y, life) {
+    arr.push({ x, y, life, max: life });
+    if (arr.length > TRAIL_MAX) arr.shift();
+  }
+  function drawRibbonTrail(arr, dt, col, coreCol, wBase) {
+    if (!arr.length) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life -= dt;
+      if (arr[i].life <= 0) arr.splice(i, 1);
+    }
+    if (arr.length < 2) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let i = 1; i < arr.length; i++) {
+      const a = arr[i - 1], b = arr[i];
+      const f = clamp(b.life / b.max, 0, 1);
+      ctx.globalAlpha = f * 0.42;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = Math.max(1, wBase * f);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.globalAlpha = f * 0.72;
+      ctx.strokeStyle = coreCol;
+      ctx.lineWidth = Math.max(0.6, wBase * 0.42 * f);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    ctx.restore();
+  }
   function drawFishingOver(dt) {
     const G = PA.G, fs = G.fs, P = PA.Play.P, st = fs.st, rod = G.rodOf();
     if (PA.Play.mode !== 'world') return;
     const tip = FS.tip;
     // efek joran (tebal & terlihat)
     if (tip && !hdOn) rodEffects(dt, tip, rod, st);
+    const trailCol = (rod && RODFXC[rod.fx || 'none']) || '#8be8ff';
     if (!tip || !fs.cast || (st !== 'cast' && st !== 'wait' && st !== 'bite' && st !== 'reel')) {
+      if (castTrail.length) castTrail.length = 0;
+      if (rodTrail.length) drawRibbonTrail(rodTrail, dt, trailCol, '#ffffff', 3.2);
       if (tip && (st === 'charge' || st === 'result')) lineTo(tip.x, tip.y, tip.x + (st === 'charge' ? -1 : 2), tip.y + 8, 2, '#e6eef0', 0.75);
       return;
     }
@@ -956,12 +1014,21 @@ PA.Render = (function () {
       bx = lerp(tx, c.x, e); by = lerp(ty, c.y, e); lift = Math.sin(Math.PI * p) * (16 + 22 * (fs.power || 0.5));
       if (p > 0 && p < 1 && Math.random() < dt * 40) FX.foam(bx, by - lift);
       const px = bx - cam.x, py = by - cam.y - lift;
+      if (p > 0.02 && p < 0.99) pushTrail(castTrail, px, py, 0.24);
+      drawRibbonTrail(castTrail, dt, trailCol, '#ffffff', 3.6);
       lineTo(tip.x, tip.y, px, py, 4, '#e6eef0', 0.85);
       bobberDraw(px, py, 0);
       return;
     }
     const b = bobWorld(fs, P) || { x: c.x, y: c.y };
     const px = b.x - cam.x, py = b.y - cam.y;
+    if (castTrail.length) drawRibbonTrail(castTrail, dt, trailCol, '#ffffff', 3.2);
+    if (st === 'bite' || st === 'reel') {
+      pushTrail(rodTrail, tip.x, tip.y, st === 'reel' ? 0.26 : 0.18);
+      drawRibbonTrail(rodTrail, dt, st === 'bite' ? '#ffe27a' : trailCol, '#ffffff', st === 'reel' ? 3.8 : 2.6);
+    } else if (rodTrail.length) {
+      drawRibbonTrail(rodTrail, dt, trailCol, '#ffffff', 2.6);
+    }
     const tense = st === 'reel' && fs.reel && fs.reel.inside;
     lineTo(tip.x, tip.y, px, py - 1, st === 'wait' ? 4 : st === 'bite' ? 1.5 : tense ? 0.4 : 1.2, st === 'reel' ? (tense ? '#ffffff' : '#ffd2a0') : '#e6eef0', 0.9);
     bobberDraw(px, py, st === 'bite' ? 2 + Math.sin(TT * 30) : st === 'wait' ? Math.sin(TT * 2.2) * 0.8 : 1);
