@@ -1,1 +1,1 @@
-{ "build": 67, "name": "4.16.0", "file": "dist/radelwish-mania.html", "notes": "Skill Langkah Angin (+25% maksimal), sayap bisa terbang, sayap dan cincin kaki baru, jejak jalan, suara baru" }
+{ "build": 68, "name": "4.16.1", "file": "dist/radelwish-mania.html", "notes": "Perbaikan audio hybrid di OTA blob URL + preload cepat, hapus file sampah audio/1, sinkron dist & SW" }
