@@ -1135,80 +1135,153 @@ PA.Render = (function () {
     if (!rvOn) { rv.style.display = ''; rvOn = true; }
     const g = rg; g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, vw, vh);
     const rect = cv.getBoundingClientRect(), S = rect.width / W, P = PA.Play.P;
-    const ax = rect.left + (P.x - cam.x) * S, ay = rect.top + (P.y - 14 - cam.y) * S, half = 13 * S + 16;
-    const toRight = !(fs.cast && fs.cast.x > P.x); // air di kanan → panel di kiri avatar, dan sebaliknya
-    if (biting) { // jendela waktu angkat: bar vertikal di samping avatar
-      const w = 16, h = 96, bx = clamp(toRight ? ax + half : ax - half - w, 6, vw - w - 6), by = Math.max(34, Math.min(ay - h / 2, vh - h - 110));
+    const ax = rect.left + (P.x - cam.x) * S, ay = rect.top + (P.y - 14 - cam.y) * S;
+
+    // Posisi horizontal mengambang di bawah avatar (pindah ke atas bila terlalu mepet tepi bawah)
+    const rw = Math.round(clamp(vw * 0.34, 196, 290));
+    const cx = clamp(ax, rw / 2 + 12, vw - rw / 2 - 12);
+    const x0 = Math.round(cx - rw / 2);
+
+    if (biting) {
+      const bh2 = 12, by = Math.max(46, Math.min(ay + 36, vh - 135));
       const rem = clamp(1 - fs.t / fs.biteWin, 0, 1), blink = Math.sin(TT * 18) > 0;
-      g.lineWidth = 5; g.strokeStyle = '#14284a'; rrect(g, bx, by, w, h, 6); g.stroke(); g.fillStyle = '#0e1a2a'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
-      const bh2 = Math.max(2, Math.round((h - 6) * rem)); g.fillStyle = rem < 0.3 ? '#ff5a3a' : '#ffd12a'; rrect(g, bx + 3, by + h - 3 - bh2, w - 6, bh2, 3); g.fill();
-      rvText(g, 'ANGKAT!', bx + w / 2, by - 14, 14, blink ? '#ffe27a' : '#ffffff');
+      const bw2 = Math.round(rw * 0.62), bx = Math.round(cx - bw2 / 2);
+      g.fillStyle = 'rgba(235,246,255,.9)'; rrect(g, bx, by, bw2, bh2, bh2 / 2); g.fill();
+      g.lineWidth = 2; g.strokeStyle = blink ? '#ffe27a' : '#183252'; rrect(g, bx, by, bw2, bh2, bh2 / 2); g.stroke();
+      const fw = Math.max(8, Math.round((bw2 - 4) * rem));
+      const bGrad = g.createLinearGradient(bx, 0, bx + bw2, 0);
+      if (rem < 0.3) { bGrad.addColorStop(0, '#ff5a3a'); bGrad.addColorStop(1, '#ff9a6a'); }
+      else { bGrad.addColorStop(0, '#f5a81c'); bGrad.addColorStop(1, '#fff08a'); }
+      g.fillStyle = bGrad; rrect(g, bx + 2, by + 2, fw, bh2 - 4, (bh2 - 4) / 2); g.fill();
+      rvText(g, 'ANGKAT!', cx, by - 12, 13, blink ? '#ffe27a' : '#ffffff');
       return;
     }
+
     const r = fs.reel, has = (k) => r.tw.indexOf(k) >= 0, tt = TT;
-    const showLine = has('sentak') || r.def > 0, hd = showLine ? 36 : 12;
-    const bh = Math.round(clamp(vh * 0.44, 150, 260)), bw = 18, pw = 7, gw = 6, gap = 5, pad = 7, inner = bw + gap + pw + gap + gw, tot = inner + pad * 2, ph = bh + hd + 34;
-    let x0 = toRight ? ax + half : ax - half - tot;
-    if (x0 + tot > vw - 6) x0 = ax - half - tot; if (x0 < 6) x0 = ax + half; x0 = clamp(x0, 6, vw - tot - 6);
-    const y0 = Math.max(34, Math.min(ay - ph / 2, vh - ph - 125));
+    const th = 22, ph = 9, gap = 6;
+    const showLine = has('sentak') || r.def > 0;
+    const totalH = th + gap + ph + (showLine ? 12 : 0);
+    // Letakkan tepat di bawah karakter agar pemandangan air/ikan tetap bersih
+    let y0 = ay + 34;
+    if (y0 + totalH > vh - 108) y0 = Math.max(46, ay - totalH - 42);
+    if (r.laneOff) y0 = clamp(y0 + r.laneOff, 46, vh - totalH - 108);
+
     g.save();
-    // goyang: seluruh panel bergoyang
+    // Efek goyang halus saat twist goyang / sentakan
     const sw = r.swayK > 0 ? r.swayK : 0, jk = r.jPh === 2 ? 1 : 0;
-    if (sw > 0 || jk) { g.translate(x0 + tot / 2, y0 + ph / 2); g.translate(Math.sin(tt * 17) * (sw * 7 + jk * 3), Math.cos(tt * 23) * jk * 2); g.rotate(Math.sin(tt * 13) * sw * 0.07); g.translate(-(x0 + tot / 2), -(y0 + ph / 2)); }
-    // panel
-    g.lineWidth = 3.5; g.strokeStyle = '#102240'; rrect(g, x0, y0, tot, ph, 12); g.stroke(); g.fillStyle = 'rgba(9,20,38,.82)'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = r.def > 0 && Math.sin(tt * 16) > 0 ? '#ff5a3a' : 'rgba(244,248,255,.9)'; g.stroke();
-    // kolom: zona paling dekat avatar
-    const cx0 = x0 + pad, order = toRight ? [bw, pw, gw] : [gw, pw, bw];
-    const colZ = toRight ? cx0 : cx0 + gw + pw + gap * 2, colP = cx0 + (toRight ? bw + gap : gw + gap), colG = toRight ? cx0 + bw + pw + gap * 2 : cx0;
-    void order;
-    const ty = y0 + hd, tb = ty + bh;
-    // ---- header: senar & pesan
-    if (showLine) {
-      const lw = inner, lx = cx0, ly = y0 + 11, lv = clamp(r.line, 0, 1), warn = r.def > 0 || lv < 0.4;
-      g.fillStyle = '#0a1422'; rrect(g, lx, ly, lw, 9, 4.5); g.fill();
-      g.fillStyle = lv > 0.6 ? '#7ae08a' : lv > 0.3 ? '#ffd12a' : '#ff5a3a'; if (lv > 0.01) { rrect(g, lx, ly, Math.max(9, lw * lv), 9, 4.5); g.fill(); }
-      rvText(g, r.def > 0 ? 'SENAR TEGANG!' : 'SENAR', x0 + tot / 2, ly + 19, 10, warn && Math.sin(tt * 16) > 0 ? '#ff8a6a' : '#cfe0f4');
+    if (sw > 0 || jk) {
+      g.translate(cx, y0 + totalH / 2);
+      g.translate(Math.sin(tt * 17) * (sw * 5 + jk * 2.5), Math.cos(tt * 23) * (sw * 2 + jk * 2));
+      g.rotate(Math.sin(tt * 13) * sw * 0.03);
+      g.translate(-cx, -(y0 + totalH / 2));
     }
-    if (r.msgT > 0) rvText(g, r.msg, x0 + tot / 2, y0 - 12, 14, r.msg.indexOf('TERBALIK') >= 0 ? '#e0a0ff' : r.msg === 'GOYANG!' ? '#8ae8ff' : '#ff7a5a');
-    // ---- bar zona
-    const zoneTint = r.rev ? 'rgba(150,70,220,.35)' : r.revPh === 1 && Math.sin(tt * 20) > 0 ? 'rgba(150,70,220,.28)' : r.jPh === 2 ? 'rgba(220,60,40,.28)' : r.jPh === 1 && Math.sin(tt * 20) > 0 ? 'rgba(255,150,40,.28)' : null;
-    g.fillStyle = '#0e1a2a'; rrect(g, colZ, ty, bw, bh, 7); g.fill();
-    if (zoneTint) { g.fillStyle = zoneTint; rrect(g, colZ, ty, bw, bh, 7); g.fill(); }
-    g.fillStyle = 'rgba(80,120,160,.28)'; for (let i = 8; i < bh - 4; i += 12) g.fillRect(colZ + 4, ty + i, bw - 8, 2);
-    const zh = Math.max(12, r.zh * bh), zy = ty + (1 - r.z) * bh - zh / 2;
-    g.save(); rrect(g, colZ, ty, bw, bh, 7); g.clip();
-    g.fillStyle = r.inside ? '#5ed08a' : '#2f9a64'; rrect(g, colZ + 1.5, zy, bw - 3, zh, 6); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(colZ + 5, zy + 3, 3, Math.max(2, zh - 6));
+
+    const GC = ['#6ad88a', '#a8e060', '#f2d24a', '#f29a3a', '#ee5a3a', '#ff2d6a'];
+    // Label mini super rapi di atas bar (tanpa kotak latar!)
+    rvText(g, 'R' + r.round + '/' + r.rounds, x0 + 6, y0 - 10, 10.5, '#ffe68c', 'left');
+    rvText(g, PA.G.PULLN[r.pull], x0 + rw - 6, y0 - 10, 10.5, GC[r.pull], 'right');
+    if (r.msgT > 0) {
+      rvText(g, r.msg, cx, y0 - 11, 11.5, r.msg.indexOf('TERBALIK') >= 0 ? '#e6a8ff' : r.msg === 'GOYANG!' || r.msg === 'KILAT!' ? '#8ae8ff' : '#ff8a6a');
+    } else if (r.flash > 0 && r.round > 1) {
+      g.globalAlpha = Math.min(1, r.flash * 1.5);
+      rvText(g, 'RONDE ' + r.round + '!', cx, y0 - 12, 12.5, '#ffe27a');
+      g.globalAlpha = 1;
+    }
+
+    // Garis bayangan jalur pindah (saat twist 'pindah' aktif)
+    if (has('pindah') && Math.abs((r.laneTgt || 0) - (r.laneOff || 0)) > 4) {
+      const gy = clamp(ay + 34 + (r.laneTgt || 0), 46, vh - totalH - 108);
+      g.save(); g.globalAlpha = 0.35; g.setLineDash([6, 4]); g.lineWidth = 1.6; g.strokeStyle = '#8ae8ff';
+      rrect(g, x0, gy, rw, th, th / 2); g.stroke(); g.restore();
+    }
+    // ---- BAR 1: TRACK HORIZONTAL PUTIH/TERANG + ZONA HIJAU GLOSSY (gaya WibuFish)
+    // Shadow tipis tanpa filter blur
+    g.fillStyle = 'rgba(0,0,0,.28)';
+    rrect(g, x0, y0 + 2, rw, th, th / 2); g.fill();
+    // Latar track terang bersih
+    const trBg = g.createLinearGradient(0, y0, 0, y0 + th);
+    trBg.addColorStop(0, 'rgba(244,250,255,.94)');
+    trBg.addColorStop(1, 'rgba(206,226,244,.92)');
+    g.fillStyle = trBg; rrect(g, x0, y0, rw, th, th / 2); g.fill();
+
+    // Tint peringatan bila terbalik / sentakan
+    const zoneTint = r.rev ? 'rgba(155,75,230,.32)' : r.revPh === 1 && Math.sin(tt * 20) > 0 ? 'rgba(155,75,230,.22)' : r.jPh === 2 ? 'rgba(235,65,45,.32)' : r.jPh === 1 && Math.sin(tt * 20) > 0 ? 'rgba(255,155,45,.25)' : null;
+    if (zoneTint) { g.fillStyle = zoneTint; rrect(g, x0, y0, rw, th, th / 2); g.fill(); }
+
+    // Zona hijau bergerak horizontal (r.z: 0 kiri -> 1 kanan)
+    const zw = Math.max(24, r.zh * rw), zx = clamp(x0 + r.z * rw - zw / 2, x0 + 2, x0 + rw - zw - 2);
+    g.save(); rrect(g, x0 + 1.5, y0 + 1.5, rw - 3, th - 3, (th - 3) / 2); g.clip();
+    const zGrad = g.createLinearGradient(0, y0, 0, y0 + th);
+    if (r.inside) {
+      zGrad.addColorStop(0, '#66f0a2');
+      zGrad.addColorStop(0.55, '#2ec878');
+      zGrad.addColorStop(1, '#1d9e5c');
+    } else {
+      zGrad.addColorStop(0, '#5ad695');
+      zGrad.addColorStop(1, '#26985e');
+    }
+    g.fillStyle = zGrad; rrect(g, zx, y0 + 2, zw, th - 4, (th - 4) / 2); g.fill();
+    // Kilau putih horizontal di bagian atas bar hijau
+    g.fillStyle = r.inside ? 'rgba(255,255,255,.52)' : 'rgba(255,255,255,.30)';
+    rrect(g, zx + 4, y0 + 3.5, Math.max(6, zw - 8), 4, 2); g.fill();
     g.restore();
-    g.lineWidth = 2; g.strokeStyle = '#34506e'; rrect(g, colZ, ty, bw, bh, 7); g.stroke();
-    // anak ikan (pengecoh), lalu ikan asli
-    if (r.kids) r.kids.forEach((k) => fishGlyph(g, colZ + bw / 2, ty + (1 - k.f) * bh, 0.85, '#9fb6d0', 0.5));
-    const fa = has('hilang') ? fadeAlpha(r.fadeT) : 1, fyy = ty + (1 - r.f) * bh;
-    if (r.kids) { g.globalAlpha = fa; g.lineWidth = 2; g.strokeStyle = 'rgba(255,226,122,' + (0.6 + 0.3 * Math.sin(tt * 9)) + ')'; g.beginPath(); g.arc(colZ + bw / 2, fyy, 12.5, 0, 6.2832); g.stroke(); g.globalAlpha = 1; }
-    fishGlyph(g, colZ + bw / 2, fyy, 1.05, '#f2f6ff', fa);
-    // arus: panah arah seret
-    if (has('arus')) { const a = r.cur, ay2 = ty + bh / 2, ax2 = toRight ? colZ - 7 : colZ + bw + 7, len = 10 + Math.abs(a) * 14, d = a >= 0 ? -1 : 1; g.fillStyle = '#7ae8ff'; g.beginPath(); g.moveTo(ax2, ay2 + d * len); g.lineTo(ax2 - 5, ay2); g.lineTo(ax2 + 5, ay2); g.closePath(); g.fill(); }
-    // ---- bar kemajuan
-    g.fillStyle = '#0e1a2a'; rrect(g, colP, ty, pw, bh, 6); g.fill();
-    const pr = clamp(r.prog, 0, 1), phh = Math.round((bh - 4) * pr);
-    if (phh > 1) { g.fillStyle = pr > 0.66 ? '#f2c24a' : pr > 0.33 ? '#8ad06a' : '#e0644a'; rrect(g, colP + 2, ty + bh - 2 - phh, pw - 4, phh, 4); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(colP + 3, ty + bh - 2 - phh + 1, 2, Math.max(0, phh - 2)); }
-    g.lineWidth = 2; g.strokeStyle = '#34506e'; rrect(g, colP, ty, pw, bh, 6); g.stroke();
-    // ---- pengukur tarikan (satu-satunya petunjuk tier)
-    const sgn = 6, sg = (bh - (sgn - 1) * 3) / sgn, lit = r.pull + 1, GC = ['#6ad88a', '#a8e060', '#f2d24a', '#f29a3a', '#ee5a3a', '#e8205a'];
-    for (let i = 0; i < sgn; i++) { const yy = tb - (i + 1) * sg - i * 3, on = i < lit, pulse = on && i === lit - 1 ? 0.75 + 0.25 * Math.sin(tt * 8) : 1; g.globalAlpha = on ? pulse : 0.2; g.fillStyle = on ? GC[i] : '#5a6a80'; rrect(g, colG, yy, gw, sg, 3); g.fill(); }
-    g.globalAlpha = 1;
-    // ---- keterangan bawah
-    rvText(g, 'R' + r.round + '/' + r.rounds, x0 + tot / 2, tb + 12, 11, '#ffe27a');
-    rvText(g, PA.G.PULLN[r.pull], x0 + tot / 2, tb + 24, 9.5, GC[r.pull]);
-    if (r.flash > 0 && r.round > 1) { g.globalAlpha = Math.min(1, r.flash * 1.6); rvText(g, 'RONDE ' + r.round + '!', x0 + tot / 2, ty + bh / 2, 17, '#ffd24a'); g.globalAlpha = 1; }
+
+    // Garis tepi navy tipis rapi
+    g.lineWidth = 2;
+    g.strokeStyle = r.def > 0 && Math.sin(tt * 16) > 0 ? '#ff4a36' : r.inside ? '#196e43' : '#183252';
+    rrect(g, x0, y0, rw, th, th / 2); g.stroke();
+
+    // Anak ikan pengecoh + ikan asli (kontras hitam bersih di atas bar terang!)
+    const fcy = y0 + th / 2;
+    if (r.kids) r.kids.forEach((k) => {
+      const kx = x0 + 10 + k.f * (rw - 20);
+      fishGlyph(g, kx, fcy, 0.68, '#5b7692', 0.45);
+    });
+    const fa = has('hilang') ? fadeAlpha(r.fadeT) : 1;
+    const fx = x0 + 10 + r.f * (rw - 20);
+    if (r.kids) {
+      g.globalAlpha = fa; g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,196,46,' + (0.7 + 0.3 * Math.sin(tt * 9)) + ')';
+      g.beginPath(); g.arc(fx, fcy, 9.5, 0, 6.2832); g.stroke(); g.globalAlpha = 1;
+    }
+    fishGlyph(g, fx, fcy, 0.92, '#142230', fa);
+
+    // Panah arah arus kecil
+    if (has('arus')) {
+      const a = r.cur, dir = a >= 0 ? 1 : -1, px = cx, py = y0 + th / 2;
+      g.fillStyle = '#0e8fd4';
+      g.beginPath(); g.moveTo(px + dir * 10, py); g.lineTo(px + dir * 2, py - 4); g.lineTo(px + dir * 2, py + 4); g.closePath(); g.fill();
+    }
+
+    // ---- BAR 2: PROGRESS BAR HORIZONTAL SUPER RAMPING
+    const py0 = y0 + th + gap;
+    g.fillStyle = 'rgba(0,0,0,.25)'; rrect(g, x0, py0 + 1.5, rw, ph, ph / 2); g.fill();
+    g.fillStyle = 'rgba(12,26,46,.78)'; rrect(g, x0, py0, rw, ph, ph / 2); g.fill();
+    const pr = clamp(r.prog, 0, 1), pfw = Math.round((rw - 2) * pr);
+    if (pfw > 3) {
+      const pGrad = g.createLinearGradient(x0, 0, x0 + rw, 0);
+      if (pr > 0.66) { pGrad.addColorStop(0, '#ffd447'); pGrad.addColorStop(1, '#58e88f'); }
+      else if (pr > 0.33) { pGrad.addColorStop(0, '#ffaa3b'); pGrad.addColorStop(1, '#ffe470'); }
+      else { pGrad.addColorStop(0, '#e84535'); pGrad.addColorStop(1, '#ff9854'); }
+      g.fillStyle = pGrad; rrect(g, x0 + 1, py0 + 1, pfw, ph - 2, (ph - 2) / 2); g.fill();
+    }
+    g.lineWidth = 1.4; g.strokeStyle = 'rgba(22,48,80,.9)'; rrect(g, x0, py0, rw, ph, ph / 2); g.stroke();
+    // Bintang kecil di ujung kanan progress
+    if (pr > 0.05) {
+      rvText(g, '★', x0 + rw + 10, py0 + ph / 2, 11, pr > 0.66 ? '#ffe26a' : 'rgba(255,255,255,.5)');
+    }
+
+    // ---- BAR 3 (opsional): SENAR saat twist sentakan / joran lemah
+    if (showLine) {
+      const ly = py0 + ph + 5, lh = 5, lv = clamp(r.line, 0, 1), lw = Math.round(rw * 0.72), lx = Math.round(cx - lw / 2);
+      g.fillStyle = 'rgba(10,20,36,.78)'; rrect(g, lx, ly, lw, lh, lh / 2); g.fill();
+      if (lv > 0.02) {
+        g.fillStyle = lv > 0.6 ? '#6ce695' : lv > 0.3 ? '#ffd24a' : '#ff563f';
+        rrect(g, lx, ly, Math.max(lh, lw * lv), lh, lh / 2); g.fill();
+      }
+    }
+
     g.restore();
   }
-
-  /* ============================================================
-     label DOM (nama bangunan, nama pemain lain)
-     ============================================================ */
-  const tagPool = new Map();
-  let tagLayer = null;
   function tag(key, text, wx, wy, cls, dy) {
     if (!tagLayer) tagLayer = document.getElementById('wtags'); if (!tagLayer) return;
     let t = tagPool.get(key);
