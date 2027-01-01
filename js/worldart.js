@@ -10,7 +10,7 @@ PA.WorldArt = (function () {
 
   /* helper: grid + parts */
   function make(w, h, anchorX, anchorY, fn, opt) {
-    const K = PA.Perf && PA.Perf.level() === 0 ? 1 : 2; // super-sampling: bentuk pohon/bangunan lebih halus; ukuran logis tetap
+    const K = PA.Perf && PA.Perf.level() < 2 ? 1 : 2; // super-sampling: bentuk pohon/bangunan lebih halus; ukuran logis tetap
     let g;
     PA.Grid.K = K;
     try {
