@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=83;window.PA_BUILD=BUILD;window.PA_VERSION='4.20.8';
+(function(){var BUILD=87;window.PA_BUILD=BUILD;window.PA_VERSION='4.20.12';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -1249,7 +1249,7 @@ input.vx-in:disabled { opacity: .45; }
   box-shadow: 0 2px 0 rgba(130, 102, 62, .12);
 }
 .bsl.on { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(20, 107, 230, .28); }
-#cur, #mcur span {
+#mcur span {
   background: #fffaf0 !important;
   border: 1.5px solid #d8c6a3 !important;
   color: var(--txt) !important;
@@ -1489,6 +1489,338 @@ input.vx-in:disabled { opacity: .45; }
 .pp-lbl { display: flex; flex-direction: column; gap: .2rem; font-size: .78rem; font-weight: 800; }
 .pp-in { width: 100%; padding: .42rem .65rem; border-radius: 10px; border: 1.5px solid #d8c6a3; background: #fff; color: #3e3123; font: 700 .88rem var(--font); }
 .pp-foot { display: flex; justify-content: flex-end; gap: .45rem; margin-top: .2rem; }
+
+
+/* === CLEAN UNIFIED HUD v4.20.11 (anti-overlap & rapi) === */
+/* Top-left: kartu profil rapi + bar ikon sosial di bawahnya tanpa numpuk */
+#tl {
+  left: calc(var(--sl) + 10px) !important;
+  top: calc(var(--st) + 6px) !important;
+  width: 14.6rem !important;
+  padding: .22rem .34rem .22rem .22rem !important;
+  gap: .38rem !important;
+  background: linear-gradient(180deg, #fffdf6, #f4e7c8) !important;
+  border: 2px solid #d4bf96 !important;
+  border-radius: 999px !important;
+  box-shadow: 0 3px 10px rgba(12, 22, 38, .24), inset 0 1px 0 #fff !important;
+  z-index: 4 !important;
+}
+#tl .pface {
+  width: 2.55rem !important;
+  height: 2.55rem !important;
+  border: 2px solid #fff !important;
+  box-shadow: 0 2px 5px rgba(12, 22, 38, .28) !important;
+}
+#tl .xpbar {
+  height: .82rem !important;
+  border: 1.5px solid #b9a47d !important;
+  background: #dce5f2 !important;
+}
+#tl .lvbox {
+  min-width: 2.15rem !important;
+  height: 2.15rem !important;
+  border: 2px solid #c98f12 !important;
+  background: linear-gradient(180deg, #ffe072, #f0ae1f) !important;
+  box-shadow: 0 2px 4px rgba(120, 78, 8, .28) !important;
+}
+#social {
+  left: calc(var(--sl) + 10px) !important;
+  top: calc(var(--st) + 6px + 3.5rem) !important;
+  gap: .32rem !important;
+  z-index: 3 !important;
+}
+#social .rb, #menus .rb {
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+  border-radius: 50% !important;
+  background: linear-gradient(180deg, #fffdf6, #f3e5c3) !important;
+  border: 2px solid #d4bf96 !important;
+  box-shadow: 0 3px 8px rgba(12, 22, 38, .22), inset 0 1px 0 #fff !important;
+}
+#social .rb em {
+  right: -3px !important;
+  bottom: -3px !important;
+  min-width: .95rem !important;
+  padding: 0 .18rem !important;
+  border: 1.5px solid #fff !important;
+  background: #256ce0 !important;
+  font-size: .56rem !important;
+  line-height: .88rem !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .3) !important;
+}
+#social .rb .bd2 {
+  right: -2px !important;
+  top: -2px !important;
+  width: .62rem !important;
+  height: .62rem !important;
+  border: 1.5px solid #fff !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .3) !important;
+}
+
+/* Top-center: lokasi rapi & ringan */
+#locchip {
+  top: calc(var(--st) + 6px) !important;
+  padding: .16rem .85rem !important;
+  background: linear-gradient(180deg, #fffdf6, #f4e7c8) !important;
+  border: 2px solid #d4bf96 !important;
+  box-shadow: 0 3px 10px rgba(12, 22, 38, .22), inset 0 1px 0 #fff !important;
+  font-size: .82em !important;
+}
+
+/* Top-right: #cur transparan (tanpa oval krem raksasa!), koin & goal dipisah rapi */
+#cur {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  top: calc(var(--st) + 6px) !important;
+  right: calc(var(--sr) + 10px + 3.0rem) !important;
+  gap: .3rem !important;
+  align-items: flex-end !important;
+  z-index: 4 !important;
+}
+#coins {
+  min-width: 6.4rem !important;
+  padding: .1rem .72rem .1rem .42rem !important;
+  background: linear-gradient(180deg, #2d5594, #1b3868) !important;
+  border: 2px solid rgba(255, 255, 255, .78) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 3px 8px rgba(12, 22, 38, .28) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+#gems {
+  padding: .08rem .6rem .08rem .38rem !important;
+  border: 2px solid rgba(255, 255, 255, .7) !important;
+  box-shadow: 0 2px 6px rgba(12, 22, 38, .25) !important;
+}
+#goal {
+  min-width: 8.4rem !important;
+  padding: .22rem .65rem .32rem !important;
+  background: linear-gradient(180deg, #fffdf6, #f4e7c8) !important;
+  border: 2px solid #d4bf96 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 3px 8px rgba(12, 22, 38, .22), inset 0 1px 0 #fff !important;
+}
+#menus {
+  right: calc(var(--sr) + 10px) !important;
+  top: calc(var(--st) + 6px) !important;
+  gap: .9rem !important;
+  z-index: 4 !important;
+}
+#menus .rb::after {
+  top: calc(100% + 1px) !important;
+  font-size: .52rem !important;
+  letter-spacing: .2px !important;
+}
+
+/* Bottom-center: Hotbar + TAS presisi 100% tanpa overlap */
+#hot {
+  --gap: .24rem;
+  --hw: calc(9 * var(--slot) + 8 * var(--gap) + .48rem);
+  --bw: calc(var(--slot) * 1.18);
+  --tw: calc(var(--hw) + .36rem + var(--bw));
+  left: 50% !important;
+  margin-left: calc(var(--tw) / -2) !important;
+  bottom: calc(var(--sb) + 1.4rem) !important;
+  gap: var(--gap) !important;
+  padding: .22rem !important;
+  background: rgba(16, 30, 50, .74) !important;
+  border: 1.5px solid rgba(255, 255, 255, .36) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 6px 18px rgba(8, 16, 28, .35) !important;
+  backdrop-filter: none !important;
+  box-sizing: border-box !important;
+}
+#hot .slot {
+  background: rgba(255, 255, 255, .09) !important;
+  border: 1.5px solid rgba(255, 255, 255, .28) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  color: #fff !important;
+}
+#hot .slot.on, #hot .slot.sel {
+  background: rgba(245, 197, 66, .24) !important;
+  border: 2px solid #f5c542 !important;
+  box-shadow: 0 0 0 1.5px rgba(245, 197, 66, .45) !important;
+}
+#bagbtn {
+  --gap: .24rem;
+  --hw: calc(9 * var(--slot) + 8 * var(--gap) + .48rem);
+  --bw: calc(var(--slot) * 1.18);
+  --tw: calc(var(--hw) + .36rem + var(--bw));
+  left: 50% !important;
+  margin-left: calc(var(--tw) / 2 - var(--bw)) !important;
+  bottom: calc(var(--sb) + 1.4rem) !important;
+  width: var(--bw) !important;
+  height: calc(var(--slot) + .44rem + 3px) !important;
+  background: linear-gradient(180deg, #fffdf6, #f0dfc0) !important;
+  border: 2px solid #d4bf96 !important;
+  border-radius: 14px !important;
+  color: #3a2d1f !important;
+  box-shadow: 0 4px 12px rgba(8, 16, 28, .28), inset 0 1px 0 #fff !important;
+  box-sizing: border-box !important;
+}
+#bagbtn b { color: #3a2d1f !important; text-shadow: none !important; }
+#bagbtn span { color: #6e5a3e !important; opacity: 1 !important; }
+
+/* Strip buff & petunjuk lebih ramping & tidak nutupin karakter */
+#stats {
+  bottom: calc(var(--sb) + 1.4rem + var(--slot) + .85rem) !important;
+  gap: .22rem !important;
+}
+.sc {
+  height: 1.24rem !important;
+  background: rgba(16, 30, 50, .78) !important;
+  border: 1.5px solid rgba(255, 255, 255, .36) !important;
+  font-size: .58rem !important;
+  box-shadow: 0 2px 6px rgba(8, 16, 28, .28) !important;
+}
+.sc .si { width: 1.24rem !important; height: 1.24rem !important; }
+#status {
+  bottom: calc(var(--sb) + 1.4rem + var(--slot) + 2.45rem) !important;
+  padding: .18rem .82rem !important;
+  font-size: .78em !important;
+  background: rgba(16, 30, 50, .74) !important;
+  border: 1.5px solid rgba(255, 255, 255, .34) !important;
+  box-shadow: 0 3px 10px rgba(8, 16, 28, .25) !important;
+}
+#target {
+  bottom: calc(var(--sb) + .12rem) !important;
+  background: rgba(16, 30, 50, .76) !important;
+  border: 1.5px solid rgba(255, 255, 255, .32) !important;
+  font-size: .6rem !important;
+}
+
+/* Bottom-right: quick rod & bait sejajar rapi di atas tombol MANCING */
+#actcol {
+  right: calc(var(--sr) + 14px) !important;
+  bottom: calc(var(--sb) + 1.25rem) !important;
+}
+.qb {
+  bottom: calc(var(--sb) + 8.8rem) !important;
+  width: 2.85rem !important;
+  height: 2.85rem !important;
+  background: linear-gradient(180deg, #fffdf6, #f3e5c3) !important;
+  border: 2px solid #d4bf96 !important;
+  box-shadow: 0 3px 8px rgba(12, 22, 38, .25), inset 0 1px 0 #fff !important;
+}
+#qbait { right: calc(var(--sr) + 14px + .15rem) !important; }
+#qrod  { right: calc(var(--sr) + 14px + 3.4rem) !important; }
+.qb em {
+  right: -4px !important;
+  bottom: -4px !important;
+  background: #fffdf6 !important;
+  border: 1.5px solid #b9a47d !important;
+  color: #3a2d1f !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.25) !important;
+}
+#joy {
+  left: calc(var(--sl) + 18px) !important;
+  bottom: calc(var(--sb) + 1.35rem) !important;
+}
+
+
+/* === REAL PIXEL-ART UI SKIN v4.20.12 (UIBundleFree: UiCozyFree + freefantasy) === */
+:root {
+  --ui-parch: url("data:image/png;base64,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");
+  --ui-plank: url("data:image/png;base64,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");
+}
+/* Panel utama modal, kartu tangkapan, popover menu pakai frame perkamen UiCozyFree */
+#win, .cc.px, #mpop.px {
+  background: #ede1d2 !important;
+  border: 10px solid transparent !important;
+  border-radius: 0 !important;
+  border-image-source: var(--ui-parch) !important;
+  border-image-slice: 10 fill !important;
+  border-image-width: 10px !important;
+  border-image-repeat: stretch !important;
+  image-rendering: pixelated !important;
+  box-shadow: 0 10px 28px rgba(24, 14, 8, .38) !important;
+}
+#win > header {
+  background: rgba(232, 214, 192, .65) !important;
+  border-bottom: 2px solid #8a6252 !important;
+}
+/* Header lokasi & kartu target misi pakai papan kayu pixel RPG (freefantasy) */
+#locchip {
+  background: #a45b2a !important;
+  color: #fff6e0 !important;
+  text-shadow: 0 1px 0 #3a1d0a !important;
+  border: 6px solid transparent !important;
+  border-radius: 4px !important;
+  border-image-source: var(--ui-plank) !important;
+  border-image-slice: 6 fill !important;
+  border-image-width: 6px !important;
+  border-image-repeat: stretch !important;
+  image-rendering: pixelated !important;
+  padding: .08rem .65rem !important;
+  box-shadow: 0 4px 10px rgba(20, 12, 6, .32) !important;
+}
+#locchip b { color: #fff8e6 !important; }
+#locchip span { color: #ffe7b8 !important; }
+#goal {
+  background: #a45b2a !important;
+  color: #fff6e0 !important;
+  border: 6px solid transparent !important;
+  border-radius: 4px !important;
+  border-image-source: var(--ui-plank) !important;
+  border-image-slice: 6 fill !important;
+  border-image-width: 6px !important;
+  border-image-repeat: stretch !important;
+  image-rendering: pixelated !important;
+  padding: .08rem .5rem .2rem !important;
+  box-shadow: 0 4px 10px rgba(20, 12, 6, .32) !important;
+}
+#goal span { color: #fff8e6 !important; text-shadow: 0 1px 0 #3a1d0a !important; }
+#goal small { color: #a8ff9f !important; text-shadow: 0 1px 0 #1f3a12 !important; }
+/* Tombol tas (#bagbtn) pakai perkamen UiCozyFree biar serasi dengan hotbar & modal */
+#bagbtn {
+  background: #ede1d2 !important;
+  border: 6px solid transparent !important;
+  border-radius: 4px !important;
+  border-image-source: var(--ui-parch) !important;
+  border-image-slice: 9 fill !important;
+  border-image-width: 6px !important;
+  border-image-repeat: stretch !important;
+  image-rendering: pixelated !important;
+  box-shadow: 0 4px 10px rgba(16, 10, 6, .32) !important;
+}
+/* Hotbar frame kayu gelap serasi + slot emas tajam */
+#hot {
+  background: rgba(42, 27, 19, .86) !important;
+  border: 2px solid #8a6246 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 180, .25), 0 6px 18px rgba(12, 8, 4, .42) !important;
+}
+#hot .slot {
+  background: rgba(255, 240, 218, .08) !important;
+  border: 1.5px solid rgba(212, 174, 130, .42) !important;
+}
+#hot .slot.on, #hot .slot.sel {
+  background: rgba(245, 197, 66, .26) !important;
+  border: 2px solid #ffd452 !important;
+  box-shadow: 0 0 0 1.5px rgba(255, 212, 82, .45) !important;
+}
+/* Kartu profil (#tl) & tombol ikon sosial/menu serasi nuansa perkamen kayu hangat */
+#tl {
+  background: linear-gradient(180deg, #f7ede0, #e6d3bd) !important;
+  border: 2.5px solid #7d5646 !important;
+  box-shadow: 0 4px 12px rgba(20, 12, 6, .32), inset 0 1px 0 #fff7ed !important;
+}
+#social .rb, #menus .rb, .qb {
+  background: linear-gradient(180deg, #f7ede0, #e3ceb6) !important;
+  border: 2px solid #7d5646 !important;
+  box-shadow: 0 3px 8px rgba(20, 12, 6, .28), inset 0 1px 0 #fff7ed !important;
+}
+#coins {
+  background: linear-gradient(180deg, #5e381f, #3e2312) !important;
+  border: 2px solid #d4a65e !important;
+  box-shadow: 0 3px 8px rgba(20, 12, 6, .32) !important;
+}
+#stats .sc, #status, #target {
+  background: rgba(42, 27, 19, .84) !important;
+  border: 1.5px solid #9e7556 !important;
+}
 
 </style>
 </head>
@@ -6421,7 +6753,7 @@ PA.Net = (function () {
       quests: { day: '', list: [] },
       aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
       char: 'cowok', look: null, outfits: [], pet: 'oren', pets: ['oren'], found: {}, pos: null, boats: [], boat: '', wv: 0, sailed: 0,
-      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, scale: 0, zoom: 1, autoHot: true, gfx: 'auto', fps: 60, parts: true, wanim: true, chatShow: true },
+      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, scale: 0, zoom: 1, fov: 70, autoHot: true, gfx: 'auto', fps: 60, parts: true, wanim: true, chatShow: true },
       hud: {}, daily: { day: '', got: 0 }, cos: { hat: '', back: '', aura: '' }, cosOwn: [], title: 'pemula',
       seenTut: false,
     };
@@ -10728,11 +11060,78 @@ PA.Render = (function () {
     } else { ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(fishHD(fr), -spr.w / 2, -spr.h / 2, spr.w, spr.h); ctx.imageSmoothingEnabled = false; }
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  function lineTo(x0, y0, x1, y1, sag, col, a) {
-    ctx.globalAlpha = a; ctx.fillStyle = col;
-    const n = Math.max(6, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
-    for (let i = 0; i <= n; i++) { const t = i / n; ctx.fillRect(Math.round(lerp(x0, x1, t)), Math.round(lerp(y0, y1, t) + Math.sin(Math.PI * t) * sag), 1, 1); }
-    ctx.globalAlpha = 1;
+  /* tali pancing cepat: 1 stroke bezier (ganti 100-250x fillRect per frame -> FPS jauh lebih stabil) */
+  function lineTo(x0, y0, x1, y1, sag, col, a, lw) {
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw || 1.15;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo((x0 + x1) * 0.5, (y0 + y1) * 0.5 + sag * 1.35, x1, y1);
+    ctx.stroke();
+    ctx.restore();
+  }
+  /* tali elektrik berpilin putih-cyan saat tarik/reel & getar ringan saat gigit (tanpa shadowBlur) */
+  function drawReelLine(x0, y0, x1, y1, tense, col, isBite) {
+    const dx = x1 - x0, dy = y1 - y0, ln = Math.hypot(dx, dy) || 1;
+    const nx = -dy / ln, ny = dx / ln;
+    const segs = 14;
+    const amp = isBite ? 1.8 : (tense ? 4.4 : 2.8);
+    const freq = isBite ? 3.5 : (tense ? 6.5 : 4.5);
+    const spd = isBite ? 24 : (tense ? 22 : 13);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // 1) aura cyan lembut (1 path, tanpa shadowBlur)
+    ctx.globalAlpha = isBite ? 0.35 : (tense ? 0.62 : 0.42);
+    ctx.strokeStyle = col || '#72eeff';
+    ctx.lineWidth = tense ? 2.9 : 2.1;
+    ctx.beginPath();
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs, env = Math.sin(Math.PI * t);
+      const w = (Math.sin(t * freq * 3.14159 - TT * spd) * 0.72 + Math.sin(t * freq * 6.28318 + TT * (spd * 0.85)) * 0.28) * amp * env;
+      const sx = x0 + dx * t + nx * w, sy = y0 + dy * t + ny * w + env * (tense ? 0.5 : 1.3);
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+    // 2) inti putih tajam di atasnya (berlawanan fase sedikit biar efek spiral hidup)
+    ctx.globalAlpha = 0.96;
+    ctx.strokeStyle = tense ? '#ffffff' : (isBite ? '#fff6c8' : '#e8fbff');
+    ctx.lineWidth = tense ? 1.25 : 1.05;
+    ctx.beginPath();
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs, env = Math.sin(Math.PI * t);
+      const w = Math.sin(t * freq * 3.14159 - TT * spd + 0.55) * amp * 0.75 * env;
+      const sx = x0 + dx * t + nx * w, sy = y0 + dy * t + ny * w + env * (tense ? 0.5 : 1.3);
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  /* cipratan air ringan di sekitar pelampung saat tarik/reel (nol alokasi) */
+  function drawReelSplash(px, py, tense) {
+    const p1 = (TT * (tense ? 3.2 : 2.1)) % 1;
+    const p2 = (TT * (tense ? 3.2 : 2.1) + 0.5) % 1;
+    ctx.save();
+    ctx.strokeStyle = tense ? '#e6fcff' : '#c8efff';
+    ctx.lineWidth = 1.1;
+    ctx.globalAlpha = (1 - p1) * 0.72;
+    ctx.beginPath(); ctx.ellipse(px, py + 1, 5 + p1 * (tense ? 14 : 9), 2 + p1 * (tense ? 5 : 3.2), 0, 0, 6.2832); ctx.stroke();
+    ctx.globalAlpha = (1 - p2) * 0.58;
+    ctx.beginPath(); ctx.ellipse(px, py + 1, 4 + p2 * (tense ? 12 : 8), 1.6 + p2 * (tense ? 4.2 : 2.8), 0, 0, 6.2832); ctx.stroke();
+    // 4 titik percikan kecil memantul
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 4; i++) {
+      const ph = (TT * (tense ? 4.5 : 3.0) + i * 0.25) % 1;
+      const ang = (i * 1.5708) + TT * 1.4;
+      const rx = px + Math.cos(ang) * (4 + ph * (tense ? 9 : 6));
+      const ry = py - Math.sin(ph * 3.14159) * (tense ? 8 : 5) + 1;
+      ctx.globalAlpha = (1 - ph) * 0.85;
+      ctx.fillRect(Math.round(rx), Math.round(ry), tense ? 2 : 1.5, tense ? 2 : 1.5);
+    }
+    ctx.restore();
   }
   const RODV = [[0.5, 0.5], [-0.5, -0.85], [-0.95, -0.35], [0.95, -0.35]];
   function rodAngle(P, fs, rod) {
@@ -10883,8 +11282,15 @@ PA.Render = (function () {
       drawRibbonTrail(rodTrail, dt, trailCol, '#ffffff', 2.6);
     }
     const tense = st === 'reel' && fs.reel && fs.reel.inside;
-    lineTo(tip.x, tip.y, px, py - 1, st === 'wait' ? 4 : st === 'bite' ? 1.5 : tense ? 0.4 : 1.2, st === 'reel' ? (tense ? '#ffffff' : '#ffd2a0') : '#e6eef0', 0.9);
-    bobberDraw(px, py, st === 'bite' ? 2 + Math.sin(TT * 30) : st === 'wait' ? Math.sin(TT * 2.2) * 0.8 : 1);
+    if (st === 'reel') {
+      drawReelLine(tip.x, tip.y, px, py - 1, tense, tense ? '#72eeff' : (trailCol || '#9ae8ff'), false);
+      drawReelSplash(px, py, tense);
+    } else if (st === 'bite') {
+      drawReelLine(tip.x, tip.y, px, py - 1, false, '#ffe27a', true);
+    } else {
+      lineTo(tip.x, tip.y, px, py - 1, 4, '#e6eef0', 0.9, 1.1);
+    }
+    bobberDraw(px, py, st === 'bite' ? 2 + Math.sin(TT * 30) : st === 'wait' ? Math.sin(TT * 2.2) * 0.8 : (tense ? 1.5 + Math.sin(TT * 26) * 0.6 : 1));
     if (fs.usedBait && st === 'wait') { const bc = PA.baitCanvas(fs.usedBait); ctx.globalAlpha = 0.75; ctx.drawImage(bc, Math.round(px + 4), Math.round(py + 1), Math.round(bc.width * 0.5), Math.round(bc.height * 0.5)); ctx.globalAlpha = 1; }
     if (st === 'wait' || st === 'bite') baitFx(dt, b, px, py, fs.usedBait && D.BI[fs.usedBait], st);
     if (st === 'bite') {
@@ -11154,6 +11560,8 @@ PA.Render = (function () {
     const auto = vw >= vh ? Math.round(vh / 195) : Math.round(vw / 210);
     return user ? Math.max(1, Math.min(user, 8)) : Math.max(2, Math.min(auto, 8));
   }
+  const clampFov = (v) => Math.max(50, Math.min(110, Math.round(Number(v) || 70)));
+  const fovToZoom = (v) => 70 / clampFov(v);
   function zoomRange() { // zoom-out terjauh dibatasi (±960×640 px dunia)
     const b = baseScale(), d = dprNow(), vw = window.innerWidth, vh = window.innerHeight;
     const full = Math.max(0.5, vw / 960, vh / 640); // zoom-out terjauh: ±960×640 px dunia (tidak terlalu jauh)
@@ -11176,21 +11584,24 @@ PA.Render = (function () {
     cv.style.width = W * SC + 'px'; cv.style.height = H * SC + 'px'; cv.style.imageRendering = SC < 1.5 ? 'auto' : '';
     if (hd) { hdOn = !!hg && LVp.hd; hd.style.display = hdOn ? '' : 'none'; const d = Math.min(dprNow(), LVp.hdDpr || 1), pw = Math.round(W * SC * d), ph = Math.round(H * SC * d); if (hd.width !== pw || hd.height !== ph) { hd.width = pw; hd.height = ph; } hd.style.width = W * SC + 'px'; hd.style.height = H * SC + 'px'; }
   }
-  function resize() { zoomT = clampZ(zoomT); applyScale(true); }
-  function zoomLive(z, hold) { zoomT = clampZ(z); zoomIdle = 0.25; if (hold) pinching = true; }
-  function zoomEnd() { pinching = false; zoomIdle = 0; }
-  function stepZoom(dt) {
-    if (!pinching && zoomIdle > 0) zoomIdle -= dt;
-    if (!pinching && zoomIdle <= 0) { const sn = snapZoom(zoomT); if (sn !== zoomT) zoomT = sn; }
-    if (zoomC !== zoomT) { const k = Math.min(1, dt * (pinching ? 28 : 14)); zoomC += (zoomT - zoomC) * k; if (Math.abs(zoomT - zoomC) < 0.002) zoomC = zoomT; applyScale(false); }
-    else if (!pinching && zoomIdle <= 0 && Math.abs(zoomT - zoomSaved) > 0.001) { zoomSaved = zoomT; try { PA.G.state.set.zoom = +zoomT.toFixed(3); PA.G.save(); } catch (e) { /* abaikan */ } }
+  function setFov(v) {
+    const f = clampFov(v);
+    try { PA.G.state.set.fov = f; } catch (e) { /* abaikan */ }
+    zoomC = zoomT = zoomSaved = clampZ(fovToZoom(f));
+    try { PA.G.state.set.zoom = +zoomT.toFixed(3); } catch (e) { /* abaikan */ }
+    applyScale(true);
+    return f;
   }
+  function resize() { zoomC = zoomT = clampZ(fovToZoom(PA.G.state.set.fov || 70)); applyScale(true); }
+  function zoomLive() { /* zoom cubit/scroll dinonaktifkan — pakai FOV di Pengaturan */ }
+  function zoomEnd() { pinching = false; zoomIdle = 0; }
+  function stepZoom() { /* terkunci ke FOV agar kamera stabil & bebas lag */ }
   function init(canvas) {
     cv = canvas;
     try {
       if (PA.RodHD) { hd = document.createElement('canvas'); hd.id = 'hdfx'; hd.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;image-rendering:auto'; cv.parentNode.insertBefore(hd, cv.nextSibling); hg = hd.getContext('2d'); hdOn = !!hg; }
     } catch (e) { hd = null; hg = null; hdOn = false; }
-    prepWater(); zoomC = zoomT = zoomSaved = clampZ(+PA.G.state.set.zoom || 1); resize(); snapCam();
+    prepWater(); zoomC = zoomT = zoomSaved = clampZ(fovToZoom(PA.G.state.set.fov || 70)); resize(); snapCam();
     window.addEventListener('resize', resize);
   }
   function snapCam() { camTarget(); camF.x = camTx; camF.y = camTy; cam.x = Math.round(camF.x); cam.y = Math.round(camF.y); }
@@ -11413,7 +11824,7 @@ PA.Render = (function () {
     fishHD: (fr) => fishHD(fr),
     reloadWorld() { clearChunks(); try { prepWater(); } catch (e) { if (window.console) console.error(e); } try { snapCam(); } catch (e) {} },
     get L() { return {}; }, get W() { return W; }, get H() { return H; }, get SC() { return SC; }, get cam() { return cam; },
-    opetCount: () => OPETS.size, zoomLive, zoomEnd, zoomRange, get zoom() { return zoomC; }, get zoomTarget() { return zoomT; },
+    opetCount: () => OPETS.size, zoomLive, zoomEnd, zoomRange, setFov, get fov() { return clampFov(PA.G.state.set.fov || 70); }, get zoom() { return zoomC; }, get zoomTarget() { return zoomT; },
     toScreen(wx, wy) { const r = cv.getBoundingClientRect(), k = r.width / W; return { x: r.left + (wx - cam.x) * k, y: r.top + (wy - cam.y) * k }; },
     shake(t) { shake = Math.max(shake, t || 0.5); },
     startCatch(item) {
@@ -11976,7 +12387,18 @@ PA.UI = (function () {
     b.appendChild(sel('autoSell', 'Jual otomatis', [[-1, 'Tidak'], [0, 'Sampah'], [1, '≤ Common'], [2, '≤ Uncommon'], [3, '≤ Rare']], 'Ikan biasa langsung dijual (ikan baru & bermutasi tetap ditampilkan).'));
     b.appendChild(sw('skipCard', 'Lewati kartu ikan biasa', 'Kartu hanya muncul untuk Rare ke atas, ikan baru, atau mutasi.'));
     b.appendChild(sel('scale', 'Ukuran pixel', [[0, 'Otomatis'], [2, '2×'], [3, '3×'], [4, '4×'], [5, '5×'], [6, '6×']], 'Perbesar jika layar terlalu kecil.', () => PA.Render.resize()));
-    b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Zoom kamera', h('small', null, 'Cubit 2 jari di layar untuk zoom. Tombol ini mengembalikan ke ukuran awal.')), h('button', { class: 'btn sm', onclick: () => { PA.Render.zoomLive(1, false); toast('Zoom dikembalikan', 'good'); } }, 'Reset')));
+    {
+      const curFov = Math.max(50, Math.min(110, Math.round(set.fov || 70)));
+      const fTag = h('b', { style: 'min-width:34px;text-align:right;font-variant-numeric:tabular-nums' }, curFov >= 110 ? 'Pro' : String(curFov));
+      const fInp = h('input', { type: 'range', min: 50, max: 110, step: 5, value: curFov, style: 'flex:1;max-width:140px',
+        oninput: (e) => { const v = +e.target.value; fTag.textContent = v >= 110 ? 'Pro' : String(v); set.fov = v; PA.Render.setFov(v); },
+        onchange: (e) => { const v = +e.target.value; set.fov = v; PA.Render.setFov(v); G.save(); }
+      });
+      b.appendChild(h('div', { class: 'setrow' },
+        h('div', { class: 'lab' }, 'FOV (Bidang Pandang)', h('small', null, 'Stabil tanpa zoom in/out. 70 = Normal, 110 = Quake Pro.')),
+        h('div', { class: 'row', style: 'align-items:center;gap:6px;flex:1;justify-content:flex-end' }, fInp, fTag,
+          h('button', { class: 'btn sm', onclick: () => { set.fov = 70; fInp.value = 70; fTag.textContent = '70'; PA.Render.setFov(70); G.save(); toast('FOV: 70 (Normal)', 'good'); } }, 'Reset'))));
+    }
     settingsData(b);
   }
   function settingsData(b) {
@@ -12878,7 +13300,18 @@ PA.Cloud = (function () {
       b.appendChild(tg('comfort', 'Mode nyaman mata', 'Warna lebih lembut dan sedikit lebih redup.', apply));
       b.appendChild(tg('chatShow', 'Tampilkan chat di layar', 'Dock chat Pulau/Global di kiri bawah.', apply));
       b.appendChild(sel('scale', 'Ukuran pixel', [[0, 'Otomatis'], [2, '2×'], [3, '3×'], [4, '4×'], [5, '5×'], [6, '6×']], 'Perbesar jika layar terlalu kecil.', () => PA.Render.resize()));
-      b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Zoom kamera', h('small', null, 'Cubit 2 jari di layar untuk zoom.')), h('button', { class: 'btn sm', onclick: () => { PA.Render.zoomLive(1, false); toast('Zoom dikembalikan', 'good'); } }, 'Reset')));
+      {
+        const curFov = Math.max(50, Math.min(110, Math.round(set.fov || 70)));
+        const fTag = h('b', { style: 'min-width:34px;text-align:right;font-variant-numeric:tabular-nums' }, curFov >= 110 ? 'Pro' : String(curFov));
+        const fInp = h('input', { type: 'range', min: 50, max: 110, step: 5, value: curFov, style: 'flex:1;max-width:140px',
+          oninput: (e) => { const v = +e.target.value; fTag.textContent = v >= 110 ? 'Pro' : String(v); set.fov = v; PA.Render.setFov(v); },
+          onchange: (e) => { const v = +e.target.value; set.fov = v; PA.Render.setFov(v); G.save(); }
+        });
+        b.appendChild(h('div', { class: 'setrow' },
+          h('div', { class: 'lab' }, 'FOV (Bidang Pandang)', h('small', null, 'Stabil tanpa zoom in/out. 70 = Normal, 110 = Quake Pro.')),
+          h('div', { class: 'row', style: 'align-items:center;gap:6px;flex:1;justify-content:flex-end' }, fInp, fTag,
+            h('button', { class: 'btn sm', onclick: () => { set.fov = 70; fInp.value = 70; fTag.textContent = '70'; PA.Render.setFov(70); G.save(); toast('FOV: 70 (Normal)', 'good'); } }, 'Reset'))));
+      }
       b.appendChild(h('div', { class: 'sect' }, 'Tata letak HUD'));
       b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Atur HUD', h('small', null, 'Geser & ubah ukuran hotbar, tas, joystick, tombol aksi, chat, dan lainnya.')), h('button', { class: 'btn sm cta', onclick: () => PA.Hud.edit(true) }, 'Atur')));
       b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Kembalikan tata letak'), h('button', { class: 'btn sm', onclick: () => { PA.Hud.resetLayout(); U.refresh(); } }, 'Reset')));
@@ -18261,7 +18694,7 @@ PA.Sail = (function () {
   const PA = window.PA, G = PA.G;
   const P = (PA.Perf = {});
   const LV = [
-    { n: 'Hemat', cap: 240000, qMax: 1, hd: true, hdDpr: 0.65, epx: 0, parts: 0.25, cosFps: 2, fps: 60, fx: false, gu: 1, sm: '' },
+    { n: 'Hemat', cap: 240000, qMax: 1, hd: false, hdDpr: 0.65, epx: 0, parts: 0.25, cosFps: 2, fps: 60, fx: false, gu: 1, sm: '' },
     { n: 'Sedang', cap: 380000, qMax: 1, hd: true, hdDpr: 0.75, epx: 0, parts: 0.45, cosFps: 4, fps: 60, fx: true, gu: 1, sm: '' },
     { n: 'HD', cap: 1400000, qMax: 2, hd: true, hdDpr: 1.25, epx: 1, parts: 0.85, cosFps: 8, fps: 60, fx: true, gu: 2, sm: 'low' },
   ];
@@ -18991,24 +19424,7 @@ PA.Sail = (function () {
     on(sc, 'pointermove', (e) => { if (e.pointerType === 'mouse') { mouseXY = { x: e.clientX, y: e.clientY }; mouseT = performance.now(); } });
     on(sc, 'pointerdown', (e) => { if (e.pointerType !== 'mouse') return; e.preventDefault(); mouseXY = { x: e.clientX, y: e.clientY }; mouseT = performance.now(); updateInput(); if (Play.inp.aimOn) Play.setAim(Math.atan2(Play.inp.ay, Play.inp.ax)); press(); });
     ['pointerup', 'pointercancel'].forEach((ev) => on(sc, ev, (e) => { if (e.pointerType === 'mouse') release(); }));
-    // zoom kamera: cubit 2 jari (layar sentuh) dan scroll mouse / cubit trackpad (PC)
-    const RZ = PA.Render, tp = new Map(); let pz = null;
-    const pdist = () => { const a = Array.from(tp.values()); return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
-    on(sc, 'pointerdown', (e) => {
-      if (e.pointerType === 'mouse' || blocked()) return;
-      tp.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (tp.size === 2) { pz = { d: Math.max(24, pdist()), z: RZ.zoomTarget }; RZ.zoomLive(pz.z, true); }
-    });
-    on(sc, 'pointermove', (e) => {
-      const t = tp.get(e.pointerId); if (!t) return; t.x = e.clientX; t.y = e.clientY;
-      if (pz && tp.size >= 2) { e.preventDefault(); RZ.zoomLive(pz.z * pdist() / pz.d, true); }
-    });
-    ['pointerup', 'pointercancel'].forEach((ev) => on(sc, ev, (e) => { if (!tp.delete(e.pointerId)) return; if (tp.size < 2 && pz) { pz = null; RZ.zoomEnd(); } }));
-    window.addEventListener('wheel', (e) => {
-      if (blocked() || !(e.target === sc || (e.target && e.target.closest && e.target.closest('#hud') === null))) return;
-      e.preventDefault();
-      RZ.zoomLive(RZ.zoomTarget * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.03 : e.ctrlKey ? 0.012 : 0.0016)), false);
-    }, { passive: false });
+    // zoom cubit / scroll dinonaktifkan — gunakan slider FOV di Pengaturan agar kamera stabil
     window.addEventListener('blur', () => { down = false; for (const k in keys) keys[k] = false; });
     window.addEventListener('keydown', (e) => {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
