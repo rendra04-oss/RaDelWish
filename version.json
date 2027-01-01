@@ -1,6 +1,6 @@
 {
-  "build": 91,
-  "name": "4.21.1",
+  "build": 96,
+  "name": "4.21.6",
   "file": "dist/radelwish-mania.html",
-  "notes": "Animasi joran Power 7+ bertingkat (Low/Medium/Max), judul & info animasi berwarna di kartu joran, Magic Circles & PVFX spritesheets"
+  "notes": "Integrasi hybrid Rust/WASM (js/rust_bridge.js, ABI checksum di rust/src/lib.rs, auto-copy core.wasm ke www/rust/, status Engine Inti di Pengaturan)"
 }
