@@ -1,1 +1,6 @@
-{ "build": 90, "name": "4.21.0", "file": "dist/radelwish-mania.html", "notes": "Dungeon 4 tingkat + boss, gems hanya dari dungeon, umpan per kategori, gaya hanya gacha; perbaiki Pulau Api gagal digambar, notif ikan, kartu tangkapan, foto profil, tombol developer" }
+{
+  "build": 91,
+  "name": "4.21.1",
+  "file": "dist/radelwish-mania.html",
+  "notes": "Animasi joran Power 7+ bertingkat (Low/Medium/Max), judul & info animasi berwarna di kartu joran, Magic Circles & PVFX spritesheets"
+}
