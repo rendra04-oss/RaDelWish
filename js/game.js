@@ -24,7 +24,7 @@
       quests: { day: '', list: [] },
       aq: [], aqSlots: 4, aqLast: Date.now(), aqTheme: 'klasik', aqThemes: ['klasik'],
       char: 'cowok', look: null, outfits: [], pet: 'oren', pets: ['oren'], found: {}, pos: null, boats: [], boat: '', wv: 0, sailed: 0,
-      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, scale: 0, zoom: 1, autoHot: true, gfx: 'auto', fps: 60, parts: true, wanim: true, chatShow: true },
+      set: { music: 0.5, sfx: 0.8, comfort: false, reduceFx: false, vibrate: true, autoSell: -1, skipCard: false, scale: 0, zoom: 1, fov: 70, autoHot: true, gfx: 'auto', fps: 60, parts: true, wanim: true, chatShow: true },
       hud: {}, daily: { day: '', got: 0 }, cos: { hat: '', back: '', aura: '' }, cosOwn: [], title: 'pemula',
       seenTut: false,
     };

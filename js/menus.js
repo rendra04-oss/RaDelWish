@@ -540,7 +540,18 @@ PA.UI = (function () {
     b.appendChild(sel('autoSell', 'Jual otomatis', [[-1, 'Tidak'], [0, 'Sampah'], [1, '≤ Common'], [2, '≤ Uncommon'], [3, '≤ Rare']], 'Ikan biasa langsung dijual (ikan baru & bermutasi tetap ditampilkan).'));
     b.appendChild(sw('skipCard', 'Lewati kartu ikan biasa', 'Kartu hanya muncul untuk Rare ke atas, ikan baru, atau mutasi.'));
     b.appendChild(sel('scale', 'Ukuran pixel', [[0, 'Otomatis'], [2, '2×'], [3, '3×'], [4, '4×'], [5, '5×'], [6, '6×']], 'Perbesar jika layar terlalu kecil.', () => PA.Render.resize()));
-    b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Zoom kamera', h('small', null, 'Cubit 2 jari di layar untuk zoom. Tombol ini mengembalikan ke ukuran awal.')), h('button', { class: 'btn sm', onclick: () => { PA.Render.zoomLive(1, false); toast('Zoom dikembalikan', 'good'); } }, 'Reset')));
+    {
+      const curFov = Math.max(50, Math.min(110, Math.round(set.fov || 70)));
+      const fTag = h('b', { style: 'min-width:34px;text-align:right;font-variant-numeric:tabular-nums' }, curFov >= 110 ? 'Pro' : String(curFov));
+      const fInp = h('input', { type: 'range', min: 50, max: 110, step: 5, value: curFov, style: 'flex:1;max-width:140px',
+        oninput: (e) => { const v = +e.target.value; fTag.textContent = v >= 110 ? 'Pro' : String(v); set.fov = v; PA.Render.setFov(v); },
+        onchange: (e) => { const v = +e.target.value; set.fov = v; PA.Render.setFov(v); G.save(); }
+      });
+      b.appendChild(h('div', { class: 'setrow' },
+        h('div', { class: 'lab' }, 'FOV (Bidang Pandang)', h('small', null, 'Stabil tanpa zoom in/out. 70 = Normal, 110 = Quake Pro.')),
+        h('div', { class: 'row', style: 'align-items:center;gap:6px;flex:1;justify-content:flex-end' }, fInp, fTag,
+          h('button', { class: 'btn sm', onclick: () => { set.fov = 70; fInp.value = 70; fTag.textContent = '70'; PA.Render.setFov(70); G.save(); toast('FOV: 70 (Normal)', 'good'); } }, 'Reset'))));
+    }
     settingsData(b);
   }
   function settingsData(b) {

@@ -929,11 +929,78 @@ PA.Render = (function () {
     } else { ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(fishHD(fr), -spr.w / 2, -spr.h / 2, spr.w, spr.h); ctx.imageSmoothingEnabled = false; }
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  function lineTo(x0, y0, x1, y1, sag, col, a) {
-    ctx.globalAlpha = a; ctx.fillStyle = col;
-    const n = Math.max(6, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
-    for (let i = 0; i <= n; i++) { const t = i / n; ctx.fillRect(Math.round(lerp(x0, x1, t)), Math.round(lerp(y0, y1, t) + Math.sin(Math.PI * t) * sag), 1, 1); }
-    ctx.globalAlpha = 1;
+  /* tali pancing cepat: 1 stroke bezier (ganti 100-250x fillRect per frame -> FPS jauh lebih stabil) */
+  function lineTo(x0, y0, x1, y1, sag, col, a, lw) {
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw || 1.15;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo((x0 + x1) * 0.5, (y0 + y1) * 0.5 + sag * 1.35, x1, y1);
+    ctx.stroke();
+    ctx.restore();
+  }
+  /* tali elektrik berpilin putih-cyan saat tarik/reel & getar ringan saat gigit (tanpa shadowBlur) */
+  function drawReelLine(x0, y0, x1, y1, tense, col, isBite) {
+    const dx = x1 - x0, dy = y1 - y0, ln = Math.hypot(dx, dy) || 1;
+    const nx = -dy / ln, ny = dx / ln;
+    const segs = 14;
+    const amp = isBite ? 1.8 : (tense ? 4.4 : 2.8);
+    const freq = isBite ? 3.5 : (tense ? 6.5 : 4.5);
+    const spd = isBite ? 24 : (tense ? 22 : 13);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // 1) aura cyan lembut (1 path, tanpa shadowBlur)
+    ctx.globalAlpha = isBite ? 0.35 : (tense ? 0.62 : 0.42);
+    ctx.strokeStyle = col || '#72eeff';
+    ctx.lineWidth = tense ? 2.9 : 2.1;
+    ctx.beginPath();
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs, env = Math.sin(Math.PI * t);
+      const w = (Math.sin(t * freq * 3.14159 - TT * spd) * 0.72 + Math.sin(t * freq * 6.28318 + TT * (spd * 0.85)) * 0.28) * amp * env;
+      const sx = x0 + dx * t + nx * w, sy = y0 + dy * t + ny * w + env * (tense ? 0.5 : 1.3);
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+    // 2) inti putih tajam di atasnya (berlawanan fase sedikit biar efek spiral hidup)
+    ctx.globalAlpha = 0.96;
+    ctx.strokeStyle = tense ? '#ffffff' : (isBite ? '#fff6c8' : '#e8fbff');
+    ctx.lineWidth = tense ? 1.25 : 1.05;
+    ctx.beginPath();
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs, env = Math.sin(Math.PI * t);
+      const w = Math.sin(t * freq * 3.14159 - TT * spd + 0.55) * amp * 0.75 * env;
+      const sx = x0 + dx * t + nx * w, sy = y0 + dy * t + ny * w + env * (tense ? 0.5 : 1.3);
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  /* cipratan air ringan di sekitar pelampung saat tarik/reel (nol alokasi) */
+  function drawReelSplash(px, py, tense) {
+    const p1 = (TT * (tense ? 3.2 : 2.1)) % 1;
+    const p2 = (TT * (tense ? 3.2 : 2.1) + 0.5) % 1;
+    ctx.save();
+    ctx.strokeStyle = tense ? '#e6fcff' : '#c8efff';
+    ctx.lineWidth = 1.1;
+    ctx.globalAlpha = (1 - p1) * 0.72;
+    ctx.beginPath(); ctx.ellipse(px, py + 1, 5 + p1 * (tense ? 14 : 9), 2 + p1 * (tense ? 5 : 3.2), 0, 0, 6.2832); ctx.stroke();
+    ctx.globalAlpha = (1 - p2) * 0.58;
+    ctx.beginPath(); ctx.ellipse(px, py + 1, 4 + p2 * (tense ? 12 : 8), 1.6 + p2 * (tense ? 4.2 : 2.8), 0, 0, 6.2832); ctx.stroke();
+    // 4 titik percikan kecil memantul
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 4; i++) {
+      const ph = (TT * (tense ? 4.5 : 3.0) + i * 0.25) % 1;
+      const ang = (i * 1.5708) + TT * 1.4;
+      const rx = px + Math.cos(ang) * (4 + ph * (tense ? 9 : 6));
+      const ry = py - Math.sin(ph * 3.14159) * (tense ? 8 : 5) + 1;
+      ctx.globalAlpha = (1 - ph) * 0.85;
+      ctx.fillRect(Math.round(rx), Math.round(ry), tense ? 2 : 1.5, tense ? 2 : 1.5);
+    }
+    ctx.restore();
   }
   const RODV = [[0.5, 0.5], [-0.5, -0.85], [-0.95, -0.35], [0.95, -0.35]];
   function rodAngle(P, fs, rod) {
@@ -1084,8 +1151,15 @@ PA.Render = (function () {
       drawRibbonTrail(rodTrail, dt, trailCol, '#ffffff', 2.6);
     }
     const tense = st === 'reel' && fs.reel && fs.reel.inside;
-    lineTo(tip.x, tip.y, px, py - 1, st === 'wait' ? 4 : st === 'bite' ? 1.5 : tense ? 0.4 : 1.2, st === 'reel' ? (tense ? '#ffffff' : '#ffd2a0') : '#e6eef0', 0.9);
-    bobberDraw(px, py, st === 'bite' ? 2 + Math.sin(TT * 30) : st === 'wait' ? Math.sin(TT * 2.2) * 0.8 : 1);
+    if (st === 'reel') {
+      drawReelLine(tip.x, tip.y, px, py - 1, tense, tense ? '#72eeff' : (trailCol || '#9ae8ff'), false);
+      drawReelSplash(px, py, tense);
+    } else if (st === 'bite') {
+      drawReelLine(tip.x, tip.y, px, py - 1, false, '#ffe27a', true);
+    } else {
+      lineTo(tip.x, tip.y, px, py - 1, 4, '#e6eef0', 0.9, 1.1);
+    }
+    bobberDraw(px, py, st === 'bite' ? 2 + Math.sin(TT * 30) : st === 'wait' ? Math.sin(TT * 2.2) * 0.8 : (tense ? 1.5 + Math.sin(TT * 26) * 0.6 : 1));
     if (fs.usedBait && st === 'wait') { const bc = PA.baitCanvas(fs.usedBait); ctx.globalAlpha = 0.75; ctx.drawImage(bc, Math.round(px + 4), Math.round(py + 1), Math.round(bc.width * 0.5), Math.round(bc.height * 0.5)); ctx.globalAlpha = 1; }
     if (st === 'wait' || st === 'bite') baitFx(dt, b, px, py, fs.usedBait && D.BI[fs.usedBait], st);
     if (st === 'bite') {
@@ -1355,6 +1429,8 @@ PA.Render = (function () {
     const auto = vw >= vh ? Math.round(vh / 195) : Math.round(vw / 210);
     return user ? Math.max(1, Math.min(user, 8)) : Math.max(2, Math.min(auto, 8));
   }
+  const clampFov = (v) => Math.max(50, Math.min(110, Math.round(Number(v) || 70)));
+  const fovToZoom = (v) => 70 / clampFov(v);
   function zoomRange() { // zoom-out terjauh dibatasi (±960×640 px dunia)
     const b = baseScale(), d = dprNow(), vw = window.innerWidth, vh = window.innerHeight;
     const full = Math.max(0.5, vw / 960, vh / 640); // zoom-out terjauh: ±960×640 px dunia (tidak terlalu jauh)
@@ -1377,21 +1453,24 @@ PA.Render = (function () {
     cv.style.width = W * SC + 'px'; cv.style.height = H * SC + 'px'; cv.style.imageRendering = SC < 1.5 ? 'auto' : '';
     if (hd) { hdOn = !!hg && LVp.hd; hd.style.display = hdOn ? '' : 'none'; const d = Math.min(dprNow(), LVp.hdDpr || 1), pw = Math.round(W * SC * d), ph = Math.round(H * SC * d); if (hd.width !== pw || hd.height !== ph) { hd.width = pw; hd.height = ph; } hd.style.width = W * SC + 'px'; hd.style.height = H * SC + 'px'; }
   }
-  function resize() { zoomT = clampZ(zoomT); applyScale(true); }
-  function zoomLive(z, hold) { zoomT = clampZ(z); zoomIdle = 0.25; if (hold) pinching = true; }
-  function zoomEnd() { pinching = false; zoomIdle = 0; }
-  function stepZoom(dt) {
-    if (!pinching && zoomIdle > 0) zoomIdle -= dt;
-    if (!pinching && zoomIdle <= 0) { const sn = snapZoom(zoomT); if (sn !== zoomT) zoomT = sn; }
-    if (zoomC !== zoomT) { const k = Math.min(1, dt * (pinching ? 28 : 14)); zoomC += (zoomT - zoomC) * k; if (Math.abs(zoomT - zoomC) < 0.002) zoomC = zoomT; applyScale(false); }
-    else if (!pinching && zoomIdle <= 0 && Math.abs(zoomT - zoomSaved) > 0.001) { zoomSaved = zoomT; try { PA.G.state.set.zoom = +zoomT.toFixed(3); PA.G.save(); } catch (e) { /* abaikan */ } }
+  function setFov(v) {
+    const f = clampFov(v);
+    try { PA.G.state.set.fov = f; } catch (e) { /* abaikan */ }
+    zoomC = zoomT = zoomSaved = clampZ(fovToZoom(f));
+    try { PA.G.state.set.zoom = +zoomT.toFixed(3); } catch (e) { /* abaikan */ }
+    applyScale(true);
+    return f;
   }
+  function resize() { zoomC = zoomT = clampZ(fovToZoom(PA.G.state.set.fov || 70)); applyScale(true); }
+  function zoomLive() { /* zoom cubit/scroll dinonaktifkan — pakai FOV di Pengaturan */ }
+  function zoomEnd() { pinching = false; zoomIdle = 0; }
+  function stepZoom() { /* terkunci ke FOV agar kamera stabil & bebas lag */ }
   function init(canvas) {
     cv = canvas;
     try {
       if (PA.RodHD) { hd = document.createElement('canvas'); hd.id = 'hdfx'; hd.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;image-rendering:auto'; cv.parentNode.insertBefore(hd, cv.nextSibling); hg = hd.getContext('2d'); hdOn = !!hg; }
     } catch (e) { hd = null; hg = null; hdOn = false; }
-    prepWater(); zoomC = zoomT = zoomSaved = clampZ(+PA.G.state.set.zoom || 1); resize(); snapCam();
+    prepWater(); zoomC = zoomT = zoomSaved = clampZ(fovToZoom(PA.G.state.set.fov || 70)); resize(); snapCam();
     window.addEventListener('resize', resize);
   }
   function snapCam() { camTarget(); camF.x = camTx; camF.y = camTy; cam.x = Math.round(camF.x); cam.y = Math.round(camF.y); }
@@ -1614,7 +1693,7 @@ PA.Render = (function () {
     fishHD: (fr) => fishHD(fr),
     reloadWorld() { clearChunks(); try { prepWater(); } catch (e) { if (window.console) console.error(e); } try { snapCam(); } catch (e) {} },
     get L() { return {}; }, get W() { return W; }, get H() { return H; }, get SC() { return SC; }, get cam() { return cam; },
-    opetCount: () => OPETS.size, zoomLive, zoomEnd, zoomRange, get zoom() { return zoomC; }, get zoomTarget() { return zoomT; },
+    opetCount: () => OPETS.size, zoomLive, zoomEnd, zoomRange, setFov, get fov() { return clampFov(PA.G.state.set.fov || 70); }, get zoom() { return zoomC; }, get zoomTarget() { return zoomT; },
     toScreen(wx, wy) { const r = cv.getBoundingClientRect(), k = r.width / W; return { x: r.left + (wx - cam.x) * k, y: r.top + (wy - cam.y) * k }; },
     shake(t) { shake = Math.max(shake, t || 0.5); },
     startCatch(item) {

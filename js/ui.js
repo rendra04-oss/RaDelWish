@@ -182,24 +182,7 @@
     on(sc, 'pointermove', (e) => { if (e.pointerType === 'mouse') { mouseXY = { x: e.clientX, y: e.clientY }; mouseT = performance.now(); } });
     on(sc, 'pointerdown', (e) => { if (e.pointerType !== 'mouse') return; e.preventDefault(); mouseXY = { x: e.clientX, y: e.clientY }; mouseT = performance.now(); updateInput(); if (Play.inp.aimOn) Play.setAim(Math.atan2(Play.inp.ay, Play.inp.ax)); press(); });
     ['pointerup', 'pointercancel'].forEach((ev) => on(sc, ev, (e) => { if (e.pointerType === 'mouse') release(); }));
-    // zoom kamera: cubit 2 jari (layar sentuh) dan scroll mouse / cubit trackpad (PC)
-    const RZ = PA.Render, tp = new Map(); let pz = null;
-    const pdist = () => { const a = Array.from(tp.values()); return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
-    on(sc, 'pointerdown', (e) => {
-      if (e.pointerType === 'mouse' || blocked()) return;
-      tp.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (tp.size === 2) { pz = { d: Math.max(24, pdist()), z: RZ.zoomTarget }; RZ.zoomLive(pz.z, true); }
-    });
-    on(sc, 'pointermove', (e) => {
-      const t = tp.get(e.pointerId); if (!t) return; t.x = e.clientX; t.y = e.clientY;
-      if (pz && tp.size >= 2) { e.preventDefault(); RZ.zoomLive(pz.z * pdist() / pz.d, true); }
-    });
-    ['pointerup', 'pointercancel'].forEach((ev) => on(sc, ev, (e) => { if (!tp.delete(e.pointerId)) return; if (tp.size < 2 && pz) { pz = null; RZ.zoomEnd(); } }));
-    window.addEventListener('wheel', (e) => {
-      if (blocked() || !(e.target === sc || (e.target && e.target.closest && e.target.closest('#hud') === null))) return;
-      e.preventDefault();
-      RZ.zoomLive(RZ.zoomTarget * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.03 : e.ctrlKey ? 0.012 : 0.0016)), false);
-    }, { passive: false });
+    // zoom cubit / scroll dinonaktifkan — gunakan slider FOV di Pengaturan agar kamera stabil
     window.addEventListener('blur', () => { down = false; for (const k in keys) keys[k] = false; });
     window.addEventListener('keydown', (e) => {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;

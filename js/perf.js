@@ -8,7 +8,7 @@
   const PA = window.PA, G = PA.G;
   const P = (PA.Perf = {});
   const LV = [
-    { n: 'Hemat', cap: 240000, qMax: 1, hd: true, hdDpr: 0.65, epx: 0, parts: 0.25, cosFps: 2, fps: 60, fx: false, gu: 1, sm: '' },
+    { n: 'Hemat', cap: 240000, qMax: 1, hd: false, hdDpr: 0.65, epx: 0, parts: 0.25, cosFps: 2, fps: 60, fx: false, gu: 1, sm: '' },
     { n: 'Sedang', cap: 380000, qMax: 1, hd: true, hdDpr: 0.75, epx: 0, parts: 0.45, cosFps: 4, fps: 60, fx: true, gu: 1, sm: '' },
     { n: 'HD', cap: 1400000, qMax: 2, hd: true, hdDpr: 1.25, epx: 1, parts: 0.85, cosFps: 8, fps: 60, fx: true, gu: 2, sm: 'low' },
   ];
