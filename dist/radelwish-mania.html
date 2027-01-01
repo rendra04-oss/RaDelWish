@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=82;window.PA_BUILD=BUILD;window.PA_VERSION='4.20.7';
+(function(){var BUILD=83;window.PA_BUILD=BUILD;window.PA_VERSION='4.20.8';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -1472,6 +1472,23 @@ input.vx-in:disabled { opacity: .45; }
 @media (max-width: 560px) {
   .gsplit { grid-template-columns: 1fr; }
 }
+
+
+/* === Profile Setup & Upload Foto Profil (v4.20.8) === */
+#pface { position: relative; overflow: hidden; }
+#pface img.pfp-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; image-rendering: auto; }
+.pp-ov { position: fixed; inset: 0; z-index: 9998; background: rgba(20, 16, 10, .62); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.pp-card { width: min(26rem, 100%); padding: .95rem 1rem 1rem; background: #fff8e7 !important; border: 2.5px solid #d8c6a3 !important; border-radius: 22px !important; display: flex; flex-direction: column; gap: .6rem; color: #3e3123; }
+.pp-card h3 { margin: 0; font-size: 1.15rem; text-align: center; }
+.pp-top { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; align-items: center; background: #f3e7c8; padding: .6rem; border-radius: 14px; border: 1.5px solid #e0d1b1; }
+.pp-pfpwrap, .pp-avwrap { display: flex; flex-direction: column; align-items: center; gap: .35rem; }
+.pp-prev { width: 4.1rem; height: 4.1rem; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.22); background: #e8dcc0; image-rendering: auto; }
+.pp-avcv { width: 3.8rem; height: 3.8rem; border-radius: 12px; background: #fff; border: 2px solid #d8c6a3; }
+.pp-avbtns { display: flex; gap: .3rem; }
+.pp-avbtns .btn { font-size: .72rem; padding: .2rem .45rem; }
+.pp-lbl { display: flex; flex-direction: column; gap: .2rem; font-size: .78rem; font-weight: 800; }
+.pp-in { width: 100%; padding: .42rem .65rem; border-radius: 10px; border: 1.5px solid #d8c6a3; background: #fff; color: #3e3123; font: 700 .88rem var(--font); }
+.pp-foot { display: flex; justify-content: flex-end; gap: .45rem; margin-top: .2rem; }
 
 </style>
 </head>
@@ -7135,8 +7152,8 @@ PA.Net = (function () {
      Avatar anime lama sudah dihapus. Id lamanya dipetakan ke cowok/cewek (D.LEGACY) supaya save lama dan pemain
      yang belum update tetap tampil wajar. es = gaya mata (0 tajam, 1 imut). */
   D.CHARS = [
-    { id: 'cowok', n: 'Cowok', type: 'dasar', custom: true, g: 'm', es: 0, d: 'Avatar cowok. Atur kulit, rambut, dan mata di Lemari, lalu padukan baju, celana, sepatu, dan aksesori sesukamu.', skin: '#f0cfb0', hair: '#2a2420', hair2: '#5a4a40', eye: '#4a3020', style: 'short', top: '#e8ecf4', top2: '#c8d0e0', bottom: '#3a4258', shoes: '#4a3a30', legs: 'long', accent: '#5a8ae8', acc: [] },
-    { id: 'cewek', n: 'Cewek', type: 'dasar', custom: true, g: 'f', es: 1, d: 'Avatar cewek. Atur kulit, rambut, dan mata di Lemari, lalu padukan baju, rok atau celana, sepatu, dan aksesori sesukamu.', skin: '#ffe3d0', hair: '#5a3a2a', hair2: '#8a6448', eye: '#3a78d8', style: 'long', top: '#f8dcea', top2: '#ffffff', bottom: '#6a7ac0', shoes: '#8a5a4a', legs: 'skirt', accent: '#ff7aa8', acc: [], blush: true },
+    { id: 'cowok', n: 'Cowok', type: 'dasar', custom: true, g: 'm', es: 0, d: 'Avatar cowok unik Pulau Pemula. Atur kulit, rambut, mata, dan foto profil sesukamu.', skin: '#f0cfb0', hair: '#3c2b1f', hair2: '#6b4d37', eye: '#3a2c20', style: 'messy', top: '#3b8c6e', top2: '#64c29e', bottom: '#2d3b4e', shoes: '#6c482d', legs: 'long', accent: '#f0c050', acc: [] },
+    { id: 'cewek', n: 'Cewek', type: 'dasar', custom: true, g: 'f', es: 1, d: 'Avatar cewek baju biru Pulau Pemula. Atur kulit, rambut, mata, dan foto profil sesukamu.', skin: '#ffe3d0', hair: '#5a3a2a', hair2: '#8a6448', eye: '#3a78d8', style: 'long', top: '#4e8fe0', top2: '#9acbff', bottom: '#2e4e7a', shoes: '#7a523c', legs: 'skirt', accent: '#7cb8ff', acc: [], blush: true },
   ];
   D.LEGACY = {
     mimi: { g: 'cewek', skin: '#ffe3d0', hair: '#ff9ec8', eye: '#e0508c', style: 'twin', es: 1 },
@@ -18824,7 +18841,20 @@ PA.Sail = (function () {
     setText('locname', G.area ? G.area.name : '');
     setText('clock', G.fmtClock());
     setSrc('wicon', PA.iconURL({ rain: 'rain', snow: 'snow', storm: 'storm', sakura: 'sakura', heat: 'heat' }[G.env.weather] || (G.isNight() ? 'moon' : 'sun')));
-    const cs0 = PA.Cosm && PA.Cosm.self(), ck = PA.charKey(s.char, cs0); if (lastCharId !== ck) { lastCharId = ck; const c = $('pface').querySelector('canvas'), x = c.getContext('2d'); x.clearRect(0, 0, 22, 20); try { x.drawImage(PA.charPortrait(s.char, cs0), 0, 0); } catch (e) { /* abaikan */ } }
+    const pfEl = $('pface'), pfKey = (s.pfp ? 'pfp:' + s.pfp.slice(-18) : '') + '|' + PA.charKey(s.char, PA.Cosm && PA.Cosm.self());
+    if (lastCharId !== pfKey && pfEl) {
+      lastCharId = pfKey;
+      const cv = pfEl.querySelector('canvas');
+      let im = pfEl.querySelector('img.pfp-img');
+      if (s.pfp) {
+        if (!im) { im = h('img', { class: 'pfp-img', alt: 'foto' }); pfEl.appendChild(im); }
+        im.src = s.pfp; im.style.display = 'block';
+        if (cv) cv.style.display = 'none';
+      } else {
+        if (im) im.style.display = 'none';
+        if (cv) { cv.style.display = ''; const x = cv.getContext('2d'); x.clearRect(0, 0, 22, 20); try { x.drawImage(PA.charPortrait(s.char, PA.Cosm && PA.Cosm.self()), 0, 0); } catch (e) { /* abaikan */ } }
+      }
+    }
     PA.Hud.update();
     // tombol aksi + status
     const st = fs.st, inRoom = Play.mode === 'aq', Hd = PA.Hud, sel = !inRoom && Hd.fishSel();
@@ -19304,6 +19334,74 @@ PA.Sail = (function () {
     window.PAGAME = { G, D, U, Play, Render: PA.Render, World: PA.World };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+  /* ---------- Setup Profil & Avatar Awal + Upload Foto Profil (96x96 WebP/JPEG kecil) ---------- */
+  U.openProfileSetup = function () {
+    const s = S();
+    if ($('ppsetup')) return;
+    let pickChar = (s.char === 'cowok' || s.char === 'cewek') ? s.char : 'cewek';
+    let pickPfp = s.pfp || '';
+    const nameIn = h('input', { class: 'pp-in', type: 'text', maxlength: 18, value: s.name || 'Pemancing', placeholder: 'Nama pemain…' });
+    const bioIn = h('input', { class: 'pp-in', type: 'text', maxlength: 60, value: s.bio || '', placeholder: 'Bio singkat (opsional)…' });
+    const pfpPrev = h('img', { class: 'pp-prev', src: pickPfp || PA.portraitURL(pickChar), alt: 'preview' });
+    const avPrev = h('canvas', { width: 48, height: 48, class: 'pp-avcv' });
+    const drawAv = () => {
+      const cx = avPrev.getContext('2d'); cx.clearRect(0, 0, 48, 48);
+      cx.imageSmoothingEnabled = false;
+      try { cx.drawImage(PA.charPortrait(pickChar), 0, 0, 22, 20, 4, 4, 40, 38); } catch (e) { /* abaikan */ }
+      if (!pickPfp) pfpPrev.src = PA.portraitURL(pickChar);
+    };
+    drawAv();
+    const fileIn = h('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const cv = document.createElement('canvas'); cv.width = 96; cv.height = 96;
+          const cx = cv.getContext('2d');
+          const m = Math.min(im.width, im.height);
+          cx.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 96, 96);
+          pickPfp = cv.toDataURL('image/jpeg', 0.72);
+          pfpPrev.src = pickPfp;
+          U.toast('Foto profil siap dipakai!', 'good');
+        };
+        im.src = rd.result;
+      };
+      rd.readAsDataURL(f);
+    } });
+    const btnF = h('button', { class: 'btn' + (pickChar === 'cewek' ? ' on' : ''), onclick: () => { pickChar = 'cewek'; btnF.classList.add('on'); btnM.classList.remove('on'); drawAv(); } }, 'Cewek (Biru)');
+    const btnM = h('button', { class: 'btn' + (pickChar === 'cowok' ? ' on' : ''), onclick: () => { pickChar = 'cowok'; btnM.classList.add('on'); btnF.classList.remove('on'); drawAv(); } }, 'Cowok');
+    const save = () => {
+      s.name = (nameIn.value || 'Pemancing').trim().slice(0, 18) || 'Pemancing';
+      s.bio = (bioIn.value || '').trim().slice(0, 60);
+      s.char = pickChar;
+      s.pfp = pickPfp;
+      s.onboarded = 1;
+      lastCharId = '';
+      G.save();
+      if ($('pname')) $('pname').textContent = s.name;
+      hud(true);
+      const ov = $('ppsetup'); if (ov) ov.remove();
+      PA.Audio.play('unlock');
+      U.toast('Profil tersimpan!', 'good');
+    };
+    const box = h('div', { id: 'ppsetup', class: 'pp-ov' },
+      h('div', { class: 'pp-card px' },
+        h('h3', null, 'Buat Profil & Avatar'),
+        h('div', { class: 'pp-top' },
+          h('div', { class: 'pp-pfpwrap' }, pfpPrev, h('button', { class: 'btn sm', onclick: () => fileIn.click() }, 'Upload Foto'), pickPfp ? h('button', { class: 'btn sm', onclick: () => { pickPfp = ''; drawAv(); } }, 'Hapus') : null, fileIn),
+          h('div', { class: 'pp-avwrap' }, avPrev, h('div', { class: 'pp-avbtns' }, btnF, btnM))),
+        h('label', { class: 'pp-lbl' }, 'Nama Pemain', nameIn),
+        h('label', { class: 'pp-lbl' }, 'Bio Singkat', bioIn),
+        h('div', { class: 'pp-foot' },
+          s.onboarded ? h('button', { class: 'btn', onclick: () => $('ppsetup').remove() }, 'Batal') : null,
+          h('button', { class: 'btn cta', onclick: save }, s.onboarded ? 'Simpan Profil' : 'Mulai Main!'))));
+    document.body.appendChild(box);
+  };
+  window.addEventListener('load', () => {
+    setTimeout(() => { try { if (S() && !S().onboarded) U.openProfileSetup(); } catch (e) { /* abaikan */ } }, 1400);
+  });
 })();
 </script>
 </body>
