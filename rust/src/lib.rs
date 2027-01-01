@@ -352,3 +352,30 @@ mod tests {
         assert!(g.fb.iter().all(|&p| p >> 24 == 0xFF));
     }
 }
+
+// ---- Tambahan ABI Hybrid JS <-> Rust (v4.21.6) ----
+static mut SCRATCH: [u8; 4096] = [0; 4096];
+
+#[no_mangle]
+pub extern "C" fn rw_abi_version() -> u32 { 2 }
+
+#[no_mangle]
+pub extern "C" fn rw_alloc(len: usize) -> *mut u8 {
+    unsafe {
+        if len <= SCRATCH.len() { SCRATCH.as_mut_ptr() } else { core::ptr::null_mut() }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn rw_hash_fnv(ptr: *const u8, len: usize) -> u32 {
+    if ptr.is_null() { return 0; }
+    let bytes = unsafe { core::slice::from_raw_parts(ptr, len) };
+    let mut h: u32 = 0x811c9dc5;
+    let mut i = 0;
+    while i < bytes.len() {
+        h ^= bytes[i] as u32;
+        h = h.wrapping_mul(0x01000193);
+        i += 1;
+    }
+    h
+}
