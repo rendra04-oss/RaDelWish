@@ -32,7 +32,20 @@
     setText('locname', G.area ? G.area.name : '');
     setText('clock', G.fmtClock());
     setSrc('wicon', PA.iconURL({ rain: 'rain', snow: 'snow', storm: 'storm', sakura: 'sakura', heat: 'heat' }[G.env.weather] || (G.isNight() ? 'moon' : 'sun')));
-    const cs0 = PA.Cosm && PA.Cosm.self(), ck = PA.charKey(s.char, cs0); if (lastCharId !== ck) { lastCharId = ck; const c = $('pface').querySelector('canvas'), x = c.getContext('2d'); x.clearRect(0, 0, 22, 20); try { x.drawImage(PA.charPortrait(s.char, cs0), 0, 0); } catch (e) { /* abaikan */ } }
+    const pfEl = $('pface'), pfKey = (s.pfp ? 'pfp:' + s.pfp.slice(-18) : '') + '|' + PA.charKey(s.char, PA.Cosm && PA.Cosm.self());
+    if (lastCharId !== pfKey && pfEl) {
+      lastCharId = pfKey;
+      const cv = pfEl.querySelector('canvas');
+      let im = pfEl.querySelector('img.pfp-img');
+      if (s.pfp) {
+        if (!im) { im = h('img', { class: 'pfp-img', alt: 'foto' }); pfEl.appendChild(im); }
+        im.src = s.pfp; im.style.display = 'block';
+        if (cv) cv.style.display = 'none';
+      } else {
+        if (im) im.style.display = 'none';
+        if (cv) { cv.style.display = ''; const x = cv.getContext('2d'); x.clearRect(0, 0, 22, 20); try { x.drawImage(PA.charPortrait(s.char, PA.Cosm && PA.Cosm.self()), 0, 0); } catch (e) { /* abaikan */ } }
+      }
+    }
     PA.Hud.update();
     // tombol aksi + status
     const st = fs.st, inRoom = Play.mode === 'aq', Hd = PA.Hud, sel = !inRoom && Hd.fishSel();
@@ -512,4 +525,72 @@
     window.PAGAME = { G, D, U, Play, Render: PA.Render, World: PA.World };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+  /* ---------- Setup Profil & Avatar Awal + Upload Foto Profil (96x96 WebP/JPEG kecil) ---------- */
+  U.openProfileSetup = function () {
+    const s = S();
+    if ($('ppsetup')) return;
+    let pickChar = (s.char === 'cowok' || s.char === 'cewek') ? s.char : 'cewek';
+    let pickPfp = s.pfp || '';
+    const nameIn = h('input', { class: 'pp-in', type: 'text', maxlength: 18, value: s.name || 'Pemancing', placeholder: 'Nama pemain…' });
+    const bioIn = h('input', { class: 'pp-in', type: 'text', maxlength: 60, value: s.bio || '', placeholder: 'Bio singkat (opsional)…' });
+    const pfpPrev = h('img', { class: 'pp-prev', src: pickPfp || PA.portraitURL(pickChar), alt: 'preview' });
+    const avPrev = h('canvas', { width: 48, height: 48, class: 'pp-avcv' });
+    const drawAv = () => {
+      const cx = avPrev.getContext('2d'); cx.clearRect(0, 0, 48, 48);
+      cx.imageSmoothingEnabled = false;
+      try { cx.drawImage(PA.charPortrait(pickChar), 0, 0, 22, 20, 4, 4, 40, 38); } catch (e) { /* abaikan */ }
+      if (!pickPfp) pfpPrev.src = PA.portraitURL(pickChar);
+    };
+    drawAv();
+    const fileIn = h('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const cv = document.createElement('canvas'); cv.width = 96; cv.height = 96;
+          const cx = cv.getContext('2d');
+          const m = Math.min(im.width, im.height);
+          cx.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 96, 96);
+          pickPfp = cv.toDataURL('image/jpeg', 0.72);
+          pfpPrev.src = pickPfp;
+          U.toast('Foto profil siap dipakai!', 'good');
+        };
+        im.src = rd.result;
+      };
+      rd.readAsDataURL(f);
+    } });
+    const btnF = h('button', { class: 'btn' + (pickChar === 'cewek' ? ' on' : ''), onclick: () => { pickChar = 'cewek'; btnF.classList.add('on'); btnM.classList.remove('on'); drawAv(); } }, 'Cewek (Biru)');
+    const btnM = h('button', { class: 'btn' + (pickChar === 'cowok' ? ' on' : ''), onclick: () => { pickChar = 'cowok'; btnM.classList.add('on'); btnF.classList.remove('on'); drawAv(); } }, 'Cowok');
+    const save = () => {
+      s.name = (nameIn.value || 'Pemancing').trim().slice(0, 18) || 'Pemancing';
+      s.bio = (bioIn.value || '').trim().slice(0, 60);
+      s.char = pickChar;
+      s.pfp = pickPfp;
+      s.onboarded = 1;
+      lastCharId = '';
+      G.save();
+      if ($('pname')) $('pname').textContent = s.name;
+      hud(true);
+      const ov = $('ppsetup'); if (ov) ov.remove();
+      PA.Audio.play('unlock');
+      U.toast('Profil tersimpan!', 'good');
+    };
+    const box = h('div', { id: 'ppsetup', class: 'pp-ov' },
+      h('div', { class: 'pp-card px' },
+        h('h3', null, 'Buat Profil & Avatar'),
+        h('div', { class: 'pp-top' },
+          h('div', { class: 'pp-pfpwrap' }, pfpPrev, h('button', { class: 'btn sm', onclick: () => fileIn.click() }, 'Upload Foto'), pickPfp ? h('button', { class: 'btn sm', onclick: () => { pickPfp = ''; drawAv(); } }, 'Hapus') : null, fileIn),
+          h('div', { class: 'pp-avwrap' }, avPrev, h('div', { class: 'pp-avbtns' }, btnF, btnM))),
+        h('label', { class: 'pp-lbl' }, 'Nama Pemain', nameIn),
+        h('label', { class: 'pp-lbl' }, 'Bio Singkat', bioIn),
+        h('div', { class: 'pp-foot' },
+          s.onboarded ? h('button', { class: 'btn', onclick: () => $('ppsetup').remove() }, 'Batal') : null,
+          h('button', { class: 'btn cta', onclick: save }, s.onboarded ? 'Simpan Profil' : 'Mulai Main!'))));
+    document.body.appendChild(box);
+  };
+  window.addEventListener('load', () => {
+    setTimeout(() => { try { if (S() && !S().onboarded) U.openProfileSetup(); } catch (e) { /* abaikan */ } }, 1400);
+  });
 })();

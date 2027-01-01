@@ -13,8 +13,8 @@
      Avatar anime lama sudah dihapus. Id lamanya dipetakan ke cowok/cewek (D.LEGACY) supaya save lama dan pemain
      yang belum update tetap tampil wajar. es = gaya mata (0 tajam, 1 imut). */
   D.CHARS = [
-    { id: 'cowok', n: 'Cowok', type: 'dasar', custom: true, g: 'm', es: 0, d: 'Avatar cowok. Atur kulit, rambut, dan mata di Lemari, lalu padukan baju, celana, sepatu, dan aksesori sesukamu.', skin: '#f0cfb0', hair: '#2a2420', hair2: '#5a4a40', eye: '#4a3020', style: 'short', top: '#e8ecf4', top2: '#c8d0e0', bottom: '#3a4258', shoes: '#4a3a30', legs: 'long', accent: '#5a8ae8', acc: [] },
-    { id: 'cewek', n: 'Cewek', type: 'dasar', custom: true, g: 'f', es: 1, d: 'Avatar cewek. Atur kulit, rambut, dan mata di Lemari, lalu padukan baju, rok atau celana, sepatu, dan aksesori sesukamu.', skin: '#ffe3d0', hair: '#5a3a2a', hair2: '#8a6448', eye: '#3a78d8', style: 'long', top: '#f8dcea', top2: '#ffffff', bottom: '#6a7ac0', shoes: '#8a5a4a', legs: 'skirt', accent: '#ff7aa8', acc: [], blush: true },
+    { id: 'cowok', n: 'Cowok', type: 'dasar', custom: true, g: 'm', es: 0, d: 'Avatar cowok unik Pulau Pemula. Atur kulit, rambut, mata, dan foto profil sesukamu.', skin: '#f0cfb0', hair: '#3c2b1f', hair2: '#6b4d37', eye: '#3a2c20', style: 'messy', top: '#3b8c6e', top2: '#64c29e', bottom: '#2d3b4e', shoes: '#6c482d', legs: 'long', accent: '#f0c050', acc: [] },
+    { id: 'cewek', n: 'Cewek', type: 'dasar', custom: true, g: 'f', es: 1, d: 'Avatar cewek baju biru Pulau Pemula. Atur kulit, rambut, mata, dan foto profil sesukamu.', skin: '#ffe3d0', hair: '#5a3a2a', hair2: '#8a6448', eye: '#3a78d8', style: 'long', top: '#4e8fe0', top2: '#9acbff', bottom: '#2e4e7a', shoes: '#7a523c', legs: 'skirt', accent: '#7cb8ff', acc: [], blush: true },
   ];
   D.LEGACY = {
     mimi: { g: 'cewek', skin: '#ffe3d0', hair: '#ff9ec8', eye: '#e0508c', style: 'twin', es: 1 },
