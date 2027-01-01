@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>RaDelWish MANIA (Rust)</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none}
+canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block}
+#stick{position:fixed;left:24px;bottom:24px;width:110px;height:110px;border-radius:50%;background:#fff3;touch-action:none}
+#nub{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:#fffa}
+#fps{position:fixed;top:4px;left:6px;color:#0f0;font:12px monospace}</style>
+<canvas id="c" width="320" height="180"></canvas><div id="stick"><div id="nub"></div></div><div id="fps"></div>
+<script>
+(async () => {
+  const W = 320, H = 180, cv = document.getElementById('c'), ctx = cv.getContext('2d', { alpha: false });
+  const { instance } = await WebAssembly.instantiateStreaming(fetch('core.wasm'));
+  const x = instance.exports; x.init(W, H);
+  const img = ctx.createImageData(W, H), KEYS = { ArrowLeft: 1, a: 1, ArrowRight: 2, d: 2, ArrowUp: 4, w: 4, ArrowDown: 8, s: 8 };
+  let bits = 0, ax = 0, ay = 0;
+  const key = (e, on) => { const b = KEYS[e.key]; if (b) { bits = on ? bits | b : bits & ~b; e.preventDefault(); } };
+  addEventListener('keydown', e => key(e, 1)); addEventListener('keyup', e => key(e, 0));
+  const st = document.getElementById('stick'), nub = document.getElementById('nub');
+  const mv = e => { const r = st.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; let dx = (t.clientX - r.left - 55) / 55, dy = (t.clientY - r.top - 55) / 55, m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } ax = dx; ay = dy; nub.style.transform = `translate(${dx * 35}px,${dy * 35}px)`; e.preventDefault(); };
+  const end = () => { ax = ay = 0; nub.style.transform = ''; };
+  st.addEventListener('pointerdown', e => { st.setPointerCapture(e.pointerId); mv(e); }); st.addEventListener('pointermove', e => { if (e.buttons || e.pressure) mv(e); }); st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+  let last = performance.now(), n = 0, acc = 0; const fpsEl = document.getElementById('fps');
+  window.__stats = { frames: 0, worst: 0 };
+  (function loop(t) {
+    const dt = t - last; last = t; x.set_input(bits, ax, ay);
+    const p = x.frame(dt); img.data.set(new Uint8ClampedArray(x.memory.buffer, p, W * H * 4)); ctx.putImageData(img, 0, 0);
+    __stats.frames++; __stats.worst = Math.max(__stats.worst, dt); acc += dt; if (++n === 30) { fpsEl.textContent = Math.round(30000 / acc) + ' fps'; n = acc = 0; }
+    requestAnimationFrame(loop);
+  })(last);
+})();
+</script>
