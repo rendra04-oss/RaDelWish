@@ -55,7 +55,19 @@
     const stat = $('status'); if (!Hd.editing) stat.style.display = msg ? '' : 'none'; stat.classList.toggle('alert', st === 'bite');
     const pw = $('power'); const showP = st === 'charge';
     if (!Hd.editing) pw.style.display = showP ? 'block' : 'none';
-    if (showP) { pw.querySelector('.fill').style.width = (fs.power * 100).toFixed(1) + '%'; pw.querySelector('.mark').style.left = `calc(${(fs.power * 100).toFixed(1)}% - 2px)`; }
+    if (showP) {
+      const pct = Math.round(fs.power * 100);
+      const tier = pct >= 96 ? ['PERFECT!', '#ffe066', 'linear-gradient(to top,#ffe066,#38d9a9)']
+        : pct > 70 ? ['ULTRA STRONG', '#69db7c', 'linear-gradient(to top,#2f9e44,#69db7c)']
+        : pct > 50 ? ['STRONG', '#ffd43b', 'linear-gradient(to top,#f08c00,#ffd43b)']
+        : pct > 30 ? ['WEAK', '#ffa94d', 'linear-gradient(to top,#e8590c,#ffa94d)']
+        : ['ULTRA WEAK', '#ff6b6b', 'linear-gradient(to top,#e03131,#ff8787)'];
+      const pf = pw.querySelector('.fill'), cap = pw.querySelector('.cap');
+      pf.style.height = pct + '%';
+      pf.style.background = tier[2];
+      pw.querySelector('.mark').style.bottom = `calc(${pct}% - 2px)`;
+      if (cap) { cap.textContent = pct + '% · ' + tier[0]; cap.style.color = tier[1]; }
+    }
     // tombol interaksi
     const n = Play.near, ib = $('inter'), show = !!n && st === 'idle' && !Play.fade && !Play.sail;
     if (!Hd.editing) ib.hidden = !show;
