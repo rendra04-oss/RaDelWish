@@ -363,11 +363,9 @@
   G.equipRod = (id) => { if (G.state.rods.includes(id)) { G.state.rod = id; return true; } return false; };
   G.buyBait = function (id, n) {
     const s = G.state, b = D.BI[id];
-    if (s.lvl < b.lvl) return 'lvl';
-    if (b.isle && PA.World && PA.World.cur !== b.isle) return 'isle';
-    const cost = b.price * n;
-    if (s.coins < cost) return 'coin';
-    s.coins -= cost; s.baits[id] = (s.baits[id] || 0) + n;
+    if (b.gems) { if ((s.gems | 0) < b.gems * n) return 'gems'; s.gems -= b.gems * n; }
+    else { if (s.coins < b.price * n) return 'coin'; s.coins -= b.price * n; }
+    s.baits[id] = (s.baits[id] || 0) + n;
     if (!s.bait || !s.baits[s.bait]) s.bait = id;
     return 'ok';
   };

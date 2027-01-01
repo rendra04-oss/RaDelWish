@@ -235,7 +235,7 @@
           row('HUD', 'Menu → Atur HUD: geser dan ubah ukuran hotbar, tas, joystick, tombol aksi, chat, dll sesukamu.'),
           row('EMOTE', 'Tombol 😀 di kiri atas: emoji, Joget, Muter, Lompat, Rebahan. Pemain lain ikut melihat.'),
           row('LEMARI', 'Ketuk wajahmu di kiri atas untuk Profil. Di Lemari (PC: tombol C) kamu bisa ganti avatar cowok/cewek, rambut, baju, aksesori, dan menyimpan outfit. Item bisa dicoba dulu sebelum dibeli.'),
-          row('ZOOM', 'Cubit 2 jari di layar untuk zoom in/out kamera (seperti Roblox). Di PC: scroll mouse.'),
+          row('FOV', 'Atur luas pandang kamera di Pengaturan, bagian FOV.'),
           row('BIDIK', 'Tahan tombol MANCING lalu geser jarimu ke arah air. Di PC: arahkan mouse.'),
           row('BATAL', 'Tombol ✕ di samping tombol mancing menarik kembali pancingan (umpan yang sudah dilempar tetap terpakai).'),
           row('LEMPAR', 'Tahan lalu lepas di zona emas. Jarak lempar mengikuti kekuatan. (PC: Spasi atau klik tahan)'),
@@ -289,8 +289,8 @@
     an.textContent = '';
     const box = h('div', { class: 'annbox fishban' + (r.prism ? ' prism' : ''), style: `--rc:${r.color}` });
     try {
-      const ic = PA.fishCanvas ? PA.fishCanvas(f, 38) : null;
-      if (ic) { ic.className = 'fbic'; box.appendChild(ic); }
+      const src = PA.fishSprite(f).frames[0], ic = h('canvas', { class: 'fbic', width: src.width, height: src.height, style: 'object-fit:contain' });
+      ic.getContext('2d').drawImage(src, 0, 0); box.appendChild(ic);
     } catch (e) { /* abaikan */ }
     const tx = h('div', { class: 'fbtx' },
       h('small', null, r.name.toUpperCase() + ' · GLOBAL'),
@@ -397,9 +397,9 @@
       h('div', { class: 'btns' }, sellBtn, keepBtn, h('button', { class: 'btn', 'aria-label': 'Bagikan', onclick: () => { const t = `Aku dapat ${item.mut && D.MI[item.mut] ? D.MI[item.mut].name + ' ' : ''}${f.name} (${rar.name}) ${PA.fmtKg(item.kg)} di RaDelWish MANIA!`; if (navigator.share) navigator.share({ text: t }).catch(() => {}); else { try { navigator.clipboard.writeText(t); U.toast('Teks disalin', 'good'); } catch (e) { U.toast(t, ''); } } } }, 'Bagikan')),
       h('div', { class: 'small dim', style: 'text-align:center;margin-top:.35rem;font-size:.68rem' }, 'Tap di mana saja untuk simpan & tutup'));
     const box = $('card'); box.innerHTML = ''; box.hidden = false; box.appendChild(card);
-    let closedByTap = false;
+    let closedByTap = false; const shownAt = Date.now();
     box.onclick = (e) => {
-      if (closedByTap || !cardOpen) return;
+      if (closedByTap || !cardOpen || Date.now() - shownAt < 700) return;
       if (e.target && e.target.closest('button')) return;
       closedByTap = true;
       const ok = G.keep(item);
@@ -454,6 +454,7 @@
 
   /* ---------- loop ---------- */
   function step(dt) {
+    if (PA.Dungeon && PA.Dungeon.active) return; /* dungeon punya layar & loop sendiri */
     /* layar voice room menutup dunia dan menjeda game seperti membuka menu */
     const modal = U.isOpen() || voiceOpen();
     if (!modal) {
@@ -581,7 +582,7 @@
       h('div', { class: 'pp-card px' },
         h('h3', null, 'Buat Profil & Avatar'),
         h('div', { class: 'pp-top' },
-          h('div', { class: 'pp-pfpwrap' }, pfpPrev, h('button', { class: 'btn sm', onclick: () => fileIn.click() }, 'Upload Foto'), pickPfp ? h('button', { class: 'btn sm', onclick: () => { pickPfp = ''; drawAv(); } }, 'Hapus') : null, fileIn),
+          h('div', { class: 'pp-pfpwrap' }, pfpPrev, h('button', { class: 'btn sm', onclick: () => fileIn.click() }, 'Upload Foto'), h('button', { class: 'btn sm', onclick: () => { pickPfp = ''; fileIn.value = ''; drawAv(); } }, 'Hapus foto'), fileIn),
           h('div', { class: 'pp-avwrap' }, avPrev, h('div', { class: 'pp-avbtns' }, btnF, btnM))),
         h('label', { class: 'pp-lbl' }, 'Nama Pemain', nameIn),
         h('label', { class: 'pp-lbl' }, 'Bio Singkat', bioIn),
@@ -591,6 +592,6 @@
     document.body.appendChild(box);
   };
   window.addEventListener('load', () => {
-    setTimeout(() => { try { if (S() && !S().onboarded) U.openProfileSetup(); } catch (e) { /* abaikan */ } }, 1400);
+    const t = setInterval(() => { try { if ($('splash') || !S()) return; clearInterval(t); if (!S().onboarded) U.openProfileSetup(); } catch (e) { clearInterval(t); } }, 1400); // tunggu layar judul ditutup
   });
 })();

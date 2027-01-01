@@ -146,12 +146,11 @@
     const s = S(), u = U(), eq = curCos()[slot];
     const c = (sel && D.COI[sel] && D.COI[sel].slot === slot ? D.COI[sel] : null) || (eq ? D.COI[eq] : null);
     if (!c) return h('p', { class: 'small dim lmhint' }, 'Ketuk item untuk memakai (yang sudah kamu miliki) atau mencobanya dulu (yang belum dibeli).');
-    const has = own(c.id), on = eq === c.id, lock = !has && s.lvl < c.lvl, trying = tryOn[slot] === c.id;
+    const has = own(c.id), on = eq === c.id, trying = tryOn[slot] === c.id;
     let btn;
     if (has) btn = on ? h('button', { class: 'btn sm', onclick: () => { G.cosUse(c.id); PA.Audio.play('click'); u.refresh(); } }, 'Lepas')
       : h('button', { class: 'btn sm ok', onclick: () => { delete tryOn[slot]; G.cosUse(c.id); PA.Audio.play('unlock'); u.refresh(); } }, 'Pakai');
-    else if (lock) btn = h('button', { class: 'btn sm', disabled: true }, 'Butuh Lv ' + c.lvl);
-    else btn = h('button', { class: 'btn sm cta', disabled: s.coins < c.price, onclick: () => { const r = G.cosBuy(c.id); PA.Audio.play(r === 'ok' ? 'unlock' : 'error'); if (r === 'ok') { delete tryOn[slot]; u.toast('Memakai ' + c.n, 'good'); } u.refresh(); } }, u.coin ? u.coin(c.price) : '$' + c.price);
+    else btn = h('button', { class: 'btn sm cta', onclick: () => { PA.Audio.play('click'); PA.Gacha.show('gaya'); } }, 'Buka Gacha');
     return h('div', { class: 'item lmd' },
       h('div', { class: 'ic' }, h('img', { src: C.iconURL(c.id), alt: c.n })),
       h('div', { class: 'grow' }, h('h4', null, c.n, trying ? h('span', { class: 'tag', style: 'margin-left:.3rem' }, 'dicoba') : null), h('p', null, c.d), h('p', { class: 'gold' }, C.bonusText(c.b))),
@@ -166,15 +165,15 @@
   }
   function slotGrid(slot) {
     const s = S(), u = U(), grid = h('div', { class: 'lmg' });
-    const rank = (c) => (own(c.id) ? 0 : s.lvl >= c.lvl ? 1 : 2);
+    const rank = (c) => (own(c.id) ? 0 : 1);
     const items = D.COSM.filter((c) => c.slot === slot).sort((a, b) => rank(a) - rank(b) || a.price - b.price || a.lvl - b.lvl);
     const eq = curCos()[slot];
     grid.appendChild(h('button', { class: 'lmc none' + (!eq && !tryOn[slot] ? ' on' : ''), title: 'Kosong', onclick: () => { delete tryOn[slot]; sel = ''; if (eq) G.cosUse(eq); PA.Audio.play('click'); u.refresh(); } }, h('span', { class: 'x' }, '✕'), h('span', { class: 'nm' }, 'Kosong'), h('em', { class: 'st' }, eq || tryOn[slot] ? 'Lepas' : 'Terpilih')));
     items.forEach((c) => {
-      const has = own(c.id), on = has && eq === c.id, lock = !has && s.lvl < c.lvl, tr = tryOn[slot] === c.id;
-      grid.appendChild(h('button', { class: 'lmc' + (on ? ' on' : '') + (tr ? ' try' : '') + (sel === c.id ? ' sel' : '') + (has ? '' : ' un') + (lock ? ' lock' : ''), title: c.n, onclick: () => pick(c) },
+      const has = own(c.id), on = has && eq === c.id, tr = tryOn[slot] === c.id;
+      grid.appendChild(h('button', { class: 'lmc' + (on ? ' on' : '') + (tr ? ' try' : '') + (sel === c.id ? ' sel' : '') + (has ? '' : ' un'), title: c.n, onclick: () => pick(c) },
         h('img', { src: C.iconURL(c.id), alt: c.n }), h('span', { class: 'nm' }, c.n),
-        has ? h('em', { class: 'st' + (on ? ' on' : '') }, on ? 'Dipakai' : 'Milikmu') : lock ? h('em', { class: 'st lk' }, 'Lv ' + c.lvl) : h('em', { class: 'st pr' }, u.coin ? u.coin(c.price) : c.price)));
+        has ? h('em', { class: 'st' + (on ? ' on' : '') }, on ? 'Dipakai' : 'Milikmu') : h('em', { class: 'st pr' }, 'Gacha')));
     });
     return grid;
   }

@@ -141,9 +141,8 @@
   G.cosBuy = function (id) {
     const s = S(), c = D.COI[id]; if (!c) return 'none';
     if (s.cosOwn.includes(id)) return 'own';
-    if (s.lvl < c.lvl) return 'lvl';
-    if (s.coins < c.price) return 'coin';
-    s.coins -= c.price; s.cosOwn.push(id); s.cos[c.slot] = id; G.save(); G.emit('cos'); return 'ok';
+    if (c.price > 0) return 'gacha'; /* gaya berbayar hanya lewat Peti Gaya */
+    s.cosOwn.push(id); s.cos[c.slot] = id; G.save(); G.emit('cos'); return 'ok';
   };
   G.cosUse = function (id) {
     const s = S(), c = D.COI[id]; if (!c || !s.cosOwn.includes(id)) return;

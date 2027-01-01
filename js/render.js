@@ -115,7 +115,7 @@ PA.Render = (function () {
   const CONT = { [T.GRASS]: 1, [T.FOREST]: 1, [T.SAND]: 1, [T.WET]: 1, [T.PATH]: 1, [T.SNOW]: 1 };
   function landRGB(t, wx, wy, edge, below) {
     const pal = TP[t] || TP[T.GRASS];
-    const n1 = vn(wx, wy, 7, 3), n2 = vn(wx, wy, 3.2, 5), h2 = ihash(wx, wy, 2);
+    const n1 = vn(wx, wy, 7, 3), n2 = vn(wx, wy, 3.2, 5), h = ihash(wx, wy, 1), h2 = ihash(wx, wy, 2);
     let v = n1 * 0.82 + n2 * 0.18;
     if (t === T.FOREST) v -= 0.06;
     if (CONT[t]) { // tanah/rumput bersih & halus: piksel acak dijarangkan agar berkesan clean HD dan ringan

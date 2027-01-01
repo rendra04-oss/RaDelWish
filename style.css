@@ -1002,12 +1002,36 @@ input.vx-in:disabled { opacity: .45; }
 .bbuy { display: flex; gap: .3rem; align-self: stretch; } .bbuy .btn { flex: 1; padding: .1rem .2rem; }
 .bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.8rem, 1fr)); gap: .4rem; }
 .bsl { position: relative; aspect-ratio: 1; padding: .3rem; border: 2px solid var(--line); border-radius: 12px; background: #fff; }
-.bsl img { width: 70%; height: 70%; object-fit: contain; } .bsl.on { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue); } .bsl.lock img { filter: grayscale(1); opacity: .45; }
+.bsl img { width: 70%; height: 70%; object-fit: contain; } .bsl.on { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue); } 
 .bsl b { position: absolute; right: 3px; bottom: 1px; font-size: .65rem; } .bsl i { position: absolute; right: -3px; top: -4px; width: 1rem; border-radius: 50%; background: var(--ok-d); color: #fff; font: normal 900 .65rem/1rem var(--font); }
 #mbody[data-tab="atur"] > .sub { float: left; width: 8.2rem; flex-direction: column; flex-wrap: nowrap; position: sticky; top: 0; }
 #mbody[data-tab="atur"] > :not(.sub) { margin-left: 8.8rem; }
 @media (max-width: 560px) { .baitp { grid-template-columns: minmax(0, 1fr); } .item.bdet { position: static; } #mbody[data-tab="atur"] > .sub { float: none; width: auto; flex-direction: row; flex-wrap: wrap; position: static; } #mbody[data-tab="atur"] > :not(.sub) { margin-left: 0; } }
 
+.bsl.c0 { border-color: #9aa6bc; } .bsl.c1 { border-color: #3aab4a; } .bsl.c2 { border-color: #2a6fd0; } .bsl.c3 { border-color: #8a3fd0; } .bsl.c4 { border-color: #e0431f; background: #fff1e8; } .bsl.on { border-color: var(--blue); }
+.gt.c1 { background: #2e8a3c; } .gt.c2 { background: #2a6fd0; } .gt.c3 { background: #8a3fd0; } .gt.c4 { background: #c23414; }
+/* dungeon */
+#dungeon { position: fixed; inset: 0; z-index: 40; background: #0a0a12; touch-action: none; }
+#dungeon > * { position: absolute; }
+.dg-cv { inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.dg-top { left: calc(var(--sl) + 8px); top: calc(var(--st) + 6px); width: 13rem; color: #fff; font-size: .75rem; font-weight: 900; text-shadow: 0 1px 2px #000; }
+.dg-hp { position: relative; height: 1.15rem; border: 2px solid #fff; border-radius: 1rem; background: #3a1010; overflow: hidden; } .dg-hp i { display: block; height: 100%; background: linear-gradient(#ff7a6a, #d02a20); } .dg-hp span { position: absolute; inset: 0; text-align: center; line-height: .9rem; }
+.dg-gems { color: #d8b0ff; }
+.dg-boss { left: 50%; transform: translateX(-50%); bottom: calc(var(--sb) + 6px); width: min(22rem, 38vw); text-align: center; color: #fff; font-weight: 900; font-size: .8rem; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.dg-boss div { height: .8rem; border: 2px solid #fff; border-radius: 1rem; background: #200; overflow: hidden; } .dg-boss div i { display: block; height: 100%; background: var(--bc); }
+.dg-mini { right: calc(var(--sr) + 8px); top: calc(var(--st) + 6px); width: 6.5rem; background: rgba(0,0,0,.55); border: 2px solid rgba(255,255,255,.5); border-radius: 8px; image-rendering: pixelated; }
+.dg-out { right: calc(var(--sr) + 8px + 7.2rem); top: calc(var(--st) + 6px); }
+.dg-joy { left: calc(var(--sl) + 20px); bottom: calc(var(--sb) + 20px); width: 7rem; height: 7rem; border-radius: 50%; background: rgba(255,255,255,.14); border: 3px solid rgba(255,255,255,.55); }
+.dg-joy i { position: absolute; left: 2rem; top: 2rem; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: #fff; pointer-events: none; }
+.dg-atk, .dg-skill { border-radius: 50%; border: 3px solid #fff; color: #fff; font-weight: 900; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.dg-atk { right: calc(var(--sr) + 14px); bottom: calc(var(--sb) + 16px); width: 5.8rem; height: 5.8rem; background: radial-gradient(circle at 50% 30%, #ff9a7a, #c02a20); }
+.dg-skill { right: calc(var(--sr) + 6.8rem); bottom: calc(var(--sb) + 12px); width: 4.4rem; height: 4.4rem; font-size: .8rem; background: radial-gradient(circle at 50% 30%, #b890ff, #5a2ab0); }
+.dg-skill small { font-size: .55rem; line-height: 1.1; max-width: 3.8rem; } .dg-skill.off { filter: grayscale(.8) brightness(.7); }
+.dg-end { inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.6); } .dg-end[hidden] { display: none; }
+.dg-box { max-width: min(24rem, 90vw); padding: 1rem; text-align: center; } .dg-box h3 { margin: 0 0 .4rem; }
+.dg-face { align-self: center; height: 4.5rem; width: auto; max-width: 100%; object-fit: contain; image-rendering: pixelated; }
+@media (orientation: portrait) { .dg-boss { bottom: calc(var(--sb) + 9rem); width: 70vw; } .dg-out { top: auto; right: calc(var(--sr) + 8px); bottom: calc(var(--sb) + 7.6rem); } }
+.g-kunci { --g1: #4a3a10; --g2: #a8801a; }
 
 /* === Gacha v4.20.2: Banner RPG tactile, animasi buka peti, & badge duplikat === */
 .gban {
@@ -1455,7 +1479,7 @@ input.vx-in:disabled { opacity: .45; }
 #pface { position: relative; overflow: hidden; }
 #pface img.pfp-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; image-rendering: auto; }
 .pp-ov { position: fixed; inset: 0; z-index: 9998; background: rgba(20, 16, 10, .62); display: flex; align-items: center; justify-content: center; padding: 1rem; }
-.pp-card { width: min(26rem, 100%); padding: .95rem 1rem 1rem; background: #fff8e7 !important; border: 2.5px solid #d8c6a3 !important; border-radius: 22px !important; display: flex; flex-direction: column; gap: .6rem; color: #3e3123; }
+.pp-card { max-height: 100%; overflow-y: auto; width: min(26rem, 100%); padding: .95rem 1rem 1rem; background: #fff8e7 !important; border: 2.5px solid #d8c6a3 !important; border-radius: 22px !important; display: flex; flex-direction: column; gap: .6rem; color: #3e3123; }
 .pp-card h3 { margin: 0; font-size: 1.15rem; text-align: center; }
 .pp-top { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; align-items: center; background: #f3e7c8; padding: .6rem; border-radius: 14px; border: 1.5px solid #e0d1b1; }
 .pp-pfpwrap, .pp-avwrap { display: flex; flex-direction: column; align-items: center; gap: .35rem; }

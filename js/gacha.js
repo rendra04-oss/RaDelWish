@@ -1,17 +1,23 @@
 'use strict';
-/* Gacha RDW Gems: umpan, gaya (termasuk baju), joran, pet.
-   Pool tetap penuh (item yang sudah dimiliki bisa keluar lagi). Duplikat otomatis dikembalikan 25–40% harga peti dalam bentuk RDW Gems sesuai rarity. */
+/* Gacha RDW Gems: umpan, gaya, joran (Power 7+), pet, kunci dungeon. Duplikat dikembalikan 25–40% harga peti.
+   Gems hanya didapat dari dungeon (monster, boss, relik boss), tidak dijual. */
 (function () {
   const D = PA.D, G = PA.G, U = PA.UI, h = U.h;
   const S = () => G.state;
-  const GIFT = 300;
-  const RARE_GEMS = [0, 0, 0, 0, 3, 6, 12, 25, 50, 100, 200]; // per kelangkaan ikan (indeks = ri)
-  const QUEST_GEMS = 25;
   const TIERS = ['Common', 'Rare', 'Epic', 'Legendary'];
   const DUP_RATE = [0.25, 0.30, 0.35, 0.40]; // refund duplikat: 25% Common · 30% Rare · 35% Epic · 40% Legendary
   const PITY = 30, MULTI = 10, MULTI_PAY = 8;
+  const KEYS = [{ id: 'k1', name: '1 Kunci Dungeon', q: 1, price: 1 }, { id: 'k2', name: '2 Kunci Dungeon', q: 2, price: 4 }, { id: 'k5', name: '5 Kunci Dungeon', q: 5, price: 25 }];
+  let keyPic = '';
+  function keyURL() {
+    if (keyPic) return keyPic;
+    const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d');
+    g.fillStyle = '#6a4a10'; g.fillRect(3, 5, 10, 12); g.fillRect(12, 9, 10, 4); g.fillRect(16, 12, 3, 5); g.fillRect(20, 12, 2, 4);
+    g.fillStyle = '#ffd24a'; g.fillRect(4, 6, 8, 10); g.fillRect(12, 10, 9, 2); g.fillRect(17, 12, 1, 4);
+    g.fillStyle = '#8a4fe0'; g.fillRect(6, 9, 4, 4); g.fillStyle = '#fff'; g.fillRect(5, 7, 3, 1); g.fillRect(6, 10, 1, 1);
+    return (keyPic = c.toDataURL());
+  }
 
-  const locked = (x) => x.lvl > S().lvl + 10;
   const BANNERS = [
     { id: 'umpan', n: 'Peti Umpan', tag: 'Stok 5–15×', cost: 50, d: 'Satu jenis umpan pilihan, langsung masuk tas (5–15 buah).',
       img: (x) => PA.baitURL(x.id), name: (x) => x.name,
@@ -22,16 +28,19 @@
       all: () => D.COSM.filter((x) => x.price > 0), has: (x) => S().cosOwn.includes(x.id),
       give: (x) => { S().cosOwn.push(x.id); return 'Baru · Lemari'; } },
     { id: 'joran', n: 'Peti Joran', tag: 'Power 7+', cost: 400, d: 'Khusus joran Power 7–10 terbaik. Duplikat balik 25–40% Gems.',
-      img: (x) => PA.rodURL(x), name: (x) => x.name, noLock: true,
-      all: () => D.RODS.filter((x) => x.price > 0 && (x.p || 1) >= 7), has: (x) => S().rods.includes(x.id),
+      img: (x) => PA.rodURL(x), name: (x) => x.name,
+      all: () => D.RODS.filter((x) => (x.p || 1) >= 7), has: (x) => S().rods.includes(x.id),
       give: (x) => { S().rods.push(x.id); return 'Baru · ⚡×' + (x.p || 1); } },
     { id: 'pet', n: 'Peti Pet', tag: 'Teman', cost: 300, d: 'Teman setia pemancing. Duplikat balik 25–40% Gems.',
       img: (x) => PA.petURL(x.id), name: (x) => x.n,
       all: () => D.PETS.filter((x) => x.price > 0), has: (x) => S().pets.includes(x.id),
       give: (x) => { S().pets.push(x.id); return 'Baru · Pet'; } },
+    { id: 'kunci', n: 'Peti Kunci', tag: 'Dungeon', cost: 60, d: 'Kunci untuk masuk dungeon tingkat 2 ke atas.',
+      img: () => keyURL(), name: (x) => x.name, repeat: true, all: () => KEYS,
+      give: (x) => { S().dkeys = (S().dkeys | 0) + x.q; return 'Punya ' + S().dkeys + ' kunci'; } },
   ];
-  /* pool tetap penuh: item yang sudah dimiliki TIDAK dikeluarkan */
-  BANNERS.forEach((b) => (b.pool = () => b.all().filter((x) => b.noLock || !locked(x))));
+  /* pool tetap penuh (yang sudah dimiliki bisa keluar lagi) dan tanpa kunci level */
+  BANNERS.forEach((b) => (b.pool = () => b.all()));
 
   /* makin mahal harga tokonya, makin jarang keluar */
   const weight = (x) => 1 / Math.sqrt(x.price);
@@ -78,20 +87,8 @@
     G.save(); G.emit('cos');
     return { list, bestTier, totalRefund };
   }
-  PA.Gacha = { pull, pick, tierOf, costOf, refundOf, BANNERS, PITY, DUP_RATE, tab };
-
-  /* ---------- sumber gems ---------- */
-  G.on('level', (lv) => {
-    const s = S(); let n = 0;
-    for (let l = (s.gemLv || lv - 1) + 1; l <= lv; l++) n += 15 + (l % 10 ? 0 : 50);
-    if (n) { s.gemLv = lv; G.addGems(n, 'level'); }
-  });
-  G.on('catch', (res) => {
-    const n = res.reduce((a, r) => a + (r.item.dev ? 0 : RARE_GEMS[D.FI[r.item.id].ri] || 0), 0);
-    if (n) G.addGems(n, 'ikan');
-  });
-  const claim = G.claimQuest;
-  G.claimQuest = function (i) { const r = claim.call(G, i); if (r) G.addGems(QUEST_GEMS, 'misi'); return r; };
+  const show = (id) => { sel = id; U.open('gacha'); };
+  PA.Gacha = { show, pull, pick, tierOf, costOf, refundOf, BANNERS, PITY, DUP_RATE, tab };
 
   /* ---------- state animasi ---------- */
   let sel = 'umpan', last = null, lastRefund = 0, rolling = false, rollTimer = 0;
@@ -125,7 +122,6 @@
   /* ---------- menu ---------- */
   function tab(box) {
     const s = S();
-    if (!s.gemGift) { s.gemGift = 1; G.addGems(GIFT, 'hadiah'); G.save(); U.hud && U.hud(true); U.refresh(); return; }
     const b = BANNERS.find((x) => x.id === sel), pool = b.pool(), all = b.all();
     const total = pool.reduce((a, x) => a + weight(x), 0);
     const owned = (x) => !b.repeat && b.has(x);
@@ -152,7 +148,7 @@
     },
       n === MULTI ? h('i', { class: 'ghemat' }, 'Hemat ' + (100 - MULTI_PAY * 10) + '%') : null,
       h('span', null, label), h('b', null, gem(), PA.fmtFull(costOf(b, n))));
-    const feat = rows.filter((x) => b.noLock || !locked(x)).slice(0, 2);
+    const feat = rows.slice(0, 2);
     const topItem = feat[0] || null;
     const count = s.gpity ? s.gpity[b.id] | 0 : 0, rare = pool.some((x) => tierOf(b, x) >= 2);
     const banner = h('div', { class: 'gsplit g-' + b.id },
@@ -170,7 +166,7 @@
           h('button', { class: 'btn sm gbtn-rate', onclick: () => { const el = $('gisi'); if (el) el.scrollIntoView({ block: 'start' }); } }, 'Lihat peluang')),
         h('div', { class: 'gpity' },
           rare ? [h('small', null, 'Epic+ dijamin dalam ', h('b', null, String(PITY - count)), ' peti'), h('div', { class: 'gbar' }, h('i', { style: 'width:' + (count / PITY * 100) + '%' }))]
-            : h('small', null, 'Belum ada Epic di peti untuk levelmu')),
+            : h('small', null, 'Peti ini tanpa jaminan')),
         h('p', { class: 'gdesc' }, b.d),
         h('div', { class: 'gfoot' },
           buy(1, 'Buka 1×', 'one'), buy(MULTI, 'Buka ' + MULTI + '×', 'many'))));
@@ -191,9 +187,8 @@
     main.appendChild(h('div', { class: 'glist' }, rows.map((x) => {
       const tr = tierOf(b, x);
       const isOwn = owned(x);
-      const isLock = !b.noLock && locked(x);
-      const state = isLock ? 'Lv ' + (x.lvl - 10) : pct(weight(x) / total * 100);
-      return h('div', { class: 'grow1' + (isLock ? ' off' : '') + (isOwn ? ' own' : '') },
+      const state = pct(weight(x) / total * 100);
+      return h('div', { class: 'grow1' + (isOwn ? ' own' : '') },
         h('img', { src: b.img(x), alt: '', loading: 'lazy' }),
         h('div', null,
           h('b', null, b.name(x)),
@@ -202,7 +197,7 @@
     })));
     box.appendChild(h('div', { class: 'gx' }, side, main));
     box.appendChild(h('p', { class: 'small dim' },
-      'Gems didapat dari naik level, ikan Epic+, dan misi. Duplikat otomatis dikonversi menjadi RDW Gems: Common 25%, Rare 30%, Epic 35%, Legendary 40% dari harga peti.'));
+      'RDW Gems didapat dari mengalahkan monster dan boss dungeon. Duplikat otomatis dikonversi menjadi RDW Gems: Common 25%, Rare 30%, Epic 35%, Legendary 40% dari harga peti.'));
   }
   U.registerTab({ id: 'gacha', n: 'Gacha', i: 'gem', fn: tab }, 'indeks');
 })();

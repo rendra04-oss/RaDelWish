@@ -170,25 +170,23 @@ PA.UI = (function () {
       btn);
   }
   function baitPanel() {
-    const s = S(), have = (x) => s.baits[x.id] || 0, away = (x) => x.isle && PA.World.cur !== x.isle;
-    const rank = (x) => (s.bait === x.id ? 0 : have(x) > 0 ? 1 : s.lvl >= x.lvl ? 2 : 3);
-    const all = D.BAITS.slice().sort((a, c) => rank(a) - rank(c) || a.price - c.price);
-    const x = all.find((y) => y.id === sub.baitSel) || all[0];
-    const n = have(x), eq = s.bait === x.id, locked = !n && s.lvl < x.lvl;
+    const s = S(), have = (x) => s.baits[x.id] || 0, cat = sub.baitCat == null ? -1 : sub.baitCat;
+    const all = D.BAITS.filter((x) => cat < 0 || x.cat === cat).sort((a, c) => a.cat - c.cat || a.price - c.price);
+    const x = all.find((y) => y.id === sub.baitSel) || all.find((y) => y.id === s.bait) || all[0];
+    const n = have(x), eq = s.bait === x.id;
     const chips = [x.luck ? `Luck +${Math.round(x.luck * 100)}%` : '', x.speed ? `Gigit +${Math.round(x.speed * 100)}%` : '', x.mut ? `Mutasi +${Math.round(x.mut * 100)}%` : '', x.trash < 1 && x.trash > 0 ? `Sampah −${Math.round(x.trash * 100)}%` : '', x.admin > 1 ? `ADMIN ×${x.admin}` : ''].filter(Boolean);
-    const buy = (q) => h('button', { class: 'btn sm cta', disabled: locked || away(x) || s.coins < x.price * q, onclick: () => { const res = G.buyBait(x.id, q); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); refresh(); } }, `Beli ${q} `, coin(x.price * q));
+    const buy = (q) => h('button', { class: 'btn sm cta', disabled: x.gems ? (s.gems | 0) < x.gems * q : s.coins < x.price * q, onclick: () => { const res = G.buyBait(x.id, q); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); refresh(); } }, `Beli ${q} `, x.gems ? h('span', null, ico('gem'), ' ', fmt(x.gems * q)) : coin(x.price * q));
     const det = h('div', { class: 'item bdet' + (eq ? ' eq' : '') },
       h('img', { class: 'bbig', src: PA.baitURL(x.id), alt: '' }),
-      h('h4', null, x.name), h('span', { class: 'pw' }, 'Punya ' + n),
+      h('h4', null, x.name), h('div', null, h('span', { class: 'gt c' + x.cat }, D.BAIT_CATS[x.cat]), ' ', h('span', { class: 'pw' }, 'Punya ' + n)),
       h('p', null, x.d),
       chips.length ? h('div', null, chips.map((c) => h('span', { class: 'tag' }, c))) : null,
-      away(x) && h('p', { class: 'bad' }, 'Hanya dijual di ' + PA.World.mapInfo(x.isle).name),
-      locked && h('p', { class: 'bad' }, 'Butuh Lv ' + x.lvl),
       eq ? h('button', { class: 'btn sm', disabled: true }, '✓ Dipakai') : n > 0 ? h('button', { class: 'btn sm on', onclick: () => { G.equipBait(x.id); PA.Audio.play('click'); refresh(); } }, 'Pakai') : null,
       h('div', { class: 'bbuy' }, buy(10), buy(50)));
-    const grid = h('div', { class: 'bgrid' }, all.map((y) => h('button', { class: 'bsl' + (y === x ? ' on' : '') + (!have(y) && s.lvl < y.lvl ? ' lock' : ''), 'aria-label': y.name, title: y.name, onclick: () => { sub.baitSel = y.id; PA.Audio.play('tab'); refresh(); } },
-      h('img', { src: PA.baitURL(y.id), alt: '' }), h('b', null, !have(y) && s.lvl < y.lvl ? 'Lv ' + y.lvl : have(y)), s.bait === y.id ? h('i', null, '✓') : null)));
-    return h('div', { class: 'baitp' }, det, grid);
+    const grid = h('div', { class: 'bgrid' }, all.map((y) => h('button', { class: 'bsl c' + y.cat + (y === x ? ' on' : ''), 'aria-label': y.name, title: y.name, onclick: () => { sub.baitSel = y.id; PA.Audio.play('tab'); refresh(); } },
+      h('img', { src: PA.baitURL(y.id), alt: '' }), h('b', null, have(y)), s.bait === y.id ? h('i', null, '✓') : null)));
+    const cats = h('div', { class: 'sub' }, ['Semua'].concat(D.BAIT_CATS).map((nm, i) => h('button', { class: 'btn sm' + (cat === i - 1 ? ' on' : ''), onclick: () => { sub.baitCat = i - 1; sub.baitSel = null; PA.Audio.play('tab'); refresh(); } }, nm)));
+    return h('div', null, cats, h('div', { class: 'baitp' }, det, grid));
   }
 
   /* ============================================================
@@ -300,7 +298,7 @@ PA.UI = (function () {
           G.devForce = { id: f.id, mut: isSize ? null : (mut || null), size: isSize ? mut : null };
           PA.Audio.play('unlock');
           toast('Lemparan berikutnya: ' + f.name + (mut && D.MI[mut] ? ' (' + D.MI[mut].name + ')' : ''), 'warn');
-          U.close();
+          close();
         }
       }, 'Pancing ikan ini selanjutnya'));
     }
@@ -558,6 +556,7 @@ PA.UI = (function () {
     const s = S(), set = s.set;
     b.appendChild(h('div', { class: 'sect' }, 'Profil & data'));
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Nama pemancing', h('input', { type: 'text', maxlength: 16, value: s.name, onchange: (e) => { s.name = (e.target.value || 'Pemancing').slice(0, 16); G.save(); } }))));
+    b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Foto & avatar profil'), h('button', { class: 'btn sm', onclick: () => { close(); PA.UI.openProfileSetup(); } }, 'Ubah')));
     const ta = h('textarea', { placeholder: 'Tempel kode simpanan di sini untuk memuat…' });
     b.appendChild(h('div', { class: 'setrow', style: 'flex-direction:column;align-items:stretch' },
       h('div', { class: 'lab' }, 'Cadangan data', h('small', null, 'Salin kode ini untuk memindahkan progres ke perangkat lain.')), ta,

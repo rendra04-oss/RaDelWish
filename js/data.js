@@ -239,6 +239,12 @@
     { id: 'bintang_jatuh', name: 'Serpihan Bintang', price: 60000, lvl: 80, luck: 5.0, speed: 0.6, mut: 0.12, trash: 0.7, admin: 4, col: '#fff080', d: 'Umpan para legenda. Luck +500%, ADMIN x4.' },
   ];
   D.BI = {}; D.BAITS.forEach((b) => (D.BI[b.id] = b));
+  /* golongan & mata uang umpan: Epic dan Admin dibeli dengan RDW Gems (harga per buah), sisanya koin */
+  D.BAIT_CATS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Admin'];
+  D.BAITS.forEach((b) => {
+    b.cat = b.admin > 1 ? 4 : b.price <= 32 ? 0 : b.price <= 350 ? 1 : b.price <= 1500 ? 2 : 3;
+    b.gems = b.cat === 3 ? 2 : b.cat === 4 ? Math.ceil(b.admin * 3) : 0;
+  });
 
   /* ---------- SKILL ---------- */
   // per level: efek. cost = biaya poin per level (array atau angka)
