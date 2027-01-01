@@ -1,1 +1,7 @@
-{"build": 83, "name": "4.20.8", "file": "dist/radelwish-mania.html", "notes": "Default avatar NPC Pulau Pemula (Cewek biru & Cowok unik), setup profil/avatar awal & upload foto profil"}
+{
+  "build": 87,
+  "name": "4.20.8",
+  "file": "dist/radelwish-mania.html",
+  "notes": "Skin HUD pixel-art asli dari UIBundleFree (panel perkamen UiCozyFree + papan kayu freefantasy)",
+  "version": "4.20.12"
+}
