@@ -1,7 +1,7 @@
 {
-  "build": 87,
+  "build": 89,
   "name": "4.20.8",
   "file": "dist/radelwish-mania.html",
-  "notes": "Skin HUD pixel-art asli dari UIBundleFree (panel perkamen UiCozyFree + papan kayu freefantasy)",
-  "version": "4.20.12"
+  "notes": "Notif global ikan Eternal+ bermodel (hapus Giant/Ultra/Kolosal/Gigantic), skill tree rapi, speed boost +120% & mancing saat terbang, kubangan rahasia jaminan Secret, rapihin tombol TERBANG",
+  "version": "4.20.14"
 }

@@ -1798,3 +1798,121 @@ input.vx-in:disabled { opacity: .45; }
   background: rgba(42, 27, 19, .84) !important;
   border: 1.5px solid #9e7556 !important;
 }
+
+
+/* === v4.20.14: Global Fish Banner (Eternal+), Skill Tree Rapi, & Tombol TERBANG === */
+#announce {
+  top: calc(var(--st) + 3.8rem) !important;
+  width: min(92vw, 28rem) !important;
+  z-index: 48 !important;
+}
+#announce .annbox.fishban {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: .65rem !important;
+  padding: .48rem .95rem !important;
+  background: linear-gradient(180deg, rgba(24, 34, 58, .96), rgba(14, 22, 40, .96)) !important;
+  border: 2.5px solid var(--rc, #52e6e0) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 8px 26px rgba(0, 0, 0, .42), 0 0 20px var(--rc, #52e6e0) !important;
+  text-align: left !important;
+}
+#announce .annbox.fishban .fbic {
+  width: 2.5rem !important;
+  height: 2.5rem !important;
+  flex: none !important;
+  image-rendering: pixelated !important;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.55)) !important;
+}
+#announce .annbox.fishban .fbtx {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  line-height: 1.15 !important;
+}
+#announce .annbox.fishban .fbtx small {
+  font-size: .62rem !important;
+  font-weight: 900 !important;
+  letter-spacing: .8px !important;
+  color: var(--rc, #52e6e0) !important;
+}
+#announce .annbox.fishban .fbtx b {
+  font-size: .95rem !important;
+  color: #fff6da !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#announce .annbox.fishban .fbtx span {
+  font-size: .72rem !important;
+  color: #cfe0ff !important;
+  font-weight: 800 !important;
+}
+
+/* Skill Tree rapi & sejajar */
+.tree {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: .65rem !important;
+  align-items: start !important;
+}
+@media (min-width: 780px) {
+  .tree { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+.branch {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  background: rgba(125, 86, 70, .08) !important;
+  border: 1.5px solid rgba(125, 86, 70, .28) !important;
+  border-radius: 14px !important;
+  padding: .45rem !important;
+}
+.branch h5 {
+  margin: 0 0 .45rem !important;
+  text-align: center !important;
+  font-size: .72rem !important;
+  letter-spacing: .6px !important;
+  text-transform: uppercase !important;
+  color: #5b3b28 !important;
+  background: rgba(255, 248, 232, .85) !important;
+  border-radius: 8px !important;
+  padding: .2rem .35rem !important;
+}
+.branch .link {
+  display: block !important;
+  width: 3px !important;
+  height: .65rem !important;
+  margin: 0 auto !important;
+  background: #b9a48d !important;
+  border-radius: 2px !important;
+}
+.branch .link.on { background: #e8a820 !important; }
+.branch .node {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 7.4rem !important;
+  padding: .45rem !important;
+  border-radius: 12px !important;
+  gap: .22rem !important;
+}
+.branch .node .btn { margin-top: auto !important; width: 100% !important; }
+
+/* Tombol TERBANG dipindah rapi di sebelah kiri #qrod agar tidak nabrak TAS */
+#fly {
+  position: fixed !important;
+  left: auto !important;
+  right: calc(var(--sr) + 14px + 6.75rem) !important;
+  bottom: calc(var(--sb) + 8.95rem) !important;
+  min-width: 4.5rem !important;
+  min-height: 2.35rem !important;
+  padding: .22rem .68rem !important;
+  border: 2px solid #fff !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #74cbff, #2f80d8) !important;
+  font-size: .68rem !important;
+  font-weight: 900 !important;
+  z-index: 6 !important;
+}
