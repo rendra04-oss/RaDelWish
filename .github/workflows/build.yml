@@ -36,43 +36,84 @@ jobs:
             npx cap add android
           fi
 
-      - name: Konfigurasi Google Sign-In Android
+      - name: Aktifkan Google Sign-In di Capacitor (variables.gradle)
         run: |
-          if [ -f "google-services.json" ]; then
-            cp google-services.json android/app/google-services.json
-          fi
-
-          python3 -c '
+          python3 - <<'PY'
           import os, re
+          p = "android/variables.gradle"
+          if os.path.exists(p):
+              s = open(p, "r", encoding="utf-8").read()
+              if "rgcfaIncludeGoogle" not in s:
+                  s = re.sub(
+                      r"(ext\s*\{)",
+                      r"\1\n    rgcfaIncludeGoogle = true",
+                      s,
+                      count=1
+                  )
+                  open(p, "w", encoding="utf-8").write(s)
+                  print("Ditambahkan rgcfaIncludeGoogle = true")
+              else:
+                  print("rgcfaIncludeGoogle sudah ada")
+          else:
+              print("PERINGATAN: android/variables.gradle tidak ditemukan")
+          PY
 
+      - name: Pasang google-services.json & Konfigurasi Firebase Android
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          HAS_GS=false
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > android/app/google-services.json
+            HAS_GS=true
+            echo "google-services.json dimuat dari GitHub Secret."
+          elif [ -f "google-services.json" ]; then
+            cp google-services.json android/app/google-services.json
+            HAS_GS=true
+            echo "google-services.json disalin dari root repo."
+          else
+            echo "::warning::google-services.json tidak ditemukan! Login Google di APK TIDAK akan jalan."
+          fi
+          echo "HAS_GS=$HAS_GS" >> $GITHUB_ENV
+
+          python3 - <<'PY'
+          import os, re
+          has_gs = os.path.exists("android/app/google-services.json")
           root_gradle = "android/build.gradle"
-          if os.path.exists(root_gradle):
-              with open(root_gradle, "r") as f:
-                  content = f.read()
+          if has_gs and os.path.exists(root_gradle):
+              content = open(root_gradle, "r", encoding="utf-8").read()
               if "com.google.gms:google-services" not in content:
                   content = re.sub(
                       r"(dependencies\s*\{)",
-                      r"\1\n        classpath \"com.google.gms:google-services:4.4.2\"",
+                      r'\1\n        classpath "com.google.gms:google-services:4.4.2"',
                       content,
                       count=1
                   )
-                  with open(root_gradle, "w") as f:
-                      f.write(content)
-
+                  open(root_gradle, "w", encoding="utf-8").write(content)
           app_gradle = "android/app/build.gradle"
-          if os.path.exists(app_gradle):
-              with open(app_gradle, "r") as f:
-                  content = f.read()
+          if has_gs and os.path.exists(app_gradle):
+              content = open(app_gradle, "r", encoding="utf-8").read()
               if "com.google.gms.google-services" not in content:
-                  content += "\napply plugin: '\''com.google.gms.google-services'\''\n"
-                  with open(app_gradle, "w") as f:
-                      f.write(content)
-          '
+                  content += "\napply plugin: 'com.google.gms.google-services'\n"
+                  open(app_gradle, "w", encoding="utf-8").write(content)
+          PY
+
+      - name: Siapkan Web Client ID Cadangan
+        run: |
+          if [ ! -f "android/app/google-services.json" ]; then
+            mkdir -p android/app/src/main/res/values
+            cat > android/app/src/main/res/values/google_web_client.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="default_web_client_id" translatable="false">514086265223-b1227b63767336110858.apps.googleusercontent.com</string>
+          </resources>
+          XML
+          fi
 
       - name: Konfigurasi Landscape, Immersive Fullscreen & Ikon Proporsional
         run: |
           pip install pillow -q
-          python3 -c '
+          python3 - <<'PY'
           import os, glob
           import xml.etree.ElementTree as ET
           from PIL import Image
@@ -118,7 +159,7 @@ jobs:
               "}"
           ]
           for java_file in glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True):
-              with open(java_file, "w") as f:
+              with open(java_file, "w", encoding="utf-8") as f:
                   f.write("\n".join(java_lines) + "\n")
 
           icon_src = "icons/icon-512.png"
@@ -140,42 +181,93 @@ jobs:
 
               bg_xml = "android/app/src/main/res/values/ic_launcher_background.xml"
               os.makedirs(os.path.dirname(bg_xml), exist_ok=True)
-              with open(bg_xml, "w") as f:
-                  f.write("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <color name=\"ic_launcher_background\">#0E1E38</color>\n</resources>\n")
-          '
+              with open(bg_xml, "w", encoding="utf-8") as f:
+                  f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0E1E38</color>\n</resources>\n')
+          PY
 
       - name: Izin Mikrofon (Voice Room)
         run: |
           python3 - <<'PY'
           p = "android/app/src/main/AndroidManifest.xml"
-          s = open(p).read()
+          s = open(p, encoding="utf-8").read()
           for perm in ("android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"):
               if perm not in s:
                   s = s.replace("</manifest>", '    <uses-permission android:name="%s" />\n</manifest>' % perm)
-          open(p, "w").write(s)
+          open(p, "w", encoding="utf-8").write(s)
           PY
 
-      - name: Google Sign-In Native (Web Client ID)
+      - name: Pasang Keystore Tetap (agar SHA-1 tidak berubah)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ ! -f "google-services.json" ]; then
-            mkdir -p android/app/src/main/res/values
-            cat > android/app/src/main/res/values/google_web_client.xml <<'XML'
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <string name="default_web_client_id" translatable="false">514086265223-b1227b63767336110858.apps.googleusercontent.com</string>
-          </resources>
-          XML
+          HAS_KS=false
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+            HAS_KS=true
+            python3 - <<'PY'
+          import os, re
+          p = "android/app/build.gradle"
+          s = open(p, "r", encoding="utf-8").read()
+          signing_block = """
+              signingConfigs {
+                  release {
+                      storeFile file("release.jks")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword (System.getenv("KEY_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD"))
+                  }
+              }
+          """
+          if "signingConfigs" not in s:
+              s = re.sub(r"(android\s*\{)", r"\1" + signing_block, s, count=1)
+          if "signingConfig signingConfigs.release" not in s:
+              s = re.sub(
+                  r"(buildTypes\s*\{[\s\S]*?release\s*\{)",
+                  r"\1\n            signingConfig signingConfigs.release",
+                  s,
+                  count=1
+              )
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+            echo "Keystore tetap aktif! SHA-1 APK akan selalu sama."
+          else
+            echo "::warning::Secret KEYSTORE_BASE64 belum diisi. Build fallback ke Debug APK (SHA-1 acak)."
           fi
+          echo "HAS_KS=$HAS_KS" >> $GITHUB_ENV
 
-      - name: Sync & Build APK Debug
+      - name: Sync & Build APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           npx cap sync android
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          if [ "$HAS_KS" = "true" ]; then
+            ./gradlew assembleRelease
+            echo "APK_PATH=android/app/build/outputs/apk/release/app-release.apk" >> $GITHUB_ENV
+          else
+            ./gradlew assembleDebug
+            echo "APK_PATH=android/app/build/outputs/apk/debug/app-debug.apk" >> $GITHUB_ENV
+          fi
+
+      - name: Ringkasan Status Login Google
+        run: |
+          echo "## Status Build RaDelWish APK" >> $GITHUB_STEP_SUMMARY
+          echo "- **google-services.json**: $HAS_GS" >> $GITHUB_STEP_SUMMARY
+          echo "- **Keystore Tetap (SHA-1 konsisten)**: $HAS_KS" >> $GITHUB_STEP_SUMMARY
+          echo "- **File APK**: \`$APK_PATH\`" >> $GITHUB_STEP_SUMMARY
+          if [ "$HAS_GS" != "true" ] || [ "$HAS_KS" != "true" ]; then
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "> ⚠️ Login Google di APK belum aktif penuh sampai **google-services.json** dan **Keystore Tetap** terpasang." >> $GITHUB_STEP_SUMMARY
+          fi
 
       - name: Upload APK ke Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: RaDelWish-MANIA-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.APK_PATH }}
