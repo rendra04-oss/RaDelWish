@@ -108,6 +108,7 @@ PA.UI = (function () {
     $('mtitle').textContent = t.n;
     body.innerHTML = ''; body.dataset.tab = cur;
     t.fn(body);
+    $('mcur').replaceChildren(...['coin', 'gem'].map((k) => h('span', null, ico(k), PA.fmtFull((k === 'coin' ? S().coins : S().gems) | 0))));
     body.scrollTop = keep;
   }
   const subBar = (key, list, def) => h('div', { class: 'sub' }, list.map(([k, n]) => h('button', { class: 'btn sm' + ((sub[key] || def) === k ? ' on' : ''), onclick: () => { sub[key] = k; PA.Audio.play('tab'); refresh(); } }, n)));
@@ -117,7 +118,8 @@ PA.UI = (function () {
      ============================================================ */
   function tabShop(b) {
     const s = S(), k = sub.toko || 'joran';
-    b.appendChild(subBar('toko', [['joran', 'Joran'], ['umpan', 'Umpan'], ['tas', 'Tas']], 'joran'));
+    b.appendChild(subBar('toko', [['joran', 'Joran'], ['umpan', 'Umpan'], ['tas', 'Tas'], ['gacha', 'Gacha']], 'joran'));
+    if (k === 'gacha') { PA.Gacha.tab(b); return; }
     const list = h('div', { class: 'list' }); b.appendChild(list);
     const sect = (t, n) => list.appendChild(h('div', { class: 'sect' }, t + (n != null ? ' (' + n + ')' : '')));
     if (k === 'joran') {

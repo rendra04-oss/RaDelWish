@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=73;window.PA_BUILD=BUILD;window.PA_VERSION='4.18.1';
+(function(){var BUILD=74;window.PA_BUILD=BUILD;window.PA_VERSION='4.19.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -961,13 +961,56 @@ input.vx-in:disabled { opacity: .45; }
 #fly[hidden] { display: none; }
 
 /* gacha */
-.gwallet { display: flex; align-items: center; gap: .5rem; font-size: 1.15rem; }
-.gwallet img { width: 1.6rem; image-rendering: pixelated; }
-.gwin { display: flex; align-items: center; gap: .8rem; margin: .4rem 0; padding: .6rem .8rem; border: 3px solid #f0b820; border-radius: 12px; background: linear-gradient(#fff8d8, #ffe9a0); color: #3a2a08; animation: gpop .35s ease-out; }
-.gwin img { width: 3.6rem; height: 3.6rem; object-fit: contain; image-rendering: pixelated; }
-.gwin h4 { margin: 0; }
+.gx { display: grid; grid-template-columns: 8.2rem minmax(0, 1fr); gap: .6rem; align-items: start; }
+.gside { display: flex; flex-direction: column; gap: .4rem; position: sticky; top: 0; }
+.gmain { min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
+.gban { --g1: #123a6e; --g2: #1f6fb8; border-radius: 16px; padding: .5rem .6rem .6rem; color: #fff; background: radial-gradient(circle at 70% 20%, rgba(255,255,255,.28), transparent 45%), linear-gradient(160deg, var(--g1), var(--g2)); border: 3px solid var(--edge); }
+.g-umpan { --g1: #14503a; --g2: #1f8a62; } .g-gaya { --g1: #3a1a5e; --g2: #8a3a9a; } .g-pet { --g1: #6a2a1a; --g2: #c0662a; }
+.gtop { display: flex; align-items: center; justify-content: space-between; gap: .4rem; } .gtop h3 { margin: 0; font-size: 1.1rem; }
+.gban p { margin: .1rem 0; font-size: .75rem; opacity: .9; }
+.gfeat { display: flex; justify-content: space-around; align-items: flex-end; gap: .5rem; min-height: 5.2rem; }
+.gfeat figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: .15rem; min-width: 0; }
+.gfeat img { width: 3.6rem; height: 3.6rem; object-fit: contain; filter: drop-shadow(0 0 .6rem rgba(255,255,255,.7)); }
+.gfeat figcaption { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3rem; font-size: .75rem; font-weight: 900; text-align: center; }
+.gfoot { display: flex; align-items: stretch; gap: .45rem; margin-top: .4rem; }
+.gpity { flex: 1; min-width: 0; align-self: center; font-size: .85rem; line-height: 1.2; }
+.gbar { height: .45rem; margin-top: .25rem; border-radius: 1rem; background: rgba(0,0,0,.4); overflow: hidden; } .gbar i { display: block; height: 100%; background: #ffd54a; }
+.gbuy { position: relative; min-width: 5.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.gbuy b { display: flex; align-items: center; gap: .2rem; }
+.gbuy.one { background: linear-gradient(#69adff, var(--blue)); color: #fff; } .gbuy.many { background: linear-gradient(#ffd263, var(--cta)); color: var(--cta-t); }
+.gi { width: 1rem; height: 1rem; }
+.ghemat { position: absolute; top: -.6rem; right: -.2rem; padding: 0 .35rem; border-radius: 1rem; background: var(--ok-d); color: #fff; font: normal 900 .6rem/1rem var(--font); white-space: nowrap; }
+.gt { padding: 0 .35rem; border-radius: 1rem; font-size: .65rem; line-height: 1rem; font-weight: 900; color: #fff; background: #6b7a94; }
+.gt.t1 { background: #2a6fd0; } .gt.t2 { background: #8a3fd0; } .gt.t3 { background: #b86a00; }
+.gres { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); gap: .35rem; }
+.gcard { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .1rem; padding: .35rem .2rem; border-radius: 12px; background: #fff; border: 3px solid #8b9cba; font-size: .7rem; line-height: 1.15; animation: gpop .35s ease-out; }
+.gcard.t1 { border-color: #2a6fd0; } .gcard.t2 { border-color: #8a3fd0; } .gcard.t3 { border-color: #f0a800; background: #fff3c4; }
+.gcard img { width: 2.6rem; height: 2.6rem; object-fit: contain; } .gcard small { color: var(--mut); }
 @keyframes gpop { from { transform: scale(.7); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .gwin { animation: none; } }
+.ghead { font-weight: 900; }
+.glist { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .35rem; }
+.grow1 { display: flex; align-items: center; gap: .45rem; padding: .3rem .45rem; background: #fff; border: 2px solid var(--line); border-radius: 12px; font-size: .8rem; }
+.grow1 img { width: 2.2rem; height: 2.2rem; object-fit: contain; } .grow1 div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.grow1.off { opacity: .6; } .gpc { font-weight: 900; color: var(--blue-d); }
+#mcur { display: flex; gap: .3rem; } #mcur span { display: flex; align-items: center; gap: .25rem; padding: .05rem .6rem; border-radius: 1rem; background: #fff; border: 2px solid var(--edge); color: var(--txt); font-size: .85rem; font-weight: 900; text-shadow: none; } #mcur img { width: 1rem; height: 1rem; }
+@media (max-width: 560px) { .gx { display: block; } .gside { position: static; flex-direction: row; flex-wrap: wrap; margin-bottom: .5rem; } .gside .btn { flex: 1; } .gfoot { flex-wrap: wrap; } .gpity { flex-basis: 100%; } .gbuy { flex: 1; } #mcur { font-size: .8rem; } }
+@media (prefers-reduced-motion: reduce) { .gcard { animation: none; } }
+
+/* tata letak HUD: koin di atas, Menu & Toko berkolom di tepi kanan, menu grid gelap */
+.helpbox > header, .win > header { background: linear-gradient(#fffdf4, var(--panel3)); }
+.helpbox > header h2, .win > header h2 { color: var(--txt); text-shadow: none; }
+#menus { flex-direction: column; gap: .8rem; }
+#menus .rb::after { position: absolute; left: -.5rem; right: -.5rem; top: 100%; text-align: center; font-size: .56rem; line-height: .75rem; font-weight: 900; color: #fff; text-shadow: 1px 1px 0 #0a2a5a, -1px -1px 0 #0a2a5a, 1px -1px 0 #0a2a5a, -1px 1px 0 #0a2a5a; pointer-events: none; }
+#btn-menu { order: 1; } #btn-shop { order: 2; } #btn-set { order: 0; }
+#btn-menu::after { content: 'Menu'; } #btn-shop::after { content: 'Toko'; }
+#cur { top: calc(var(--st) + 6px); right: calc(var(--sr) + 8px + 3.1rem); }
+#mpop { right: calc(var(--sr) + 8px + 3.1rem); top: calc(var(--st) + 6px); width: min(28rem, 66vw); grid-template-columns: repeat(6, 1fr); max-height: calc(100% - 12px); overflow-y: auto; }
+#mpop.px { background: #16294a; border-color: #0b1730; }
+#mpop .mt { background: #223b66; border-color: #3a598c; color: #fff; }
+@media (orientation: portrait) {
+  #menus { top: calc(var(--st) + 6px + 3.9rem); } #cur { top: calc(var(--st) + 6px + 3.9rem); }
+  #mpop { top: calc(var(--st) + 6px + 3.9rem); width: min(24rem, calc(100vw - 4.4rem)); grid-template-columns: repeat(4, 1fr); max-height: 60%; }
+}
 
 </style>
 </head>
@@ -987,6 +1030,7 @@ input.vx-in:disabled { opacity: .45; }
     <button id="btn-net" class="rb" aria-label="Online" data-st="off"><img alt=""><i class="dot"></i><em></em></button>
     <button id="btn-voice" class="rb" aria-label="Voice room"><img alt=""></button>
     <button id="btn-emo" class="rb" aria-label="Emote"><img alt=""></button>
+    <button id="btn-sound" class="rb" aria-label="Suara"><img alt=""></button>
     <button id="btn-help" class="rb" aria-label="Bantuan"><b class="qm">?</b></button>
   </div>
   <div id="stats" class="hu" data-hl="Statistik (Luck, XP, Mutasi, Admin)">
@@ -998,7 +1042,6 @@ input.vx-in:disabled { opacity: .45; }
     <button class="sc w" id="st-gr" data-k="gr" aria-label="Peluang GREATEST"><i class="si"><img alt=""></i><small>GREATEST</small><b>1:0</b></button>
   </div>
   <div id="menus" class="hu" data-hl="Menu & Toko">
-    <button id="btn-sound" class="rb" aria-label="Suara"><img alt=""></button>
     <button id="btn-shop" class="rb" aria-label="Toko"><img alt=""></button>
     <button id="btn-menu" class="rb" aria-label="Menu"><img alt=""><i class="bd2"></i></button>
     <button id="btn-set" class="rb" aria-label="Pengaturan"><img alt=""></button>
@@ -1044,7 +1087,7 @@ input.vx-in:disabled { opacity: .45; }
 <div id="help" hidden></div>
 
 <div id="modal" hidden><div class="win px" id="win">
-  <header><h2 id="mtitle"></h2><button class="btn sq" id="mclose" aria-label="Tutup"><img alt=""></button></header>
+  <header><h2 id="mtitle"></h2><span id="mcur"></span><button class="btn sq" id="mclose" aria-label="Tutup"><img alt=""></button></header>
   <div class="body" id="mbody"></div>
 </div></div>
 <div id="card" hidden></div>
@@ -10858,7 +10901,6 @@ PA.Render = (function () {
   };
   return API;
 })();
-
 ;
 /* js/menus.js */
 'use strict';
@@ -10971,6 +11013,7 @@ PA.UI = (function () {
     $('mtitle').textContent = t.n;
     body.innerHTML = ''; body.dataset.tab = cur;
     t.fn(body);
+    $('mcur').replaceChildren(...['coin', 'gem'].map((k) => h('span', null, ico(k), PA.fmtFull((k === 'coin' ? S().coins : S().gems) | 0))));
     body.scrollTop = keep;
   }
   const subBar = (key, list, def) => h('div', { class: 'sub' }, list.map(([k, n]) => h('button', { class: 'btn sm' + ((sub[key] || def) === k ? ' on' : ''), onclick: () => { sub[key] = k; PA.Audio.play('tab'); refresh(); } }, n)));
@@ -10980,7 +11023,8 @@ PA.UI = (function () {
      ============================================================ */
   function tabShop(b) {
     const s = S(), k = sub.toko || 'joran';
-    b.appendChild(subBar('toko', [['joran', 'Joran'], ['umpan', 'Umpan'], ['tas', 'Tas']], 'joran'));
+    b.appendChild(subBar('toko', [['joran', 'Joran'], ['umpan', 'Umpan'], ['tas', 'Tas'], ['gacha', 'Gacha']], 'joran'));
+    if (k === 'gacha') { PA.Gacha.tab(b); return; }
     const list = h('div', { class: 'list' }); b.appendChild(list);
     const sect = (t, n) => list.appendChild(h('div', { class: 'sect' }, t + (n != null ? ' (' + n + ')' : '')));
     if (k === 'joran') {
@@ -13530,18 +13574,19 @@ PA.Cloud = (function () {
   const locked = (x) => x.lvl > S().lvl + 10;
   const BANNERS = [
     { id: 'umpan', n: 'Peti Umpan', cost: 50, d: 'Satu jenis umpan, 5 sampai 15 buah.', img: (x) => PA.baitURL(x.id), name: (x) => x.name,
-      pool: () => D.BAITS.filter((x) => x.price > 0 && !locked(x)),
+      repeat: true, all: () => D.BAITS.filter((x) => x.price > 0),
       give: (x) => { const q = 5 + Math.floor(Math.random() * 11); S().baits[x.id] = (S().baits[x.id] || 0) + q; return '×' + q; } },
     { id: 'gaya', n: 'Peti Gaya', cost: 200, d: 'Baju, topi, sayap, aura, dan aksesori yang belum kamu punya.', img: (x) => PA.Cosm.iconURL(x.id), name: (x) => x.n,
-      pool: () => D.COSM.filter((x) => x.price > 0 && !S().cosOwn.includes(x.id) && !locked(x)),
+      all: () => D.COSM.filter((x) => x.price > 0), has: (x) => S().cosOwn.includes(x.id),
       give: (x) => { S().cosOwn.push(x.id); return 'Pakai di menu Lemari'; } },
     { id: 'joran', n: 'Peti Joran', cost: 400, d: 'Joran yang belum kamu punya.', img: (x) => PA.rodURL(x), name: (x) => x.name,
-      pool: () => D.RODS.filter((x) => x.price > 0 && !S().rods.includes(x.id) && !locked(x)),
+      all: () => D.RODS.filter((x) => x.price > 0), has: (x) => S().rods.includes(x.id),
       give: (x) => { S().rods.push(x.id); return 'Pakai lewat ikon joran'; } },
     { id: 'pet', n: 'Peti Pet', cost: 300, d: 'Teman baru yang belum kamu punya.', img: (x) => PA.petURL(x.id), name: (x) => x.n,
-      pool: () => D.PETS.filter((x) => x.price > 0 && !S().pets.includes(x.id) && !locked(x)),
+      all: () => D.PETS.filter((x) => x.price > 0), has: (x) => S().pets.includes(x.id),
       give: (x) => { S().pets.push(x.id); return 'Pakai di menu Pet'; } },
   ];
+  BANNERS.forEach((b) => (b.pool = () => b.all().filter((x) => (b.repeat || !b.has(x)) && !locked(x))));
 
   /* makin mahal harga tokonya, makin jarang keluar */
   const weight = (x) => 1 / Math.sqrt(x.price);
@@ -13550,17 +13595,36 @@ PA.Cloud = (function () {
     for (const x of pool) { t -= weight(x); if (t < 0) return x; }
     return pool[pool.length - 1];
   }
-  function pull(id) {
-    const b = BANNERS.find((x) => x.id === id), s = S(), pool = b.pool();
-    if (!pool.length) return { err: 'empty' };
-    if ((s.gems | 0) < b.cost) return { err: 'gems' };
-    const x = pick(pool, Math.random());
-    s.gems -= b.cost;
-    const note = b.give(x);
-    G.save(); G.emit('cos');
-    return { name: b.name(x), img: b.img(x), note };
+  /* kelangkaan dari urutan harga seluruh katalog, jadi tidak bergeser saat isi peti berkurang */
+  const TIERS = ['Common', 'Rare', 'Epic', 'Legendary'];
+  const PITY = 30, MULTI = 10, MULTI_PAY = 8;
+  function tierOf(b, x) {
+    const all = b.all().slice().sort((a, c) => a.price - c.price), q = all.indexOf(x) / all.length;
+    return q >= 0.95 ? 3 : q >= 0.8 ? 2 : q >= 0.5 ? 1 : 0;
   }
-  PA.Gacha = { pull, pick, BANNERS };
+  const costOf = (b, n) => b.cost * (n === MULTI ? MULTI_PAY : 1);
+  function pull(id, n) {
+    n = n === MULTI ? MULTI : 1;
+    const b = BANNERS.find((x) => x.id === id), s = S();
+    let pool = b.pool();
+    if (!pool.length) return { err: 'empty' };
+    if (!b.repeat && pool.length < n) return { err: 'few' };
+    if ((s.gems | 0) < costOf(b, n)) return { err: 'gems' };
+    s.gems -= costOf(b, n);
+    if (!s.gpity) s.gpity = {};
+    const list = [];
+    for (let i = 0; i < n; i++) {
+      pool = b.pool();
+      const rare = pool.filter((x) => tierOf(b, x) >= 2);
+      const x = pick((s.gpity[id] | 0) + 1 >= PITY && rare.length ? rare : pool, Math.random());
+      const tier = tierOf(b, x);
+      s.gpity[id] = tier >= 2 ? 0 : (s.gpity[id] | 0) + 1;
+      list.push({ id: x.id, tier, name: b.name(x), img: b.img(x), note: b.give(x) });
+    }
+    G.save(); G.emit('cos');
+    return { list };
+  }
+  PA.Gacha = { pull, pick, tierOf, costOf, BANNERS, PITY, tab };
 
   /* ---------- sumber gems ---------- */
   G.on('level', (lv) => {
@@ -13576,25 +13640,44 @@ PA.Cloud = (function () {
   G.claimQuest = function (i) { const r = claim.call(G, i); if (r) G.addGems(QUEST_GEMS, 'misi'); return r; };
 
   /* ---------- menu ---------- */
-  let last = null;
-  function tab(b) {
+  let sel = 'umpan', last = null;
+  const pct = (v) => (v < 0.1 ? v.toFixed(2) : v.toFixed(1)) + '%';
+  const gem = () => h('img', { class: 'gi', src: PA.iconURL('gem'), alt: 'gems' });
+  const tierChip = (t) => h('span', { class: 'gt t' + t }, TIERS[t]);
+  function tab(box) {
     const s = S();
-    if (!s.gemGift) { s.gemGift = 1; G.addGems(GIFT, 'hadiah'); G.save(); U.hud && U.hud(true); }
-    b.appendChild(h('div', { class: 'gwallet' }, h('img', { src: PA.iconURL('gem'), alt: '' }), h('b', null, PA.fmtFull(s.gems | 0) + ' RDW Gems')));
-    b.appendChild(h('p', { class: 'small dim' }, 'Gems didapat dari naik level, menangkap ikan Epic ke atas, dan hadiah misi.'));
-    if (last) b.appendChild(h('div', { class: 'gwin' }, h('img', { src: last.img, alt: '' }), h('div', null, h('h4', null, last.name), h('small', null, last.banner + ' · ' + last.note))));
-    const list = h('div', { class: 'list' }); b.appendChild(list);
-    BANNERS.forEach((bn) => {
-      const pool = bn.pool(), total = pool.reduce((a, x) => a + weight(x), 0);
-      const odds = h('details', null, h('summary', null, 'Isi dan peluang'),
-        h('p', { class: 'small' }, pool.slice().sort((a, c) => a.price - c.price).map((x) => bn.name(x) + ' ' + (weight(x) / total * 100).toFixed(1) + '%').join(', ')));
-      const btn = h('button', { class: 'btn cta', disabled: !pool.length || (s.gems | 0) < bn.cost, onclick: () => {
-        const r = pull(bn.id);
-        if (r.err) { PA.Audio.play('error'); return; }
-        last = Object.assign({ banner: bn.n }, r); PA.Audio.play('unlock'); U.refresh(); $('mbody').scrollTop = 0;
-      } }, pool.length ? 'Buka · ' + bn.cost + ' gems' : 'Sudah lengkap');
-      list.appendChild(h('div', { class: 'item' }, h('div', { class: 'grow' }, h('h4', null, bn.n), h('p', null, bn.d), pool.length ? odds : null), btn));
-    });
+    if (!s.gemGift) { s.gemGift = 1; G.addGems(GIFT, 'hadiah'); G.save(); U.hud && U.hud(true); U.refresh(); return; }
+    const b = BANNERS.find((x) => x.id === sel), pool = b.pool(), all = b.all();
+    const total = pool.reduce((a, x) => a + weight(x), 0);
+    const owned = (x) => !b.repeat && b.has(x);
+    const rows = all.slice().sort((a, c) => tierOf(b, c) - tierOf(b, a) || c.price - a.price);
+    const side = h('div', { class: 'gside' }, BANNERS.map((x) => h('button', { class: 'btn' + (x.id === sel ? ' on' : ''), onclick: () => { sel = x.id; last = null; PA.Audio.play('tab'); U.refresh(); $('mbody').scrollTop = 0; } }, x.n)));
+    const go = (n) => () => {
+      const r = pull(b.id, n);
+      if (r.err) { PA.Audio.play('error'); return; }
+      last = r.list; PA.Audio.play('unlock'); U.refresh(); $('mbody').scrollTop = 0;
+    };
+    const buy = (n, label, cls) => h('button', { class: 'btn gbuy ' + cls, disabled: !pool.length || (!b.repeat && pool.length < n) || (s.gems | 0) < costOf(b, n), onclick: go(n) },
+      n === MULTI ? h('i', { class: 'ghemat' }, 'Hemat ' + (100 - MULTI_PAY * 10) + '%') : null,
+      h('span', null, label), h('b', null, gem(), PA.fmtFull(costOf(b, n))));
+    const feat = rows.filter((x) => !owned(x) && !locked(x)).slice(0, 2);
+    const count = s.gpity ? s.gpity[b.id] | 0 : 0, rare = pool.some((x) => tierOf(b, x) >= 2);
+    const banner = h('div', { class: 'gban g-' + b.id },
+      h('div', { class: 'gtop' }, h('h3', null, b.n), h('button', { class: 'btn sm', onclick: () => { $('gisi').scrollIntoView({ block: 'start' }); } }, 'Lihat peluang')),
+      h('p', null, b.d),
+      h('div', { class: 'gfeat' }, feat.length ? feat.map((x) => h('figure', null, h('img', { src: b.img(x), alt: '' }), h('figcaption', null, b.name(x), tierChip(tierOf(b, x))))) : h('b', null, pool.length ? '' : 'Semua sudah kamu punya')),
+      h('div', { class: 'gfoot' },
+        h('div', { class: 'gpity' }, rare ? [h('small', null, 'Epic ke atas dijamin dalam ', h('b', null, String(PITY - count)), ' peti'), h('div', { class: 'gbar' }, h('i', { style: 'width:' + (count / PITY * 100) + '%' }))] : h('small', null, 'Belum ada Epic di peti untuk levelmu')),
+        buy(1, 'Buka 1×', 'one'), buy(MULTI, 'Buka ' + MULTI + '×', 'many')));
+    const main = h('div', { class: 'gmain' }, banner);
+    if (last) main.insertBefore(h('div', { class: 'gres' }, last.map((r) => h('div', { class: 'gcard t' + r.tier }, h('img', { src: r.img, alt: '' }), h('b', null, r.name), h('small', null, r.note)))), banner);
+    main.appendChild(h('div', { id: 'gisi', class: 'ghead' }, 'Isi peti' + (b.repeat ? '' : ' · ' + all.filter(owned).length + '/' + all.length + ' dimiliki')));
+    main.appendChild(h('div', { class: 'glist' }, rows.map((x) => {
+      const state = owned(x) ? '✓ Punya' : locked(x) ? 'Lv ' + (x.lvl - 10) : pct(weight(x) / total * 100);
+      return h('div', { class: 'grow1' + (owned(x) || locked(x) ? ' off' : '') }, h('img', { src: b.img(x), alt: '', loading: 'lazy' }), h('div', null, h('b', null, b.name(x)), tierChip(tierOf(b, x))), h('span', { class: 'gpc' }, state));
+    })));
+    box.appendChild(h('div', { class: 'gx' }, side, main));
+    box.appendChild(h('p', { class: 'small dim' }, 'Gems didapat dari naik level, menangkap ikan Epic ke atas, dan hadiah misi. Peluang di daftar belum menghitung jaminan.'));
   }
   const $ = (id) => document.getElementById(id);
   U.registerTab({ id: 'gacha', n: 'Gacha', i: 'gem', fn: tab }, 'indeks');
@@ -18583,7 +18666,6 @@ PA.Sail = (function () {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
-
 </script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=73;window.PA_BUILD=BUILD;window.PA_VERSION='4.18.1';
+(function(){var BUILD=74;window.PA_BUILD=BUILD;window.PA_VERSION='4.19.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -40,6 +40,7 @@ else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_ap
     <button id="btn-net" class="rb" aria-label="Online" data-st="off"><img alt=""><i class="dot"></i><em></em></button>
     <button id="btn-voice" class="rb" aria-label="Voice room"><img alt=""></button>
     <button id="btn-emo" class="rb" aria-label="Emote"><img alt=""></button>
+    <button id="btn-sound" class="rb" aria-label="Suara"><img alt=""></button>
     <button id="btn-help" class="rb" aria-label="Bantuan"><b class="qm">?</b></button>
   </div>
   <div id="stats" class="hu" data-hl="Statistik (Luck, XP, Mutasi, Admin)">
@@ -51,7 +52,6 @@ else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_ap
     <button class="sc w" id="st-gr" data-k="gr" aria-label="Peluang GREATEST"><i class="si"><img alt=""></i><small>GREATEST</small><b>1:0</b></button>
   </div>
   <div id="menus" class="hu" data-hl="Menu & Toko">
-    <button id="btn-sound" class="rb" aria-label="Suara"><img alt=""></button>
     <button id="btn-shop" class="rb" aria-label="Toko"><img alt=""></button>
     <button id="btn-menu" class="rb" aria-label="Menu"><img alt=""><i class="bd2"></i></button>
     <button id="btn-set" class="rb" aria-label="Pengaturan"><img alt=""></button>
@@ -97,7 +97,7 @@ else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_ap
 <div id="help" hidden></div>
 
 <div id="modal" hidden><div class="win px" id="win">
-  <header><h2 id="mtitle"></h2><button class="btn sq" id="mclose" aria-label="Tutup"><img alt=""></button></header>
+  <header><h2 id="mtitle"></h2><span id="mcur"></span><button class="btn sq" id="mclose" aria-label="Tutup"><img alt=""></button></header>
   <div class="body" id="mbody"></div>
 </div></div>
 <div id="card" hidden></div>
