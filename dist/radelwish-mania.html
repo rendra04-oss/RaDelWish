@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=72;window.PA_BUILD=BUILD;window.PA_VERSION='4.18.0';
+(function(){var BUILD=73;window.PA_BUILD=BUILD;window.PA_VERSION='4.18.1';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -10388,83 +10388,91 @@ PA.Render = (function () {
     if (!rvOn) { rv.style.display = ''; rvOn = true; }
     const g = rg; g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, vw, vh);
     const rect = cv.getBoundingClientRect(), S = rect.width / W, P = PA.Play.P;
-    const ax = rect.left + (P.x - cam.x) * S, ay = rect.top + (P.y - 14 - cam.y) * S;
-
-    // Posisi horizontal mengambang di bawah avatar (pindah ke atas bila terlalu mepet tepi bawah)
-    const rw = Math.round(clamp(vw * 0.34, 196, 290));
-    const cx = clamp(ax, rw / 2 + 12, vw - rw / 2 - 12);
-    const x0 = Math.round(cx - rw / 2);
+    const ax = rect.left + (P.x - cam.x) * S, ay = rect.top + (P.y - 14 - cam.y) * S, half = 13 * S + 18;
+    const toRight = !(fs.cast && fs.cast.x > P.x);
 
     if (biting) {
-      const bh2 = 12, by = Math.max(46, Math.min(ay + 36, vh - 135));
+      const w = 12, h = Math.round(clamp(vh * 0.24, 88, 128));
+      const bx = clamp(toRight ? ax + half : ax - half - w, 10, vw - w - 10);
+      const by = Math.max(46, Math.min(ay - h / 2, vh - h - 115));
       const rem = clamp(1 - fs.t / fs.biteWin, 0, 1), blink = Math.sin(TT * 18) > 0;
-      const bw2 = Math.round(rw * 0.62), bx = Math.round(cx - bw2 / 2);
-      g.fillStyle = 'rgba(235,246,255,.9)'; rrect(g, bx, by, bw2, bh2, bh2 / 2); g.fill();
-      g.lineWidth = 2; g.strokeStyle = blink ? '#ffe27a' : '#183252'; rrect(g, bx, by, bw2, bh2, bh2 / 2); g.stroke();
-      const fw = Math.max(8, Math.round((bw2 - 4) * rem));
-      const bGrad = g.createLinearGradient(bx, 0, bx + bw2, 0);
-      if (rem < 0.3) { bGrad.addColorStop(0, '#ff5a3a'); bGrad.addColorStop(1, '#ff9a6a'); }
-      else { bGrad.addColorStop(0, '#f5a81c'); bGrad.addColorStop(1, '#fff08a'); }
-      g.fillStyle = bGrad; rrect(g, bx + 2, by + 2, fw, bh2 - 4, (bh2 - 4) / 2); g.fill();
-      rvText(g, 'ANGKAT!', cx, by - 12, 13, blink ? '#ffe27a' : '#ffffff');
+      g.fillStyle = 'rgba(0,0,0,.25)'; rrect(g, bx, by + 2, w, h, w / 2); g.fill();
+      g.fillStyle = 'rgba(240,248,255,.92)'; rrect(g, bx, by, w, h, w / 2); g.fill();
+      g.lineWidth = 2; g.strokeStyle = blink ? '#ffe27a' : '#183252'; rrect(g, bx, by, w, h, w / 2); g.stroke();
+      const fh = Math.max(8, Math.round((h - 4) * rem));
+      const bGrad = g.createLinearGradient(0, by + h - fh, 0, by + h);
+      if (rem < 0.3) { bGrad.addColorStop(0, '#ff9a6a'); bGrad.addColorStop(1, '#ff5a3a'); }
+      else { bGrad.addColorStop(0, '#fff08a'); bGrad.addColorStop(1, '#f5a81c'); }
+      g.fillStyle = bGrad; rrect(g, bx + 2, by + h - 2 - fh, w - 4, fh, (w - 4) / 2); g.fill();
+      rvText(g, 'ANGKAT!', bx + w / 2, by - 13, 12, blink ? '#ffe27a' : '#ffffff');
       return;
     }
 
     const r = fs.reel, has = (k) => r.tw.indexOf(k) >= 0, tt = TT;
-    const th = 22, ph = 9, gap = 6;
+    const th = Math.round(clamp(vh * 0.40, 145, 240));
+    const tw = 22, pw = 8, lw = 5, gap = 6;
     const showLine = has('sentak') || r.def > 0;
-    const totalH = th + gap + ph + (showLine ? 12 : 0);
-    // Letakkan tepat di bawah karakter agar pemandangan air/ikan tetap bersih
-    let y0 = ay + 34;
-    if (y0 + totalH > vh - 108) y0 = Math.max(46, ay - totalH - 42);
-    if (r.laneOff) y0 = clamp(y0 + r.laneOff, 46, vh - totalH - 108);
+    const totW = tw + gap + pw + (showLine ? gap + lw : 0);
+
+    // Posisi vertikal tegak lurus tepat di samping karakter (bebas kotak hitam!)
+    let x0 = toRight ? ax + half : ax - half - totW;
+    if (x0 + totW > vw - 10) x0 = ax - half - totW;
+    if (x0 < 10) x0 = ax + half;
+    if (r.laneOff) x0 += r.laneOff; // twist 'pindah' menggeser bar kiri/kanan
+    x0 = clamp(x0, 10, vw - totW - 10);
+    const y0 = Math.max(54, Math.min(ay - th / 2, vh - th - 122));
+    const cx = x0 + totW / 2;
 
     g.save();
     // Efek goyang halus saat twist goyang / sentakan
     const sw = r.swayK > 0 ? r.swayK : 0, jk = r.jPh === 2 ? 1 : 0;
     if (sw > 0 || jk) {
-      g.translate(cx, y0 + totalH / 2);
+      g.translate(cx, y0 + th / 2);
       g.translate(Math.sin(tt * 17) * (sw * 5 + jk * 2.5), Math.cos(tt * 23) * (sw * 2 + jk * 2));
-      g.rotate(Math.sin(tt * 13) * sw * 0.03);
-      g.translate(-cx, -(y0 + totalH / 2));
+      g.rotate(Math.sin(tt * 13) * sw * 0.04);
+      g.translate(-cx, -(y0 + th / 2));
     }
 
+    // Urutan kolom: track ikan paling dekat karakter
+    const colZ = toRight ? x0 : x0 + totW - tw;
+    const colP = toRight ? x0 + tw + gap : colZ - gap - pw;
+    const colL = toRight ? colP + pw + gap : colP - gap - lw;
+    const tb = y0 + th;
     const GC = ['#6ad88a', '#a8e060', '#f2d24a', '#f29a3a', '#ee5a3a', '#ff2d6a'];
-    // Label mini super rapi di atas bar (tanpa kotak latar!)
-    rvText(g, 'R' + r.round + '/' + r.rounds, x0 + 6, y0 - 10, 10.5, '#ffe68c', 'left');
-    rvText(g, PA.G.PULLN[r.pull], x0 + rw - 6, y0 - 10, 10.5, GC[r.pull], 'right');
-    if (r.msgT > 0) {
-      rvText(g, r.msg, cx, y0 - 11, 11.5, r.msg.indexOf('TERBALIK') >= 0 ? '#e6a8ff' : r.msg === 'GOYANG!' || r.msg === 'KILAT!' ? '#8ae8ff' : '#ff8a6a');
-    } else if (r.flash > 0 && r.round > 1) {
-      g.globalAlpha = Math.min(1, r.flash * 1.5);
-      rvText(g, 'RONDE ' + r.round + '!', cx, y0 - 12, 12.5, '#ffe27a');
-      g.globalAlpha = 1;
-    }
 
     // Garis bayangan jalur pindah (saat twist 'pindah' aktif)
     if (has('pindah') && Math.abs((r.laneTgt || 0) - (r.laneOff || 0)) > 4) {
-      const gy = clamp(ay + 34 + (r.laneTgt || 0), 46, vh - totalH - 108);
-      g.save(); g.globalAlpha = 0.35; g.setLineDash([6, 4]); g.lineWidth = 1.6; g.strokeStyle = '#8ae8ff';
-      rrect(g, x0, gy, rw, th, th / 2); g.stroke(); g.restore();
+      const gx = clamp((toRight ? ax + half : ax - half - totW) + (r.laneTgt || 0), 10, vw - totW - 10);
+      g.save(); g.globalAlpha = 0.4; g.setLineDash([6, 4]); g.lineWidth = 1.6; g.strokeStyle = '#8ae8ff';
+      rrect(g, toRight ? gx : gx + totW - tw, y0, tw, th, tw / 2); g.stroke(); g.restore();
     }
-    // ---- BAR 1: TRACK HORIZONTAL PUTIH/TERANG + ZONA HIJAU GLOSSY (gaya WibuFish)
-    // Shadow tipis tanpa filter blur
-    g.fillStyle = 'rgba(0,0,0,.28)';
-    rrect(g, x0, y0 + 2, rw, th, th / 2); g.fill();
-    // Latar track terang bersih
-    const trBg = g.createLinearGradient(0, y0, 0, y0 + th);
+
+    // Label mini bersih di atas & bawah bar (tanpa kotak gelap)
+    if (r.msgT > 0) {
+      rvText(g, r.msg, cx, y0 - 15, 11.5, r.msg.indexOf('TERBALIK') >= 0 ? '#e6a8ff' : r.msg === 'GOYANG!' || r.msg === 'KILAT!' || r.msg === 'PINDAH!' ? '#8ae8ff' : '#ff8a6a');
+    } else if (r.flash > 0 && r.round > 1) {
+      g.globalAlpha = Math.min(1, r.flash * 1.5);
+      rvText(g, 'RONDE ' + r.round + '!', cx, y0 - 15, 12, '#ffe27a');
+      g.globalAlpha = 1;
+    } else {
+      rvText(g, 'R' + r.round + '/' + r.rounds, cx, y0 - 12, 10, '#ffe68c');
+    }
+    rvText(g, PA.G.PULLN[r.pull], cx, tb + 12, 9.5, GC[r.pull]);
+
+    // ---- BAR 1: TRACK VERTIKAL PUTIH/TERANG + ZONA HIJAU GLOSSY
+    g.fillStyle = 'rgba(0,0,0,.28)'; rrect(g, colZ, y0 + 2, tw, th, tw / 2); g.fill();
+    const trBg = g.createLinearGradient(colZ, 0, colZ + tw, 0);
     trBg.addColorStop(0, 'rgba(244,250,255,.94)');
     trBg.addColorStop(1, 'rgba(206,226,244,.92)');
-    g.fillStyle = trBg; rrect(g, x0, y0, rw, th, th / 2); g.fill();
+    g.fillStyle = trBg; rrect(g, colZ, y0, tw, th, tw / 2); g.fill();
 
-    // Tint peringatan bila terbalik / sentakan
     const zoneTint = r.rev ? 'rgba(155,75,230,.32)' : r.revPh === 1 && Math.sin(tt * 20) > 0 ? 'rgba(155,75,230,.22)' : r.jPh === 2 ? 'rgba(235,65,45,.32)' : r.jPh === 1 && Math.sin(tt * 20) > 0 ? 'rgba(255,155,45,.25)' : null;
-    if (zoneTint) { g.fillStyle = zoneTint; rrect(g, x0, y0, rw, th, th / 2); g.fill(); }
+    if (zoneTint) { g.fillStyle = zoneTint; rrect(g, colZ, y0, tw, th, tw / 2); g.fill(); }
 
-    // Zona hijau bergerak horizontal (r.z: 0 kiri -> 1 kanan)
-    const zw = Math.max(24, r.zh * rw), zx = clamp(x0 + r.z * rw - zw / 2, x0 + 2, x0 + rw - zw - 2);
-    g.save(); rrect(g, x0 + 1.5, y0 + 1.5, rw - 3, th - 3, (th - 3) / 2); g.clip();
-    const zGrad = g.createLinearGradient(0, y0, 0, y0 + th);
+    // Zona hijau bergerak vertikal (r.z: 0 bawah -> 1 atas)
+    const zh = Math.max(22, r.zh * th), zy = clamp(y0 + (1 - r.z) * th - zh / 2, y0 + 2, tb - zh - 2);
+    g.save(); rrect(g, colZ + 1.5, y0 + 1.5, tw - 3, th - 3, (tw - 3) / 2); g.clip();
+    const zGrad = g.createLinearGradient(colZ, 0, colZ + tw, 0);
     if (r.inside) {
       zGrad.addColorStop(0, '#66f0a2');
       zGrad.addColorStop(0.55, '#2ec878');
@@ -10473,63 +10481,61 @@ PA.Render = (function () {
       zGrad.addColorStop(0, '#5ad695');
       zGrad.addColorStop(1, '#26985e');
     }
-    g.fillStyle = zGrad; rrect(g, zx, y0 + 2, zw, th - 4, (th - 4) / 2); g.fill();
-    // Kilau putih horizontal di bagian atas bar hijau
+    g.fillStyle = zGrad; rrect(g, colZ + 2, zy, tw - 4, zh, (tw - 4) / 2); g.fill();
+    // Kilau putih vertikal tipis di sisi kiri bar hijau
     g.fillStyle = r.inside ? 'rgba(255,255,255,.52)' : 'rgba(255,255,255,.30)';
-    rrect(g, zx + 4, y0 + 3.5, Math.max(6, zw - 8), 4, 2); g.fill();
+    rrect(g, colZ + 4, zy + 4, 3, Math.max(6, zh - 8), 1.5); g.fill();
     g.restore();
 
     // Garis tepi navy tipis rapi
     g.lineWidth = 2;
     g.strokeStyle = r.def > 0 && Math.sin(tt * 16) > 0 ? '#ff4a36' : r.inside ? '#196e43' : '#183252';
-    rrect(g, x0, y0, rw, th, th / 2); g.stroke();
+    rrect(g, colZ, y0, tw, th, tw / 2); g.stroke();
 
-    // Anak ikan pengecoh + ikan asli (kontras hitam bersih di atas bar terang!)
-    const fcy = y0 + th / 2;
+    // Anak ikan pengecoh + ikan asli (kontras hitam bersih!)
+    const fcx = colZ + tw / 2;
     if (r.kids) r.kids.forEach((k) => {
-      const kx = x0 + 10 + k.f * (rw - 20);
-      fishGlyph(g, kx, fcy, 0.68, '#5b7692', 0.45);
+      const ky = y0 + 10 + (1 - k.f) * (th - 20);
+      fishGlyph(g, fcx, ky, 0.65, '#5b7692', 0.45);
     });
     const fa = has('hilang') ? fadeAlpha(r.fadeT) : 1;
-    const fx = x0 + 10 + r.f * (rw - 20);
+    const fy = y0 + 10 + (1 - r.f) * (th - 20);
     if (r.kids) {
       g.globalAlpha = fa; g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,196,46,' + (0.7 + 0.3 * Math.sin(tt * 9)) + ')';
-      g.beginPath(); g.arc(fx, fcy, 9.5, 0, 6.2832); g.stroke(); g.globalAlpha = 1;
+      g.beginPath(); g.arc(fcx, fy, 9.5, 0, 6.2832); g.stroke(); g.globalAlpha = 1;
     }
-    fishGlyph(g, fx, fcy, 0.92, '#142230', fa);
+    fishGlyph(g, fcx, fy, 0.9, '#142230', fa);
 
     // Panah arah arus kecil
     if (has('arus')) {
-      const a = r.cur, dir = a >= 0 ? 1 : -1, px = cx, py = y0 + th / 2;
+      const a = r.cur, dir = a >= 0 ? -1 : 1, py = y0 + th / 2, px = colZ + (toRight ? -7 : tw + 7);
       g.fillStyle = '#0e8fd4';
-      g.beginPath(); g.moveTo(px + dir * 10, py); g.lineTo(px + dir * 2, py - 4); g.lineTo(px + dir * 2, py + 4); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(px, py + dir * 10); g.lineTo(px - 4, py + dir * 2); g.lineTo(px + 4, py + dir * 2); g.closePath(); g.fill();
     }
 
-    // ---- BAR 2: PROGRESS BAR HORIZONTAL SUPER RAMPING
-    const py0 = y0 + th + gap;
-    g.fillStyle = 'rgba(0,0,0,.25)'; rrect(g, x0, py0 + 1.5, rw, ph, ph / 2); g.fill();
-    g.fillStyle = 'rgba(12,26,46,.78)'; rrect(g, x0, py0, rw, ph, ph / 2); g.fill();
-    const pr = clamp(r.prog, 0, 1), pfw = Math.round((rw - 2) * pr);
-    if (pfw > 3) {
-      const pGrad = g.createLinearGradient(x0, 0, x0 + rw, 0);
+    // ---- BAR 2: PROGRESS BAR VERTIKAL SUPER RAMPING
+    g.fillStyle = 'rgba(0,0,0,.25)'; rrect(g, colP, y0 + 1.5, pw, th, pw / 2); g.fill();
+    g.fillStyle = 'rgba(12,26,46,.78)'; rrect(g, colP, y0, pw, th, pw / 2); g.fill();
+    const pr = clamp(r.prog, 0, 1), pfh = Math.round((th - 2) * pr);
+    if (pfh > 3) {
+      const pGrad = g.createLinearGradient(0, tb, 0, y0);
       if (pr > 0.66) { pGrad.addColorStop(0, '#ffd447'); pGrad.addColorStop(1, '#58e88f'); }
       else if (pr > 0.33) { pGrad.addColorStop(0, '#ffaa3b'); pGrad.addColorStop(1, '#ffe470'); }
       else { pGrad.addColorStop(0, '#e84535'); pGrad.addColorStop(1, '#ff9854'); }
-      g.fillStyle = pGrad; rrect(g, x0 + 1, py0 + 1, pfw, ph - 2, (ph - 2) / 2); g.fill();
+      g.fillStyle = pGrad; rrect(g, colP + 1, tb - 1 - pfh, pw - 2, pfh, (pw - 2) / 2); g.fill();
     }
-    g.lineWidth = 1.4; g.strokeStyle = 'rgba(22,48,80,.9)'; rrect(g, x0, py0, rw, ph, ph / 2); g.stroke();
-    // Bintang kecil di ujung kanan progress
+    g.lineWidth = 1.4; g.strokeStyle = 'rgba(22,48,80,.9)'; rrect(g, colP, y0, pw, th, pw / 2); g.stroke();
     if (pr > 0.05) {
-      rvText(g, '★', x0 + rw + 10, py0 + ph / 2, 11, pr > 0.66 ? '#ffe26a' : 'rgba(255,255,255,.5)');
+      rvText(g, '★', colP + pw / 2, y0 - 8, 9.5, pr > 0.66 ? '#ffe26a' : 'rgba(255,255,255,.55)');
     }
 
     // ---- BAR 3 (opsional): SENAR saat twist sentakan / joran lemah
     if (showLine) {
-      const ly = py0 + ph + 5, lh = 5, lv = clamp(r.line, 0, 1), lw = Math.round(rw * 0.72), lx = Math.round(cx - lw / 2);
-      g.fillStyle = 'rgba(10,20,36,.78)'; rrect(g, lx, ly, lw, lh, lh / 2); g.fill();
-      if (lv > 0.02) {
+      const lv = clamp(r.line, 0, 1), lh = Math.round((th - 2) * lv);
+      g.fillStyle = 'rgba(10,20,36,.78)'; rrect(g, colL, y0, lw, th, lw / 2); g.fill();
+      if (lh > 2) {
         g.fillStyle = lv > 0.6 ? '#6ce695' : lv > 0.3 ? '#ffd24a' : '#ff563f';
-        rrect(g, lx, ly, Math.max(lh, lw * lv), lh, lh / 2); g.fill();
+        rrect(g, colL + 0.5, tb - 1 - lh, lw - 1, lh, (lw - 1) / 2); g.fill();
       }
     }
 
@@ -18143,6 +18149,22 @@ PA.Sail = (function () {
       pf.style.background = tier[2];
       pw.querySelector('.mark').style.bottom = `calc(${pct}% - 2px)`;
       if (cap) { cap.textContent = pct + '% · ' + tier[0]; cap.style.color = tier[1]; }
+      if (PA.Render && PA.Render.toScreen && Play && Play.P) {
+        const sp = PA.Render.toScreen(Play.P.x, Play.P.y - 14);
+        const side = (fs.cast && fs.cast.x > Play.P.x) ? -1 : 1;
+        const barW = 28, barH = Math.min(window.innerHeight * 0.36, 224);
+        const off = 44;
+        let lx = sp.x + side * off - (side < 0 ? barW : 0);
+        if (lx + barW > window.innerWidth - 10) lx = sp.x - off - barW;
+        if (lx < 10) lx = sp.x + off;
+        lx = Math.max(10, Math.min(window.innerWidth - barW - 10, lx));
+        const ty = Math.max(barH / 2 + 46, Math.min(window.innerHeight - barH / 2 - 110, sp.y));
+        pw.style.right = 'auto';
+        pw.style.left = Math.round(lx) + 'px';
+        pw.style.top = Math.round(ty) + 'px';
+        pw.style.bottom = 'auto';
+        pw.style.transform = 'translateY(-50%)';
+      }
     }
     // tombol interaksi
     const n = Play.near, ib = $('inter'), show = !!n && st === 'idle' && !Play.fade && !Play.sail;
