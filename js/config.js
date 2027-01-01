@@ -15,3 +15,11 @@ window.PA_CONFIG = {
   firebaseConfig: window.PA_FIREBASE_CONFIG,
   googleClientId: "514086265223-b1227b63767336110858.apps.googleusercontent.com"
 };
+
+// Disamakan dengan js/net.js (yang membaca window.PA_NET)
+window.PA_NET = {
+  databaseURL: window.PA_FIREBASE_CONFIG.databaseURL,
+  apiKey: window.PA_FIREBASE_CONFIG.apiKey,
+  authMode: "anon",
+  googleClientId: window.PA_CONFIG.googleClientId
+};

@@ -15,7 +15,7 @@ PA.Cloud = (function () {
   const ev = {};
   C.on = (e, f) => ((ev[e] = ev[e] || []).push(f), f);
   const emit = (e, d) => (ev[e] || []).forEach((f) => { try { f(d); } catch (x) { console.error(x); } });
-  const BK = 'radelwish.backup';
+  const BK = 'radelwish.backup.v2';
   const UP_GAP = 60000, TICK = 15000, MAX_LEN = 3000000;
   const S = () => G.state;
   const U = () => PA.UI;

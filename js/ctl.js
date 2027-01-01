@@ -189,9 +189,9 @@
   N.loginNativeGoogle = async function () {
     const P = Ctl.nativeGoogle(); if (!P) throw new Error('Plugin login Google tidak ada di aplikasi ini.');
     let r;
-    try { r = await P.signInWithGoogle({ skipNativeAuth: true }); } catch (e) { const m = String((e && (e.message || e.code)) || e); if (/cancel|dismiss|12501/i.test(m)) { const x = new Error('Login dibatalkan.'); x.cancel = true; throw x; } throw new Error(m); }
+    try { r = await P.signInWithGoogle(); } catch (e) { const m = String((e && (e.message || e.code)) || e); if (/cancel|dismiss|12501|no credential/i.test(m)) { const x = new Error('Login dibatalkan.'); x.cancel = true; throw x; } throw new Error(m); }
     const idt = r && r.credential && r.credential.idToken;
-    if (!idt) throw new Error('Google tidak mengembalikan token.');
+    if (!idt) throw new Error('Google tidak mengembalikan token. Cek SHA-1 keystore & google-services.json di Firebase.');
     return N.loginGoogle(idt);
   };
 

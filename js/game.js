@@ -6,7 +6,7 @@
   const D = PA.D;
   const { clamp } = PA;
   const G = (PA.G = {});
-  const SAVE_KEY = 'radelwish.save.v1', OLD_SAVE_KEY = 'pixelangler.save.v1';
+  const SAVE_KEY = 'radelwish.save.v2', OLD_SAVE_KEY = '';
   const DAY_LEN = 3600; // detik per hari-game
 
   /* ---------- event kecil ---------- */
@@ -50,7 +50,7 @@
   };
   G.load = function () {
     try {
-      const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_SAVE_KEY);
+      const raw = localStorage.getItem(SAVE_KEY) || (OLD_SAVE_KEY ? localStorage.getItem(OLD_SAVE_KEY) : null);
       if (raw) G.state = merge(newState(), JSON.parse(raw));
       if (PA.fixAvatar) PA.fixAvatar(G.state); /* avatar anime lama -> cowok/cewek + hadiah item imut */
       G.migrate(G.state);
