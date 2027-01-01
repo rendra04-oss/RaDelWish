@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=76;window.PA_BUILD=BUILD;window.PA_VERSION='4.20.1';
+(function(){var BUILD=78;window.PA_BUILD=BUILD;window.PA_VERSION='4.20.3';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -1030,6 +1030,135 @@ input.vx-in:disabled { opacity: .45; }
 #mbody[data-tab="atur"] > .sub { float: left; width: 8.2rem; flex-direction: column; flex-wrap: nowrap; position: sticky; top: 0; }
 #mbody[data-tab="atur"] > :not(.sub) { margin-left: 8.8rem; }
 @media (max-width: 560px) { .baitp { grid-template-columns: minmax(0, 1fr); } .item.bdet { position: static; } #mbody[data-tab="atur"] > .sub { float: none; width: auto; flex-direction: row; flex-wrap: wrap; position: static; } #mbody[data-tab="atur"] > :not(.sub) { margin-left: 0; } }
+
+
+/* === Gacha v4.20.2: Banner RPG tactile, animasi buka peti, & badge duplikat === */
+.gban {
+  border-radius: 14px;
+  padding: .65rem .7rem .7rem;
+  color: #fff;
+  border: 3px solid var(--gb, #10253f);
+  box-shadow: 0 5px 0 var(--gb, #10253f), inset 0 2px 0 rgba(255,255,255,.22);
+  background:
+    repeating-linear-gradient(-45deg, rgba(255,255,255,.045) 0 8px, transparent 8px 16px),
+    linear-gradient(170deg, var(--g2), var(--g1));
+}
+.g-umpan { --g1: #164d43; --g2: #247868; --gb: #0c2b25; }
+.g-gaya  { --g1: #24365c; --g2: #3b568a; --gb: #131d33; }
+.g-joran { --g1: #4b3424; --g2: #755136; --gb: #241810; }
+.g-pet   { --g1: #2d4c28; --g2: #48733d; --gb: #162613; }
+.gtitle { display: flex; flex-direction: column; align-items: flex-start; gap: .12rem; }
+.gbadge {
+  display: inline-block; padding: 1px 7px; border-radius: 6px;
+  background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.32);
+  font-size: .62rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: #ffe7a8;
+}
+.gban h3 { text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.gdesc { opacity: .94 !important; font-size: .74rem !important; margin: .25rem 0 .45rem !important; }
+.gbtn-rate { background: rgba(255,255,255,.16); color: #fff; border: 2px solid rgba(255,255,255,.4); box-shadow: none; }
+.gfeat { gap: .45rem; align-items: stretch; margin: .25rem 0 .55rem; min-height: 0; }
+.gped {
+  flex: 1; min-width: 0; margin: 0; padding: .35rem .25rem .3rem;
+  border-radius: 10px; background: rgba(10,18,28,.34);
+  border: 2px solid rgba(255,255,255,.22);
+  display: flex; flex-direction: column; align-items: center; gap: .2rem;
+}
+.gped.t2 { border-color: #c88cff; background: rgba(58,28,88,.42); }
+.gped.t3 { border-color: #ffd35a; background: rgba(94,64,12,.45); }
+.gped-img {
+  width: 3.4rem; height: 3.4rem; border-radius: 8px;
+  background: rgba(255,255,255,.1);
+  display: flex; align-items: center; justify-content: center;
+}
+.gped-img img { width: 2.9rem; height: 2.9rem; object-fit: contain; filter: none; }
+.gped figcaption { font-size: .68rem; font-weight: 900; text-align: center; line-height: 1.1; }
+.gbuy { border: 2px solid rgba(0,0,0,.28); box-shadow: 0 3px 0 rgba(0,0,0,.28); }
+.gbuy:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.28); }
+.gres-wrap { margin-bottom: .55rem; }
+.grefund-bar {
+  display: inline-flex; align-items: center; gap: .28rem;
+  margin-bottom: .35rem; padding: .2rem .55rem; border-radius: 999px;
+  background: #17365a; color: #ffe799; border: 2px solid #0d2138;
+  font-size: .74rem; font-weight: 800;
+}
+.gcard {
+  position: relative; opacity: 0;
+  animation: gflip .34s cubic-bezier(.22,1.25,.36,1) var(--d, 0ms) forwards;
+  box-shadow: 0 3px 0 rgba(0,0,0,.14);
+}
+.gcard.t2 { border-color: #8a3fd0; background: #f8f0ff; }
+.gcard.t3 { border-color: #e69d00; background: #fff5cc; box-shadow: 0 3px 0 #b87b00; }
+.gcard.dup { background: #f0f4f8; }
+.gdup-tag, .gnew-tag {
+  padding: 1px 6px; border-radius: 6px; font-size: .58rem; font-weight: 900;
+  color: #fff; background: #5b6d85; line-height: 1.25;
+}
+.gdup-tag { background: #1e6fb8; }
+.gnew-tag { background: #6b7a94; }
+.gcard.t1 .gnew-tag { background: #2a6fd0; }
+.gcard.t2 .gnew-tag { background: #8a3fd0; }
+.gcard.t3 .gnew-tag { background: #c27800; }
+.gmeta { display: flex; flex-wrap: wrap; align-items: center; gap: .28rem; margin-top: 2px; }
+.gref { font-style: normal; font-size: .64rem; font-weight: 900; color: #1e6fb8; }
+.grow1.own { background: #f4f8fc; }
+@keyframes gflip {
+  0%   { opacity: 0; transform: translateY(10px) scale(.78) rotateY(70deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotateY(0deg); }
+}
+/* Overlay animasi buka peti */
+.gstage {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 18, 30, .82);
+  cursor: pointer; user-select: none;
+}
+.gchest {
+  position: relative; width: 9.5rem; display: flex; flex-direction: column; align-items: center;
+  animation: gshake .85s ease-in-out;
+}
+.gchest-lid {
+  width: 7.4rem; height: 2rem; border-radius: 14px 14px 4px 4px;
+  background: #8a562c; border: 4px solid #2b180a;
+  box-shadow: inset 0 5px 0 rgba(255,220,160,.28);
+}
+.gchest-body {
+  width: 7.4rem; height: 4.4rem; margin-top: -2px; border-radius: 4px 4px 12px 12px;
+  background: #6b4020; border: 4px solid #2b180a;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 0 rgba(0,0,0,.45), inset 0 -8px 0 rgba(0,0,0,.22);
+}
+.gchest-body .gi { width: 2.2rem; height: 2.2rem; }
+.gchest.t1 .gchest-lid, .gchest.t1 .gchest-body { border-color: #2f7ee6; }
+.gchest.t2 .gchest-lid, .gchest.t2 .gchest-body { border-color: #a95ef0; }
+.gchest.t3 .gchest-lid, .gchest.t3 .gchest-body { border-color: #ffca3a; background: #8c5c12; }
+.gchest-rays {
+  position: absolute; top: 1rem; width: 13rem; height: 13rem; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.38) 0%, transparent 65%);
+  animation: gflash .85s ease-out infinite; pointer-events: none; z-index: -1;
+}
+.gchest.t1 .gchest-rays { background: radial-gradient(circle, rgba(90,175,255,.55) 0%, transparent 66%); }
+.gchest.t2 .gchest-rays { background: radial-gradient(circle, rgba(190,115,255,.6) 0%, transparent 66%); }
+.gchest.t3 .gchest-rays { background: radial-gradient(circle, rgba(255,215,75,.72) 0%, transparent 68%); }
+.gchest-lbl { margin-top: .7rem; font-weight: 900; font-size: .95rem; color: #fff; text-shadow: 0 2px 0 #000; }
+.gchest small { margin-top: .2rem; font-size: .72rem; color: rgba(255,255,255,.72); }
+@keyframes gshake {
+  0%,100% { transform: scale(1) rotate(0deg); }
+  12% { transform: scale(1.04) rotate(-6deg); }
+  24% { transform: scale(1.06) rotate(6deg); }
+  36% { transform: scale(1.08) rotate(-8deg); }
+  48% { transform: scale(1.1) rotate(8deg); }
+  62% { transform: scale(1.14) rotate(-5deg); }
+  78% { transform: scale(1.22) rotate(0deg); }
+}
+@keyframes gflash {
+  0%   { transform: scale(.7); opacity: .5; }
+  70%  { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gcard { opacity: 1; animation: none; }
+  .gchest, .gchest-rays { animation: none; }
+}
 
 </style>
 </head>
@@ -11241,6 +11370,21 @@ PA.UI = (function () {
       });
       b.appendChild(chips);
     }
+    const isDev = !!(PA.Dev && (PA.Dev.role() === 'admin' || PA.Dev.role() === 'dev'));
+    if (isDev) {
+      b.appendChild(h('div', { class: 'sect' }, 'Kontrol Developer'));
+      b.appendChild(h('button', {
+        class: 'btn cta',
+        style: 'width:100%;margin-top:.3rem',
+        onclick: () => {
+          const isSize = !!(mut && D.SIZES && D.SIZES.some((x) => x.id === mut));
+          G.devForce = { id: f.id, mut: isSize ? null : (mut || null), size: isSize ? mut : null };
+          PA.Audio.play('unlock');
+          toast('Lemparan berikutnya: ' + f.name + (mut && D.MI[mut] ? ' (' + D.MI[mut].name + ')' : ''), 'warn');
+          U.close();
+        }
+      }, 'Pancing ikan ini selanjutnya'));
+    }
   }
 
   /* ============================================================
@@ -13620,31 +13764,39 @@ PA.Cloud = (function () {
 ;
 /* js/gacha.js */
 'use strict';
-/* Gacha RDW Gems: umpan, gaya (termasuk baju), joran, pet. Tanpa duplikat: isi peti hanya yang belum dimiliki.
-   Gems hanya didapat dari bermain (hadiah awal, naik level, ikan Epic+, misi), tidak dijual. */
+/* Gacha RDW Gems: umpan, gaya (termasuk baju), joran, pet.
+   Pool tetap penuh (item yang sudah dimiliki bisa keluar lagi). Duplikat otomatis dikembalikan 25–40% harga peti dalam bentuk RDW Gems sesuai rarity. */
 (function () {
   const D = PA.D, G = PA.G, U = PA.UI, h = U.h;
   const S = () => G.state;
   const GIFT = 300;
   const RARE_GEMS = [0, 0, 0, 0, 3, 6, 12, 25, 50, 100, 200]; // per kelangkaan ikan (indeks = ri)
   const QUEST_GEMS = 25;
+  const TIERS = ['Common', 'Rare', 'Epic', 'Legendary'];
+  const DUP_RATE = [0.25, 0.30, 0.35, 0.40]; // refund duplikat: 25% Common · 30% Rare · 35% Epic · 40% Legendary
+  const PITY = 30, MULTI = 10, MULTI_PAY = 8;
 
   const locked = (x) => x.lvl > S().lvl + 10;
   const BANNERS = [
-    { id: 'umpan', n: 'Peti Umpan', cost: 50, d: 'Satu jenis umpan, 5 sampai 15 buah.', img: (x) => PA.baitURL(x.id), name: (x) => x.name,
+    { id: 'umpan', n: 'Peti Umpan', tag: 'Stok 5–15×', cost: 50, d: 'Satu jenis umpan pilihan, langsung masuk tas (5–15 buah).',
+      img: (x) => PA.baitURL(x.id), name: (x) => x.name,
       repeat: true, all: () => D.BAITS.filter((x) => x.price > 0),
       give: (x) => { const q = 5 + Math.floor(Math.random() * 11); S().baits[x.id] = (S().baits[x.id] || 0) + q; return '×' + q; } },
-    { id: 'gaya', n: 'Peti Gaya', cost: 200, d: 'Baju, topi, sayap, aura, dan aksesori yang belum kamu punya.', img: (x) => PA.Cosm.iconURL(x.id), name: (x) => x.n,
+    { id: 'gaya', n: 'Peti Gaya', tag: 'Kostum & Aura', cost: 200, d: 'Baju, topi, sayap, aura & aksesori. Duplikat balik 25–40% Gems.',
+      img: (x) => PA.Cosm.iconURL(x.id), name: (x) => x.n,
       all: () => D.COSM.filter((x) => x.price > 0), has: (x) => S().cosOwn.includes(x.id),
-      give: (x) => { S().cosOwn.push(x.id); return 'Pakai di menu Lemari'; } },
-    { id: 'joran', n: 'Peti Joran', cost: 400, d: 'Joran yang belum kamu punya.', img: (x) => PA.rodURL(x), name: (x) => x.name,
+      give: (x) => { S().cosOwn.push(x.id); return 'Baru · Lemari'; } },
+    { id: 'joran', n: 'Peti Joran', tag: 'Peralatan', cost: 400, d: 'Koleksi joran terbaik. Duplikat balik 25–40% Gems.',
+      img: (x) => PA.rodURL(x), name: (x) => x.name,
       all: () => D.RODS.filter((x) => x.price > 0), has: (x) => S().rods.includes(x.id),
-      give: (x) => { S().rods.push(x.id); return 'Pakai lewat ikon joran'; } },
-    { id: 'pet', n: 'Peti Pet', cost: 300, d: 'Teman baru yang belum kamu punya.', img: (x) => PA.petURL(x.id), name: (x) => x.n,
+      give: (x) => { S().rods.push(x.id); return 'Baru · Joran'; } },
+    { id: 'pet', n: 'Peti Pet', tag: 'Teman', cost: 300, d: 'Teman setia pemancing. Duplikat balik 25–40% Gems.',
+      img: (x) => PA.petURL(x.id), name: (x) => x.n,
       all: () => D.PETS.filter((x) => x.price > 0), has: (x) => S().pets.includes(x.id),
-      give: (x) => { S().pets.push(x.id); return 'Pakai di menu Pet'; } },
+      give: (x) => { S().pets.push(x.id); return 'Baru · Pet'; } },
   ];
-  BANNERS.forEach((b) => (b.pool = () => b.all().filter((x) => (b.repeat || !b.has(x)) && !locked(x))));
+  /* pool tetap penuh: item yang sudah dimiliki TIDAK dikeluarkan */
+  BANNERS.forEach((b) => (b.pool = () => b.all().filter((x) => !locked(x))));
 
   /* makin mahal harga tokonya, makin jarang keluar */
   const weight = (x) => 1 / Math.sqrt(x.price);
@@ -13653,36 +13805,45 @@ PA.Cloud = (function () {
     for (const x of pool) { t -= weight(x); if (t < 0) return x; }
     return pool[pool.length - 1];
   }
-  /* kelangkaan dari urutan harga seluruh katalog, jadi tidak bergeser saat isi peti berkurang */
-  const TIERS = ['Common', 'Rare', 'Epic', 'Legendary'];
-  const PITY = 30, MULTI = 10, MULTI_PAY = 8;
   function tierOf(b, x) {
     const all = b.all().slice().sort((a, c) => a.price - c.price), q = all.indexOf(x) / all.length;
     return q >= 0.95 ? 3 : q >= 0.8 ? 2 : q >= 0.5 ? 1 : 0;
   }
+  const refundOf = (b, tier) => Math.max(1, Math.round(b.cost * (DUP_RATE[tier] || 0.25)));
   const costOf = (b, n) => b.cost * (n === MULTI ? MULTI_PAY : 1);
+
   function pull(id, n) {
     n = n === MULTI ? MULTI : 1;
     const b = BANNERS.find((x) => x.id === id), s = S();
-    let pool = b.pool();
+    const pool = b.pool();
     if (!pool.length) return { err: 'empty' };
-    if (!b.repeat && pool.length < n) return { err: 'few' };
     if ((s.gems | 0) < costOf(b, n)) return { err: 'gems' };
     s.gems -= costOf(b, n);
     if (!s.gpity) s.gpity = {};
     const list = [];
+    let bestTier = 0, totalRefund = 0;
     for (let i = 0; i < n; i++) {
-      pool = b.pool();
       const rare = pool.filter((x) => tierOf(b, x) >= 2);
       const x = pick((s.gpity[id] | 0) + 1 >= PITY && rare.length ? rare : pool, Math.random());
       const tier = tierOf(b, x);
+      if (tier > bestTier) bestTier = tier;
       s.gpity[id] = tier >= 2 ? 0 : (s.gpity[id] | 0) + 1;
-      list.push({ id: x.id, tier, name: b.name(x), img: b.img(x), note: b.give(x) });
+      const isDup = !b.repeat && b.has(x);
+      let note = '', refund = 0;
+      if (isDup) {
+        refund = refundOf(b, tier);
+        s.gems += refund;
+        totalRefund += refund;
+        note = 'Duplikat +' + refund + ' Gems';
+      } else {
+        note = b.give(x);
+      }
+      list.push({ id: x.id, tier, name: b.name(x), img: b.img(x), note, dup: isDup, refund });
     }
     G.save(); G.emit('cos');
-    return { list };
+    return { list, bestTier, totalRefund };
   }
-  PA.Gacha = { pull, pick, tierOf, costOf, BANNERS, PITY, tab };
+  PA.Gacha = { pull, pick, tierOf, costOf, refundOf, BANNERS, PITY, DUP_RATE, tab };
 
   /* ---------- sumber gems ---------- */
   G.on('level', (lv) => {
@@ -13697,11 +13858,36 @@ PA.Cloud = (function () {
   const claim = G.claimQuest;
   G.claimQuest = function (i) { const r = claim.call(G, i); if (r) G.addGems(QUEST_GEMS, 'misi'); return r; };
 
-  /* ---------- menu ---------- */
-  let sel = 'umpan', last = null;
+  /* ---------- state animasi ---------- */
+  let sel = 'umpan', last = null, lastRefund = 0, rolling = false, rollTimer = 0;
   const pct = (v) => (v < 0.1 ? v.toFixed(2) : v.toFixed(1)) + '%';
   const gem = () => h('img', { class: 'gi', src: PA.iconURL('gem'), alt: 'gems' });
   const tierChip = (t) => h('span', { class: 'gt t' + t }, TIERS[t]);
+  const $ = (id) => document.getElementById(id);
+
+  function finishRoll() {
+    if (!rolling) return;
+    rolling = false;
+    if (rollTimer) { clearTimeout(rollTimer); rollTimer = 0; }
+    const ov = $('gstage'); if (ov) ov.remove();
+    PA.Audio.play('unlock');
+    U.refresh();
+    const mb = $('mbody'); if (mb) mb.scrollTop = 0;
+  }
+  function showRollAnim(b, bestTier, onDone) {
+    const old = $('gstage'); if (old) old.remove();
+    const chest = h('div', { class: 'gchest t' + bestTier },
+      h('div', { class: 'gchest-rays' }),
+      h('div', { class: 'gchest-lid' }),
+      h('div', { class: 'gchest-body' }, gem()),
+      h('div', { class: 'gchest-lbl' }, 'Membuka ' + b.n + '…'),
+      h('small', null, 'Tap untuk melewati'));
+    const ov = h('div', { id: 'gstage', class: 'gstage t' + bestTier, onclick: onDone }, chest);
+    document.body.appendChild(ov);
+    rollTimer = setTimeout(onDone, 900);
+  }
+
+  /* ---------- menu ---------- */
   function tab(box) {
     const s = S();
     if (!s.gemGift) { s.gemGift = 1; G.addGems(GIFT, 'hadiah'); G.save(); U.hud && U.hud(true); U.refresh(); return; }
@@ -13709,35 +13895,75 @@ PA.Cloud = (function () {
     const total = pool.reduce((a, x) => a + weight(x), 0);
     const owned = (x) => !b.repeat && b.has(x);
     const rows = all.slice().sort((a, c) => tierOf(b, c) - tierOf(b, a) || c.price - a.price);
-    const side = h('div', { class: 'gside' }, BANNERS.map((x) => h('button', { class: 'btn' + (x.id === sel ? ' on' : ''), onclick: () => { sel = x.id; last = null; PA.Audio.play('tab'); U.refresh(); $('mbody').scrollTop = 0; } }, x.n)));
+    const side = h('div', { class: 'gside' }, BANNERS.map((x) =>
+      h('button', { class: 'btn' + (x.id === sel ? ' on' : ''), onclick: () => {
+        if (rolling) return;
+        sel = x.id; last = null; lastRefund = 0; PA.Audio.play('tab'); U.refresh(); $('mbody').scrollTop = 0;
+      } }, x.n)));
     const go = (n) => () => {
+      if (rolling) return;
       const r = pull(b.id, n);
       if (r.err) { PA.Audio.play('error'); return; }
-      last = r.list; PA.Audio.play('unlock'); U.refresh(); $('mbody').scrollTop = 0;
+      rolling = true;
+      last = r.list;
+      lastRefund = r.totalRefund || 0;
+      PA.Audio.play('click');
+      showRollAnim(b, r.bestTier, finishRoll);
     };
-    const buy = (n, label, cls) => h('button', { class: 'btn gbuy ' + cls, disabled: !pool.length || (!b.repeat && pool.length < n) || (s.gems | 0) < costOf(b, n), onclick: go(n) },
+    const buy = (n, label, cls) => h('button', {
+      class: 'btn gbuy ' + cls,
+      disabled: rolling || !pool.length || (s.gems | 0) < costOf(b, n),
+      onclick: go(n)
+    },
       n === MULTI ? h('i', { class: 'ghemat' }, 'Hemat ' + (100 - MULTI_PAY * 10) + '%') : null,
       h('span', null, label), h('b', null, gem(), PA.fmtFull(costOf(b, n))));
-    const feat = rows.filter((x) => !owned(x) && !locked(x)).slice(0, 2);
+    const feat = rows.filter((x) => !locked(x)).slice(0, 3);
     const count = s.gpity ? s.gpity[b.id] | 0 : 0, rare = pool.some((x) => tierOf(b, x) >= 2);
     const banner = h('div', { class: 'gban g-' + b.id },
-      h('div', { class: 'gtop' }, h('h3', null, b.n), h('button', { class: 'btn sm', onclick: () => { $('gisi').scrollIntoView({ block: 'start' }); } }, 'Lihat peluang')),
-      h('p', null, b.d),
-      h('div', { class: 'gfeat' }, feat.length ? feat.map((x) => h('figure', null, h('img', { src: b.img(x), alt: '' }), h('figcaption', null, b.name(x), tierChip(tierOf(b, x))))) : h('b', null, pool.length ? '' : 'Semua sudah kamu punya')),
+      h('div', { class: 'gtop' },
+        h('div', { class: 'gtitle' },
+          h('span', { class: 'gbadge' }, b.tag),
+          h('h3', null, b.n)),
+        h('button', { class: 'btn sm gbtn-rate', onclick: () => { const el = $('gisi'); if (el) el.scrollIntoView({ block: 'start' }); } }, 'Peluang')),
+      h('p', { class: 'gdesc' }, b.d),
+      h('div', { class: 'gfeat' }, feat.map((x) =>
+        h('figure', { class: 'gped t' + tierOf(b, x) },
+          h('div', { class: 'gped-img' }, h('img', { src: b.img(x), alt: '' })),
+          h('figcaption', null, b.name(x), tierChip(tierOf(b, x)))))),
       h('div', { class: 'gfoot' },
-        h('div', { class: 'gpity' }, rare ? [h('small', null, 'Epic ke atas dijamin dalam ', h('b', null, String(PITY - count)), ' peti'), h('div', { class: 'gbar' }, h('i', { style: 'width:' + (count / PITY * 100) + '%' }))] : h('small', null, 'Belum ada Epic di peti untuk levelmu')),
+        h('div', { class: 'gpity' },
+          rare ? [h('small', null, 'Jaminan Epic+ dalam ', h('b', null, String(PITY - count)), ' tarikan'), h('div', { class: 'gbar' }, h('i', { style: 'width:' + (count / PITY * 100) + '%' }))]
+            : h('small', null, 'Belum ada Epic di peti untuk levelmu')),
         buy(1, 'Buka 1×', 'one'), buy(MULTI, 'Buka ' + MULTI + '×', 'many')));
     const main = h('div', { class: 'gmain' }, banner);
-    if (last) main.insertBefore(h('div', { class: 'gres' }, last.map((r) => h('div', { class: 'gcard t' + r.tier }, h('img', { src: r.img, alt: '' }), h('b', null, r.name), h('small', null, r.note)))), banner);
-    main.appendChild(h('div', { id: 'gisi', class: 'ghead' }, 'Isi peti' + (b.repeat ? '' : ' · ' + all.filter(owned).length + '/' + all.length + ' dimiliki')));
+    if (last) {
+      const resBox = h('div', { class: 'gres-wrap' },
+        lastRefund > 0 ? h('div', { class: 'grefund-bar' }, gem(), 'Total refund duplikat: +', h('b', null, PA.fmtFull(lastRefund)), ' Gems') : null,
+        h('div', { class: 'gres' }, last.map((r, i) =>
+          h('div', { class: 'gcard t' + r.tier + (r.dup ? ' dup' : ''), style: '--d:' + (i * 65) + 'ms' },
+            r.dup ? h('span', { class: 'gdup-tag' }, '+' + r.refund + ' Gems') : h('span', { class: 'gnew-tag' }, TIERS[r.tier]),
+            h('img', { src: r.img, alt: '' }),
+            h('b', null, r.name),
+            h('small', null, r.note)))));
+      main.insertBefore(resBox, banner);
+    }
+    main.appendChild(h('div', { id: 'gisi', class: 'ghead' },
+      'Isi peti' + (b.repeat ? '' : ' · ' + all.filter(owned).length + '/' + all.length + ' dimiliki') + ' · Refund duplikat 25–40%'));
     main.appendChild(h('div', { class: 'glist' }, rows.map((x) => {
-      const state = owned(x) ? '✓ Punya' : locked(x) ? 'Lv ' + (x.lvl - 10) : pct(weight(x) / total * 100);
-      return h('div', { class: 'grow1' + (owned(x) || locked(x) ? ' off' : '') }, h('img', { src: b.img(x), alt: '', loading: 'lazy' }), h('div', null, h('b', null, b.name(x)), tierChip(tierOf(b, x))), h('span', { class: 'gpc' }, state));
+      const tr = tierOf(b, x);
+      const isOwn = owned(x);
+      const state = locked(x) ? 'Lv ' + (x.lvl - 10) : pct(weight(x) / total * 100);
+      return h('div', { class: 'grow1' + (locked(x) ? ' off' : '') + (isOwn ? ' own' : '') },
+        h('img', { src: b.img(x), alt: '', loading: 'lazy' }),
+        h('div', null,
+          h('b', null, b.name(x)),
+          h('span', { class: 'gmeta' }, tierChip(tr), isOwn ? h('em', { class: 'gref' }, '✓ +' + refundOf(b, tr) + ' Gems') : null)),
+        h('span', { class: 'gpc' }, state));
     })));
     box.appendChild(h('div', { class: 'gx' }, side, main));
-    box.appendChild(h('p', { class: 'small dim' }, 'Gems didapat dari naik level, menangkap ikan Epic ke atas, dan hadiah misi. Peluang di daftar belum menghitung jaminan.'));
+    box.appendChild(h('p', { class: 'small dim' },
+      'Gems didapat dari naik level, ikan Epic+, dan misi. Duplikat otomatis dikonversi menjadi RDW Gems: Common 25%, Rare 30%, Epic 35%, Legendary 40% dari harga peti.'));
   }
-  const $ = (id) => document.getElementById(id);
   U.registerTab({ id: 'gacha', n: 'Gacha', i: 'gem', fn: tab }, 'indeks');
 })();
 
@@ -18602,8 +18828,20 @@ PA.Sail = (function () {
         h('div', null, h('span', null, 'Lokasi'), G.locOf().name)),
       mutEl.length ? h('div', { class: 'desc' }, mutEl.map((m) => m.name + ': ' + m.d).join(' ')) : (ri >= 3 ? h('div', { class: 'desc' }, f.desc) : null),
       h('div', { class: 'xprow' }, h('span', null, 'Lv ' + s.lvl + ' · '), h('b', null, '+' + fmt(info.xp) + ' xp' + (info.target ? ' (+100%)' : '')), h('div', { class: 'xpbar' }, h('i', { style: 'width:' + (s.lvl >= D.MAX_LV ? 100 : Math.min(100, (s.xp / D.xpNeed(s.lvl)) * 100)).toFixed(0) + '%' }))),
-      h('div', { class: 'btns' }, sellBtn, keepBtn, h('button', { class: 'btn', 'aria-label': 'Bagikan', onclick: () => { const t = `Aku dapat ${item.mut && D.MI[item.mut] ? D.MI[item.mut].name + ' ' : ''}${f.name} (${rar.name}) ${PA.fmtKg(item.kg)} di RaDelWish MANIA!`; if (navigator.share) navigator.share({ text: t }).catch(() => {}); else { try { navigator.clipboard.writeText(t); U.toast('Teks disalin', 'good'); } catch (e) { U.toast(t, ''); } } } }, 'Bagikan')));
+      h('div', { class: 'btns' }, sellBtn, keepBtn, h('button', { class: 'btn', 'aria-label': 'Bagikan', onclick: () => { const t = `Aku dapat ${item.mut && D.MI[item.mut] ? D.MI[item.mut].name + ' ' : ''}${f.name} (${rar.name}) ${PA.fmtKg(item.kg)} di RaDelWish MANIA!`; if (navigator.share) navigator.share({ text: t }).catch(() => {}); else { try { navigator.clipboard.writeText(t); U.toast('Teks disalin', 'good'); } catch (e) { U.toast(t, ''); } } } }, 'Bagikan')),
+      h('div', { class: 'small dim', style: 'text-align:center;margin-top:.35rem;font-size:.68rem' }, 'Tap di mana saja untuk simpan & tutup'));
     const box = $('card'); box.innerHTML = ''; box.hidden = false; box.appendChild(card);
+    let closedByTap = false;
+    box.onclick = (e) => {
+      if (closedByTap || !cardOpen) return;
+      if (e.target && e.target.closest('button')) return;
+      closedByTap = true;
+      const ok = G.keep(item);
+      if (!ok) U.toast('Tas penuh, ikan dijual', 'warn');
+      PA.Audio.play(ok ? 'click' : 'sell');
+      box.onclick = null;
+      nextCard(); hud(true);
+    };
     PA.Render.burst(ri, ...Object.values(PA.Render.catchPoint()));
     if (tier >= 2) {
       const an = $('announce'), a = h('div', { class: 'annbox', style: `--rc:${zi.col}` }, zi.name.toUpperCase() + '! ', PA.fmtKg(item.kg));
