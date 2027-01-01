@@ -24,10 +24,27 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Setup Rust & Target WASM
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Build Rust Core (WASM)
+        run: |
+          if [ -f "rust/Cargo.toml" ]; then
+            cargo build --manifest-path rust/Cargo.toml --target wasm32-unknown-unknown --release
+            mkdir -p rust/web
+            cp rust/target/wasm32-unknown-unknown/release/radelwish_core.wasm rust/web/core.wasm
+            echo "Rust core.wasm berhasil dibangun!"
+          else
+            echo "rust/Cargo.toml tidak ditemukan, lewati build Rust."
+          fi
+
       - name: Siapkan Folder Web (www)
         run: |
           npm install
           npm run prepare:www
+          if [ -f "rust/web/core.wasm" ]; then mkdir -p www/rust && cp rust/web/core.wasm www/rust/core.wasm; fi
 
       - name: Inisialisasi Capacitor Android
         run: |
