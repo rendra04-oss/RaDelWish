@@ -936,3 +936,12 @@ input.vx-in:disabled { opacity: .45; }
 /* tombol terbang: di atas tombol pancing, muncul kalau memakai sayap */
 #fly { position: absolute; right: calc(100% + .7rem); bottom: .9rem; min-width: 4.6rem; min-height: 2.6rem; padding: .3rem .7rem; border: 3px solid #fff; border-radius: 2rem; background: linear-gradient(#8ad8ff,#3a8ad8); color: #fff; font: inherit; font-weight: 700; font-size: .75rem; text-shadow: 0 1px 2px #123; box-shadow: 0 3px 0 rgba(0,0,0,.35); pointer-events: auto; }
 #fly[hidden] { display: none; }
+
+/* gacha */
+.gwallet { display: flex; align-items: center; gap: .5rem; font-size: 1.15rem; }
+.gwallet img { width: 1.6rem; image-rendering: pixelated; }
+.gwin { display: flex; align-items: center; gap: .8rem; margin: .4rem 0; padding: .6rem .8rem; border: 3px solid #f0b820; border-radius: 12px; background: linear-gradient(#fff8d8, #ffe9a0); color: #3a2a08; animation: gpop .35s ease-out; }
+.gwin img { width: 3.6rem; height: 3.6rem; object-fit: contain; image-rendering: pixelated; }
+.gwin h4 { margin: 0; }
+@keyframes gpop { from { transform: scale(.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gwin { animation: none; } }
