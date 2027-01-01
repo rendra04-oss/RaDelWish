@@ -1,1 +1,1 @@
-{ "build": 74, "name": "4.19.0", "file": "dist/radelwish-mania.html", "notes": "Gacha tampilan baru (Buka 10x hemat 20%, jaminan Epic, daftar peluang), HUD: Menu dan Toko di tepi kanan, menu gelap, koin dan gems di jendela" }
+{ "build": 75, "name": "4.20.0", "file": "dist/radelwish-mania.html", "notes": "Toko: kartu joran dengan bar statistik dan perbandingan, umpan jadi kotak pilihan dengan detail; Pengaturan bertab di samping" }

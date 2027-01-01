@@ -123,6 +123,7 @@ PA.UI = (function () {
     const list = h('div', { class: 'list' }); b.appendChild(list);
     const sect = (t, n) => list.appendChild(h('div', { class: 'sect' }, t + (n != null ? ' (' + n + ')' : '')));
     if (k === 'joran') {
+      list.classList.add('rgrid');
       b.insertBefore(h('p', { class: 'small dim', style: 'margin:.1rem 0 .3rem' }, 'Makin langka ikannya, makin kuat joran (⚡) yang dibutuhkan. Joran lemah = senar putus.'), list);
       const own = D.RODS.filter((r) => s.rods.includes(r.id)).sort((a, c) => (c.id === s.rod) - (a.id === s.rod) || c.p - a.p || c.luck - a.luck);
       const rest = D.RODS.filter((r) => !s.rods.includes(r.id)).sort((a, c) => a.p - c.p || a.price - c.price);
@@ -131,12 +132,7 @@ PA.UI = (function () {
       if (can.length) { sect('Bisa dibeli', can.length); can.forEach((r) => list.appendChild(rodItem(r))); }
       if (lock.length) { sect('Terkunci', lock.length); lock.forEach((r) => list.appendChild(lockedRow(r.name, 'Lv ' + r.lvl, PA.rodURL(r), '⚡×' + r.p))); }
     } else if (k === 'umpan') {
-      const own = D.BAITS.filter((x) => (s.baits[x.id] || 0) > 0 || s.bait === x.id).sort((a, c) => (c.id === s.bait) - (a.id === s.bait) || c.price - a.price);
-      const rest = D.BAITS.filter((x) => !own.includes(x)).sort((a, c) => a.price - c.price);
-      const can = rest.filter((x) => s.lvl >= x.lvl), lock = rest.filter((x) => s.lvl < x.lvl);
-      if (own.length) { sect('Milikmu', own.length); own.forEach((x) => list.appendChild(baitItem(x))); }
-      if (can.length) { sect('Bisa dibeli', can.length); can.forEach((x) => list.appendChild(baitItem(x))); }
-      if (lock.length) { sect('Terkunci', lock.length); lock.forEach((x) => list.appendChild(lockedRow(x.name, 'Lv ' + x.lvl, PA.baitURL(x.id)))); }
+      list.appendChild(baitPanel());
     } else {
       const cost = G.bagCost();
       list.appendChild(h('div', { class: 'item' },
@@ -153,31 +149,46 @@ PA.UI = (function () {
       h('div', { class: 'grow' }, h('h4', null, name, tag && h('span', { class: 'pw' }, tag))),
       h('div', { class: 'act' }, h('span', { class: 'tag' }, 'Butuh ' + need)));
   }
+  const ROD_STATS = [['luck', 'Luck'], ['speed', 'Gigit'], ['ctrl', 'Zona'], ['mut', 'Mutasi'], ['val', 'Harga']];
   function rodItem(r) {
-    const s = S(), own = s.rods.includes(r.id), eq = s.rod === r.id, open = sub.rodOpen === r.id;
-    const top = statLine([`Luck +${Math.round(r.luck * 100)}%`, `Gigit +${Math.round(r.speed * 100)}%`, `Zona +${Math.round(r.ctrl * 100)}%`]);
-    const more = statLine([r.mut ? `Mutasi +${Math.round(r.mut * 100)}%` : '', r.val ? `Harga +${Math.round(r.val * 100)}%` : '', r.admin > 1 ? `ADMIN ×${r.admin}` : '', r.dbl ? `Ganda ${Math.round(r.dbl * 100)}%` : '']);
+    const s = S(), own = s.rods.includes(r.id), eq = s.rod === r.id, cur = D.RODS.find((x) => x.id === s.rod) || D.RODS[0];
     let btn;
-    if (eq) btn = h('button', { class: 'btn sm', disabled: true }, 'Dipakai');
-    else if (own) btn = h('button', { class: 'btn sm ok', onclick: () => { G.equipRod(r.id); PA.Audio.play('click'); refresh(); } }, 'Pakai');
+    if (eq) btn = h('button', { class: 'btn sm', disabled: true }, '✓ Dipakai');
+    else if (own) btn = h('button', { class: 'btn sm on', onclick: () => { G.equipRod(r.id); PA.Audio.play('click'); refresh(); } }, 'Pakai');
     else btn = h('button', { class: 'btn sm cta', disabled: s.coins < r.price, onclick: () => { const res = G.buyRod(r.id); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); if (res === 'ok') toast(r.name + ' dibeli!', 'good'); refresh(); } }, coin(r.price));
-    return h('div', { class: 'item' + (eq ? ' eq' : '') },
-      h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), style: 'width:2.8rem;height:2.8rem;image-rendering:auto', alt: '' })),
-      h('div', { class: 'grow tg', onclick: () => { sub.rodOpen = open ? null : r.id; PA.Audio.play('tab'); refresh(); } },
-        h('h4', null, r.name, h('span', { class: 'pw' }, '⚡ ×' + r.p)),
-        h('p', null, 'Tahan ikan s/d ', rarBadge(D.rodCapRi(r.p))),
-        h('p', null, top, h('span', { class: 'dim' }, open ? '  ▲' : '  ▼')),
-        open && more && h('p', null, more),
-        open && h('p', { class: 'gold' }, r.eff + ': ' + r.effd)),
-      h('div', { class: 'act' }, btn));
+    const bars = ROD_STATS.map(([k, n]) => {
+      const v = r[k] || 0, d = Math.round((v - (cur[k] || 0)) * 100), max = Math.max(...D.RODS.map((x) => x[k] || 0)) || 1;
+      return h('div', { class: 'stb' }, h('span', null, n), h('div', { class: 'stbar' }, h('i', { class: 'k-' + k, style: 'width:' + Math.min(100, (v / max) * 100) + '%' })),
+        h('b', null, '+' + Math.round(v * 100) + '%'), h('em', { class: d > 0 ? 'up' : d < 0 ? 'dn' : '' }, !eq && d ? (d > 0 ? '▲' : '▼') + Math.abs(d) : ''));
+    });
+    return h('div', { class: 'item rodc' + (eq ? ' eq' : '') },
+      h('div', { class: 'rhead' }, h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), alt: '' })),
+        h('div', { class: 'grow' }, h('h4', null, r.name), h('span', { class: 'pw' }, '⚡ ×' + r.p), ' ', rarBadge(D.rodCapRi(r.p)))),
+      bars,
+      r.admin > 1 || r.dbl ? h('p', { class: 'small' }, statLine([r.admin > 1 ? `ADMIN ×${r.admin}` : '', r.dbl ? `Ganda ${Math.round(r.dbl * 100)}%` : ''])) : null,
+      h('p', { class: 'small gold' }, r.eff + ': ' + r.effd),
+      btn);
   }
-  function baitItem(x) {
-    const s = S(), n = s.baits[x.id] || 0, eq = s.bait === x.id, away = x.isle && PA.World.cur !== x.isle;
-    const buy = (q) => h('button', { class: 'btn sm cta', disabled: away || s.coins < x.price * q, onclick: () => { const res = G.buyBait(x.id, q); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); refresh(); } }, `×${q} `, coin(x.price * q));
-    return h('div', { class: 'item' + (eq ? ' eq' : '') },
-      h('div', { class: 'ic' }, h('img', { src: PA.baitURL(x.id), style: 'width:2.4rem', alt: '' })),
-      h('div', { class: 'grow' }, h('h4', null, x.name, h('span', { class: 'pw' }, 'Punya ' + n)), h('p', null, x.d), away && h('p', { class: 'bad' }, 'Hanya dijual di ' + PA.World.mapInfo(x.isle).name)),
-      h('div', { class: 'act' }, buy(10), buy(50), n > 0 && !eq && h('button', { class: 'btn sm ok', onclick: () => { G.equipBait(x.id); PA.Audio.play('click'); refresh(); } }, 'Pakai'), eq && h('button', { class: 'btn sm', disabled: true }, 'Dipakai')));
+  function baitPanel() {
+    const s = S(), have = (x) => s.baits[x.id] || 0, away = (x) => x.isle && PA.World.cur !== x.isle;
+    const rank = (x) => (s.bait === x.id ? 0 : have(x) > 0 ? 1 : s.lvl >= x.lvl ? 2 : 3);
+    const all = D.BAITS.slice().sort((a, c) => rank(a) - rank(c) || a.price - c.price);
+    const x = all.find((y) => y.id === sub.baitSel) || all[0];
+    const n = have(x), eq = s.bait === x.id, locked = !n && s.lvl < x.lvl;
+    const chips = [x.luck ? `Luck +${Math.round(x.luck * 100)}%` : '', x.speed ? `Gigit +${Math.round(x.speed * 100)}%` : '', x.mut ? `Mutasi +${Math.round(x.mut * 100)}%` : '', x.trash < 1 && x.trash > 0 ? `Sampah −${Math.round(x.trash * 100)}%` : '', x.admin > 1 ? `ADMIN ×${x.admin}` : ''].filter(Boolean);
+    const buy = (q) => h('button', { class: 'btn sm cta', disabled: locked || away(x) || s.coins < x.price * q, onclick: () => { const res = G.buyBait(x.id, q); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); refresh(); } }, `Beli ${q} `, coin(x.price * q));
+    const det = h('div', { class: 'item bdet' + (eq ? ' eq' : '') },
+      h('img', { class: 'bbig', src: PA.baitURL(x.id), alt: '' }),
+      h('h4', null, x.name), h('span', { class: 'pw' }, 'Punya ' + n),
+      h('p', null, x.d),
+      chips.length ? h('div', null, chips.map((c) => h('span', { class: 'tag' }, c))) : null,
+      away(x) && h('p', { class: 'bad' }, 'Hanya dijual di ' + PA.World.mapInfo(x.isle).name),
+      locked && h('p', { class: 'bad' }, 'Butuh Lv ' + x.lvl),
+      eq ? h('button', { class: 'btn sm', disabled: true }, '✓ Dipakai') : n > 0 ? h('button', { class: 'btn sm on', onclick: () => { G.equipBait(x.id); PA.Audio.play('click'); refresh(); } }, 'Pakai') : null,
+      h('div', { class: 'bbuy' }, buy(10), buy(50)));
+    const grid = h('div', { class: 'bgrid' }, all.map((y) => h('button', { class: 'bsl' + (y === x ? ' on' : '') + (!have(y) && s.lvl < y.lvl ? ' lock' : ''), 'aria-label': y.name, title: y.name, onclick: () => { sub.baitSel = y.id; PA.Audio.play('tab'); refresh(); } },
+      h('img', { src: PA.baitURL(y.id), alt: '' }), h('b', null, !have(y) && s.lvl < y.lvl ? 'Lv ' + y.lvl : have(y)), s.bait === y.id ? h('i', null, '✓') : null)));
+    return h('div', { class: 'baitp' }, det, grid);
   }
 
   /* ============================================================
