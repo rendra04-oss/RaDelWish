@@ -21,17 +21,17 @@
       img: (x) => PA.Cosm.iconURL(x.id), name: (x) => x.n,
       all: () => D.COSM.filter((x) => x.price > 0), has: (x) => S().cosOwn.includes(x.id),
       give: (x) => { S().cosOwn.push(x.id); return 'Baru · Lemari'; } },
-    { id: 'joran', n: 'Peti Joran', tag: 'Peralatan', cost: 400, d: 'Koleksi joran terbaik. Duplikat balik 25–40% Gems.',
-      img: (x) => PA.rodURL(x), name: (x) => x.name,
-      all: () => D.RODS.filter((x) => x.price > 0), has: (x) => S().rods.includes(x.id),
-      give: (x) => { S().rods.push(x.id); return 'Baru · Joran'; } },
+    { id: 'joran', n: 'Peti Joran', tag: 'Power 7+', cost: 400, d: 'Khusus joran Power 7–10 terbaik. Duplikat balik 25–40% Gems.',
+      img: (x) => PA.rodURL(x), name: (x) => x.name, noLock: true,
+      all: () => D.RODS.filter((x) => x.price > 0 && (x.p || 1) >= 7), has: (x) => S().rods.includes(x.id),
+      give: (x) => { S().rods.push(x.id); return 'Baru · ⚡×' + (x.p || 1); } },
     { id: 'pet', n: 'Peti Pet', tag: 'Teman', cost: 300, d: 'Teman setia pemancing. Duplikat balik 25–40% Gems.',
       img: (x) => PA.petURL(x.id), name: (x) => x.n,
       all: () => D.PETS.filter((x) => x.price > 0), has: (x) => S().pets.includes(x.id),
       give: (x) => { S().pets.push(x.id); return 'Baru · Pet'; } },
   ];
   /* pool tetap penuh: item yang sudah dimiliki TIDAK dikeluarkan */
-  BANNERS.forEach((b) => (b.pool = () => b.all().filter((x) => !locked(x))));
+  BANNERS.forEach((b) => (b.pool = () => b.all().filter((x) => b.noLock || !locked(x))));
 
   /* makin mahal harga tokonya, makin jarang keluar */
   const weight = (x) => 1 / Math.sqrt(x.price);
@@ -152,24 +152,28 @@
     },
       n === MULTI ? h('i', { class: 'ghemat' }, 'Hemat ' + (100 - MULTI_PAY * 10) + '%') : null,
       h('span', null, label), h('b', null, gem(), PA.fmtFull(costOf(b, n))));
-    const feat = rows.filter((x) => !locked(x)).slice(0, 3);
+    const feat = rows.filter((x) => b.noLock || !locked(x)).slice(0, 2);
+    const topItem = feat[0] || null;
     const count = s.gpity ? s.gpity[b.id] | 0 : 0, rare = pool.some((x) => tierOf(b, x) >= 2);
-    const banner = h('div', { class: 'gban g-' + b.id },
-      h('div', { class: 'gtop' },
-        h('div', { class: 'gtitle' },
-          h('span', { class: 'gbadge' }, b.tag),
-          h('h3', null, b.n)),
-        h('button', { class: 'btn sm gbtn-rate', onclick: () => { const el = $('gisi'); if (el) el.scrollIntoView({ block: 'start' }); } }, 'Peluang')),
-      h('p', { class: 'gdesc' }, b.d),
-      h('div', { class: 'gfeat' }, feat.map((x) =>
-        h('figure', { class: 'gped t' + tierOf(b, x) },
-          h('div', { class: 'gped-img' }, h('img', { src: b.img(x), alt: '' })),
-          h('figcaption', null, b.name(x), tierChip(tierOf(b, x)))))),
-      h('div', { class: 'gfoot' },
+    const banner = h('div', { class: 'gsplit g-' + b.id },
+      h('div', { class: 'gsplit-l' },
+        topItem ? h('div', { class: 'gsplit-hero' },
+          h('img', { src: b.img(topItem), alt: '' }),
+          h('span', { class: 'gt t' + tierOf(b, topItem) }, TIERS[tierOf(b, topItem)] + ' · ' + b.tag)) : null,
+        h('div', { class: 'gsplit-feat' }, feat.map((x) =>
+          h('figure', null,
+            h('img', { src: b.img(x), alt: '' }),
+            h('figcaption', null, h('b', null, b.name(x)), h('span', null, TIERS[tierOf(b, x)])))))),
+      h('div', { class: 'gsplit-r' },
+        h('div', { class: 'gtop' },
+          h('h3', null, b.n),
+          h('button', { class: 'btn sm gbtn-rate', onclick: () => { const el = $('gisi'); if (el) el.scrollIntoView({ block: 'start' }); } }, 'Lihat peluang')),
         h('div', { class: 'gpity' },
-          rare ? [h('small', null, 'Jaminan Epic+ dalam ', h('b', null, String(PITY - count)), ' tarikan'), h('div', { class: 'gbar' }, h('i', { style: 'width:' + (count / PITY * 100) + '%' }))]
+          rare ? [h('small', null, 'Epic+ dijamin dalam ', h('b', null, String(PITY - count)), ' peti'), h('div', { class: 'gbar' }, h('i', { style: 'width:' + (count / PITY * 100) + '%' }))]
             : h('small', null, 'Belum ada Epic di peti untuk levelmu')),
-        buy(1, 'Buka 1×', 'one'), buy(MULTI, 'Buka ' + MULTI + '×', 'many')));
+        h('p', { class: 'gdesc' }, b.d),
+        h('div', { class: 'gfoot' },
+          buy(1, 'Buka 1×', 'one'), buy(MULTI, 'Buka ' + MULTI + '×', 'many'))));
     const main = h('div', { class: 'gmain' }, banner);
     if (last) {
       const resBox = h('div', { class: 'gres-wrap' },
@@ -187,8 +191,9 @@
     main.appendChild(h('div', { class: 'glist' }, rows.map((x) => {
       const tr = tierOf(b, x);
       const isOwn = owned(x);
-      const state = locked(x) ? 'Lv ' + (x.lvl - 10) : pct(weight(x) / total * 100);
-      return h('div', { class: 'grow1' + (locked(x) ? ' off' : '') + (isOwn ? ' own' : '') },
+      const isLock = !b.noLock && locked(x);
+      const state = isLock ? 'Lv ' + (x.lvl - 10) : pct(weight(x) / total * 100);
+      return h('div', { class: 'grow1' + (isLock ? ' off' : '') + (isOwn ? ' own' : '') },
         h('img', { src: b.img(x), alt: '', loading: 'lazy' }),
         h('div', null,
           h('b', null, b.name(x)),
