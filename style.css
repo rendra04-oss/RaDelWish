@@ -1007,3 +1007,132 @@ input.vx-in:disabled { opacity: .45; }
 #mbody[data-tab="atur"] > .sub { float: left; width: 8.2rem; flex-direction: column; flex-wrap: nowrap; position: sticky; top: 0; }
 #mbody[data-tab="atur"] > :not(.sub) { margin-left: 8.8rem; }
 @media (max-width: 560px) { .baitp { grid-template-columns: minmax(0, 1fr); } .item.bdet { position: static; } #mbody[data-tab="atur"] > .sub { float: none; width: auto; flex-direction: row; flex-wrap: wrap; position: static; } #mbody[data-tab="atur"] > :not(.sub) { margin-left: 0; } }
+
+
+/* === Gacha v4.20.2: Banner RPG tactile, animasi buka peti, & badge duplikat === */
+.gban {
+  border-radius: 14px;
+  padding: .65rem .7rem .7rem;
+  color: #fff;
+  border: 3px solid var(--gb, #10253f);
+  box-shadow: 0 5px 0 var(--gb, #10253f), inset 0 2px 0 rgba(255,255,255,.22);
+  background:
+    repeating-linear-gradient(-45deg, rgba(255,255,255,.045) 0 8px, transparent 8px 16px),
+    linear-gradient(170deg, var(--g2), var(--g1));
+}
+.g-umpan { --g1: #164d43; --g2: #247868; --gb: #0c2b25; }
+.g-gaya  { --g1: #24365c; --g2: #3b568a; --gb: #131d33; }
+.g-joran { --g1: #4b3424; --g2: #755136; --gb: #241810; }
+.g-pet   { --g1: #2d4c28; --g2: #48733d; --gb: #162613; }
+.gtitle { display: flex; flex-direction: column; align-items: flex-start; gap: .12rem; }
+.gbadge {
+  display: inline-block; padding: 1px 7px; border-radius: 6px;
+  background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.32);
+  font-size: .62rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: #ffe7a8;
+}
+.gban h3 { text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.gdesc { opacity: .94 !important; font-size: .74rem !important; margin: .25rem 0 .45rem !important; }
+.gbtn-rate { background: rgba(255,255,255,.16); color: #fff; border: 2px solid rgba(255,255,255,.4); box-shadow: none; }
+.gfeat { gap: .45rem; align-items: stretch; margin: .25rem 0 .55rem; min-height: 0; }
+.gped {
+  flex: 1; min-width: 0; margin: 0; padding: .35rem .25rem .3rem;
+  border-radius: 10px; background: rgba(10,18,28,.34);
+  border: 2px solid rgba(255,255,255,.22);
+  display: flex; flex-direction: column; align-items: center; gap: .2rem;
+}
+.gped.t2 { border-color: #c88cff; background: rgba(58,28,88,.42); }
+.gped.t3 { border-color: #ffd35a; background: rgba(94,64,12,.45); }
+.gped-img {
+  width: 3.4rem; height: 3.4rem; border-radius: 8px;
+  background: rgba(255,255,255,.1);
+  display: flex; align-items: center; justify-content: center;
+}
+.gped-img img { width: 2.9rem; height: 2.9rem; object-fit: contain; filter: none; }
+.gped figcaption { font-size: .68rem; font-weight: 900; text-align: center; line-height: 1.1; }
+.gbuy { border: 2px solid rgba(0,0,0,.28); box-shadow: 0 3px 0 rgba(0,0,0,.28); }
+.gbuy:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.28); }
+.gres-wrap { margin-bottom: .55rem; }
+.grefund-bar {
+  display: inline-flex; align-items: center; gap: .28rem;
+  margin-bottom: .35rem; padding: .2rem .55rem; border-radius: 999px;
+  background: #17365a; color: #ffe799; border: 2px solid #0d2138;
+  font-size: .74rem; font-weight: 800;
+}
+.gcard {
+  position: relative; opacity: 0;
+  animation: gflip .34s cubic-bezier(.22,1.25,.36,1) var(--d, 0ms) forwards;
+  box-shadow: 0 3px 0 rgba(0,0,0,.14);
+}
+.gcard.t2 { border-color: #8a3fd0; background: #f8f0ff; }
+.gcard.t3 { border-color: #e69d00; background: #fff5cc; box-shadow: 0 3px 0 #b87b00; }
+.gcard.dup { background: #f0f4f8; }
+.gdup-tag, .gnew-tag {
+  padding: 1px 6px; border-radius: 6px; font-size: .58rem; font-weight: 900;
+  color: #fff; background: #5b6d85; line-height: 1.25;
+}
+.gdup-tag { background: #1e6fb8; }
+.gnew-tag { background: #6b7a94; }
+.gcard.t1 .gnew-tag { background: #2a6fd0; }
+.gcard.t2 .gnew-tag { background: #8a3fd0; }
+.gcard.t3 .gnew-tag { background: #c27800; }
+.gmeta { display: flex; flex-wrap: wrap; align-items: center; gap: .28rem; margin-top: 2px; }
+.gref { font-style: normal; font-size: .64rem; font-weight: 900; color: #1e6fb8; }
+.grow1.own { background: #f4f8fc; }
+@keyframes gflip {
+  0%   { opacity: 0; transform: translateY(10px) scale(.78) rotateY(70deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotateY(0deg); }
+}
+/* Overlay animasi buka peti */
+.gstage {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 18, 30, .82);
+  cursor: pointer; user-select: none;
+}
+.gchest {
+  position: relative; width: 9.5rem; display: flex; flex-direction: column; align-items: center;
+  animation: gshake .85s ease-in-out;
+}
+.gchest-lid {
+  width: 7.4rem; height: 2rem; border-radius: 14px 14px 4px 4px;
+  background: #8a562c; border: 4px solid #2b180a;
+  box-shadow: inset 0 5px 0 rgba(255,220,160,.28);
+}
+.gchest-body {
+  width: 7.4rem; height: 4.4rem; margin-top: -2px; border-radius: 4px 4px 12px 12px;
+  background: #6b4020; border: 4px solid #2b180a;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 0 rgba(0,0,0,.45), inset 0 -8px 0 rgba(0,0,0,.22);
+}
+.gchest-body .gi { width: 2.2rem; height: 2.2rem; }
+.gchest.t1 .gchest-lid, .gchest.t1 .gchest-body { border-color: #2f7ee6; }
+.gchest.t2 .gchest-lid, .gchest.t2 .gchest-body { border-color: #a95ef0; }
+.gchest.t3 .gchest-lid, .gchest.t3 .gchest-body { border-color: #ffca3a; background: #8c5c12; }
+.gchest-rays {
+  position: absolute; top: 1rem; width: 13rem; height: 13rem; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.38) 0%, transparent 65%);
+  animation: gflash .85s ease-out infinite; pointer-events: none; z-index: -1;
+}
+.gchest.t1 .gchest-rays { background: radial-gradient(circle, rgba(90,175,255,.55) 0%, transparent 66%); }
+.gchest.t2 .gchest-rays { background: radial-gradient(circle, rgba(190,115,255,.6) 0%, transparent 66%); }
+.gchest.t3 .gchest-rays { background: radial-gradient(circle, rgba(255,215,75,.72) 0%, transparent 68%); }
+.gchest-lbl { margin-top: .7rem; font-weight: 900; font-size: .95rem; color: #fff; text-shadow: 0 2px 0 #000; }
+.gchest small { margin-top: .2rem; font-size: .72rem; color: rgba(255,255,255,.72); }
+@keyframes gshake {
+  0%,100% { transform: scale(1) rotate(0deg); }
+  12% { transform: scale(1.04) rotate(-6deg); }
+  24% { transform: scale(1.06) rotate(6deg); }
+  36% { transform: scale(1.08) rotate(-8deg); }
+  48% { transform: scale(1.1) rotate(8deg); }
+  62% { transform: scale(1.14) rotate(-5deg); }
+  78% { transform: scale(1.22) rotate(0deg); }
+}
+@keyframes gflash {
+  0%   { transform: scale(.7); opacity: .5; }
+  70%  { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gcard { opacity: 1; animation: none; }
+  .gchest, .gchest-rays { animation: none; }
+}
