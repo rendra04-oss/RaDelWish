@@ -253,7 +253,7 @@
     { id: 'str', br: 1, req: 'ctrl', name: 'Tenaga Tarik', icon: 'fist', max: 8, cost: 1, per: 0.04, d: (l) => `Progress menarik +${l * 4}%`, dn: 'Ikan lebih cepat lelah.' },
     { id: 'hook', br: 1, req: 'str', name: 'Refleks Kail', icon: 'hook', max: 3, cost: 2, per: 0.4, d: (l) => `Waktu angkat +${(l * 0.4).toFixed(1)} detik`, dn: 'Lebih mudah mengangkat tepat waktu.' },
     { id: 'senar', br: 1, req: 'hook', name: 'Senar Baja', icon: 'lock', max: 10, cost: 2, per: 0.06, d: (l) => `Senar ${l * 6}% lebih tahan putus`, dn: 'Sentakan ikan tidak mudah memutus senar.' },
-    { id: 'lari', br: 2, name: 'Langkah Angin', icon: 'bolt', max: 5, cost: 2, per: 0.05, d: (l) => `Jalan & terbang +${l * 5}% lebih cepat`, dn: 'Gerak lebih cepat, maksimal +25%.' },
+    { id: 'lari', br: 2, name: 'Langkah Angin', icon: 'bolt', max: 10, cost: 1, per: 0.12, d: (l) => `Jalan & terbang +${l * 12}% lebih cepat`, dn: 'Speed boost super kencang saat jalan & terbang (maks +120%).' },
     { id: 'speed', br: 2, name: 'Gigitan Cepat', icon: 'bolt', max: 8, cost: 1, per: 0.05, d: (l) => `Ikan menggigit ${l * 5}% lebih cepat`, dn: 'Waktu tunggu lebih singkat.' },
     { id: 'bait', br: 2, req: 'speed', name: 'Hemat Umpan', icon: 'worm', max: 8, cost: 1, per: 0.06, d: (l) => `${l * 6}% umpan tidak habis`, dn: 'Umpanmu awet.' },
     { id: 'giant', br: 2, req: 'bait', name: 'Mata Raksasa', icon: 'eye', max: 5, cost: [2, 2, 3, 4, 5], per: 0.2, d: (l) => `Peluang ikan Giant ke atas ×${(1 + l * 0.2).toFixed(1)}`, dn: 'Ikan berukuran Giant, Ultra Giant, Kolosal, dan Gigantic lebih sering muncul.' },

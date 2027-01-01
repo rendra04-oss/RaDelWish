@@ -214,22 +214,21 @@ PA.MP = (function () {
   /* ---------- pengumuman ---------- */
   let annT = 0;
   function announce(e, f) {
+    if (PA.UI && PA.UI.showFishBanner) { PA.UI.showFishBanner(e.n || 'Pemancing', f, e.w); return; }
     const el = document.getElementById('announce'); if (!el) return;
     el.textContent = '';
     const r = D.RAR[f.ri];
-    const b = document.createElement('div'); b.className = 'annbox' + (r.prism ? ' prism' : '');
+    const b = document.createElement('div'); b.className = 'annbox fishban' + (r.prism ? ' prism' : '');
     b.style.setProperty('--rc', r.color);
-    b.textContent = `★ ${e.n} menangkap ${f.name.toUpperCase()}! (${r.name}) ★`;
+    b.textContent = `${e.n} mendapat ${f.name} (${r.name})`;
     el.appendChild(b);
-    clearTimeout(annT); annT = setTimeout(() => { el.textContent = ''; }, 5200);
+    clearTimeout(annT); annT = setTimeout(() => { el.textContent = ''; }, 5400);
   }
   N.on('feedLive', (e) => {
     const f = D.FI[e.f]; if (!f) return;
     PA.Render.ghostPop(e.u, f.name, D.RAR[f.ri].color, f.ri);
     if (mpState().toasts === false) return;
-    const mut = e.m && D.MI[e.m] ? ' ' + D.MI[e.m].name : '';
-    if (f.ri >= 9) { announce(e, f); PA.Audio.play('unlock'); }
-    else if (f.ri >= 8) toast(`${e.n} dapat ${f.name}${mut} (${D.RAR[f.ri].name})`, 'warn');
+    if (f.ri >= 8) { announce(e, f); PA.Audio.play('unlock'); }
   });
   let unread = 0;
   M.unread = () => unread;

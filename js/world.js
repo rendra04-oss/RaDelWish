@@ -623,13 +623,22 @@ PA.World = (function () {
     if (ter[i] === T.WATER) { const k = wnm[i], w = k ? wn[k - 1] : null; return w && w.isle ? D.IL[w.isle] || null : null; }
     const a = AREAS[are[i]]; return a && a.isle ? D.IL[a.fid] || null : null;
   }
+  /* kubangan rahasia (bukan pulau) — clue: tepi barat daya dekat air Padang Barat / Desa */
+  function secretPuddle() {
+    if (curMap !== 'pemula' || !spawn) return null;
+    return { x: spawn.x - 196, y: spawn.y + 132, r: 24, clue: 'Kubangan berkilau tersembunyi di tepi barat daya dekat air...' };
+  }
+  function isSecretPuddle(px, py) {
+    const sp = secretPuddle(); if (!sp) return false;
+    return Math.hypot(px - sp.x, py - sp.y) <= sp.r;
+  }
   const build0 = () => { load(curMap); };
 
   return {
     TS, MW: WW, MH: WH, WW, WH, OX, OY, IW: GW, IH: GH, T, ZN, ZI, AREAS, AI, MAPS,
     build: build0, load, mapOfLoc: (l) => LOCMAP[l] || 'pemula', mapInfo: (id) => MI[id],
     get cur() { return curMap; },
-    tileAt, zoneAt, areaAt, secretAt, blockedAt: boxBlocked, move, castTarget, nearestInter, checkHidden, shoreSpot, boxBlocked, isleAt,
+    tileAt, zoneAt, areaAt, secretAt, secretPuddle, isSecretPuddle, blockedAt: boxBlocked, move, castTarget, nearestInter, checkHidden, shoreSpot, boxBlocked, isleAt,
     get harbor() { return harbor; }, get isles() { return isles; },
     get ter() { return ter; }, get zon() { return zon; }, get are() { return are; }, get sol() { return sol; }, get dist() { return dist; },
     get objs() { return objs; }, get inter() { return inter; }, get spawn() { return spawn; }, get hidden() { return hidden; }, get reach() { return reach; },

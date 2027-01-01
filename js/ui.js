@@ -115,7 +115,7 @@
     down = true;
     const fs = G.fs;
     if (Play.mode !== 'world') return;
-    if (Play.P.fly) { down = false; U.toast('Mendarat dulu buat mancing'); return; }
+    // sekarang bisa memancing langsung saat sedang terbang!
     if (fs.st === 'idle') { if (G.beginCharge()) PA.Audio.play('charge'); }
     else if (fs.st === 'bite') G.hook();
   }
@@ -282,13 +282,32 @@
     bn.classList.remove('show'); void bn.offsetWidth; bn.classList.add('show');
     hud(true);
   }
+  let _fbT = 0;
+  U.showFishBanner = function (who, f, kg) {
+    const an = $('announce'); if (!an || !f) return;
+    const r = D.RAR[f.ri] || D.RAR[8];
+    an.textContent = '';
+    const box = h('div', { class: 'annbox fishban' + (r.prism ? ' prism' : ''), style: `--rc:${r.color}` });
+    try {
+      const ic = PA.fishCanvas ? PA.fishCanvas(f, 38) : null;
+      if (ic) { ic.className = 'fbic'; box.appendChild(ic); }
+    } catch (e) { /* abaikan */ }
+    const tx = h('div', { class: 'fbtx' },
+      h('small', null, r.name.toUpperCase() + ' · GLOBAL'),
+      h('b', null, `${who} mendapat ${f.name}`),
+      h('span', null, kg ? PA.fmtKg(kg) : '')
+    );
+    box.appendChild(tx);
+    an.appendChild(box);
+    clearTimeout(_fbT);
+    _fbT = setTimeout(() => { if (an.contains(box)) box.remove(); }, 5400);
+  };
   G.on('area', areaBanner);
   G.on('found', (hd) => {
     PA.Audio.play('unlock'); vib([80, 60, 80, 60, 200]);
     U.toast(hd.msg, 'good');
     PA.Render.burst(8, Play.P.x, Play.P.y - 10); PA.Render.ring(Play.P.x, Play.P.y, 40, 1.2, '#ffe28a');
-    const a = h('div', { class: 'annbox', style: '--rc:#7affc8' }, '✦ SPOT RAHASIA DITEMUKAN ✦ ', hd.name || D.LI[hd.id].name);
-    const an = $('announce'); an.appendChild(a); setTimeout(() => a.remove(), 5200);
+    /* banner #announce dikhususkan untuk pendapatan ikan Eternal ke atas */
   });
 
   /* ---------- peristiwa game ---------- */
@@ -390,11 +409,9 @@
       nextCard(); hud(true);
     };
     PA.Render.burst(ri, ...Object.values(PA.Render.catchPoint()));
-    if (tier >= 2) {
-      const an = $('announce'), a = h('div', { class: 'annbox', style: `--rc:${zi.col}` }, zi.name.toUpperCase() + '! ', PA.fmtKg(item.kg));
-      an.appendChild(a); setTimeout(() => a.remove(), 5200);
-      PA.Render.shake(0.3 + tier * 0.12); if (tier >= 3) { document.body.classList.add('quake'); setTimeout(() => document.body.classList.remove('quake'), 1000 + tier * 200); }
-      vib([80 * tier, 50, 80 * tier]);
+    // notif GIANT / ULTRA GIANT / KOLOSAL / GIGANTIC dihapus — hanya tampil notif pendapatan ikan Eternal ke atas
+    if (ri >= 8 && U.showFishBanner) {
+      U.showFishBanner(S().name || 'Pemancing', f, item.kg);
     }
     if (ri >= 9) {
       const fl = $('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');

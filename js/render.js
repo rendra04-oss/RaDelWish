@@ -1597,6 +1597,26 @@ PA.Render = (function () {
       while (ei < ents.length) ents[ei++].f();
     }
     drawCatchAnim(dt);
+    // kubangan tersembunyi (puddle Secret fish): riak halus ungu-cyan + bintang kecil
+    const _sp = Wd.secretPuddle && Wd.secretPuddle();
+    if (_sp) {
+      const _px = _sp.x - cam.x, _py = _sp.y - cam.y;
+      if (_px > -40 && _px < W + 40 && _py > -40 && _py < H + 40) {
+        const _p = 0.5 + 0.5 * Math.sin(TT * 2.8);
+        ctx.save();
+        ctx.globalAlpha = 0.34 + _p * 0.18;
+        ctx.fillStyle = '#251a4a';
+        ctx.beginPath(); ctx.ellipse(_px, _py, 22, 11, 0, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = '#ff6ab4'; ctx.lineWidth = 1.2;
+        ctx.globalAlpha = 0.42 + _p * 0.3;
+        ctx.beginPath(); ctx.ellipse(_px, _py, 15 + _p * 5, 7 + _p * 2.5, 0, 0, 6.2832); ctx.stroke();
+        ctx.fillStyle = '#72eeff'; ctx.globalAlpha = 0.7 + _p * 0.3;
+        ctx.fillRect(Math.round(_px + Math.sin(TT * 1.9) * 9), Math.round(_py - 2 + Math.cos(TT * 2.3) * 4), 2, 2);
+        ctx.fillStyle = '#ffe9ff';
+        ctx.fillRect(Math.round(_px + Math.cos(TT * 2.5) * 6), Math.round(_py + Math.sin(TT * 1.6) * 3), 1.5, 1.5);
+        ctx.restore();
+      }
+    }
     drawFishingOver(dt);
     stepParticles(dt); ambientParts(dt);
     // jejak langkah

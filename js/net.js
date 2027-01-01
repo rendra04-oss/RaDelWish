@@ -196,7 +196,45 @@ PA.Net = (function () {
     return gisP;
   };
   let gisCb = null, gisInitFor = '';
+  function nativeGooglePlugin() {
+    try {
+      const C = window.Capacitor;
+      if (C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.FirebaseAuthentication) {
+        return C.Plugins.FirebaseAuthentication;
+      }
+    } catch (e) { /* abaikan */ }
+    return null;
+  }
   N.renderGoogleButton = async function (box, onDone, onError) {
+    const nat = nativeGooglePlugin();
+    if (nat) {
+      // Di APK Capacitor Android: pakai plugin native FirebaseAuthentication (bukan popup web GIS yang diblokir WebView)
+      box.innerHTML = '';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn cta';
+      btn.style.cssText = 'width:100%;max-width:260px;justify-content:center;gap:.5rem;padding:.55rem 1rem;font-weight:900;display:inline-flex;align-items:center;';
+      btn.textContent = 'Login dengan Google';
+      btn.onclick = async () => {
+        btn.disabled = true;
+        const old = btn.textContent;
+        btn.textContent = 'Membuka Google…';
+        try {
+          const res = await nat.signInWithGoogle({ useCredentialManager: false });
+          const tok = res && res.credential && res.credential.idToken;
+          if (!tok) throw new Error('Token Google kosong (cek SHA-1 keystore & google-services.json).');
+          const out = await N.loginGoogle(tok);
+          onDone && onDone(out);
+        } catch (e) {
+          onError && onError(e);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = old;
+        }
+      };
+      box.appendChild(btn);
+      return;
+    }
     await N.loadGIS();
     gisCb = (resp) => { N.loginGoogle(resp.credential).then(onDone, (e) => onError && onError(e)); };
     if (gisInitFor !== cfg.googleClientId) {

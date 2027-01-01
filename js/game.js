@@ -224,7 +224,11 @@
     const loc = opts.loc || G.state.loc;
     let ri, pr;
     const pAdmin = 1 / c.adminOdds, pGreat = 1 / c.greatOdds;
-    if (!opts.noAdmin && Math.random() < pGreat) { ri = 10; pr = pGreat; }
+    const _cx = G.fs && G.fs.cast ? G.fs.cast.x : (PA.Play && PA.Play.P ? PA.Play.P.x : -9999);
+    const _cy = G.fs && G.fs.cast ? G.fs.cast.y : (PA.Play && PA.Play.P ? PA.Play.P.y : -9999);
+    const inPuddle = !!(PA.World && PA.World.isSecretPuddle && PA.World.isSecretPuddle(_cx, _cy));
+    if (inPuddle) { ri = 7; pr = 1; }
+    else if (!opts.noAdmin && Math.random() < pGreat) { ri = 10; pr = pGreat; }
     else if (!opts.noAdmin && Math.random() < pAdmin) { ri = 9; pr = pAdmin; }
     else {
       const w = G.rarityWeights(c);
