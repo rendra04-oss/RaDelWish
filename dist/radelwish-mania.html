@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=91;window.PA_BUILD=BUILD;window.PA_VERSION='4.21.1';
+(function(){var BUILD=96;window.PA_BUILD=BUILD;window.PA_VERSION='4.21.6';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -1964,18 +1964,349 @@ input.vx-in:disabled { opacity: .45; }
   z-index: 6 !important;
 }
 
-/* ---------- Rod Animation Info Card (Power 7+) ---------- */
+/* ---------- Rod Card Designs (Power 1-10) & Animated Info ---------- */
 @keyframes raShimmer { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
-@keyframes raPulse { 0%, 100% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ac1) 42%, transparent), 0 0 10px color-mix(in srgb, var(--ac1) 18%, transparent); } 50% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ac2) 72%, transparent), 0 0 16px color-mix(in srgb, var(--ac2) 34%, transparent); } }
-.rod-anim { margin: .25rem 0 .2rem; padding: .38rem .5rem; border-radius: .5rem; background: linear-gradient(135deg, rgba(16,18,28,.88), color-mix(in srgb, var(--ac1) 14%, rgba(16,18,28,.92))); border: 1px solid color-mix(in srgb, var(--ac1) 45%, transparent); }
-.rod-anim.t-med { animation: raPulse 2.8s ease-in-out infinite; }
-.rod-anim.t-max { animation: raPulse 1.7s ease-in-out infinite; background: linear-gradient(135deg, color-mix(in srgb, var(--ac1) 18%, rgba(14,14,24,.94)), color-mix(in srgb, var(--ac2) 20%, rgba(14,14,24,.94))); }
-.ra-top { display: flex; align-items: center; gap: .38rem; flex-wrap: wrap; margin-bottom: .18rem; }
-.ra-tier { font-size: .58rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: .08rem .35rem; border-radius: 999px; color: #0b0d14; background: linear-gradient(90deg, var(--ac1), var(--ac2)); }
-.ra-title { font-size: .74rem; font-weight: 900; letter-spacing: .06em; background: linear-gradient(90deg, var(--ac1), #fff, var(--ac2), var(--ac1)); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: raShimmer 2.6s linear infinite; }
-.rod-anim.t-low .ra-title { animation-duration: 4.2s; }
-.rod-anim.t-max .ra-title { animation-duration: 1.6s; }
-.ra-desc { font-size: .64rem; line-height: 1.32; color: rgba(242,245,255,.88); margin: 0; }
+@keyframes rodSweep {
+  0%   { transform: translateX(-130%) skewX(-20deg); opacity: 0; }
+  20%  { opacity: .55; }
+  55%  { opacity: .28; }
+  100% { transform: translateX(230%) skewX(-20deg); opacity: 0; }
+}
+@keyframes rodFlash9 {
+  0%, 70%, 100% { box-shadow: 0 0 0 1.5px var(--ac1), 0 0 14px color-mix(in srgb, var(--ac1) 45%, transparent), inset 0 0 18px color-mix(in srgb, var(--ac2) 16%, transparent); }
+  35% { box-shadow: 0 0 0 2px var(--ac2), 0 0 22px color-mix(in srgb, var(--ac2) 65%, transparent), inset 0 0 24px color-mix(in srgb, var(--ac1) 24%, transparent); }
+}
+@keyframes rodCrown10 {
+  0%, 100% { box-shadow: 0 0 0 2px var(--ac1), 0 0 20px color-mix(in srgb, var(--ac1) 60%, transparent), 0 0 34px color-mix(in srgb, var(--ac2) 32%, transparent), inset 0 0 22px color-mix(in srgb, var(--ac1) 22%, transparent); }
+  50% { box-shadow: 0 0 0 2.5px var(--ac2), 0 0 28px color-mix(in srgb, var(--ac2) 78%, transparent), 0 0 42px color-mix(in srgb, var(--ac1) 48%, transparent), inset 0 0 28px color-mix(in srgb, var(--ac2) 30%, transparent); }
+}
+@keyframes rodSideGlow {
+  0%, 100% { opacity: .65; }
+  50% { opacity: 1; }
+}
+@keyframes iconPulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 4px var(--ac1)); }
+  50% { transform: scale(1.06); filter: drop-shadow(0 0 10px var(--ac2)); }
+}
+
+.item.rodc { position: relative; overflow: hidden; }
+.item.rodc > * { position: relative; z-index: 1; }
+
+/* Power 1-2: Dasar hangat */
+.item.rodc.rp-1 { background: linear-gradient(180deg, #fff9ee, #f4ead6); border-color: #cbb58e; }
+.item.rodc.rp-2 { background: linear-gradient(180deg, #fdf6e8, #eedfc2); border-color: #b89a6a; }
+
+/* Power 3-4: Besi / Karang */
+.item.rodc.rp-3 { background: linear-gradient(160deg, #f3f7fc, #dde7f5); border-color: #7b96be; }
+.item.rodc.rp-4 { background: linear-gradient(160deg, #fff4f0, #f8dfd6); border-color: #d68c7a; }
+
+/* Power 5-6: Sakura / Frost / Aurora */
+.item.rodc.rp-5 { background: linear-gradient(155deg, #fff5f8, color-mix(in srgb, var(--ac1) 18%, #f8f0f6)); border-color: color-mix(in srgb, var(--ac1) 70%, #8a5a78); }
+.item.rodc.rp-6 { background: linear-gradient(155deg, #f0fcff, color-mix(in srgb, var(--ac1) 24%, #e6f3fa)); border-color: color-mix(in srgb, var(--ac1) 80%, #4878a8); box-shadow: inset 0 0 14px color-mix(in srgb, var(--ac1) 18%, transparent); }
+
+/* Power 7-8: Sisi menyala bergerak + siluet cahaya menyapu */
+.item.rodc.rp-7, .item.rodc.rp-8 {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--ac1) 10%, #1d2130), #141722);
+  border-color: color-mix(in srgb, var(--ac1) 65%, transparent);
+  color: #f4f6ff;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--ac1) 24%, transparent), inset 0 0 12px color-mix(in srgb, var(--ac1) 12%, transparent);
+}
+.item.rodc.rp-7::after, .item.rodc.rp-8::after,
+.item.rodc.rp-9::after, .item.rodc.rp-10::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ac1) 28%, rgba(255,255,255,.32)), transparent);
+  animation: rodSweep 3.8s ease-in-out infinite;
+  z-index: 0;
+}
+.item.rodc.rp-7::before, .item.rodc.rp-8::before {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; left: 0; width: 4px;
+  background: linear-gradient(180deg, var(--ac1), var(--ac2), var(--ac1));
+  box-shadow: 0 0 10px var(--ac1);
+  animation: rodSideGlow 2s ease-in-out infinite;
+  z-index: 2;
+}
+.item.rodc.rp-8 {
+  border-width: 2px;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--ac1) 38%, transparent), inset 0 0 16px color-mix(in srgb, var(--ac2) 16%, transparent);
+}
+.item.rodc.rp-8::after { animation-duration: 2.9s; }
+
+/* Power 9 (Eternal): Glowing kuat + flash diagonal + ikon bercahaya */
+.item.rodc.rp-9 {
+  background: radial-gradient(circle at 20% 10%, color-mix(in srgb, var(--ac1) 26%, transparent), transparent 55%),
+              linear-gradient(145deg, color-mix(in srgb, var(--ac2) 22%, #171832), #0f1022);
+  border: 2px solid var(--ac1);
+  color: #f8faff;
+  animation: rodFlash9 2.6s ease-in-out infinite;
+}
+.item.rodc.rp-9::before {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; left: 0; width: 5px;
+  background: linear-gradient(180deg, #fff, var(--ac1), var(--ac2), #fff);
+  background-size: 100% 200%;
+  box-shadow: 0 0 14px var(--ac1);
+  animation: raShimmer 2s linear infinite;
+  z-index: 2;
+}
+.item.rodc.rp-9::after { animation-duration: 2.2s; width: 55%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), color-mix(in srgb, var(--ac1) 30%, transparent), transparent); }
+.item.rodc.rp-9 .ic img { animation: iconPulse 2.4s ease-in-out infinite; }
+
+/* Power 10 (Greatest): Paling istimewa! Aura kerajaan / void + flash */
+.item.rodc.rp-10 {
+  background: radial-gradient(circle at 18% 8%, color-mix(in srgb, var(--ac1) 34%, transparent), transparent 52%),
+              radial-gradient(circle at 88% 90%, color-mix(in srgb, var(--ac2) 26%, transparent), transparent 56%),
+              linear-gradient(145deg, #1b1026, #0d0a16 60%, #1c1018);
+  border: 2.5px solid var(--ac1);
+  color: #fffdf7;
+  animation: rodCrown10 2s ease-in-out infinite;
+}
+.item.rodc.rp-10::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ac2) 55%, transparent);
+  background: linear-gradient(180deg, var(--ac1), #fff, var(--ac2), var(--ac1)) left / 5px 200% no-repeat;
+  animation: raShimmer 1.6s linear infinite;
+  z-index: 2;
+}
+.item.rodc.rp-10::after {
+  width: 60%;
+  animation-duration: 1.9s;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.42), color-mix(in srgb, var(--ac1) 42%, transparent), transparent);
+}
+.item.rodc.rp-10 .ic img { animation: iconPulse 1.7s ease-in-out infinite; }
+
+/* Kontras teks untuk kartu gelap Power 7-10 */
+.item.rodc.has-anim h4 { color: #ffffff; text-shadow: 0 1px 6px color-mix(in srgb, var(--ac1) 45%, transparent); }
+.item.rodc.has-anim .stb > span { color: rgba(235,240,255,.82); }
+.item.rodc.has-anim .stb > b { color: #fff; }
+.item.rodc.has-anim .stbar { background: rgba(255,255,255,.16); }
+.item.rodc.has-anim .r-meta { color: #ffd98a; font-weight: 700; }
+.item.rodc.has-anim .r-eff { color: color-mix(in srgb, var(--ac1) 70%, #fff4c8); }
+.item.rodc.has-anim .pw { background: rgba(255,255,255,.14); color: #fff; border: 1px solid color-mix(in srgb, var(--ac1) 50%, transparent); }
+
+/* Label BERANIMASI tepat di bawah nama rod (tanpa low/med/max) */
+.ra-under { margin: .08rem 0 .2rem; }
+.ra-badge {
+  display: inline-block;
+  font-size: .58rem;
+  font-weight: 900;
+  letter-spacing: .07em;
+  padding: .1rem .42rem;
+  border-radius: 999px;
+  color: #0b0d14;
+  background: linear-gradient(90deg, var(--ac1), #fff, var(--ac2), var(--ac1));
+  background-size: 200% 100%;
+  animation: raShimmer 2.4s linear infinite;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ac1) 55%, transparent);
+}
+
+/* Info efek animasi berwarna + judul shimmer */
+.rod-anim {
+  margin: .26rem 0 .22rem;
+  padding: .36rem .5rem;
+  border-radius: .48rem;
+  background: rgba(8,10,18,.58);
+  border: 1px solid color-mix(in srgb, var(--ac1) 50%, transparent);
+}
+.ra-title {
+  display: block;
+  font-size: .74rem;
+  font-weight: 900;
+  letter-spacing: .07em;
+  margin-bottom: .14rem;
+  background: linear-gradient(90deg, var(--ac1), #fff, var(--ac2), var(--ac1));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: raShimmer 2.4s linear infinite;
+}
+.rod-anim.t-max .ra-title { animation-duration: 1.5s; }
+.ra-desc { font-size: .64rem; line-height: 1.32; color: rgba(242,246,255,.9); margin: 0; }
+
+/* ---------- Title Redesign v4.21.4 (lebih elegan, glowing & tajam) ---------- */
+@keyframes tiSheen {
+  0%   { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+  25%  { opacity: .55; }
+  55%  { opacity: .22; }
+  100% { transform: translateX(240%) skewX(-22deg); opacity: 0; }
+}
+@keyframes tiHalo3 {
+  0%, 100% { box-shadow: 0 0 0 1.5px #ffd24a, 0 0 12px rgba(255,196,60,.75), 0 2px 10px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,245,200,.45); }
+  50%      { box-shadow: 0 0 0 2px #fff0a0, 0 0 20px rgba(255,190,60,.95), 0 0 28px rgba(190,110,255,.45), inset 0 1px 0 rgba(255,255,255,.65); }
+}
+@keyframes tiHalo2 {
+  0%, 100% { box-shadow: 0 0 0 1px #c47aff, 0 0 10px rgba(180,100,255,.55), inset 0 1px 0 rgba(255,255,255,.22); }
+  50%      { box-shadow: 0 0 0 1.5px #e6b8ff, 0 0 16px rgba(196,122,255,.85), inset 0 1px 0 rgba(255,255,255,.35); }
+}
+
+.tw, .wtag.stl span {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .22em;
+  background: linear-gradient(165deg, rgba(20, 28, 52, .94), rgba(10, 14, 28, .96));
+  border: 1.5px solid rgba(255, 255, 255, .38);
+  border-radius: 999px;
+  padding: .12rem .58rem;
+  letter-spacing: .06em;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .2);
+}
+.wtag.stl span {
+  font-size: .54rem;
+  line-height: 1.05rem;
+  padding: 0 .48rem;
+}
+.tw .stl.big { font-size: .88rem; }
+
+/* Tier 1 — Sapphire */
+.tw.tr1, .wtag.stl span.tr1 {
+  background: linear-gradient(145deg, rgba(18, 44, 92, .95), rgba(12, 24, 54, .96));
+  border-color: #6ab8ff;
+  box-shadow: 0 0 0 1px rgba(106,184,255,.35), 0 0 10px rgba(80,165,255,.5), inset 0 1px 0 rgba(200,235,255,.3);
+}
+/* Tier 2 — Amethyst */
+.tw.tr2, .wtag.stl span.tr2 {
+  background: linear-gradient(145deg, rgba(52, 20, 92, .96), rgba(20, 14, 46, .97));
+  border-color: #cf8bff;
+  animation: tiHalo2 2.8s ease-in-out infinite;
+}
+/* Tier 3 — Royal Gold / Greatest */
+.tw.tr3, .wtag.stl span.tr3 {
+  background: linear-gradient(135deg, rgba(62, 34, 92, .97), rgba(26, 16, 38, .98) 55%, rgba(68, 40, 14, .96));
+  border-color: #ffd24a;
+  animation: tiHalo3 2.1s ease-in-out infinite;
+}
+.tw.tr2::before, .tw.tr3::before { content: '◆'; }
+.tw.tr3::before, .tw.tr3::after { content: '♛'; color: #ffe070; filter: drop-shadow(0 0 4px rgba(255,200,60,.8)); }
+.wtag.stl span.tr2::before { content: '◆'; color: #e2b4ff; font-size: .5em; }
+.wtag.stl span.tr3::before { content: '♛'; color: #ffd95c; font-size: .82em; filter: drop-shadow(0 0 3px rgba(255,196,50,.9)); }
+
+/* Sapuan cahaya di atas pill Tier 2 & 3 */
+.tw.tr2::after, .tw.tr3::after,
+.wtag.stl span.tr2::after, .wtag.stl span.tr3::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .36), transparent);
+  animation: tiSheen 3.2s ease-in-out infinite;
+}
+.tw.tr3::after, .wtag.stl span.tr3::after {
+  content: '';
+  animation-duration: 2.3s;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 190, .48), transparent);
+}
+/* Pertahankan mahkota kanan pada kartu profil .tw.tr3 lewat .stl */
+.tw.tr3 .stl::after { content: ' ♛'; color: #ffe070; -webkit-text-fill-color: #ffe070; filter: drop-shadow(0 0 4px rgba(255,200,60,.8)); font-size: .92em; }
+
+/* Kontras lebih tajam untuk teks title */
+.ti-gold { background-image: linear-gradient(100deg, #e09a12 18%, #fff7c2 50%, #ffbe3b 65%, #e09a12 85%); filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
+.ti-prism { background-image: linear-gradient(90deg, #ff5ea8, #ffe066, #52ffd8, #63a4ff, #d472ff, #ff5ea8); filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
+.ti-ice { background-image: linear-gradient(100deg, #86e6ff 20%, #ffffff 50%, #70cfff 80%); filter: drop-shadow(0 0 4px rgba(100,220,255,.45)); }
+.ti-fire { filter: drop-shadow(0 0 4px rgba(255,110,30,.55)); }
+.ti-rainbow { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+
+/* ---------- Fix PP Top-Left: Name + Title always visible side-by-side ---------- */
+.nrow { display: flex !important; align-items: center !important; gap: .3rem !important; min-width: 0; width: 100%; overflow: hidden; }
+#title.htitle { flex: 0 1 auto; min-width: 0; max-width: 56%; display: inline-flex; }
+#title.htitle .tw { padding: .04rem .36rem; font-size: .5rem; max-width: 100%; }
+#title.htitle .tw .stl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .5rem; }
+#pname { flex: 1 0 auto !important; min-width: 2.8rem !important; max-width: 58%; font-size: .78em !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- World Tag: Title & Name Side-by-Side (horizontal) ---------- */
+.wtag.has-ti { display: inline-flex; align-items: center; gap: .22rem; white-space: nowrap; }
+.wtag .nti {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: .15em;
+  font-style: normal;
+  font-weight: 900;
+  font-size: .48rem;
+  line-height: .95rem;
+  letter-spacing: .05em;
+  padding: 0 .4rem;
+  border-radius: 999px;
+  background: linear-gradient(160deg, rgba(20,28,52,.94), rgba(10,14,28,.96));
+  border: 1.5px solid rgba(255,255,255,.45);
+  box-shadow: 0 2px 6px rgba(0,0,0,.45);
+}
+.wtag .nti i { font-style: normal; }
+.wtag .nti.tr1 { border-color: #6ab8ff; box-shadow: 0 0 8px rgba(80,165,255,.55); }
+.wtag .nti.tr2 { border-color: #cf8bff; animation: tiHalo2 2.8s ease-in-out infinite; }
+.wtag .nti.tr2::before { content: '◆'; color: #e2b4ff; font-size: .6em; }
+.wtag .nti.tr3 { background: linear-gradient(135deg, rgba(62,34,92,.97), rgba(26,16,38,.98) 55%, rgba(68,40,14,.96)); border-color: #ffd24a; animation: tiHalo3 2.1s ease-in-out infinite; }
+.wtag .nti.tr3::before { content: '♛'; color: #ffd95c; font-size: .85em; }
+.wtag .nti.tr3::after { content: ''; position: absolute; inset: 0; width: 48%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255,244,190,.48), transparent); animation: tiSheen 2.3s ease-in-out infinite; }
+
+/* ---------- Global Fish Banner Models (v4.21.5) ---------- */
+@keyframes fbSheen {
+  0%   { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
+  25%  { opacity: .55; }
+  55%  { opacity: .2; }
+  100% { transform: translateX(250%) skewX(-20deg); opacity: 0; }
+}
+@keyframes fbGlow {
+  0%, 100% { filter: brightness(1); }
+  50%      { filter: brightness(1.16); }
+}
+#announce .annbox.fishban { position: relative; overflow: hidden; }
+#announce .annbox.fishban::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent);
+  animation: fbSheen 2.8s ease-in-out infinite;
+}
+#announce .annbox.fishban.fb-klasik { background: rgba(16,20,30,.92); border: 2px solid rgba(255,255,255,.32); }
+#announce .annbox.fishban.fb-klasik::after { display: none; }
+#announce .annbox.fishban.fb-sapphire {
+  background: linear-gradient(135deg, #0d2144, #12366d 60%, #091830);
+  border: 2px solid #5cb8ff;
+  box-shadow: 0 0 18px rgba(70,170,255,.45), inset 0 1px 0 rgba(200,235,255,.3);
+}
+#announce .annbox.fishban.fb-inferno {
+  background: linear-gradient(135deg, #2b1008, #4d190a 55%, #1d0906);
+  border: 2px solid #ff7a2a;
+  box-shadow: 0 0 20px rgba(255,100,30,.55), inset 0 0 16px rgba(255,160,50,.22);
+  animation: fbGlow 1.6s ease-in-out infinite;
+}
+#announce .annbox.fishban.fb-neon {
+  background: linear-gradient(135deg, #0a1026, #180e33 55%, #071e2b);
+  border: 2px solid #00f0ff;
+  box-shadow: 0 0 18px rgba(0,240,255,.55), 0 0 28px rgba(255,0,220,.32);
+  animation: fbGlow 1.8s ease-in-out infinite;
+}
+#announce .annbox.fishban.fb-prism {
+  background: linear-gradient(135deg, #1a1030, #0d1f3a 50%, #2a102c);
+  border: 2.5px solid #ff8ad8;
+  box-shadow: 0 0 20px rgba(255,120,220,.5), 0 0 32px rgba(90,220,255,.35);
+}
+#announce .annbox.fishban.fb-royal {
+  background: linear-gradient(135deg, #2b1838, #140c1e 50%, #3a230a);
+  border: 2.5px solid #ffd24a;
+  box-shadow: 0 0 24px rgba(255,200,60,.75), 0 0 38px rgba(190,110,255,.42), inset 0 0 18px rgba(255,220,110,.26);
+  animation: tiHalo3 2s ease-in-out infinite;
+}
+#announce .annbox.fishban.fb-royal .fbtx small::before { content: '♛ '; color: #ffd95c; }
+#announce .annbox.fishban.fb-royal .fbtx small { color: #ffe488; letter-spacing: .12em; }
 
 </style>
 </head>
@@ -4775,7 +5106,7 @@ PA.IMGART = {
   // skin: warna shaft/aksen/ujung/reel. fx: partikel khas. mb: bias bobot mutasi.
   D.RODS = [
     { id: 'bambu', name: 'Joran Bambu', p: 1, price: 0, lvl: 1, luck: 0, speed: 0, ctrl: 0, mut: 0, val: 0, admin: 1,
-      skin: { shaft: '#b8a04a', acc: '#6a8a3a', tip: '#e8e0b0', reel: '#8a6a3a' }, fx: 'none', eff: 'Sederhana', effd: 'Tidak ada efek khusus. Cocok untuk pemula.' , anim: { tier: 'max', label: 'Max Animasi', title: 'VOID SOVEREIGN', c1: '#ff3b4e', c2: '#9a6aff', desc: 'Segel kehampaan crimson terbuka saat kail mendarat, disusul sambaran energi gelap dan mahkota cipratan penuh.', circle: 'fire', fx: ['bolt', 'arcane', 'water', 'splash'] } },
+      skin: { shaft: '#b8a04a', acc: '#6a8a3a', tip: '#e8e0b0', reel: '#8a6a3a' }, fx: 'none', eff: 'Sederhana', effd: 'Tidak ada efek khusus. Cocok untuk pemula.' },
     { id: 'kayu', name: 'Joran Kayu Apung', p: 2, price: 350, lvl: 2, luck: 0.05, speed: 0.12, ctrl: 0.02, mut: 0, val: 0, admin: 1,
       skin: { shaft: '#8a6a4a', acc: '#d8c8a0', tip: '#f0e8d0', reel: '#5a7a8a' }, fx: 'foam', eff: 'Angin Laut', effd: 'Ikan menggigit 12% lebih cepat.' },
     { id: 'besi', name: 'Joran Besi Biru', p: 3, price: 1500, lvl: 5, luck: 0.08, speed: 0.1, ctrl: 0.1, mut: 0, val: 0, admin: 1,
@@ -4787,13 +5118,13 @@ PA.IMGART = {
     { id: 'frost', name: 'Joran Frost', p: 6, price: 48000, lvl: 20, luck: 0.32, speed: 0.15, ctrl: 0.12, mut: 0.03, val: 0, admin: 1, mb: { frozen: 5 },
       skin: { shaft: '#8ad0f0', acc: '#e8faff', tip: '#ffffff', reel: '#4a88b8' }, fx: 'snow', eff: 'Gigitan Es', effd: 'Mutasi +3%. Mutasi Beku 5x lebih sering.' },
     { id: 'petir', name: 'Joran Petir', p: 7, price: 140000, lvl: 27, luck: 0.38, speed: 0.4, ctrl: 0.12, mut: 0.03, val: 0, admin: 1, mb: { electric: 5 },
-      skin: { shaft: '#3a3a58', acc: '#ffe85a', tip: '#fffbc0', reel: '#ffd02a' }, fx: 'arc', eff: 'Sambaran', effd: 'Gigitan 40% lebih cepat. Mutasi Listrik 5x lebih sering.' , anim: { tier: 'low', label: 'Low Animasi', title: 'THUNDER SURGE', c1: '#ffe85a', c2: '#72eeff', desc: 'Sambaran kilat tipis menyala di ujung joran dengan percikan listrik halus dan cipratan air saat menarik.', circle: null, fx: ['bolt', 'splash'] } },
+      skin: { shaft: '#3a3a58', acc: '#ffe85a', tip: '#fffbc0', reel: '#ffd02a' }, fx: 'arc', eff: 'Sambaran', effd: 'Gigitan 40% lebih cepat. Mutasi Listrik 5x lebih sering.' , anim: { tier: 'low', title: 'THUNDER SURGE', c1: '#ffe85a', c2: '#72eeff', desc: 'Sambaran kilat tipis menyala di ujung joran dengan percikan listrik halus dan cipratan air saat menarik.', circle: null, fx: ['bolt', 'splash'] } },
     { id: 'inferno', name: 'Joran Inferno', p: 8, price: 420000, lvl: 35, luck: 0.5, speed: 0.25, ctrl: 0.14, mut: 0.06, val: 0.15, admin: 1, mb: { magma: 5, sambel: 4 },
-      skin: { shaft: '#4a2a24', acc: '#ff7a2a', tip: '#ffd070', reel: '#c8341a' }, fx: 'ember', eff: 'Api Abadi', effd: 'Mutasi +6%, harga +15%. Mutasi Magma 5x lebih sering.' , anim: { tier: 'med', label: 'Medium Animasi', title: 'BLAZE VORTEX', c1: '#ff7a2a', c2: '#ffd070', desc: 'Cincin rune api berputar di sekitar pelampung disertai letupan bara dan hentakan air membara.', circle: 'fire', fx: ['water', 'splash'] } },
+      skin: { shaft: '#4a2a24', acc: '#ff7a2a', tip: '#ffd070', reel: '#c8341a' }, fx: 'ember', eff: 'Api Abadi', effd: 'Mutasi +6%, harga +15%. Mutasi Magma 5x lebih sering.' , anim: { tier: 'med', title: 'BLAZE VORTEX', c1: '#ff7a2a', c2: '#ffd070', desc: 'Cincin rune api berputar di sekitar pelampung disertai letupan bara dan hentakan air membara.', circle: 'fire', fx: ['water', 'splash'] } },
     { id: 'celestial', name: 'Joran Celestial', p: 9, price: 1600000, lvl: 45, luck: 0.75, speed: 0.3, ctrl: 0.16, mut: 0.05, val: 0.1, admin: 1.5, mb: { cosmic: 5, golden: 3 },
-      skin: { shaft: '#3a3a8a', acc: '#ffe890', tip: '#ffffff', reel: '#8a78ee' }, fx: 'star', eff: 'Cahaya Bintang', effd: 'Luck +75%. Peluang ADMIN x1,5. Mutasi Kosmik & Emas lebih sering.' , anim: { tier: 'max', label: 'Max Animasi', title: 'ASTRAL CORONA', c1: '#ffe890', c2: '#8a78ee', desc: 'Segel bintang kosmik menyala penuh di permukaan air, memicu pancaran arcane dan ledakan cahaya saat strike.', circle: 'ice', fx: ['arcane', 'water', 'splash'] } },
+      skin: { shaft: '#3a3a8a', acc: '#ffe890', tip: '#ffffff', reel: '#8a78ee' }, fx: 'star', eff: 'Cahaya Bintang', effd: 'Luck +75%. Peluang ADMIN x1,5. Mutasi Kosmik & Emas lebih sering.' , anim: { tier: 'max', title: 'ASTRAL CORONA', c1: '#ffe890', c2: '#8a78ee', desc: 'Segel bintang kosmik menyala penuh di permukaan air, memicu pancaran arcane dan ledakan cahaya saat strike.', circle: 'ice', fx: ['arcane', 'water', 'splash'] } },
     { id: 'hampa', name: 'Joran Penguasa Hampa', p: 10, price: 7000000, lvl: 60, luck: 1.1, speed: 0.35, ctrl: 0.2, mut: 0.08, val: 0.2, admin: 2.5, dbl: 0.08, mb: { glitch: 5, shadow: 5, rainbow: 3 },
-      skin: { shaft: '#1a1030', acc: '#ff3b4e', tip: '#ffe9a6', reel: '#7a4ad8' }, fx: 'void', eff: 'Kehendak Admin', effd: 'Luck +110%, tangkapan ganda 8%, peluang ADMIN x2,5. Mutasi Glitch & Bayangan lebih sering.' },
+      skin: { shaft: '#1a1030', acc: '#ff3b4e', tip: '#ffe9a6', reel: '#7a4ad8' }, fx: 'void', eff: 'Kehendak Admin', effd: 'Luck +110%, tangkapan ganda 8%, peluang ADMIN x2,5. Mutasi Glitch & Bayangan lebih sering.' , anim: { tier: 'max', title: 'VOID SOVEREIGN', c1: '#ff3b4e', c2: '#b078ff', desc: 'Segel kehampaan crimson terbuka saat kail mendarat, disusul sambaran energi gelap dan mahkota cipratan penuh.', circle: 'fire', fx: ['bolt', 'arcane', 'water', 'splash'] } },
     /* ---- joran tambahan: pilihan gaya & manfaat di tiap tingkat kekuatan ---- */
     { id: 'wortel', name: 'Joran Wortel', p: 1, price: 60, lvl: 1, luck: 0.03, speed: 0.05, ctrl: 0.02, mut: 0, val: 0, admin: 1,
       skin: { shaft: '#f08a2a', acc: '#6ac04a', tip: '#ffe0a0', reel: '#c8601a' }, fx: 'none', eff: 'Renyah', effd: 'Zona tangkap +2%. Lucu dan murah.' },
@@ -4812,13 +5143,13 @@ PA.IMGART = {
     { id: 'aurora', name: 'Joran Aurora', p: 6, price: 62000, lvl: 22, luck: 0.34, speed: 0.15, ctrl: 0.15, mut: 0.03, val: 0, admin: 1, mb: { rainbow: 3, frozen: 3 },
       skin: { shaft: '#5ad8c0', acc: '#c8a8ff', tip: '#f0ffff', reel: '#4a6ad8' }, fx: 'snow', eff: 'Tirai Aurora', effd: 'Zona tangkap +15%, mutasi +3%. Pelangi & Beku lebih sering.' },
     { id: 'jade', name: 'Joran Naga Giok', p: 7, price: 190000, lvl: 29, luck: 0.42, speed: 0.3, ctrl: 0.14, mut: 0.02, val: 0.08, admin: 1,
-      skin: { shaft: '#2a8a6a', acc: '#f2c24a', tip: '#e8ffe0', reel: '#c8341a' }, fx: 'ember', eff: 'Sisik Giok', effd: 'Gigitan 30% lebih cepat, harga jual +8%.' , anim: { tier: 'low', label: 'Low Animasi', title: 'JADE BREATH', c1: '#3ae8a8', c2: '#f2c24a', desc: 'Aura giok lembut mengalir di ujung joran dengan lingkaran alam tipis saat umpan menyentuh air.', circle: 'nature', fx: ['splash'] } },
+      skin: { shaft: '#2a8a6a', acc: '#f2c24a', tip: '#e8ffe0', reel: '#c8341a' }, fx: 'ember', eff: 'Sisik Giok', effd: 'Gigitan 30% lebih cepat, harga jual +8%.' , anim: { tier: 'low', title: 'JADE BREATH', c1: '#3ae8a8', c2: '#f2c24a', desc: 'Aura giok lembut mengalir di ujung joran dengan lingkaran alam tipis saat umpan menyentuh air.', circle: 'nature', fx: ['splash'] } },
     { id: 'pelangi', name: 'Joran Pelangi', p: 8, price: 560000, lvl: 37, luck: 0.55, speed: 0.25, ctrl: 0.16, mut: 0.07, val: 0, admin: 1, mb: { rainbow: 6, glitch: 2 },
-      skin: { shaft: '#ff8ad8', acc: '#8affc8', tip: '#fff6a0', reel: '#8a78ee' }, fx: 'petal', eff: 'Busur Pelangi', effd: 'Mutasi +7%. Mutasi Pelangi 6x lebih sering.' , anim: { tier: 'med', label: 'Medium Animasi', title: 'PRISM CASCADE', c1: '#ff8ad8', c2: '#8affc8', desc: 'Gelombang warna prisma mengikuti lemparan kail dengan semburan cahaya dan mahkota cipratan ganda.', circle: 'ice', fx: ['arcane', 'splash'] } },
+      skin: { shaft: '#ff8ad8', acc: '#8affc8', tip: '#fff6a0', reel: '#8a78ee' }, fx: 'petal', eff: 'Busur Pelangi', effd: 'Mutasi +7%. Mutasi Pelangi 6x lebih sering.' , anim: { tier: 'med', title: 'PRISM CASCADE', c1: '#ff8ad8', c2: '#8affc8', desc: 'Gelombang warna prisma mengikuti lemparan kail dengan semburan cahaya dan mahkota cipratan ganda.', circle: 'ice', fx: ['arcane', 'splash'] } },
     { id: 'galaksi', name: 'Joran Galaksi', p: 9, price: 2200000, lvl: 47, luck: 0.8, speed: 0.3, ctrl: 0.17, mut: 0.06, val: 0.1, admin: 1.7, mb: { cosmic: 8 },
-      skin: { shaft: '#1a1a5a', acc: '#ff8ad8', tip: '#c8e8ff', reel: '#58d8ff' }, fx: 'star', eff: 'Pusaran Galaksi', effd: 'Luck +80%, peluang ADMIN x1,7. Mutasi Kosmik 8x lebih sering.' , anim: { tier: 'max', label: 'Max Animasi', title: 'NEBULA RIFT', c1: '#ff8ad8', c2: '#58d8ff', desc: 'Pusaran nebula ganda berputar di air dengan kilatan bintang, cast arcane, dan gelombang energi penuh.', circle: 'nature', fx: ['arcane', 'bolt', 'splash'] } },
+      skin: { shaft: '#1a1a5a', acc: '#ff8ad8', tip: '#c8e8ff', reel: '#58d8ff' }, fx: 'star', eff: 'Pusaran Galaksi', effd: 'Luck +80%, peluang ADMIN x1,7. Mutasi Kosmik 8x lebih sering.' , anim: { tier: 'max', title: 'NEBULA RIFT', c1: '#ff8ad8', c2: '#58d8ff', desc: 'Pusaran nebula ganda berputar di air dengan kilatan bintang, cast arcane, dan gelombang energi penuh.', circle: 'nature', fx: ['arcane', 'bolt', 'splash'] } },
     { id: 'raja', name: 'Joran Sang Raja', p: 10, price: 9500000, lvl: 62, luck: 1.2, speed: 0.38, ctrl: 0.21, mut: 0.08, val: 0.22, admin: 2.8, dbl: 0.1, mb: { golden: 6, glitch: 5, shadow: 4 },
-      skin: { shaft: '#f2c24a', acc: '#ff3b4e', tip: '#fffbd0', reel: '#1a1030' }, fx: 'arc', eff: 'Titah Raja', effd: 'Luck +120%, tangkapan ganda 10%, peluang ADMIN x2,8.' , anim: { tier: 'max', label: 'Max Animasi', title: 'IMPERIAL TEMPEST', c1: '#f2c24a', c2: '#ff3b4e', desc: 'Mahkota sihir emas berdenyut di bawah pelampung dengan badai petir, cast agung, dan ledakan strike maksimal.', circle: 'fire', fx: ['bolt', 'arcane', 'water', 'splash'] } },
+      skin: { shaft: '#f2c24a', acc: '#ff3b4e', tip: '#fffbd0', reel: '#1a1030' }, fx: 'arc', eff: 'Titah Raja', effd: 'Luck +120%, tangkapan ganda 10%, peluang ADMIN x2,8.' , anim: { tier: 'max', title: 'IMPERIAL TEMPEST', c1: '#f2c24a', c2: '#ff3b4e', desc: 'Mahkota sihir emas berdenyut di bawah pelampung dengan badai petir, cast agung, dan ledakan strike maksimal.', circle: 'fire', fx: ['bolt', 'arcane', 'water', 'splash'] } },
   ];
   D.ROI = {}; D.RODS.forEach((r) => (D.ROI[r.id] = r));
 
@@ -6933,6 +7264,68 @@ PA.Net = (function () {
 })();
 
 ;
+/* js/rust_bridge.js */
+/* Jembatan JS <-> Rust/WASM (radelwish_core) — otomatis aktif bila core.wasm tersedia, fallback aman ke JS bila tidak. */
+(function () {
+  'use strict';
+  window.PA = window.PA || {};
+  const R = PA.Rust = {
+    ready: false,
+    source: '',
+    abi: 0,
+    core: null,
+    err: '',
+    _promise: null,
+    status() {
+      return { ready: R.ready, source: R.source, abi: R.abi, err: R.err };
+    },
+    hashText(str) {
+      if (!R.ready || !R.core || typeof R.core.rw_hash_fnv !== 'function') {
+        // Fallback FNV-1a 32-bit JS jika core.wasm belum berisi rw_hash_fnv
+        let h = 0x811c9dc5;
+        const s = String(str || '');
+        for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+        return h >>> 0;
+      }
+      const enc = new TextEncoder().encode(String(str || ''));
+      const alloc = R.core.rw_alloc;
+      if (typeof alloc !== 'function') return 0;
+      const ptr = alloc(enc.length);
+      new Uint8Array(R.core.memory.buffer, ptr, enc.length).set(enc);
+      return R.core.rw_hash_fnv(ptr, enc.length) >>> 0;
+    },
+    load() {
+      if (R._promise) return R._promise;
+      R._promise = (async () => {
+        if (typeof WebAssembly !== 'object') { R.err = 'WebAssembly tidak didukung'; return false; }
+        const urls = ['rust/core.wasm', 'rust/web/core.wasm'];
+        for (const url of urls) {
+          try {
+            const res = await fetch(url, { cache: 'no-cache' });
+            if (!res.ok) continue;
+            const bytes = await res.arrayBuffer();
+            const { instance } = await WebAssembly.instantiate(bytes, {});
+            const ex = instance.exports;
+            R.core = ex;
+            R.ready = true;
+            R.source = url;
+            R.abi = typeof ex.rw_abi_version === 'function' ? (ex.rw_abi_version() >>> 0) : 1;
+            R.err = '';
+            try { window.dispatchEvent(new CustomEvent('pa:rust-ready', { detail: R.status() })); } catch {}
+            return true;
+          } catch (e) {
+            R.err = (e && e.message) ? e.message : String(e);
+          }
+        }
+        return false;
+      })();
+      return R._promise;
+    }
+  };
+  R.load();
+})();
+
+;
 /* js/game.js */
 'use strict';
 /* ============================================================
@@ -8734,20 +9127,20 @@ PA.World = (function () {
       return o;
     };
     const board = (kind, x, y, label, act) => { const o = place({ kind, x: x * TS, y: y * TS, fp: [x - 1, y - 1, 2, 1], label, act }); reserve(x - 2, y - 2, 4, 3); inter.push({ id: act, label, x: o.x, y: o.y + 6, r: 15, act, kind }); };
-    const lamp4 = () => [[93, 59], [99, 59], [93, 65], [99, 65]].forEach(([x, y]) => { place({ kind: 'lamp', x: x * TS, y: y * TS, fp: [x, y - 1, 1, 1] }); reserve(x, y - 1, 1, 1); });
+    const lamp4 = () => [[89, 58], [103, 58], [89, 66], [103, 66]].forEach(([x, y]) => { place({ kind: 'lamp', x: x * TS, y: y * TS, fp: [x, y - 1, 1, 1] }); reserve(x, y - 1, 1, 1); });
 
     if (id === 'pemula') {
       bld('shop', 80, 49, 8, 6, 'Toko', 'toko');
       bld('aq', 102, 46, 9, 8, 'Rumah Akuarium', 'akuarium_room');
       bld('salon', 82, 63, 6, 4, 'Salon & Lemari Gaya', 'gaya');
       bld('shrine', 104, 63, 5, 4, 'Kuil Skill', 'skill');
-      board('board', 94, 54, 'Papan Misi', 'misi');
-      board('sign', 99, 54, 'Peta Dunia', 'peta');
+      board('board', 90, 54, 'Papan Misi', 'misi');
+      board('sign', 101, 52, 'Peta Dunia', 'peta');
       board('sign', 91, 68, 'Statistik & Tas', 'tas');
       lamp4();
       // warga desa: berjalan bolak-balik (dx = jarak dalam piksel dunia)
       [[86, 57, 0, 48], [98, 57, 1, 32], [92, 62, 2, 56]].forEach(([x, y, v, dx]) => place({ kind: 'villager', x: x * TS, y: y * TS + 4, v, dx, fp: null }));
-      place({ kind: 'well', x: 96 * TS, y: 52 * TS, fp: [95, 51, 2, 1] }); reserve(94, 49, 4, 4);
+      place({ kind: 'well', x: 101 * TS, y: 56 * TS, fp: [100, 55, 2, 1] }); reserve(99, 54, 4, 3);
       [[94, 70], [94, 77]].forEach(([x, y]) => place({ kind: 'lamp', x: x * TS + 3, y: y * TS, fp: null, onWood: true }));
       [[184, 66], [184, 76]].forEach(([x, y]) => place({ kind: 'lamp', x: x * TS + 6, y: y * TS, fp: null, onWood: true }));
       place({ kind: 'sign', x: 160 * TS, y: 63 * TS, label: 'Dermaga Laut Dalam ➜', fp: null }); reserve(159, 62, 2, 2);
@@ -11081,7 +11474,7 @@ PA.Render = (function () {
     const mut = it.mut && D.MI[it.mut] ? D.MI[it.mut] : null, col = mut ? mut.col : D.RAR[f.ri].color;
     if (mut || f.ri >= 4) { const gr = Math.round(Math.max(hw, hh) * 0.9 + 6); ctx.globalAlpha = hold.held ? 0.38 : 0.3; ctx.drawImage(glow(col, gr), cx - gr, cy - gr); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     if (hold.held !== false) {
-      const bx = Math.round(x - cam.x), shy = Math.round(y - cam.y - sh.feetY) + 22, reach = Math.min(Math.max(hw * 0.38, 6), 14), hy2 = cy + Math.min(hh * 0.3, 8) + Math.sin(TT * 3 + 1) * 0.6;
+      const bx = Math.round(x - cam.x), shy = Math.round(y - cam.y - sh.feetY) + 22, reach = Math.min(Math.max(hw * 0.32, 6), 11), hy2 = Math.max(shy - 11, cy + Math.min(hh * 0.25, 6)) + Math.sin(TT * 3 + 1) * 0.5;
       drawArm(bx - 7, shy, bx - reach, hy2, -5, '#e9eef5'); drawArm(bx + 7, shy, bx + reach, hy2, 5, '#e9eef5');
     }
     const fr = spr.frames[Math.floor(TT * 14) % spr.frames.length];
@@ -11443,9 +11836,16 @@ PA.Render = (function () {
   const PVFX_IMG = {};
   Object.keys(PVFX_META).forEach((k) => { const im = new Image(); im.src = PVFX_META[k].src; PVFX_IMG[k] = im; });
   const activePvfx = [];
-  function spawnPvfx(key, x, y, sc) {
+  // Titik pusat (pivot) eksplisit agar animasi selalu presisi di tengah pelampung
+  const PVFX_PIVOT = {
+    splash: [48, 70],
+    bolt:   [32, 32],
+    water:  [36, 26],
+    arcane: [32, 32]
+  };
+  function spawnPvfx(key, x, y, sc, followBob) {
     if (!PVFX_META[key] || activePvfx.length > 10) return;
-    activePvfx.push({ key, x, y, t: 0, sc: sc || 0.7 });
+    activePvfx.push({ key, x, y, t: 0, sc: sc || 0.7, follow: !!followBob });
   }
   function drawMagicCircle(key, px, py, rad, rot, alpha) {
     const im = MAGIC_IMG[key];
@@ -11470,12 +11870,15 @@ PA.Render = (function () {
         if (p.t < acc) { fr = meta.frames[j]; break; }
       }
       if (!fr) { activePvfx.splice(i, 1); continue; }
-      const sx = p.x - cam.x, sy = p.y - cam.y;
+      const bx = (p.follow && lastBob) ? lastBob.x : p.x;
+      const by = (p.follow && lastBob) ? lastBob.y : p.y;
+      const sx = bx - cam.x, sy = by - cam.y;
+      const pv = PVFX_PIVOT[p.key] || [fr[5], fr[6]];
       const dw = fr[2] * p.sc, dh = fr[3] * p.sc;
       ctx.save();
       ctx.globalCompositeOperation = p.key === 'splash' ? 'source-over' : 'lighter';
       ctx.globalAlpha = p.key === 'splash' ? 0.92 : 0.95;
-      ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], Math.round(sx - fr[5] * p.sc), Math.round(sy - fr[6] * p.sc), Math.round(dw), Math.round(dh));
+      ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], Math.round(sx - pv[0] * p.sc), Math.round(sy - pv[1] * p.sc), Math.round(dw), Math.round(dh));
       ctx.restore();
     }
   }
@@ -11522,6 +11925,7 @@ PA.Render = (function () {
     const trailCol = (rod && RODFXC[rod.fx || 'none']) || '#8be8ff';
     if (!tip || !fs.cast || (st !== 'cast' && st !== 'wait' && st !== 'bite' && st !== 'reel')) {
       if (castTrail.length) castTrail.length = 0;
+      if (activePvfx.length && st === 'idle') activePvfx.length = 0;
       if (rodTrail.length) drawRibbonTrail(rodTrail, dt, trailCol, '#ffffff', 3.2);
       if (tip && (st === 'charge' || st === 'result')) lineTo(tip.x, tip.y, tip.x + (st === 'charge' ? -1 : 2), tip.y + 8, 2, '#e6eef0', 0.75);
       return;
@@ -11564,7 +11968,7 @@ PA.Render = (function () {
         const fxs = rAnim.fx || [];
         if (fxs.length) {
           const pick = fxs[Math.floor(Math.random() * fxs.length)];
-          spawnPvfx(pick, b.x, b.y, tier === 'max' ? 0.72 : tier === 'med' ? 0.58 : 0.46);
+          spawnPvfx(pick, b.x, b.y, tier === 'max' ? 0.72 : tier === 'med' ? 0.58 : 0.46, true);
         }
       }
     }
@@ -12085,24 +12489,31 @@ PA.Render = (function () {
   const dt60 = () => 1 / 60;
   function charTags(key, name, cls, x, y, ti, uid) {
     const hd = HOLDS.get(key), M = PA.MP, Hd = PA.Hud;
-    let top = y - 36;
-    if (hd) { top -= hd.h + 2; const t = tag('h' + key, hd.label, x, top, 'hold', 0); if (t) t.el.style.setProperty('--rc', hd.col); top -= 14; }
-    const nt = tag(key === 'me' ? 'me' : 'u' + key.slice(1), name, x, top, cls, 0);
-    if (nt && uid && !nt.el._pf) { nt.el._pf = 1; nt.el.style.pointerEvents = 'auto'; nt.el.style.cursor = 'pointer'; nt.el.addEventListener('click', () => PA.Cosm && PA.Cosm.openProfile(uid)); }
-    if (nt) { const spk = !!(PA.Voice && PA.Voice.room() && PA.Voice.isSpeaking(key === 'me' ? PA.Net && PA.Net.uid : key.slice(1))); if (nt.talk !== spk) { nt.talk = spk; nt.el.classList.toggle('talk', spk); } }
-    const sid = key === 'me' ? PA.Net && PA.Net.uid : key.slice(1), say = M && M.saidOf && sid ? M.saidOf(sid) : '';
-    let ey = top - 16;
+    const top = y - 36; // selalu tetap di atas kepala player meski memegang ikan raksasa
     const tt = ti && PA.D.STI[ti] && ti !== 'pemula' ? PA.D.STI[ti] : null;
-    if (tt) {
-      const tg = tag('t' + key, tt.n, x, top - 12, 'stl', 0);
-      if (tg) { // teks beranimasi di elemen <i> sendiri (background-clip:text tidak boleh berada di bawah latar kapsul)
-        if (!tg.in) { tg.in = document.createElement('i'); }
-        if (tg.in.parentNode !== tg.sp) { tg.sp.textContent = ''; tg.sp.appendChild(tg.in); }
-        if (tg.anim !== tt.anim) { tg.anim = tt.anim; tg.in.className = 'ti-' + tt.anim; tg.sp.className = 'tr' + (tt.ti || 0); }
-        if (tg.in.textContent !== tt.n) tg.in.textContent = tt.n;
-      }
-      ey -= 14;
+    const nt = tag(key === 'me' ? 'me' : 'u' + key.slice(1), name, x, top, cls + (tt ? ' has-ti' : ''), 0);
+    if (nt) {
+      if (tt) {
+        if (!nt.tiEl) { nt.tiEl = document.createElement('em'); nt.tiEl.className = 'nti'; nt.sp.parentNode.insertBefore(nt.tiEl, nt.sp); }
+        if (!nt.tiIn) { nt.tiIn = document.createElement('i'); nt.tiEl.appendChild(nt.tiIn); }
+        if (nt.tiAnim !== tt.anim || nt.tiTier !== (tt.ti || 0)) {
+          nt.tiAnim = tt.anim; nt.tiTier = (tt.ti || 0);
+          nt.tiEl.className = 'nti tr' + (tt.ti || 0);
+          nt.tiIn.className = 'ti-' + tt.anim;
+        }
+        if (nt.tiIn.textContent !== tt.n) nt.tiIn.textContent = tt.n;
+      } else if (nt.tiEl) { nt.tiEl.remove(); nt.tiEl = null; nt.tiIn = null; nt.tiAnim = null; }
+      if (uid && !nt.el._pf) { nt.el._pf = 1; nt.el.style.pointerEvents = 'auto'; nt.el.style.cursor = 'pointer'; nt.el.addEventListener('click', () => PA.Cosm && PA.Cosm.openProfile(uid)); }
+      const spk = !!(PA.Voice && PA.Voice.room() && PA.Voice.isSpeaking(key === 'me' ? PA.Net && PA.Net.uid : key.slice(1)));
+      if (nt.talk !== spk) { nt.talk = spk; nt.el.classList.toggle('talk', spk); }
     }
+    let ey = top - 16;
+    if (hd) {
+      const t = tag('h' + key, hd.label, x, top - 15, 'hold', 0);
+      if (t) t.el.style.setProperty('--rc', hd.col);
+      ey -= 16;
+    }
+    const sid = key === 'me' ? PA.Net && PA.Net.uid : key.slice(1), say = M && M.saidOf && sid ? M.saidOf(sid) : '';
     if (say) { tag('b' + key, say, x, ey, 'bub', 0); ey -= 26; }
     const em = key === 'me' ? Hd.emoSelf() : (EMO_O[key.slice(1)] && (TT - EMO_O[key.slice(1)].t0 < (Hd.DUR[EMO_O[key.slice(1)].k] || 3.4)) ? EMO_O[key.slice(1)] : null);
     const ek = em && Hd.EMOJI[em.k]; if (ek) tag('e' + key, ek, x, ey, 'emo', 0);
@@ -12125,21 +12536,25 @@ PA.Render = (function () {
   }
 
   PA.G.on('splash', () => {
-    if (lastBob) {
-      splash(lastBob.x, lastBob.y, 12);
+    const spot = (PA.G.fs && PA.G.fs.cast) || lastBob;
+    if (spot) {
+      lastBob = { x: spot.x, y: spot.y };
+      splash(spot.x, spot.y, 12);
       const r = PA.G.rodOf && PA.G.rodOf();
-      if (r && r.p >= 7 && r.anim) spawnPvfx('splash', lastBob.x, lastBob.y, r.anim.tier === 'max' ? 0.78 : r.anim.tier === 'med' ? 0.62 : 0.48);
+      if (r && r.p >= 7 && r.anim) spawnPvfx('splash', spot.x, spot.y, r.anim.tier === 'max' ? 0.78 : r.anim.tier === 'med' ? 0.62 : 0.48, true);
     }
     PA.Audio.play('splash');
   });
   PA.G.on('bite', () => {
-    if (lastBob) {
-      splash(lastBob.x, lastBob.y, 8);
-      ring(lastBob.x, lastBob.y, 16, 0.7, '#ffffff');
+    const spot = (PA.G.fs && PA.G.fs.cast) || lastBob;
+    if (spot) {
+      lastBob = { x: spot.x, y: spot.y };
+      splash(spot.x, spot.y, 8);
+      ring(spot.x, spot.y, 16, 0.7, '#ffffff');
       const r = PA.G.rodOf && PA.G.rodOf();
       if (r && r.p >= 7 && r.anim) {
         const fx = (r.anim.fx && r.anim.fx[0]) || 'splash';
-        spawnPvfx(fx, lastBob.x, lastBob.y, r.anim.tier === 'max' ? 0.85 : r.anim.tier === 'med' ? 0.66 : 0.5);
+        spawnPvfx(fx, spot.x, spot.y, r.anim.tier === 'max' ? 0.85 : r.anim.tier === 'med' ? 0.66 : 0.5, true);
       }
     }
   });
@@ -12333,16 +12748,20 @@ PA.UI = (function () {
       return h('div', { class: 'stb' }, h('span', null, n), h('div', { class: 'stbar' }, h('i', { class: 'k-' + k, style: 'width:' + Math.min(100, (v / max) * 100) + '%' })),
         h('b', null, '+' + Math.round(v * 100) + '%'), h('em', { class: d > 0 ? 'up' : d < 0 ? 'dn' : '' }, !eq && d ? (d > 0 ? '▲' : '▼') + Math.abs(d) : ''));
     });
-    return h('div', { class: 'item rodc' + (eq ? ' eq' : '') },
+    const ac1 = (r.anim && r.anim.c1) || (r.skin && r.skin.acc) || '#c8b080';
+    const ac2 = (r.anim && r.anim.c2) || (r.skin && r.skin.reel) || ac1;
+    const cardCls = 'item rodc rp-' + r.p + (r.anim ? ' has-anim' : '') + (eq ? ' eq' : '');
+    return h('div', { class: cardCls, style: '--ac1:' + ac1 + ';--ac2:' + ac2 },
       h('div', { class: 'rhead' }, h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), alt: '' })),
-        h('div', { class: 'grow' }, h('h4', null, r.name), h('span', { class: 'pw' }, '⚡ ×' + r.p), ' ', rarBadge(D.rodCapRi(r.p)))),
+        h('div', { class: 'grow' },
+          h('h4', null, r.name),
+          r.anim ? h('div', { class: 'ra-under' }, h('span', { class: 'ra-badge' }, '✦ BERANIMASI')) : null,
+          h('span', { class: 'pw' }, '⚡ ×' + r.p), ' ', rarBadge(D.rodCapRi(r.p)))),
       bars,
-      r.admin > 1 || r.dbl ? h('p', { class: 'small' }, statLine([r.admin > 1 ? `ADMIN ×${r.admin}` : '', r.dbl ? `Ganda ${Math.round(r.dbl * 100)}%` : ''])) : null,
-      h('p', { class: 'small gold' }, r.eff + ': ' + r.effd),
-      r.anim ? h('div', { class: 'rod-anim t-' + r.anim.tier, style: '--ac1:' + r.anim.c1 + ';--ac2:' + r.anim.c2 },
-        h('div', { class: 'ra-top' },
-          h('span', { class: 'ra-tier' }, r.anim.label),
-          h('b', { class: 'ra-title' }, r.anim.title)),
+      r.admin > 1 || r.dbl ? h('p', { class: 'small r-meta' }, statLine([r.admin > 1 ? `ADMIN ×${r.admin}` : '', r.dbl ? `Ganda ${Math.round(r.dbl * 100)}%` : ''])) : null,
+      h('p', { class: 'small gold r-eff' }, r.eff + ': ' + r.effd),
+      r.anim ? h('div', { class: 'rod-anim t-' + r.anim.tier },
+        h('b', { class: 'ra-title' }, r.anim.title),
         h('p', { class: 'ra-desc' }, r.anim.desc)) : null,
       btn);
   }
@@ -12727,11 +13146,39 @@ PA.UI = (function () {
         h('div', { class: 'row', style: 'align-items:center;gap:6px;flex:1;justify-content:flex-end' }, fInp, fTag,
           h('button', { class: 'btn sm', onclick: () => { set.fov = 70; fInp.value = 70; fTag.textContent = '70'; PA.Render.setFov(70); G.save(); toast('FOV: 70 (Normal)', 'good'); } }, 'Reset'))));
     }
+    b.appendChild(h('div', { class: 'sect' }, 'Notifikasi Global'));
+    if (set.notifGlobal === undefined) set.notifGlobal = true;
+    b.appendChild(sw('notifGlobal', 'Tampilkan notif global', 'Muncul saat player mendapat ikan Eternal ke atas.'));
+    b.appendChild(sel('notifStyle', 'Model banner notif', [
+      [0, 'Otomatis (Sesuai Langka)'],
+      [1, 'Klasik'],
+      [2, 'Sapphire'],
+      [3, 'Inferno'],
+      [4, 'Neon Cyber'],
+      [5, 'Cosmic Prism'],
+      [6, 'Royal Greatest']
+    ], 'Makin langka ikannya, makin keren animasi & model banner otomatisnya.'));
+    b.appendChild(h('div', { class: 'setrow' },
+      h('div', { class: 'lab' }, 'Tes model notif', h('small', null, 'Lihat langsung contoh banner sesuai pilihan di atas.')),
+      h('button', { class: 'btn sm on', onclick: () => {
+        const sample = D.FISH.find((x) => x.ri >= 10) || D.FISH[D.FISH.length - 1];
+        const styles = [null, 'klasik', 'sapphire', 'inferno', 'neon', 'prism', 'royal'];
+        const chosen = styles[set.notifStyle || 0] || 'royal';
+        PA.UI.showFishBanner && PA.UI.showFishBanner(S().name || 'Sheraphine', sample, 16.9, chosen);
+        PA.Audio.play('unlock');
+      } }, 'Tes')));
     settingsData(b);
   }
   function settingsData(b) {
     const s = S(), set = s.set;
     b.appendChild(h('div', { class: 'sect' }, 'Profil & data'));
+    {
+      const rst = PA.Rust ? PA.Rust.status() : { ready: false };
+      b.appendChild(h('div', { class: 'setrow' },
+        h('div', { class: 'lab' }, 'Engine Inti', h('small', null, rst.ready ? ('Rust/WASM aktif (' + rst.source + ', ABI v' + rst.abi + ')') : 'Mode fallback JavaScript (core.wasm belum dimuat)')),
+        h('b', { style: rst.ready ? 'color:#26b36f' : 'color:#8a94a8' }, rst.ready ? 'RUST ✓' : 'JS')));
+    }
+
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Nama pemancing', h('input', { type: 'text', maxlength: 16, value: s.name, onchange: (e) => { s.name = (e.target.value || 'Pemancing').slice(0, 16); G.save(); } }))));
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Foto & avatar profil'), h('button', { class: 'btn sm', onclick: () => { close(); PA.UI.openProfileSetup(); } }, 'Ubah')));
     const ta = h('textarea', { placeholder: 'Tempel kode simpanan di sini untuk memuat…' });
@@ -20325,11 +20772,18 @@ PA.Sail = (function () {
     hud(true);
   }
   let _fbT = 0;
-  U.showFishBanner = function (who, f, kg) {
+  const NOTIF_STYLES = ['auto', 'klasik', 'sapphire', 'inferno', 'neon', 'prism', 'royal'];
+  U.showFishBanner = function (who, f, kg, forceStyle) {
     const an = $('announce'); if (!an || !f) return;
+    const st = (S().set || {});
+    if (!forceStyle && st.notifGlobal === false) return;
     const r = D.RAR[f.ri] || D.RAR[8];
+    let pick = forceStyle || NOTIF_STYLES[st.notifStyle || 0] || 'auto';
+    if (pick === 'auto') {
+      pick = f.ri >= 10 ? 'royal' : f.ri >= 9 ? 'inferno' : f.ri >= 8 ? 'prism' : 'sapphire';
+    }
     an.textContent = '';
-    const box = h('div', { class: 'annbox fishban' + (r.prism ? ' prism' : ''), style: `--rc:${r.color}` });
+    const box = h('div', { class: 'annbox fishban fb-' + pick + (r.prism ? ' prism' : ''), style: `--rc:${r.color}` });
     try {
       const src = PA.fishSprite(f).frames[0], ic = h('canvas', { class: 'fbic', width: src.width, height: src.height, style: 'object-fit:contain' });
       ic.getContext('2d').drawImage(src, 0, 0); box.appendChild(ic);
