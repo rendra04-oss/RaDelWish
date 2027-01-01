@@ -465,20 +465,20 @@ PA.World = (function () {
       return o;
     };
     const board = (kind, x, y, label, act) => { const o = place({ kind, x: x * TS, y: y * TS, fp: [x - 1, y - 1, 2, 1], label, act }); reserve(x - 2, y - 2, 4, 3); inter.push({ id: act, label, x: o.x, y: o.y + 6, r: 15, act, kind }); };
-    const lamp4 = () => [[93, 59], [99, 59], [93, 65], [99, 65]].forEach(([x, y]) => { place({ kind: 'lamp', x: x * TS, y: y * TS, fp: [x, y - 1, 1, 1] }); reserve(x, y - 1, 1, 1); });
+    const lamp4 = () => [[89, 58], [103, 58], [89, 66], [103, 66]].forEach(([x, y]) => { place({ kind: 'lamp', x: x * TS, y: y * TS, fp: [x, y - 1, 1, 1] }); reserve(x, y - 1, 1, 1); });
 
     if (id === 'pemula') {
       bld('shop', 80, 49, 8, 6, 'Toko', 'toko');
       bld('aq', 102, 46, 9, 8, 'Rumah Akuarium', 'akuarium_room');
       bld('salon', 82, 63, 6, 4, 'Salon & Lemari Gaya', 'gaya');
       bld('shrine', 104, 63, 5, 4, 'Kuil Skill', 'skill');
-      board('board', 94, 54, 'Papan Misi', 'misi');
-      board('sign', 99, 54, 'Peta Dunia', 'peta');
+      board('board', 90, 54, 'Papan Misi', 'misi');
+      board('sign', 101, 52, 'Peta Dunia', 'peta');
       board('sign', 91, 68, 'Statistik & Tas', 'tas');
       lamp4();
       // warga desa: berjalan bolak-balik (dx = jarak dalam piksel dunia)
       [[86, 57, 0, 48], [98, 57, 1, 32], [92, 62, 2, 56]].forEach(([x, y, v, dx]) => place({ kind: 'villager', x: x * TS, y: y * TS + 4, v, dx, fp: null }));
-      place({ kind: 'well', x: 96 * TS, y: 52 * TS, fp: [95, 51, 2, 1] }); reserve(94, 49, 4, 4);
+      place({ kind: 'well', x: 101 * TS, y: 56 * TS, fp: [100, 55, 2, 1] }); reserve(99, 54, 4, 3);
       [[94, 70], [94, 77]].forEach(([x, y]) => place({ kind: 'lamp', x: x * TS + 3, y: y * TS, fp: null, onWood: true }));
       [[184, 66], [184, 76]].forEach(([x, y]) => place({ kind: 'lamp', x: x * TS + 6, y: y * TS, fp: null, onWood: true }));
       place({ kind: 'sign', x: 160 * TS, y: 63 * TS, label: 'Dermaga Laut Dalam ➜', fp: null }); reserve(159, 62, 2, 2);

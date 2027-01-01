@@ -283,11 +283,18 @@
     hud(true);
   }
   let _fbT = 0;
-  U.showFishBanner = function (who, f, kg) {
+  const NOTIF_STYLES = ['auto', 'klasik', 'sapphire', 'inferno', 'neon', 'prism', 'royal'];
+  U.showFishBanner = function (who, f, kg, forceStyle) {
     const an = $('announce'); if (!an || !f) return;
+    const st = (S().set || {});
+    if (!forceStyle && st.notifGlobal === false) return;
     const r = D.RAR[f.ri] || D.RAR[8];
+    let pick = forceStyle || NOTIF_STYLES[st.notifStyle || 0] || 'auto';
+    if (pick === 'auto') {
+      pick = f.ri >= 10 ? 'royal' : f.ri >= 9 ? 'inferno' : f.ri >= 8 ? 'prism' : 'sapphire';
+    }
     an.textContent = '';
-    const box = h('div', { class: 'annbox fishban' + (r.prism ? ' prism' : ''), style: `--rc:${r.color}` });
+    const box = h('div', { class: 'annbox fishban fb-' + pick + (r.prism ? ' prism' : ''), style: `--rc:${r.color}` });
     try {
       const src = PA.fishSprite(f).frames[0], ic = h('canvas', { class: 'fbic', width: src.width, height: src.height, style: 'object-fit:contain' });
       ic.getContext('2d').drawImage(src, 0, 0); box.appendChild(ic);

@@ -161,16 +161,20 @@ PA.UI = (function () {
       return h('div', { class: 'stb' }, h('span', null, n), h('div', { class: 'stbar' }, h('i', { class: 'k-' + k, style: 'width:' + Math.min(100, (v / max) * 100) + '%' })),
         h('b', null, '+' + Math.round(v * 100) + '%'), h('em', { class: d > 0 ? 'up' : d < 0 ? 'dn' : '' }, !eq && d ? (d > 0 ? '▲' : '▼') + Math.abs(d) : ''));
     });
-    return h('div', { class: 'item rodc' + (eq ? ' eq' : '') },
+    const ac1 = (r.anim && r.anim.c1) || (r.skin && r.skin.acc) || '#c8b080';
+    const ac2 = (r.anim && r.anim.c2) || (r.skin && r.skin.reel) || ac1;
+    const cardCls = 'item rodc rp-' + r.p + (r.anim ? ' has-anim' : '') + (eq ? ' eq' : '');
+    return h('div', { class: cardCls, style: '--ac1:' + ac1 + ';--ac2:' + ac2 },
       h('div', { class: 'rhead' }, h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), alt: '' })),
-        h('div', { class: 'grow' }, h('h4', null, r.name), h('span', { class: 'pw' }, '⚡ ×' + r.p), ' ', rarBadge(D.rodCapRi(r.p)))),
+        h('div', { class: 'grow' },
+          h('h4', null, r.name),
+          r.anim ? h('div', { class: 'ra-under' }, h('span', { class: 'ra-badge' }, '✦ BERANIMASI')) : null,
+          h('span', { class: 'pw' }, '⚡ ×' + r.p), ' ', rarBadge(D.rodCapRi(r.p)))),
       bars,
-      r.admin > 1 || r.dbl ? h('p', { class: 'small' }, statLine([r.admin > 1 ? `ADMIN ×${r.admin}` : '', r.dbl ? `Ganda ${Math.round(r.dbl * 100)}%` : ''])) : null,
-      h('p', { class: 'small gold' }, r.eff + ': ' + r.effd),
-      r.anim ? h('div', { class: 'rod-anim t-' + r.anim.tier, style: '--ac1:' + r.anim.c1 + ';--ac2:' + r.anim.c2 },
-        h('div', { class: 'ra-top' },
-          h('span', { class: 'ra-tier' }, r.anim.label),
-          h('b', { class: 'ra-title' }, r.anim.title)),
+      r.admin > 1 || r.dbl ? h('p', { class: 'small r-meta' }, statLine([r.admin > 1 ? `ADMIN ×${r.admin}` : '', r.dbl ? `Ganda ${Math.round(r.dbl * 100)}%` : ''])) : null,
+      h('p', { class: 'small gold r-eff' }, r.eff + ': ' + r.effd),
+      r.anim ? h('div', { class: 'rod-anim t-' + r.anim.tier },
+        h('b', { class: 'ra-title' }, r.anim.title),
         h('p', { class: 'ra-desc' }, r.anim.desc)) : null,
       btn);
   }
@@ -555,11 +559,39 @@ PA.UI = (function () {
         h('div', { class: 'row', style: 'align-items:center;gap:6px;flex:1;justify-content:flex-end' }, fInp, fTag,
           h('button', { class: 'btn sm', onclick: () => { set.fov = 70; fInp.value = 70; fTag.textContent = '70'; PA.Render.setFov(70); G.save(); toast('FOV: 70 (Normal)', 'good'); } }, 'Reset'))));
     }
+    b.appendChild(h('div', { class: 'sect' }, 'Notifikasi Global'));
+    if (set.notifGlobal === undefined) set.notifGlobal = true;
+    b.appendChild(sw('notifGlobal', 'Tampilkan notif global', 'Muncul saat player mendapat ikan Eternal ke atas.'));
+    b.appendChild(sel('notifStyle', 'Model banner notif', [
+      [0, 'Otomatis (Sesuai Langka)'],
+      [1, 'Klasik'],
+      [2, 'Sapphire'],
+      [3, 'Inferno'],
+      [4, 'Neon Cyber'],
+      [5, 'Cosmic Prism'],
+      [6, 'Royal Greatest']
+    ], 'Makin langka ikannya, makin keren animasi & model banner otomatisnya.'));
+    b.appendChild(h('div', { class: 'setrow' },
+      h('div', { class: 'lab' }, 'Tes model notif', h('small', null, 'Lihat langsung contoh banner sesuai pilihan di atas.')),
+      h('button', { class: 'btn sm on', onclick: () => {
+        const sample = D.FISH.find((x) => x.ri >= 10) || D.FISH[D.FISH.length - 1];
+        const styles = [null, 'klasik', 'sapphire', 'inferno', 'neon', 'prism', 'royal'];
+        const chosen = styles[set.notifStyle || 0] || 'royal';
+        PA.UI.showFishBanner && PA.UI.showFishBanner(S().name || 'Sheraphine', sample, 16.9, chosen);
+        PA.Audio.play('unlock');
+      } }, 'Tes')));
     settingsData(b);
   }
   function settingsData(b) {
     const s = S(), set = s.set;
     b.appendChild(h('div', { class: 'sect' }, 'Profil & data'));
+    {
+      const rst = PA.Rust ? PA.Rust.status() : { ready: false };
+      b.appendChild(h('div', { class: 'setrow' },
+        h('div', { class: 'lab' }, 'Engine Inti', h('small', null, rst.ready ? ('Rust/WASM aktif (' + rst.source + ', ABI v' + rst.abi + ')') : 'Mode fallback JavaScript (core.wasm belum dimuat)')),
+        h('b', { style: rst.ready ? 'color:#26b36f' : 'color:#8a94a8' }, rst.ready ? 'RUST ✓' : 'JS')));
+    }
+
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Nama pemancing', h('input', { type: 'text', maxlength: 16, value: s.name, onchange: (e) => { s.name = (e.target.value || 'Pemancing').slice(0, 16); G.save(); } }))));
     b.appendChild(h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'Foto & avatar profil'), h('button', { class: 'btn sm', onclick: () => { close(); PA.UI.openProfileSetup(); } }, 'Ubah')));
     const ta = h('textarea', { placeholder: 'Tempel kode simpanan di sini untuk memuat…' });

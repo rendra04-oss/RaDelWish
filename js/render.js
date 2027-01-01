@@ -732,7 +732,7 @@ PA.Render = (function () {
     const mut = it.mut && D.MI[it.mut] ? D.MI[it.mut] : null, col = mut ? mut.col : D.RAR[f.ri].color;
     if (mut || f.ri >= 4) { const gr = Math.round(Math.max(hw, hh) * 0.9 + 6); ctx.globalAlpha = hold.held ? 0.38 : 0.3; ctx.drawImage(glow(col, gr), cx - gr, cy - gr); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     if (hold.held !== false) {
-      const bx = Math.round(x - cam.x), shy = Math.round(y - cam.y - sh.feetY) + 22, reach = Math.min(Math.max(hw * 0.38, 6), 14), hy2 = cy + Math.min(hh * 0.3, 8) + Math.sin(TT * 3 + 1) * 0.6;
+      const bx = Math.round(x - cam.x), shy = Math.round(y - cam.y - sh.feetY) + 22, reach = Math.min(Math.max(hw * 0.32, 6), 11), hy2 = Math.max(shy - 11, cy + Math.min(hh * 0.25, 6)) + Math.sin(TT * 3 + 1) * 0.5;
       drawArm(bx - 7, shy, bx - reach, hy2, -5, '#e9eef5'); drawArm(bx + 7, shy, bx + reach, hy2, 5, '#e9eef5');
     }
     const fr = spr.frames[Math.floor(TT * 14) % spr.frames.length];
@@ -1094,9 +1094,16 @@ PA.Render = (function () {
   const PVFX_IMG = {};
   Object.keys(PVFX_META).forEach((k) => { const im = new Image(); im.src = PVFX_META[k].src; PVFX_IMG[k] = im; });
   const activePvfx = [];
-  function spawnPvfx(key, x, y, sc) {
+  // Titik pusat (pivot) eksplisit agar animasi selalu presisi di tengah pelampung
+  const PVFX_PIVOT = {
+    splash: [48, 70],
+    bolt:   [32, 32],
+    water:  [36, 26],
+    arcane: [32, 32]
+  };
+  function spawnPvfx(key, x, y, sc, followBob) {
     if (!PVFX_META[key] || activePvfx.length > 10) return;
-    activePvfx.push({ key, x, y, t: 0, sc: sc || 0.7 });
+    activePvfx.push({ key, x, y, t: 0, sc: sc || 0.7, follow: !!followBob });
   }
   function drawMagicCircle(key, px, py, rad, rot, alpha) {
     const im = MAGIC_IMG[key];
@@ -1121,12 +1128,15 @@ PA.Render = (function () {
         if (p.t < acc) { fr = meta.frames[j]; break; }
       }
       if (!fr) { activePvfx.splice(i, 1); continue; }
-      const sx = p.x - cam.x, sy = p.y - cam.y;
+      const bx = (p.follow && lastBob) ? lastBob.x : p.x;
+      const by = (p.follow && lastBob) ? lastBob.y : p.y;
+      const sx = bx - cam.x, sy = by - cam.y;
+      const pv = PVFX_PIVOT[p.key] || [fr[5], fr[6]];
       const dw = fr[2] * p.sc, dh = fr[3] * p.sc;
       ctx.save();
       ctx.globalCompositeOperation = p.key === 'splash' ? 'source-over' : 'lighter';
       ctx.globalAlpha = p.key === 'splash' ? 0.92 : 0.95;
-      ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], Math.round(sx - fr[5] * p.sc), Math.round(sy - fr[6] * p.sc), Math.round(dw), Math.round(dh));
+      ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], Math.round(sx - pv[0] * p.sc), Math.round(sy - pv[1] * p.sc), Math.round(dw), Math.round(dh));
       ctx.restore();
     }
   }
@@ -1173,6 +1183,7 @@ PA.Render = (function () {
     const trailCol = (rod && RODFXC[rod.fx || 'none']) || '#8be8ff';
     if (!tip || !fs.cast || (st !== 'cast' && st !== 'wait' && st !== 'bite' && st !== 'reel')) {
       if (castTrail.length) castTrail.length = 0;
+      if (activePvfx.length && st === 'idle') activePvfx.length = 0;
       if (rodTrail.length) drawRibbonTrail(rodTrail, dt, trailCol, '#ffffff', 3.2);
       if (tip && (st === 'charge' || st === 'result')) lineTo(tip.x, tip.y, tip.x + (st === 'charge' ? -1 : 2), tip.y + 8, 2, '#e6eef0', 0.75);
       return;
@@ -1215,7 +1226,7 @@ PA.Render = (function () {
         const fxs = rAnim.fx || [];
         if (fxs.length) {
           const pick = fxs[Math.floor(Math.random() * fxs.length)];
-          spawnPvfx(pick, b.x, b.y, tier === 'max' ? 0.72 : tier === 'med' ? 0.58 : 0.46);
+          spawnPvfx(pick, b.x, b.y, tier === 'max' ? 0.72 : tier === 'med' ? 0.58 : 0.46, true);
         }
       }
     }
@@ -1736,24 +1747,31 @@ PA.Render = (function () {
   const dt60 = () => 1 / 60;
   function charTags(key, name, cls, x, y, ti, uid) {
     const hd = HOLDS.get(key), M = PA.MP, Hd = PA.Hud;
-    let top = y - 36;
-    if (hd) { top -= hd.h + 2; const t = tag('h' + key, hd.label, x, top, 'hold', 0); if (t) t.el.style.setProperty('--rc', hd.col); top -= 14; }
-    const nt = tag(key === 'me' ? 'me' : 'u' + key.slice(1), name, x, top, cls, 0);
-    if (nt && uid && !nt.el._pf) { nt.el._pf = 1; nt.el.style.pointerEvents = 'auto'; nt.el.style.cursor = 'pointer'; nt.el.addEventListener('click', () => PA.Cosm && PA.Cosm.openProfile(uid)); }
-    if (nt) { const spk = !!(PA.Voice && PA.Voice.room() && PA.Voice.isSpeaking(key === 'me' ? PA.Net && PA.Net.uid : key.slice(1))); if (nt.talk !== spk) { nt.talk = spk; nt.el.classList.toggle('talk', spk); } }
-    const sid = key === 'me' ? PA.Net && PA.Net.uid : key.slice(1), say = M && M.saidOf && sid ? M.saidOf(sid) : '';
-    let ey = top - 16;
+    const top = y - 36; // selalu tetap di atas kepala player meski memegang ikan raksasa
     const tt = ti && PA.D.STI[ti] && ti !== 'pemula' ? PA.D.STI[ti] : null;
-    if (tt) {
-      const tg = tag('t' + key, tt.n, x, top - 12, 'stl', 0);
-      if (tg) { // teks beranimasi di elemen <i> sendiri (background-clip:text tidak boleh berada di bawah latar kapsul)
-        if (!tg.in) { tg.in = document.createElement('i'); }
-        if (tg.in.parentNode !== tg.sp) { tg.sp.textContent = ''; tg.sp.appendChild(tg.in); }
-        if (tg.anim !== tt.anim) { tg.anim = tt.anim; tg.in.className = 'ti-' + tt.anim; tg.sp.className = 'tr' + (tt.ti || 0); }
-        if (tg.in.textContent !== tt.n) tg.in.textContent = tt.n;
-      }
-      ey -= 14;
+    const nt = tag(key === 'me' ? 'me' : 'u' + key.slice(1), name, x, top, cls + (tt ? ' has-ti' : ''), 0);
+    if (nt) {
+      if (tt) {
+        if (!nt.tiEl) { nt.tiEl = document.createElement('em'); nt.tiEl.className = 'nti'; nt.sp.parentNode.insertBefore(nt.tiEl, nt.sp); }
+        if (!nt.tiIn) { nt.tiIn = document.createElement('i'); nt.tiEl.appendChild(nt.tiIn); }
+        if (nt.tiAnim !== tt.anim || nt.tiTier !== (tt.ti || 0)) {
+          nt.tiAnim = tt.anim; nt.tiTier = (tt.ti || 0);
+          nt.tiEl.className = 'nti tr' + (tt.ti || 0);
+          nt.tiIn.className = 'ti-' + tt.anim;
+        }
+        if (nt.tiIn.textContent !== tt.n) nt.tiIn.textContent = tt.n;
+      } else if (nt.tiEl) { nt.tiEl.remove(); nt.tiEl = null; nt.tiIn = null; nt.tiAnim = null; }
+      if (uid && !nt.el._pf) { nt.el._pf = 1; nt.el.style.pointerEvents = 'auto'; nt.el.style.cursor = 'pointer'; nt.el.addEventListener('click', () => PA.Cosm && PA.Cosm.openProfile(uid)); }
+      const spk = !!(PA.Voice && PA.Voice.room() && PA.Voice.isSpeaking(key === 'me' ? PA.Net && PA.Net.uid : key.slice(1)));
+      if (nt.talk !== spk) { nt.talk = spk; nt.el.classList.toggle('talk', spk); }
     }
+    let ey = top - 16;
+    if (hd) {
+      const t = tag('h' + key, hd.label, x, top - 15, 'hold', 0);
+      if (t) t.el.style.setProperty('--rc', hd.col);
+      ey -= 16;
+    }
+    const sid = key === 'me' ? PA.Net && PA.Net.uid : key.slice(1), say = M && M.saidOf && sid ? M.saidOf(sid) : '';
     if (say) { tag('b' + key, say, x, ey, 'bub', 0); ey -= 26; }
     const em = key === 'me' ? Hd.emoSelf() : (EMO_O[key.slice(1)] && (TT - EMO_O[key.slice(1)].t0 < (Hd.DUR[EMO_O[key.slice(1)].k] || 3.4)) ? EMO_O[key.slice(1)] : null);
     const ek = em && Hd.EMOJI[em.k]; if (ek) tag('e' + key, ek, x, ey, 'emo', 0);
@@ -1776,21 +1794,25 @@ PA.Render = (function () {
   }
 
   PA.G.on('splash', () => {
-    if (lastBob) {
-      splash(lastBob.x, lastBob.y, 12);
+    const spot = (PA.G.fs && PA.G.fs.cast) || lastBob;
+    if (spot) {
+      lastBob = { x: spot.x, y: spot.y };
+      splash(spot.x, spot.y, 12);
       const r = PA.G.rodOf && PA.G.rodOf();
-      if (r && r.p >= 7 && r.anim) spawnPvfx('splash', lastBob.x, lastBob.y, r.anim.tier === 'max' ? 0.78 : r.anim.tier === 'med' ? 0.62 : 0.48);
+      if (r && r.p >= 7 && r.anim) spawnPvfx('splash', spot.x, spot.y, r.anim.tier === 'max' ? 0.78 : r.anim.tier === 'med' ? 0.62 : 0.48, true);
     }
     PA.Audio.play('splash');
   });
   PA.G.on('bite', () => {
-    if (lastBob) {
-      splash(lastBob.x, lastBob.y, 8);
-      ring(lastBob.x, lastBob.y, 16, 0.7, '#ffffff');
+    const spot = (PA.G.fs && PA.G.fs.cast) || lastBob;
+    if (spot) {
+      lastBob = { x: spot.x, y: spot.y };
+      splash(spot.x, spot.y, 8);
+      ring(spot.x, spot.y, 16, 0.7, '#ffffff');
       const r = PA.G.rodOf && PA.G.rodOf();
       if (r && r.p >= 7 && r.anim) {
         const fx = (r.anim.fx && r.anim.fx[0]) || 'splash';
-        spawnPvfx(fx, lastBob.x, lastBob.y, r.anim.tier === 'max' ? 0.85 : r.anim.tier === 'med' ? 0.66 : 0.5);
+        spawnPvfx(fx, spot.x, spot.y, r.anim.tier === 'max' ? 0.85 : r.anim.tier === 'med' ? 0.66 : 0.5, true);
       }
     }
   });
