@@ -289,6 +289,21 @@ PA.UI = (function () {
       });
       b.appendChild(chips);
     }
+    const isDev = !!(PA.Dev && (PA.Dev.role() === 'admin' || PA.Dev.role() === 'dev'));
+    if (isDev) {
+      b.appendChild(h('div', { class: 'sect' }, 'Kontrol Developer'));
+      b.appendChild(h('button', {
+        class: 'btn cta',
+        style: 'width:100%;margin-top:.3rem',
+        onclick: () => {
+          const isSize = !!(mut && D.SIZES && D.SIZES.some((x) => x.id === mut));
+          G.devForce = { id: f.id, mut: isSize ? null : (mut || null), size: isSize ? mut : null };
+          PA.Audio.play('unlock');
+          toast('Lemparan berikutnya: ' + f.name + (mut && D.MI[mut] ? ' (' + D.MI[mut].name + ')' : ''), 'warn');
+          U.close();
+        }
+      }, 'Pancing ikan ini selanjutnya'));
+    }
   }
 
   /* ============================================================

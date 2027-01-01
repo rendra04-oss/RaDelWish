@@ -379,8 +379,20 @@
         h('div', null, h('span', null, 'Lokasi'), G.locOf().name)),
       mutEl.length ? h('div', { class: 'desc' }, mutEl.map((m) => m.name + ': ' + m.d).join(' ')) : (ri >= 3 ? h('div', { class: 'desc' }, f.desc) : null),
       h('div', { class: 'xprow' }, h('span', null, 'Lv ' + s.lvl + ' · '), h('b', null, '+' + fmt(info.xp) + ' xp' + (info.target ? ' (+100%)' : '')), h('div', { class: 'xpbar' }, h('i', { style: 'width:' + (s.lvl >= D.MAX_LV ? 100 : Math.min(100, (s.xp / D.xpNeed(s.lvl)) * 100)).toFixed(0) + '%' }))),
-      h('div', { class: 'btns' }, sellBtn, keepBtn, h('button', { class: 'btn', 'aria-label': 'Bagikan', onclick: () => { const t = `Aku dapat ${item.mut && D.MI[item.mut] ? D.MI[item.mut].name + ' ' : ''}${f.name} (${rar.name}) ${PA.fmtKg(item.kg)} di RaDelWish MANIA!`; if (navigator.share) navigator.share({ text: t }).catch(() => {}); else { try { navigator.clipboard.writeText(t); U.toast('Teks disalin', 'good'); } catch (e) { U.toast(t, ''); } } } }, 'Bagikan')));
+      h('div', { class: 'btns' }, sellBtn, keepBtn, h('button', { class: 'btn', 'aria-label': 'Bagikan', onclick: () => { const t = `Aku dapat ${item.mut && D.MI[item.mut] ? D.MI[item.mut].name + ' ' : ''}${f.name} (${rar.name}) ${PA.fmtKg(item.kg)} di RaDelWish MANIA!`; if (navigator.share) navigator.share({ text: t }).catch(() => {}); else { try { navigator.clipboard.writeText(t); U.toast('Teks disalin', 'good'); } catch (e) { U.toast(t, ''); } } } }, 'Bagikan')),
+      h('div', { class: 'small dim', style: 'text-align:center;margin-top:.35rem;font-size:.68rem' }, 'Tap di mana saja untuk simpan & tutup'));
     const box = $('card'); box.innerHTML = ''; box.hidden = false; box.appendChild(card);
+    let closedByTap = false;
+    box.onclick = (e) => {
+      if (closedByTap || !cardOpen) return;
+      if (e.target && e.target.closest('button')) return;
+      closedByTap = true;
+      const ok = G.keep(item);
+      if (!ok) U.toast('Tas penuh, ikan dijual', 'warn');
+      PA.Audio.play(ok ? 'click' : 'sell');
+      box.onclick = null;
+      nextCard(); hud(true);
+    };
     PA.Render.burst(ri, ...Object.values(PA.Render.catchPoint()));
     if (tier >= 2) {
       const an = $('announce'), a = h('div', { class: 'annbox', style: `--rc:${zi.col}` }, zi.name.toUpperCase() + '! ', PA.fmtKg(item.kg));
