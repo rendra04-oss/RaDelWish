@@ -167,6 +167,11 @@ PA.UI = (function () {
       bars,
       r.admin > 1 || r.dbl ? h('p', { class: 'small' }, statLine([r.admin > 1 ? `ADMIN ×${r.admin}` : '', r.dbl ? `Ganda ${Math.round(r.dbl * 100)}%` : ''])) : null,
       h('p', { class: 'small gold' }, r.eff + ': ' + r.effd),
+      r.anim ? h('div', { class: 'rod-anim t-' + r.anim.tier, style: '--ac1:' + r.anim.c1 + ';--ac2:' + r.anim.c2 },
+        h('div', { class: 'ra-top' },
+          h('span', { class: 'ra-tier' }, r.anim.label),
+          h('b', { class: 'ra-title' }, r.anim.title)),
+        h('p', { class: 'ra-desc' }, r.anim.desc)) : null,
       btn);
   }
   function baitPanel() {

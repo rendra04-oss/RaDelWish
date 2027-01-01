@@ -146,7 +146,7 @@
   // skin: warna shaft/aksen/ujung/reel. fx: partikel khas. mb: bias bobot mutasi.
   D.RODS = [
     { id: 'bambu', name: 'Joran Bambu', p: 1, price: 0, lvl: 1, luck: 0, speed: 0, ctrl: 0, mut: 0, val: 0, admin: 1,
-      skin: { shaft: '#b8a04a', acc: '#6a8a3a', tip: '#e8e0b0', reel: '#8a6a3a' }, fx: 'none', eff: 'Sederhana', effd: 'Tidak ada efek khusus. Cocok untuk pemula.' },
+      skin: { shaft: '#b8a04a', acc: '#6a8a3a', tip: '#e8e0b0', reel: '#8a6a3a' }, fx: 'none', eff: 'Sederhana', effd: 'Tidak ada efek khusus. Cocok untuk pemula.' , anim: { tier: 'max', label: 'Max Animasi', title: 'VOID SOVEREIGN', c1: '#ff3b4e', c2: '#9a6aff', desc: 'Segel kehampaan crimson terbuka saat kail mendarat, disusul sambaran energi gelap dan mahkota cipratan penuh.', circle: 'fire', fx: ['bolt', 'arcane', 'water', 'splash'] } },
     { id: 'kayu', name: 'Joran Kayu Apung', p: 2, price: 350, lvl: 2, luck: 0.05, speed: 0.12, ctrl: 0.02, mut: 0, val: 0, admin: 1,
       skin: { shaft: '#8a6a4a', acc: '#d8c8a0', tip: '#f0e8d0', reel: '#5a7a8a' }, fx: 'foam', eff: 'Angin Laut', effd: 'Ikan menggigit 12% lebih cepat.' },
     { id: 'besi', name: 'Joran Besi Biru', p: 3, price: 1500, lvl: 5, luck: 0.08, speed: 0.1, ctrl: 0.1, mut: 0, val: 0, admin: 1,
@@ -158,11 +158,11 @@
     { id: 'frost', name: 'Joran Frost', p: 6, price: 48000, lvl: 20, luck: 0.32, speed: 0.15, ctrl: 0.12, mut: 0.03, val: 0, admin: 1, mb: { frozen: 5 },
       skin: { shaft: '#8ad0f0', acc: '#e8faff', tip: '#ffffff', reel: '#4a88b8' }, fx: 'snow', eff: 'Gigitan Es', effd: 'Mutasi +3%. Mutasi Beku 5x lebih sering.' },
     { id: 'petir', name: 'Joran Petir', p: 7, price: 140000, lvl: 27, luck: 0.38, speed: 0.4, ctrl: 0.12, mut: 0.03, val: 0, admin: 1, mb: { electric: 5 },
-      skin: { shaft: '#3a3a58', acc: '#ffe85a', tip: '#fffbc0', reel: '#ffd02a' }, fx: 'arc', eff: 'Sambaran', effd: 'Gigitan 40% lebih cepat. Mutasi Listrik 5x lebih sering.' },
+      skin: { shaft: '#3a3a58', acc: '#ffe85a', tip: '#fffbc0', reel: '#ffd02a' }, fx: 'arc', eff: 'Sambaran', effd: 'Gigitan 40% lebih cepat. Mutasi Listrik 5x lebih sering.' , anim: { tier: 'low', label: 'Low Animasi', title: 'THUNDER SURGE', c1: '#ffe85a', c2: '#72eeff', desc: 'Sambaran kilat tipis menyala di ujung joran dengan percikan listrik halus dan cipratan air saat menarik.', circle: null, fx: ['bolt', 'splash'] } },
     { id: 'inferno', name: 'Joran Inferno', p: 8, price: 420000, lvl: 35, luck: 0.5, speed: 0.25, ctrl: 0.14, mut: 0.06, val: 0.15, admin: 1, mb: { magma: 5, sambel: 4 },
-      skin: { shaft: '#4a2a24', acc: '#ff7a2a', tip: '#ffd070', reel: '#c8341a' }, fx: 'ember', eff: 'Api Abadi', effd: 'Mutasi +6%, harga +15%. Mutasi Magma 5x lebih sering.' },
+      skin: { shaft: '#4a2a24', acc: '#ff7a2a', tip: '#ffd070', reel: '#c8341a' }, fx: 'ember', eff: 'Api Abadi', effd: 'Mutasi +6%, harga +15%. Mutasi Magma 5x lebih sering.' , anim: { tier: 'med', label: 'Medium Animasi', title: 'BLAZE VORTEX', c1: '#ff7a2a', c2: '#ffd070', desc: 'Cincin rune api berputar di sekitar pelampung disertai letupan bara dan hentakan air membara.', circle: 'fire', fx: ['water', 'splash'] } },
     { id: 'celestial', name: 'Joran Celestial', p: 9, price: 1600000, lvl: 45, luck: 0.75, speed: 0.3, ctrl: 0.16, mut: 0.05, val: 0.1, admin: 1.5, mb: { cosmic: 5, golden: 3 },
-      skin: { shaft: '#3a3a8a', acc: '#ffe890', tip: '#ffffff', reel: '#8a78ee' }, fx: 'star', eff: 'Cahaya Bintang', effd: 'Luck +75%. Peluang ADMIN x1,5. Mutasi Kosmik & Emas lebih sering.' },
+      skin: { shaft: '#3a3a8a', acc: '#ffe890', tip: '#ffffff', reel: '#8a78ee' }, fx: 'star', eff: 'Cahaya Bintang', effd: 'Luck +75%. Peluang ADMIN x1,5. Mutasi Kosmik & Emas lebih sering.' , anim: { tier: 'max', label: 'Max Animasi', title: 'ASTRAL CORONA', c1: '#ffe890', c2: '#8a78ee', desc: 'Segel bintang kosmik menyala penuh di permukaan air, memicu pancaran arcane dan ledakan cahaya saat strike.', circle: 'ice', fx: ['arcane', 'water', 'splash'] } },
     { id: 'hampa', name: 'Joran Penguasa Hampa', p: 10, price: 7000000, lvl: 60, luck: 1.1, speed: 0.35, ctrl: 0.2, mut: 0.08, val: 0.2, admin: 2.5, dbl: 0.08, mb: { glitch: 5, shadow: 5, rainbow: 3 },
       skin: { shaft: '#1a1030', acc: '#ff3b4e', tip: '#ffe9a6', reel: '#7a4ad8' }, fx: 'void', eff: 'Kehendak Admin', effd: 'Luck +110%, tangkapan ganda 8%, peluang ADMIN x2,5. Mutasi Glitch & Bayangan lebih sering.' },
     /* ---- joran tambahan: pilihan gaya & manfaat di tiap tingkat kekuatan ---- */
@@ -183,13 +183,13 @@
     { id: 'aurora', name: 'Joran Aurora', p: 6, price: 62000, lvl: 22, luck: 0.34, speed: 0.15, ctrl: 0.15, mut: 0.03, val: 0, admin: 1, mb: { rainbow: 3, frozen: 3 },
       skin: { shaft: '#5ad8c0', acc: '#c8a8ff', tip: '#f0ffff', reel: '#4a6ad8' }, fx: 'snow', eff: 'Tirai Aurora', effd: 'Zona tangkap +15%, mutasi +3%. Pelangi & Beku lebih sering.' },
     { id: 'jade', name: 'Joran Naga Giok', p: 7, price: 190000, lvl: 29, luck: 0.42, speed: 0.3, ctrl: 0.14, mut: 0.02, val: 0.08, admin: 1,
-      skin: { shaft: '#2a8a6a', acc: '#f2c24a', tip: '#e8ffe0', reel: '#c8341a' }, fx: 'ember', eff: 'Sisik Giok', effd: 'Gigitan 30% lebih cepat, harga jual +8%.' },
+      skin: { shaft: '#2a8a6a', acc: '#f2c24a', tip: '#e8ffe0', reel: '#c8341a' }, fx: 'ember', eff: 'Sisik Giok', effd: 'Gigitan 30% lebih cepat, harga jual +8%.' , anim: { tier: 'low', label: 'Low Animasi', title: 'JADE BREATH', c1: '#3ae8a8', c2: '#f2c24a', desc: 'Aura giok lembut mengalir di ujung joran dengan lingkaran alam tipis saat umpan menyentuh air.', circle: 'nature', fx: ['splash'] } },
     { id: 'pelangi', name: 'Joran Pelangi', p: 8, price: 560000, lvl: 37, luck: 0.55, speed: 0.25, ctrl: 0.16, mut: 0.07, val: 0, admin: 1, mb: { rainbow: 6, glitch: 2 },
-      skin: { shaft: '#ff8ad8', acc: '#8affc8', tip: '#fff6a0', reel: '#8a78ee' }, fx: 'petal', eff: 'Busur Pelangi', effd: 'Mutasi +7%. Mutasi Pelangi 6x lebih sering.' },
+      skin: { shaft: '#ff8ad8', acc: '#8affc8', tip: '#fff6a0', reel: '#8a78ee' }, fx: 'petal', eff: 'Busur Pelangi', effd: 'Mutasi +7%. Mutasi Pelangi 6x lebih sering.' , anim: { tier: 'med', label: 'Medium Animasi', title: 'PRISM CASCADE', c1: '#ff8ad8', c2: '#8affc8', desc: 'Gelombang warna prisma mengikuti lemparan kail dengan semburan cahaya dan mahkota cipratan ganda.', circle: 'ice', fx: ['arcane', 'splash'] } },
     { id: 'galaksi', name: 'Joran Galaksi', p: 9, price: 2200000, lvl: 47, luck: 0.8, speed: 0.3, ctrl: 0.17, mut: 0.06, val: 0.1, admin: 1.7, mb: { cosmic: 8 },
-      skin: { shaft: '#1a1a5a', acc: '#ff8ad8', tip: '#c8e8ff', reel: '#58d8ff' }, fx: 'star', eff: 'Pusaran Galaksi', effd: 'Luck +80%, peluang ADMIN x1,7. Mutasi Kosmik 8x lebih sering.' },
+      skin: { shaft: '#1a1a5a', acc: '#ff8ad8', tip: '#c8e8ff', reel: '#58d8ff' }, fx: 'star', eff: 'Pusaran Galaksi', effd: 'Luck +80%, peluang ADMIN x1,7. Mutasi Kosmik 8x lebih sering.' , anim: { tier: 'max', label: 'Max Animasi', title: 'NEBULA RIFT', c1: '#ff8ad8', c2: '#58d8ff', desc: 'Pusaran nebula ganda berputar di air dengan kilatan bintang, cast arcane, dan gelombang energi penuh.', circle: 'nature', fx: ['arcane', 'bolt', 'splash'] } },
     { id: 'raja', name: 'Joran Sang Raja', p: 10, price: 9500000, lvl: 62, luck: 1.2, speed: 0.38, ctrl: 0.21, mut: 0.08, val: 0.22, admin: 2.8, dbl: 0.1, mb: { golden: 6, glitch: 5, shadow: 4 },
-      skin: { shaft: '#f2c24a', acc: '#ff3b4e', tip: '#fffbd0', reel: '#1a1030' }, fx: 'arc', eff: 'Titah Raja', effd: 'Luck +120%, tangkapan ganda 10%, peluang ADMIN x2,8.' },
+      skin: { shaft: '#f2c24a', acc: '#ff3b4e', tip: '#fffbd0', reel: '#1a1030' }, fx: 'arc', eff: 'Titah Raja', effd: 'Luck +120%, tangkapan ganda 10%, peluang ADMIN x2,8.' , anim: { tier: 'max', label: 'Max Animasi', title: 'IMPERIAL TEMPEST', c1: '#f2c24a', c2: '#ff3b4e', desc: 'Mahkota sihir emas berdenyut di bawah pelampung dengan badai petir, cast agung, dan ledakan strike maksimal.', circle: 'fire', fx: ['bolt', 'arcane', 'water', 'splash'] } },
   ];
   D.ROI = {}; D.RODS.forEach((r) => (D.ROI[r.id] = r));
 
