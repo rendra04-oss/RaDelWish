@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=87;window.PA_BUILD=BUILD;window.PA_VERSION='4.20.12';
+(function(){var BUILD=89;window.PA_BUILD=BUILD;window.PA_VERSION='4.20.14';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -1820,6 +1820,124 @@ input.vx-in:disabled { opacity: .45; }
 #stats .sc, #status, #target {
   background: rgba(42, 27, 19, .84) !important;
   border: 1.5px solid #9e7556 !important;
+}
+
+
+/* === v4.20.14: Global Fish Banner (Eternal+), Skill Tree Rapi, & Tombol TERBANG === */
+#announce {
+  top: calc(var(--st) + 3.8rem) !important;
+  width: min(92vw, 28rem) !important;
+  z-index: 48 !important;
+}
+#announce .annbox.fishban {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: .65rem !important;
+  padding: .48rem .95rem !important;
+  background: linear-gradient(180deg, rgba(24, 34, 58, .96), rgba(14, 22, 40, .96)) !important;
+  border: 2.5px solid var(--rc, #52e6e0) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 8px 26px rgba(0, 0, 0, .42), 0 0 20px var(--rc, #52e6e0) !important;
+  text-align: left !important;
+}
+#announce .annbox.fishban .fbic {
+  width: 2.5rem !important;
+  height: 2.5rem !important;
+  flex: none !important;
+  image-rendering: pixelated !important;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.55)) !important;
+}
+#announce .annbox.fishban .fbtx {
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  line-height: 1.15 !important;
+}
+#announce .annbox.fishban .fbtx small {
+  font-size: .62rem !important;
+  font-weight: 900 !important;
+  letter-spacing: .8px !important;
+  color: var(--rc, #52e6e0) !important;
+}
+#announce .annbox.fishban .fbtx b {
+  font-size: .95rem !important;
+  color: #fff6da !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#announce .annbox.fishban .fbtx span {
+  font-size: .72rem !important;
+  color: #cfe0ff !important;
+  font-weight: 800 !important;
+}
+
+/* Skill Tree rapi & sejajar */
+.tree {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: .65rem !important;
+  align-items: start !important;
+}
+@media (min-width: 780px) {
+  .tree { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+.branch {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  background: rgba(125, 86, 70, .08) !important;
+  border: 1.5px solid rgba(125, 86, 70, .28) !important;
+  border-radius: 14px !important;
+  padding: .45rem !important;
+}
+.branch h5 {
+  margin: 0 0 .45rem !important;
+  text-align: center !important;
+  font-size: .72rem !important;
+  letter-spacing: .6px !important;
+  text-transform: uppercase !important;
+  color: #5b3b28 !important;
+  background: rgba(255, 248, 232, .85) !important;
+  border-radius: 8px !important;
+  padding: .2rem .35rem !important;
+}
+.branch .link {
+  display: block !important;
+  width: 3px !important;
+  height: .65rem !important;
+  margin: 0 auto !important;
+  background: #b9a48d !important;
+  border-radius: 2px !important;
+}
+.branch .link.on { background: #e8a820 !important; }
+.branch .node {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 7.4rem !important;
+  padding: .45rem !important;
+  border-radius: 12px !important;
+  gap: .22rem !important;
+}
+.branch .node .btn { margin-top: auto !important; width: 100% !important; }
+
+/* Tombol TERBANG dipindah rapi di sebelah kiri #qrod agar tidak nabrak TAS */
+#fly {
+  position: fixed !important;
+  left: auto !important;
+  right: calc(var(--sr) + 14px + 6.75rem) !important;
+  bottom: calc(var(--sb) + 8.95rem) !important;
+  min-width: 4.5rem !important;
+  min-height: 2.35rem !important;
+  padding: .22rem .68rem !important;
+  border: 2px solid #fff !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #74cbff, #2f80d8) !important;
+  font-size: .68rem !important;
+  font-weight: 900 !important;
+  z-index: 6 !important;
 }
 
 </style>
@@ -4727,7 +4845,7 @@ PA.IMGART = {
     { id: 'str', br: 1, req: 'ctrl', name: 'Tenaga Tarik', icon: 'fist', max: 8, cost: 1, per: 0.04, d: (l) => `Progress menarik +${l * 4}%`, dn: 'Ikan lebih cepat lelah.' },
     { id: 'hook', br: 1, req: 'str', name: 'Refleks Kail', icon: 'hook', max: 3, cost: 2, per: 0.4, d: (l) => `Waktu angkat +${(l * 0.4).toFixed(1)} detik`, dn: 'Lebih mudah mengangkat tepat waktu.' },
     { id: 'senar', br: 1, req: 'hook', name: 'Senar Baja', icon: 'lock', max: 10, cost: 2, per: 0.06, d: (l) => `Senar ${l * 6}% lebih tahan putus`, dn: 'Sentakan ikan tidak mudah memutus senar.' },
-    { id: 'lari', br: 2, name: 'Langkah Angin', icon: 'bolt', max: 5, cost: 2, per: 0.05, d: (l) => `Jalan & terbang +${l * 5}% lebih cepat`, dn: 'Gerak lebih cepat, maksimal +25%.' },
+    { id: 'lari', br: 2, name: 'Langkah Angin', icon: 'bolt', max: 10, cost: 1, per: 0.12, d: (l) => `Jalan & terbang +${l * 12}% lebih cepat`, dn: 'Speed boost super kencang saat jalan & terbang (maks +120%).' },
     { id: 'speed', br: 2, name: 'Gigitan Cepat', icon: 'bolt', max: 8, cost: 1, per: 0.05, d: (l) => `Ikan menggigit ${l * 5}% lebih cepat`, dn: 'Waktu tunggu lebih singkat.' },
     { id: 'bait', br: 2, req: 'speed', name: 'Hemat Umpan', icon: 'worm', max: 8, cost: 1, per: 0.06, d: (l) => `${l * 6}% umpan tidak habis`, dn: 'Umpanmu awet.' },
     { id: 'giant', br: 2, req: 'bait', name: 'Mata Raksasa', icon: 'eye', max: 5, cost: [2, 2, 3, 4, 5], per: 0.2, d: (l) => `Peluang ikan Giant ke atas ×${(1 + l * 0.2).toFixed(1)}`, dn: 'Ikan berukuran Giant, Ultra Giant, Kolosal, dan Gigantic lebih sering muncul.' },
@@ -6409,7 +6527,45 @@ PA.Net = (function () {
     return gisP;
   };
   let gisCb = null, gisInitFor = '';
+  function nativeGooglePlugin() {
+    try {
+      const C = window.Capacitor;
+      if (C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.FirebaseAuthentication) {
+        return C.Plugins.FirebaseAuthentication;
+      }
+    } catch (e) { /* abaikan */ }
+    return null;
+  }
   N.renderGoogleButton = async function (box, onDone, onError) {
+    const nat = nativeGooglePlugin();
+    if (nat) {
+      // Di APK Capacitor Android: pakai plugin native FirebaseAuthentication (bukan popup web GIS yang diblokir WebView)
+      box.innerHTML = '';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn cta';
+      btn.style.cssText = 'width:100%;max-width:260px;justify-content:center;gap:.5rem;padding:.55rem 1rem;font-weight:900;display:inline-flex;align-items:center;';
+      btn.textContent = 'Login dengan Google';
+      btn.onclick = async () => {
+        btn.disabled = true;
+        const old = btn.textContent;
+        btn.textContent = 'Membuka Google…';
+        try {
+          const res = await nat.signInWithGoogle({ useCredentialManager: false });
+          const tok = res && res.credential && res.credential.idToken;
+          if (!tok) throw new Error('Token Google kosong (cek SHA-1 keystore & google-services.json).');
+          const out = await N.loginGoogle(tok);
+          onDone && onDone(out);
+        } catch (e) {
+          onError && onError(e);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = old;
+        }
+      };
+      box.appendChild(btn);
+      return;
+    }
     await N.loadGIS();
     gisCb = (resp) => { N.loginGoogle(resp.credential).then(onDone, (e) => onError && onError(e)); };
     if (gisInitFor !== cfg.googleClientId) {
@@ -6953,7 +7109,11 @@ PA.Net = (function () {
     const loc = opts.loc || G.state.loc;
     let ri, pr;
     const pAdmin = 1 / c.adminOdds, pGreat = 1 / c.greatOdds;
-    if (!opts.noAdmin && Math.random() < pGreat) { ri = 10; pr = pGreat; }
+    const _cx = G.fs && G.fs.cast ? G.fs.cast.x : (PA.Play && PA.Play.P ? PA.Play.P.x : -9999);
+    const _cy = G.fs && G.fs.cast ? G.fs.cast.y : (PA.Play && PA.Play.P ? PA.Play.P.y : -9999);
+    const inPuddle = !!(PA.World && PA.World.isSecretPuddle && PA.World.isSecretPuddle(_cx, _cy));
+    if (inPuddle) { ri = 7; pr = 1; }
+    else if (!opts.noAdmin && Math.random() < pGreat) { ri = 10; pr = pGreat; }
     else if (!opts.noAdmin && Math.random() < pAdmin) { ri = 9; pr = pAdmin; }
     else {
       const w = G.rarityWeights(c);
@@ -8683,13 +8843,22 @@ PA.World = (function () {
     if (ter[i] === T.WATER) { const k = wnm[i], w = k ? wn[k - 1] : null; return w && w.isle ? D.IL[w.isle] || null : null; }
     const a = AREAS[are[i]]; return a && a.isle ? D.IL[a.fid] || null : null;
   }
+  /* kubangan rahasia (bukan pulau) — clue: tepi barat daya dekat air Padang Barat / Desa */
+  function secretPuddle() {
+    if (curMap !== 'pemula' || !spawn) return null;
+    return { x: spawn.x - 196, y: spawn.y + 132, r: 24, clue: 'Kubangan berkilau tersembunyi di tepi barat daya dekat air...' };
+  }
+  function isSecretPuddle(px, py) {
+    const sp = secretPuddle(); if (!sp) return false;
+    return Math.hypot(px - sp.x, py - sp.y) <= sp.r;
+  }
   const build0 = () => { load(curMap); };
 
   return {
     TS, MW: WW, MH: WH, WW, WH, OX, OY, IW: GW, IH: GH, T, ZN, ZI, AREAS, AI, MAPS,
     build: build0, load, mapOfLoc: (l) => LOCMAP[l] || 'pemula', mapInfo: (id) => MI[id],
     get cur() { return curMap; },
-    tileAt, zoneAt, areaAt, secretAt, blockedAt: boxBlocked, move, castTarget, nearestInter, checkHidden, shoreSpot, boxBlocked, isleAt,
+    tileAt, zoneAt, areaAt, secretAt, secretPuddle, isSecretPuddle, blockedAt: boxBlocked, move, castTarget, nearestInter, checkHidden, shoreSpot, boxBlocked, isleAt,
     get harbor() { return harbor; }, get isles() { return isles; },
     get ter() { return ter; }, get zon() { return zon; }, get are() { return are; }, get sol() { return sol; }, get dist() { return dist; },
     get objs() { return objs; }, get inter() { return inter; }, get spawn() { return spawn; }, get hidden() { return hidden; }, get reach() { return reach; },
@@ -9161,7 +9330,7 @@ PA.Play = (function () {
     P.moving = false;
     if (free && mag > 0.02) {
       if (mag > 1) { mx /= mag; my /= mag; mag = 1; }
-      const sp = Play.speed * (1 + Math.min(5, G.skill('lari')) * 0.05) * Math.min(1, 0.1 + mag * 1.05) * ({ rain: 0.95, snow: 0.94, storm: 0.9, heat: 0.97 }[G.env.weather] || 1);
+      const sp = Play.speed * (P.fly ? 1.55 : 1) * (1 + Math.min(10, G.skill('lari')) * 0.12) * Math.min(1, 0.1 + mag * 1.05) * ({ rain: 0.95, snow: 0.94, storm: 0.9, heat: 0.97 }[G.env.weather] || 1);
       const dx = mx * sp * dt, dy = my * sp * dt * 0.92;
       if (moveEnt(P, dx, dy)) {
         P.moving = true; P.wt += dt;
@@ -11728,6 +11897,26 @@ PA.Render = (function () {
       while (ei < ents.length) ents[ei++].f();
     }
     drawCatchAnim(dt);
+    // kubangan tersembunyi (puddle Secret fish): riak halus ungu-cyan + bintang kecil
+    const _sp = Wd.secretPuddle && Wd.secretPuddle();
+    if (_sp) {
+      const _px = _sp.x - cam.x, _py = _sp.y - cam.y;
+      if (_px > -40 && _px < W + 40 && _py > -40 && _py < H + 40) {
+        const _p = 0.5 + 0.5 * Math.sin(TT * 2.8);
+        ctx.save();
+        ctx.globalAlpha = 0.34 + _p * 0.18;
+        ctx.fillStyle = '#251a4a';
+        ctx.beginPath(); ctx.ellipse(_px, _py, 22, 11, 0, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = '#ff6ab4'; ctx.lineWidth = 1.2;
+        ctx.globalAlpha = 0.42 + _p * 0.3;
+        ctx.beginPath(); ctx.ellipse(_px, _py, 15 + _p * 5, 7 + _p * 2.5, 0, 0, 6.2832); ctx.stroke();
+        ctx.fillStyle = '#72eeff'; ctx.globalAlpha = 0.7 + _p * 0.3;
+        ctx.fillRect(Math.round(_px + Math.sin(TT * 1.9) * 9), Math.round(_py - 2 + Math.cos(TT * 2.3) * 4), 2, 2);
+        ctx.fillStyle = '#ffe9ff';
+        ctx.fillRect(Math.round(_px + Math.cos(TT * 2.5) * 6), Math.round(_py + Math.sin(TT * 1.6) * 3), 1.5, 1.5);
+        ctx.restore();
+      }
+    }
     drawFishingOver(dt);
     stepParticles(dt); ambientParts(dt);
     // jejak langkah
@@ -12638,22 +12827,21 @@ PA.MP = (function () {
   /* ---------- pengumuman ---------- */
   let annT = 0;
   function announce(e, f) {
+    if (PA.UI && PA.UI.showFishBanner) { PA.UI.showFishBanner(e.n || 'Pemancing', f, e.w); return; }
     const el = document.getElementById('announce'); if (!el) return;
     el.textContent = '';
     const r = D.RAR[f.ri];
-    const b = document.createElement('div'); b.className = 'annbox' + (r.prism ? ' prism' : '');
+    const b = document.createElement('div'); b.className = 'annbox fishban' + (r.prism ? ' prism' : '');
     b.style.setProperty('--rc', r.color);
-    b.textContent = `★ ${e.n} menangkap ${f.name.toUpperCase()}! (${r.name}) ★`;
+    b.textContent = `${e.n} mendapat ${f.name} (${r.name})`;
     el.appendChild(b);
-    clearTimeout(annT); annT = setTimeout(() => { el.textContent = ''; }, 5200);
+    clearTimeout(annT); annT = setTimeout(() => { el.textContent = ''; }, 5400);
   }
   N.on('feedLive', (e) => {
     const f = D.FI[e.f]; if (!f) return;
     PA.Render.ghostPop(e.u, f.name, D.RAR[f.ri].color, f.ri);
     if (mpState().toasts === false) return;
-    const mut = e.m && D.MI[e.m] ? ' ' + D.MI[e.m].name : '';
-    if (f.ri >= 9) { announce(e, f); PA.Audio.play('unlock'); }
-    else if (f.ri >= 8) toast(`${e.n} dapat ${f.name}${mut} (${D.RAR[f.ri].name})`, 'warn');
+    if (f.ri >= 8) { announce(e, f); PA.Audio.play('unlock'); }
   });
   let unread = 0;
   M.unread = () => unread;
@@ -19357,7 +19545,7 @@ PA.Sail = (function () {
     down = true;
     const fs = G.fs;
     if (Play.mode !== 'world') return;
-    if (Play.P.fly) { down = false; U.toast('Mendarat dulu buat mancing'); return; }
+    // sekarang bisa memancing langsung saat sedang terbang!
     if (fs.st === 'idle') { if (G.beginCharge()) PA.Audio.play('charge'); }
     else if (fs.st === 'bite') G.hook();
   }
@@ -19524,13 +19712,32 @@ PA.Sail = (function () {
     bn.classList.remove('show'); void bn.offsetWidth; bn.classList.add('show');
     hud(true);
   }
+  let _fbT = 0;
+  U.showFishBanner = function (who, f, kg) {
+    const an = $('announce'); if (!an || !f) return;
+    const r = D.RAR[f.ri] || D.RAR[8];
+    an.textContent = '';
+    const box = h('div', { class: 'annbox fishban' + (r.prism ? ' prism' : ''), style: `--rc:${r.color}` });
+    try {
+      const ic = PA.fishCanvas ? PA.fishCanvas(f, 38) : null;
+      if (ic) { ic.className = 'fbic'; box.appendChild(ic); }
+    } catch (e) { /* abaikan */ }
+    const tx = h('div', { class: 'fbtx' },
+      h('small', null, r.name.toUpperCase() + ' · GLOBAL'),
+      h('b', null, `${who} mendapat ${f.name}`),
+      h('span', null, kg ? PA.fmtKg(kg) : '')
+    );
+    box.appendChild(tx);
+    an.appendChild(box);
+    clearTimeout(_fbT);
+    _fbT = setTimeout(() => { if (an.contains(box)) box.remove(); }, 5400);
+  };
   G.on('area', areaBanner);
   G.on('found', (hd) => {
     PA.Audio.play('unlock'); vib([80, 60, 80, 60, 200]);
     U.toast(hd.msg, 'good');
     PA.Render.burst(8, Play.P.x, Play.P.y - 10); PA.Render.ring(Play.P.x, Play.P.y, 40, 1.2, '#ffe28a');
-    const a = h('div', { class: 'annbox', style: '--rc:#7affc8' }, '✦ SPOT RAHASIA DITEMUKAN ✦ ', hd.name || D.LI[hd.id].name);
-    const an = $('announce'); an.appendChild(a); setTimeout(() => a.remove(), 5200);
+    /* banner #announce dikhususkan untuk pendapatan ikan Eternal ke atas */
   });
 
   /* ---------- peristiwa game ---------- */
@@ -19632,11 +19839,9 @@ PA.Sail = (function () {
       nextCard(); hud(true);
     };
     PA.Render.burst(ri, ...Object.values(PA.Render.catchPoint()));
-    if (tier >= 2) {
-      const an = $('announce'), a = h('div', { class: 'annbox', style: `--rc:${zi.col}` }, zi.name.toUpperCase() + '! ', PA.fmtKg(item.kg));
-      an.appendChild(a); setTimeout(() => a.remove(), 5200);
-      PA.Render.shake(0.3 + tier * 0.12); if (tier >= 3) { document.body.classList.add('quake'); setTimeout(() => document.body.classList.remove('quake'), 1000 + tier * 200); }
-      vib([80 * tier, 50, 80 * tier]);
+    // notif GIANT / ULTRA GIANT / KOLOSAL / GIGANTIC dihapus — hanya tampil notif pendapatan ikan Eternal ke atas
+    if (ri >= 8 && U.showFishBanner) {
+      U.showFishBanner(S().name || 'Pemancing', f, item.kg);
     }
     if (ri >= 9) {
       const fl = $('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
