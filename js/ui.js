@@ -67,6 +67,22 @@
       pf.style.background = tier[2];
       pw.querySelector('.mark').style.bottom = `calc(${pct}% - 2px)`;
       if (cap) { cap.textContent = pct + '% · ' + tier[0]; cap.style.color = tier[1]; }
+      if (PA.Render && PA.Render.toScreen && Play && Play.P) {
+        const sp = PA.Render.toScreen(Play.P.x, Play.P.y - 14);
+        const side = (fs.cast && fs.cast.x > Play.P.x) ? -1 : 1;
+        const barW = 28, barH = Math.min(window.innerHeight * 0.36, 224);
+        const off = 44;
+        let lx = sp.x + side * off - (side < 0 ? barW : 0);
+        if (lx + barW > window.innerWidth - 10) lx = sp.x - off - barW;
+        if (lx < 10) lx = sp.x + off;
+        lx = Math.max(10, Math.min(window.innerWidth - barW - 10, lx));
+        const ty = Math.max(barH / 2 + 46, Math.min(window.innerHeight - barH / 2 - 110, sp.y));
+        pw.style.right = 'auto';
+        pw.style.left = Math.round(lx) + 'px';
+        pw.style.top = Math.round(ty) + 'px';
+        pw.style.bottom = 'auto';
+        pw.style.transform = 'translateY(-50%)';
+      }
     }
     // tombol interaksi
     const n = Play.near, ib = $('inter'), show = !!n && st === 'idle' && !Play.fade && !Play.sail;
