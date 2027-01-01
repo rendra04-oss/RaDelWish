@@ -172,7 +172,7 @@ body[data-s="reel"] #inter { opacity: .15; pointer-events: none; }
 #status { left: 50%; transform: translateX(-50%); bottom: calc(var(--sb) + 1.55rem + var(--slot) + 4.1rem); padding: .28rem 1rem; text-align: center; font-size: .92em; white-space: nowrap; pointer-events: none; max-width: 44vw; overflow: hidden; text-overflow: ellipsis; background: rgba(20, 45, 90, .8); color: #fff; border: 2px solid rgba(255, 255, 255, .6); border-radius: 999px; }
 #status.alert { background: #d43a2a; animation: pulse2 .35s steps(2) infinite; font-weight: 900; font-size: 1.15em; border-color: #fff; }
 @keyframes pulse2 { 50% { scale: 1.06; } }
-#power { left: auto; right: calc(var(--sr, 12px) + 7.2rem); top: 48%; bottom: auto; transform: translateY(-50%); width: 1.55rem; height: min(36vh, 14rem); padding: 3px; display: none; background: rgba(244, 250, 255, .95); border: 2px solid #183252; border-radius: 999px; box-shadow: 0 3px 10px rgba(0, 0, 0, .28); }
+#power { left: auto; right: calc(var(--sr, 12px) + 10rem); top: 46%; bottom: auto; transform: translateY(-50%); width: 1.55rem; height: min(36vh, 14rem); padding: 3px; display: none; background: rgba(244, 250, 255, .95); border: 2px solid #183252; border-radius: 999px; box-shadow: 0 3px 10px rgba(0, 0, 0, .28); }
 #power .bar { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 999px; border: 0;
   background: linear-gradient(to top,
     rgba(255,107,107,.32) 0%, rgba(255,107,107,.32) 30%,

@@ -1,1 +1,1 @@
-{ "build": 70, "name": "4.17.0", "file": "dist/radelwish-mania.html", "notes": "FPS lebih ringan, suara reel baru, UI reel kurus & panjang, bar hijau sedikit lebih besar, minigame Epic+ lebih banyak/bervariasi, peluang Giant+ turun, zona kolam biasa bebas level" }
+{ "build": 71, "name": "4.17.1", "file": "dist/radelwish-mania.html", "notes": "Perbaikan: HUD beku dan simpan otomatis mati, update APK gagal, bar kekuatan lempar tidak tertutup tombol" }

@@ -1282,6 +1282,11 @@ PA.Render = (function () {
 
     g.restore();
   }
+  /* ============================================================
+     label DOM (nama bangunan, nama pemain lain)
+     ============================================================ */
+  const tagPool = new Map();
+  let tagLayer = null;
   function tag(key, text, wx, wy, cls, dy) {
     if (!tagLayer) tagLayer = document.getElementById('wtags'); if (!tagLayer) return;
     let t = tagPool.get(key);
