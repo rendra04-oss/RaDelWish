@@ -3064,31 +3064,49 @@ input.vx-in:disabled { opacity: .45; }
   color: #fff6c9;
 }
 
-/* === v4.23.1 Global Catch Banner (8 Model Beranimasi) === */
+/* === v4.23.3 Lemari Notif Preview === */
+.ncard { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+.nprev {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .24rem .62rem;
+  border-radius: 999px;
+  border: 2px solid var(--fb-bd, #ffe27a);
+  background: var(--fb-bg, linear-gradient(90deg, #0b4a4a, #0e6f63));
+  color: #fff;
+  font-size: .7rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.nprev span { font-size: .95rem; line-height: 1; }
+.ncard .act { display: flex; gap: .3rem; margin-left: auto; }
+
+/* === v4.24.0 Global Catch Banner (Studio-Quality Double-Bezel + SVG) === */
 @keyframes fbmEnter {
-  0% { opacity: 0; transform: translateY(-18px) scale(.88); }
-  14% { opacity: 1; transform: translateY(3px) scale(1.03); }
-  22% { opacity: 1; transform: translateY(0) scale(1); }
+  0% { opacity: 0; transform: translateY(-20px) scale(.86); }
+  12% { opacity: 1; transform: translateY(3px) scale(1.03); }
+  20% { opacity: 1; transform: translateY(0) scale(1); }
   88% { opacity: 1; transform: translateY(0) scale(1); }
-  100% { opacity: 0; transform: translateY(-12px) scale(.94); }
+  100% { opacity: 0; transform: translateY(-14px) scale(.94); }
 }
 @keyframes fbmSheen {
   0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
-  15% { opacity: .45; }
-  45% { transform: translateX(300%) skewX(-18deg); opacity: 0; }
-  100% { transform: translateX(300%) skewX(-18deg); opacity: 0; }
+  16% { opacity: .48; }
+  46% { transform: translateX(340%) skewX(-18deg); opacity: 0; }
+  100% { transform: translateX(340%) skewX(-18deg); opacity: 0; }
 }
 @keyframes fbmOrnL {
-  0%, 100% { transform: rotate(-6deg) translateY(0); }
-  50% { transform: rotate(6deg) translateY(-3px); }
+  0%, 100% { transform: rotate(-5deg) translateY(0); }
+  50% { transform: rotate(5deg) translateY(-2.5px); }
 }
 @keyframes fbmOrnR {
-  0%, 100% { transform: rotate(6deg) translateY(0); }
-  50% { transform: rotate(-6deg) translateY(-3px); }
+  0%, 100% { transform: rotate(5deg) translateY(0); }
+  50% { transform: rotate(-5deg) translateY(-2.5px); }
 }
 @keyframes fbmFishBob {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  50% { transform: translateY(-3px) rotate(3deg); }
+  0%, 100% { transform: translateY(0) rotate(-3deg) scale(1); }
+  50% { transform: translateY(-3px) rotate(3deg) scale(1.06); }
 }
 @keyframes fbmOddsBeat {
   0%, 100% { transform: scale(1); }
@@ -3098,87 +3116,138 @@ input.vx-in:disabled { opacity: .45; }
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: .25rem;
-  padding: .34rem .72rem;
+  gap: .15rem;
+  padding: 3px 8px;
   border-radius: 999px;
-  border: 2.5px solid var(--fb-bd, #ffe27a);
-  outline: 2px solid var(--fb-out, rgba(0,0,0,.55));
-  background: var(--fb-bg, linear-gradient(90deg, #0b4a4a, #0e6f63 50%, #0a3c3c));
+  border: 2.5px solid var(--fb-bd, #ffd85a);
+  outline: 2.5px solid var(--fb-out, rgba(10,14,28,.85));
+  background: var(--fb-bg, linear-gradient(100deg, #063d35, #0f7b62 50%, #05332d));
   color: #fff;
-  overflow: visible;
-  box-shadow: 0 6px 18px rgba(0,0,0,.42);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.35), 0 8px 22px rgba(0,0,0,.48);
   will-change: transform, opacity;
-  animation: fbmEnter 4.8s cubic-bezier(.22,1,.36,1) both;
+  animation: fbmEnter 5s cubic-bezier(.22,1,.36,1) both;
+  overflow: visible;
+}
+.annbox.fishban.fbm::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.35);
+  pointer-events: none;
 }
 .annbox.fishban.fbm::after {
   content: '';
   position: absolute;
-  inset: 0;
+  top: 0; bottom: 0; left: 0;
+  width: 34%;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
-  width: 36%;
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,250,220,.55), rgba(255,255,255,0));
   pointer-events: none;
   will-change: transform, opacity;
   animation: fbmSheen 3.2s ease-in-out infinite;
 }
 .fbm .fb-orn {
-  font-size: 1.55rem;
-  line-height: 1;
+  position: relative;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   will-change: transform;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.45));
 }
-.fbm .fb-ol { animation: fbmOrnL 2.1s ease-in-out infinite; margin-left: -.55rem; }
-.fbm .fb-or { animation: fbmOrnR 2.1s ease-in-out infinite; margin-right: -.55rem; }
+.fbm .fb-ol { margin-left: -14px; animation: fbmOrnL 2.2s ease-in-out infinite; }
+.fbm .fb-or { margin-right: -14px; animation: fbmOrnR 2.2s ease-in-out infinite; }
 .fbm .fb-inner {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   align-items: center;
-  gap: .42rem;
+  gap: .48rem;
+  padding: .18rem .42rem;
 }
 .fbm .fb-av {
-  width: 1.85rem;
-  height: 1.85rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: 50%;
-  background: #fff8e8;
+  background: linear-gradient(180deg, #fffdf4, #f0dfc0);
   color: #2b2116;
   font-weight: 900;
-  font-size: .92rem;
+  font-size: .95rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid var(--fb-bd, #ffe27a);
+  border: 2px solid var(--fb-bd, #ffd85a);
+  box-shadow: 0 2px 5px rgba(0,0,0,.35);
   flex-shrink: 0;
 }
 .fbm .fb-who {
   display: inline-flex;
   align-items: center;
-  gap: .2rem;
-  font-size: .82rem;
+  gap: .24rem;
+  font-size: .86rem;
   color: #fff;
+  text-shadow: 0 1.5px 0 rgba(0,0,0,.65);
   white-space: nowrap;
 }
-.fbm .fb-fish, .fbm img {
-  will-change: transform;
-  animation: fbmFishBob 2.2s ease-in-out infinite;
+.fbm .fb-fwrap {
+  width: 2.35rem;
+  height: 2.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: radial-gradient(circle, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 72%);
+  flex-shrink: 0;
 }
+.fbm .fb-fish {
+  width: 2.15rem;
+  height: 1.9rem;
+  object-fit: contain;
+  image-rendering: pixelated;
+  will-change: transform;
+  animation: fbmFishBob 2.1s ease-in-out infinite;
+}
+.fbm .fb-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+  gap: .14rem;
+}
+.fbm .fb-fname {
+  font-size: .86rem;
+  color: #fffbe6;
+  text-shadow: 0 1.5px 0 rgba(0,0,0,.72);
+  white-space: nowrap;
+}
+.fbm .fb-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  font-size: .64rem;
+  white-space: nowrap;
+}
+.fbm .fb-rar { font-weight: 900; text-shadow: 0 1px 0 rgba(0,0,0,.7); }
 .fbm .fb-odds {
-  padding: .08rem .42rem;
+  padding: .05rem .38rem;
   border-radius: 999px;
-  border: 1.5px solid var(--fb-bd, #ffe27a);
-  background: rgba(10, 14, 28, .72);
-  font-size: .62rem;
+  background: rgba(8, 12, 26, .78);
+  border: 1px solid var(--fb-bd, #ffd85a);
+  color: #fff;
   font-weight: 900;
   will-change: transform;
-  animation: fbmOddsBeat 1.8s ease-in-out infinite;
+  animation: fbmOddsBeat 1.9s ease-in-out infinite;
 }
+.fbm .fb-kg { color: #e2e8f5; font-weight: 800; }
 
-/* 8 Distinct Color Themes */
-.fbm-naga     { --fb-bg: linear-gradient(90deg, #07443e, #0e7a62 52%, #083d37); --fb-bd: #ffd85a; --fb-out: #0b6e4f; }
-.fbm-lampion  { --fb-bg: linear-gradient(90deg, #5e0d1a, #8e1925 52%, #4a0a14); --fb-bd: #ffcc5c; --fb-out: #ff6a2b; }
-.fbm-kapten   { --fb-bg: linear-gradient(90deg, #3c220a, #6b3d12 52%, #2e1806); --fb-bd: #f7c948; --fb-out: #a05e12; }
-.fbm-sapphire { --fb-bg: linear-gradient(90deg, #0b2d6b, #1458a8 52%, #0a2457); --fb-bd: #80e5ff; --fb-out: #2e88ff; }
-.fbm-inferno  { --fb-bg: linear-gradient(90deg, #5c1306, #b82c0e 52%, #470d04); --fb-bd: #ffb74d; --fb-out: #ff5722; }
-.fbm-neon     { --fb-bg: linear-gradient(90deg, #0f1738, #2b145c 52%, #0b2e47); --fb-bd: #4ef2ff; --fb-out: #e040fb; }
-.fbm-prism    { --fb-bg: linear-gradient(90deg, #1d144a, #0e586e 50%, #56185e); --fb-bd: #a6f6ff; --fb-out: #c084fc; }
-.fbm-royal    { --fb-bg: linear-gradient(90deg, #2b1647, #6b4108 50%, #1c1033); --fb-bd: #ffe27a; --fb-out: #d49f1a; }
+/* 8 Studio-Quality Double-Bezel Themes */
+.fbm-naga     { --fb-bg: linear-gradient(100deg, #053832, #0d7a60 50%, #063830); --fb-bd: #ffd85a; --fb-out: #0b6b4c; }
+.fbm-lampion  { --fb-bg: linear-gradient(100deg, #4f0914, #8f1926 50%, #440710); --fb-bd: #ffcc5c; --fb-out: #c2410c; }
+.fbm-kapten   { --fb-bg: linear-gradient(100deg, #321b07, #6b3d12 50%, #2a1605); --fb-bd: #f7c948; --fb-out: #78350f; }
+.fbm-sapphire { --fb-bg: linear-gradient(100deg, #082358, #1458a8 50%, #071d48); --fb-bd: #80e5ff; --fb-out: #1d4ed8; }
+.fbm-inferno  { --fb-bg: linear-gradient(100deg, #4a0d04, #b82c0e 50%, #3b0a03); --fb-bd: #ffb74d; --fb-out: #c2410c; }
+.fbm-neon     { --fb-bg: linear-gradient(100deg, #0a102e, #2b145c 50%, #08263d); --fb-bd: #4ef2ff; --fb-out: #a21caf; }
+.fbm-prism    { --fb-bg: linear-gradient(100deg, #1a1044, #0d586e 50%, #4c1456); --fb-bd: #a6f6ff; --fb-out: #7e22ce; }
+.fbm-royal    { --fb-bg: linear-gradient(100deg, #251240, #6f4208 50%, #190d2e); --fb-bd: #ffe27a; --fb-out: #a16207; }

@@ -1,6 +1,6 @@
 {
-  "build": 106,
-  "name": "4.23.1",
+  "build": 109,
+  "name": "4.24.0",
   "file": "dist/radelwish-mania.html",
-  "notes": "Sinkronisasi penuh 8 model Notifikasi Global (Naga Giok, Koi Lampion, Kapten Harta Karun, Sapphire, Inferno, Neon Cyber, Cosmic Prism, Royal Greatest) di Pengaturan -> Notifikasi Global + CSS animasi GPU-only"
+  "notes": "FINAL ALL-IN-ONE: Fix bug kritis nick atas kepala player hilang (ReferenceError G -> PA.G di charTags) + redesign penuh 8 model Notifikasi Global pakai double-bezel metalik & SVG emblem eksklusif + semua fitur sebelumnya"
 }
