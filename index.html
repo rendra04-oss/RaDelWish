@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=113;window.PA_BUILD=BUILD;window.PA_VERSION='4.24.4';
+(function(){var BUILD=116;window.PA_BUILD=BUILD;window.PA_VERSION='4.24.7';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -126,6 +126,7 @@ else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_ap
 <script src="js/worldart.js"></script>
 <script src="js/play.js"></script>
 <script src="js/aqua.js"></script>
+<script src="js/interior.js"></script>
 <script src="js/rodhd.js"></script>
 <script src="js/render.js"></script>
 <script src="js/menus.js"></script>
