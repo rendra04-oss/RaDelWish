@@ -876,7 +876,8 @@ PA.Render = (function () {
     if (tilt) ctx.rotate(tilt);
     ctx.scale(sxA, syA);
     ctx.translate(-pvX, -pvY);
-    blitHD(sh[dn][fr], dx0, dy0);
+    if (sh.hi) { const hc = sh.hi[dn][fr]; ctx.drawImage(hc, Math.round(dx0 * Q) / Q, Math.round(dy0 * Q) / Q, hc.width / 2, hc.height / 2); } // avatar sprite NPC: gambar 2x lalu diperkecil, seperti NPC lain
+    else blitHD(sh[dn][fr], dx0, dy0);
     ctx.restore();
     if (cs) cosHD(cs, dx, dy, sh, dir, 1);
     if (rodCb && dir !== 1) rodCb(dx, dy, sh);

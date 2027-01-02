@@ -469,10 +469,30 @@
     const ks = Object.keys(sheetCache); if (ks.length > 90) { for (const k of ks) { if (!D.CI[k]) { delete sheetCache[k]; if (Object.keys(sheetCache).length <= 70) break; } } }
     return sh;
   };
+  /* avatar bawaan = sprite NPC (js/avatarnpc.js). Memakai gaya Lemari (baju/celana/sepatu/tampilan) kembali ke badan buatan. */
+  const baseSheet = PA.charSheet;
+  function npcSheet(id) {
+    if (sheetCache[id] && sheetCache[id].hi) return sheetCache[id];
+    const a = PA.imgDecode('a_' + id), px = a.w * a.h, fr = [];
+    for (let f = 0; f < a.n; f++) {
+      const rgba = new Uint8ClampedArray(px * 4);
+      for (let i = 0; i < px; i++) { const c = a.pal[a.idx[f * px + i]]; if (c) rgba.set([c[0], c[1], c[2], 255], i * 4); }
+      fr.push(PA.toCanvas(rgba, a.w, a.h));
+    }
+    const lo = (c) => { const o = document.createElement('canvas'); o.width = a.w / 2; o.height = a.h / 2; const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height); return o; };
+    const sh = { w: a.w / 2, h: a.h / 2, feetY: 31, id, key: id, hi: {} };
+    ['down', 'right', 'up'].forEach((n, i) => { sh.hi[n] = fr.slice(i * 4, i * 4 + 4); sh[n] = sh.hi[n].map(lo); });
+    sh.hi.left = sh.hi.right.map(flip); sh.left = sh.right.map(flip);
+    sh.hand = { down: [sh.w / 2 + 6, 24], up: [sh.w / 2 - 6, 24], left: [sh.w / 2 - 7, 24], right: [sh.w / 2 + 7, 24] };
+    return (sheetCache[id] = sh);
+  }
+  const isNpc = (id, cs) => { const k = PA.charKey(id, cs); return (k === 'cowok' || k === 'cewek') && PA.IMGART && PA.IMGART['a_' + k] ? k : ''; };
+  PA.charSheet = (id, cs) => { const k = isNpc(id, cs); return k ? npcSheet(k) : baseSheet(id, cs); };
   /* satu bingkai saja (ikon & pratinjau kecil): jauh lebih murah daripada charSheet penuh */
   const frameCache = {}; let frameN = 0;
   PA.charFrame = function (id, cs, dir) {
     dir = dir || 'down';
+    if (isNpc(id, cs)) return npcSheet(isNpc(id, cs))[dir][0];
     const key = PA.charKey(id, cs) + '#' + dir;
     if (frameCache[key]) return frameCache[key];
     const S = PA.charSpec(id, cs);

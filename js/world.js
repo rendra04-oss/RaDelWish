@@ -476,9 +476,7 @@ PA.World = (function () {
       board('sign', 101, 52, 'Peta Dunia', 'peta');
       board('sign', 91, 68, 'Statistik & Tas', 'tas');
       lamp4();
-      // warga desa: berjalan bolak-balik (dx = jarak dalam piksel dunia)
-      [[86, 57, 0, 48], [98, 57, 1, 32], [92, 62, 2, 56]].forEach(([x, y, v, dx]) => place({ kind: 'villager', x: x * TS, y: y * TS + 4, v, dx, fp: null }));
-      [['Pemandu', 2, 95, 61, 'npctut'], ['Bu Warung', 1, 85, 56, 'npcshop']].forEach(([nm, v, x, y, act]) => { const o = place({ kind: 'npc', v, x: x * TS + 4, y: (y + 1) * TS, fp: [x, y, 1, 1], label: nm, act }); reserve(x - 1, y - 1, 3, 3); inter.push({ id: act, label: 'Bicara: ' + nm, x: o.x, y: o.y + 4, r: 16, act, kind: 'npc', npc: nm }); });
+      [['Pemandu', 0, 95, 61, 'npctut'], ['Bu Warung', 1, 85, 56, 'npcshop']].forEach(([nm, v, x, y, act]) => { const o = place({ kind: 'npc', v, x: x * TS + 4, y: (y + 1) * TS, fp: [x, y, 1, 1], label: nm, act }); reserve(x - 1, y - 1, 3, 3); inter.push({ id: act, label: 'Bicara: ' + nm, x: o.x, y: o.y + 4, r: 16, act, kind: 'npc', npc: nm }); });
       place({ kind: 'well', x: 101 * TS, y: 56 * TS, fp: [100, 55, 2, 1] }); reserve(99, 54, 4, 3);
       [[94, 70], [94, 77]].forEach(([x, y]) => place({ kind: 'lamp', x: x * TS + 3, y: y * TS, fp: null, onWood: true }));
       [[184, 66], [184, 76]].forEach(([x, y]) => place({ kind: 'lamp', x: x * TS + 6, y: y * TS, fp: null, onWood: true }));
