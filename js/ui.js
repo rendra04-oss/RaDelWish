@@ -108,7 +108,7 @@
     // tombol interaksi
     const n = Play.near, ib = $('inter'), show = !!n && st === 'idle' && !Play.fade && !Play.sail;
     if (!Hd.editing) ib.hidden = !show;
-    if (show) { const t = (n.isl && n.label) || NEAR_VERB[n.act] || n.label; if (cache.inter !== t) { cache.inter = t; ib.querySelector('span').textContent = t; } }
+    if (show) { const t = (n.isl && n.label) || NEAR_VERB[n.act] || n.label; if (cache.inter !== t) { cache.inter = t; ib.querySelector('span').textContent = t; } } else { cache.inter = ''; }
     $('actcap').textContent = inRoom ? '' : sel ? (Hd.isHeld() ? 'LEPAS IKAN' : 'PEGANG IKAN') : st === 'idle' ? 'TAHAN + GESER' : st === 'reel' ? 'TARIK IKAN' : st === 'bite' ? 'ANGKAT!' : 'TOMBOL PANCING';
   }
   U.hud = hud;
@@ -292,15 +292,39 @@
   }
   let _fbT = 0;
   const NOTIF_STYLES = ['auto', 'naga', 'lampion', 'kapten', 'sapphire', 'inferno', 'neon', 'prism', 'royal'];
-  const NOTIF_ORN = {
-    naga:     ['🐉', '🔮'],
-    lampion:  ['🐠', '🏮'],
-    kapten:   ['☠️', '🧰'],
-    sapphire: ['❄️', '💎'],
-    inferno:  ['🔥', '⚡'],
-    neon:     ['⚡', '💠'],
-    prism:    ['🌌', '🪐'],
-    royal:    ['👑', '✨'],
+  const NOTIF_SVG = {
+    naga: [
+      '<svg viewBox="0 0 36 36" width="34" height="34"><circle cx="18" cy="18" r="16" fill="#063d35" stroke="#ffd85a" stroke-width="2.5"/><path d="M9 22c2-7 8-12 16-10-3 2-4 5-2 7 3 1 5-1 6-3-1 7-6 12-13 11-3 0-5-2-7-5z" fill="#32e6a8"/><circle cx="21" cy="15" r="2" fill="#ffe27a"/><path d="M10 12l4 2M13 8l2 5" stroke="#ffd85a" stroke-width="2" stroke-linecap="round"/></svg>',
+      '<svg viewBox="0 0 36 36" width="32" height="32"><circle cx="18" cy="18" r="13" fill="none" stroke="#ffd85a" stroke-width="2" stroke-dasharray="4 3"/><circle cx="18" cy="18" r="8" fill="#ffe89e"/><circle cx="18" cy="18" r="4" fill="#fff"/></svg>'
+    ],
+    lampion: [
+      '<svg viewBox="0 0 36 36" width="32" height="32"><circle cx="18" cy="18" r="16" fill="#4a0912" stroke="#ffcc5c" stroke-width="2.5"/><path d="M8 19c4-6 11-6 16-1l5-4v10l-5-4c-5 5-12 5-16-1z" fill="#ff7a3b"/><circle cx="13" cy="18" r="1.6" fill="#fff"/></svg>',
+      '<svg viewBox="0 0 36 36" width="32" height="32"><rect x="10" y="9" width="16" height="18" rx="8" fill="#e6302a" stroke="#ffd85a" stroke-width="2.2"/><path d="M14 6h8M14 30h8M18 30v4" stroke="#ffd85a" stroke-width="2" stroke-linecap="round"/><path d="M18 9v18" stroke="#ffb74d" stroke-width="1.5" opacity=".7"/></svg>'
+    ],
+    kapten: [
+      '<svg viewBox="0 0 36 36" width="32" height="32"><circle cx="18" cy="18" r="16" fill="#2e1806" stroke="#f7c948" stroke-width="2.5"/><path d="M8 16l10-6 10 6-2 3H10z" fill="#1e2430" stroke="#f7c948" stroke-width="1.4"/><circle cx="18" cy="21" r="6" fill="#fff4df"/><circle cx="15.5" cy="21" r="1.4" fill="#222"/><circle cx="20.5" cy="21" r="1.4" fill="#222"/></svg>',
+      '<svg viewBox="0 0 36 36" width="32" height="32"><rect x="6" y="13" width="24" height="15" rx="3" fill="#7c4714" stroke="#ffd24a" stroke-width="2"/><path d="M6 19h24" stroke="#ffd24a" stroke-width="2"/><rect x="15" y="16" width="6" height="6" rx="1.5" fill="#ffe27a"/></svg>'
+    ],
+    sapphire: [
+      '<svg viewBox="0 0 36 36" width="32" height="32"><circle cx="18" cy="18" r="16" fill="#0b2a66" stroke="#80e5ff" stroke-width="2.5"/><path d="M18 6v24M6 18h24M10 10l16 16M26 10L10 26" stroke="#b3f0ff" stroke-width="2" stroke-linecap="round"/></svg>',
+      '<svg viewBox="0 0 36 36" width="32" height="32"><polygon points="18,5 30,15 18,31 6,15" fill="#46b5ff" stroke="#d8f6ff" stroke-width="2"/><polygon points="18,5 24,15 18,31 12,15" fill="#9ee5ff" opacity=".55"/></svg>'
+    ],
+    inferno: [
+      '<svg viewBox="0 0 36 36" width="32" height="32"><circle cx="18" cy="18" r="16" fill="#470c04" stroke="#ffb74d" stroke-width="2.5"/><path d="M19 6c3 5 8 7 8 13a9 9 0 11-18 0c0-4 3-7 5-9 0 3 2 4 3 4-1-3 0-6 2-8z" fill="#ff6a1a"/><path d="M18 15c2 3 4 4 4 7a4 4 0 11-8 0c0-2 2-4 4-7z" fill="#ffe066"/></svg>',
+      '<svg viewBox="0 0 36 36" width="32" height="32"><polygon points="20,4 9,20 17,20 15,32 27,15 19,15" fill="#ffe066" stroke="#ff7a1a" stroke-width="1.6"/></svg>'
+    ],
+    neon: [
+      '<svg viewBox="0 0 36 36" width="32" height="32"><circle cx="18" cy="18" r="16" fill="#0d1536" stroke="#4ef2ff" stroke-width="2.5"/><polygon points="20,6 10,20 18,20 16,30 26,15 18,15" fill="#4ef2ff"/></svg>',
+      '<svg viewBox="0 0 36 36" width="32" height="32"><polygon points="18,4 30,18 18,32 6,18" fill="none" stroke="#e040fb" stroke-width="2.5"/><circle cx="18" cy="18" r="5" fill="#4ef2ff"/></svg>'
+    ],
+    prism: [
+      '<svg viewBox="0 0 36 36" width="32" height="32"><circle cx="18" cy="18" r="16" fill="#1b1246" stroke="#c084fc" stroke-width="2.5"/><path d="M18 6l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#a6f6ff"/></svg>',
+      '<svg viewBox="0 0 36 36" width="32" height="32"><circle cx="18" cy="18" r="7" fill="#c084fc"/><ellipse cx="18" cy="18" rx="14" ry="5" fill="none" stroke="#7ef6ff" stroke-width="2" transform="rotate(-18 18 18)"/></svg>'
+    ],
+    royal: [
+      '<svg viewBox="0 0 36 36" width="34" height="34"><circle cx="18" cy="18" r="16" fill="#2a1647" stroke="#ffe27a" stroke-width="2.5"/><path d="M7 24l2-11 6 5 3-7 3 7 6-5 2 11z" fill="#ffd84d" stroke="#fff4b8" stroke-width="1.3"/><rect x="8" y="25" width="20" height="3.5" rx="1.5" fill="#e6a800"/></svg>',
+      '<svg viewBox="0 0 36 36" width="32" height="32"><path d="M18 5l3.5 9.5L31 18l-9.5 3.5L18 31l-3.5-9.5L5 18l9.5-3.5z" fill="#ffe27a" stroke="#fff" stroke-width="1.2"/></svg>'
+    ],
   };
   U.showFishBanner = function (who, f, kg, forceStyle) {
     const an = $('announce'); if (!an || !f) return;
@@ -310,41 +334,44 @@
     const whoName = who || 'Pemancing';
     if (!forceStyle && f.ri >= 8) {
       try {
-        const key = 'pa_global_recs';
-        const arr = JSON.parse(localStorage.getItem(key) || '[]');
-        arr.unshift({ who: whoName, fish: f.name, ri: f.ri, kg: kg || 0, t: Date.now() });
-        localStorage.setItem(key, JSON.stringify(arr.slice(0, 20)));
-      } catch {}
+        const recs = JSON.parse(localStorage.getItem('pa_global_recs') || '[]');
+        recs.unshift({ w: whoName, f: f.name, ri: f.ri, kg: +(kg || 0).toFixed(2), t: Date.now() });
+        localStorage.setItem('pa_global_recs', JSON.stringify(recs.slice(0, 30)));
+      } catch (e) { /* abaikan */ }
     }
     let pick = forceStyle || NOTIF_STYLES[st.notifStyle || 0] || 'auto';
-    if (pick === 'auto') {
-      pick = f.ri >= 10 ? 'royal' : f.ri >= 9 ? 'naga' : f.ri >= 8 ? 'lampion' : 'sapphire';
-    }
-    if (!NOTIF_ORN[pick]) pick = 'naga';
-    const [oL, oR] = NOTIF_ORN[pick];
+    if (pick === 'auto') pick = f.ri >= 10 ? 'royal' : f.ri >= 9 ? 'prism' : f.ri >= 8 ? 'naga' : 'lampion';
+    if (!NOTIF_SVG[pick]) pick = 'naga';
+    const [svgL, svgR] = NOTIF_SVG[pick];
     const init = String(whoName).trim().charAt(0).toUpperCase() || 'P';
     const odds = f.ri >= 10 ? '1 in 1M+' : f.ri >= 9 ? '1 in 100K' : f.ri >= 8 ? '1 in 19.8K' : 'GLOBAL';
+    const isSelfVip = whoName === (S().name || 'Pemancing') && S().vip;
     an.textContent = '';
     const box = h('div', { class: 'annbox fishban fbm fbm-' + pick, style: `--rc:${r.color}` });
-    box.appendChild(h('span', { class: 'fb-orn fb-ol', 'aria-hidden': 'true' }, oL));
+    const ol = document.createElement('span'); ol.className = 'fb-orn fb-ol'; ol.setAttribute('aria-hidden', 'true'); ol.innerHTML = svgL;
+    box.appendChild(ol);
     const inner = h('div', { class: 'fb-inner' });
     inner.appendChild(h('span', { class: 'fb-av' }, init));
-    inner.appendChild(h('b', { class: 'fb-who' }, (whoName === (S().name || 'Pemancing') && S().vip) ? h('span', { class: 'vip-tag' }, '👑 VIP') : null, whoName));
+    const whoEl = h('span', { class: 'fb-who' }, isSelfVip ? h('b', { class: 'vip-tag' }, 'VIP') : null, h('strong', null, whoName));
+    inner.appendChild(whoEl);
     try {
-      const src = PA.fishSprite(f).frames[0], ic = h('canvas', { class: 'fbic', width: src.width, height: src.height, style: 'object-fit:contain' });
-      ic.getContext('2d').drawImage(src, 0, 0); inner.appendChild(ic);
+      const fUrl = PA.fishURL ? PA.fishURL(f.id) : (PA.fishIcon ? PA.fishIcon(f.id) : '');
+      if (fUrl) inner.appendChild(h('span', { class: 'fb-fwrap' }, h('img', { class: 'fb-fish', src: fUrl, alt: '' })));
     } catch (e) { /* abaikan */ }
-    const tx = h('div', { class: 'fbtx' },
-      h('b', { class: 'fb-fish' }, f.name),
-      h('div', { class: 'fb-meta' }, h('em', null, r.name), h('span', { class: 'fb-odds' }, odds)),
-      h('span', { class: 'fb-kg' }, kg ? PA.fmtKg(kg) : '')
-    );
-    inner.appendChild(tx);
+    const meta = h('div', { class: 'fb-meta' },
+      h('b', { class: 'fb-fname' }, f.name || 'Ikan'),
+      h('div', { class: 'fb-sub' },
+        h('span', { class: 'fb-rar', style: 'color:' + r.color }, r.name || 'Rare'),
+        h('span', { class: 'fb-odds' }, odds),
+        kg ? h('span', { class: 'fb-kg' }, PA.fmtKg ? PA.fmtKg(kg) : Number(kg).toFixed(1) + ' kg') : null));
+    inner.appendChild(meta);
     box.appendChild(inner);
-    box.appendChild(h('span', { class: 'fb-orn fb-or', 'aria-hidden': 'true' }, oR));
+    const or = document.createElement('span'); or.className = 'fb-orn fb-or'; or.setAttribute('aria-hidden', 'true'); or.innerHTML = svgR;
+    box.appendChild(or);
     an.appendChild(box);
+    an.hidden = false;
     clearTimeout(_fbT);
-    _fbT = setTimeout(() => { if (an.contains(box)) box.remove(); }, 5400);
+    _fbT = setTimeout(() => { an.hidden = true; an.textContent = ''; }, 5000);
   };
   G.on('area', areaBanner);
   G.on('found', (hd) => {

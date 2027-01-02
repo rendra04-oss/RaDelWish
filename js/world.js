@@ -476,7 +476,7 @@ PA.World = (function () {
       board('sign', 101, 52, 'Peta Dunia', 'peta');
       board('sign', 91, 68, 'Statistik & Tas', 'tas');
       lamp4();
-      [['Pemandu', 0, 95, 61, 'npctut'], ['Bu Warung', 1, 85, 56, 'npcshop']].forEach(([nm, v, x, y, act]) => { const o = place({ kind: 'npc', v, x: x * TS + 4, y: (y + 1) * TS, fp: [x, y, 1, 1], label: nm, act }); reserve(x - 1, y - 1, 3, 3); inter.push({ id: act, label: 'Bicara: ' + nm, x: o.x, y: o.y + 4, r: 16, act, kind: 'npc', npc: nm }); });
+      [['Pemandu', 0, 95, 61, 'npctut'], ['Bu Warung', 1, 85, 56, 'npcshop']].forEach(([nm, v, x, y, act]) => { const o = place({ kind: 'npc', v, x: x * TS + 4, y: (y + 1) * TS, fp: [x, y, 1, 1], label: nm, act }); reserve(x - 1, y - 1, 3, 3); inter.push({ id: act, label: 'Bicara: ' + nm, x: o.x, y: o.y + 2, r: 10, act, kind: 'npc', npc: nm }); });
       place({ kind: 'well', x: 101 * TS, y: 56 * TS, fp: [100, 55, 2, 1] }); reserve(99, 54, 4, 3);
       [[94, 70], [94, 77]].forEach(([x, y]) => place({ kind: 'lamp', x: x * TS + 3, y: y * TS, fp: null, onWood: true }));
       [[184, 66], [184, 76]].forEach(([x, y]) => place({ kind: 'lamp', x: x * TS + 6, y: y * TS, fp: null, onWood: true }));
@@ -495,7 +495,7 @@ PA.World = (function () {
       const LM = { teluk: ['lighthouse', 'Mercusuar Pelaut (Indeks Ikan)', 'indeks'], rawa: ['dukun', 'Gubuk Dukun Rawa (Skill)', 'skill'], salju: ['igloo', 'Igloo Penjahit (Lemari)', 'gaya'], api: ['forge', 'Pandai Besi Api (Toko)', 'toko'], awan: ['skytower', 'Menara Langit (Misi)', 'misi'], hampa: ['altar', 'Altar Hampa (Skill)', 'skill'], sakura: ['pavilion', 'Paviliun Teh (Lemari)', 'gaya'] }[id];
       if (LM) bld(LM[0], qx + 11, qy - 8, 6, 5, LM[1], LM[2], { isl: true });
       const NP = { teluk: ['Kapten Laut', 0], rawa: ['Mbah Rawa', 0], salju: ['Nenek Salju', 1], api: ['Pak Bara', 0], awan: ['Peri Awan', 1], hampa: ['Penjaga Hampa', 0], sakura: ['Nona Hanami', 1] }[id];  // 0 pria, 1 wanita
-      if (NP) { const nx = qx + 5, ny = qy + 3; const o = place({ kind: 'npc', v: NP[1], x: nx * TS + 4, y: (ny + 1) * TS, fp: [nx, ny, 1, 1], label: NP[0] + ' (Umpan Pulau)', act: 'npcbait' }); reserve(nx - 1, ny - 1, 3, 3); inter.push({ id: 'npcbait', label: 'Bicara: ' + NP[0], x: o.x, y: o.y + 4, r: 16, act: 'npcbait', kind: 'npc', npc: NP[0], isl: true }); }
+      if (NP) { const nx = qx + 5, ny = qy + 3; const o = place({ kind: 'npc', v: NP[1], x: nx * TS + 4, y: (ny + 1) * TS, fp: [nx, ny, 1, 1], label: NP[0] + ' (Umpan Pulau)', act: 'npcbait' }); reserve(nx - 1, ny - 1, 3, 3); inter.push({ id: 'npcbait', label: 'Bicara: ' + NP[0], x: o.x, y: o.y + 4, r: 10, act: 'npcbait', kind: 'npc', npc: NP[0], isl: true }); }
     }
 
     if (hb) { /* pelabuhan kapal: lampu di dek, papan petunjuk, peti, kapal tertambat, titik interaksi */

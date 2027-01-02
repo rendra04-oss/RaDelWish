@@ -18,6 +18,33 @@
     return (keyPic = c.toDataURL());
   }
 
+  const NOTIF_ITEMS = [
+    { id: 'lampion',  n: 'Koi Lampion',         orn: '🏮', c1: '#8e1925', c2: '#ffcc5c', price: 200 },
+    { id: 'kapten',   n: 'Kapten Harta Karun',  orn: '☠️', c1: '#6b3d12', c2: '#f7c948', price: 220 },
+    { id: 'sapphire', n: 'Sapphire Crystal',    orn: '💎', c1: '#1458a8', c2: '#80e5ff', price: 320 },
+    { id: 'inferno',  n: 'Inferno Ember',       orn: '🔥', c1: '#b82c0e', c2: '#ffb74d', price: 360 },
+    { id: 'neon',     n: 'Neon Cyber',          orn: '⚡', c1: '#2b145c', c2: '#4ef2ff', price: 420 },
+    { id: 'prism',    n: 'Cosmic Prism',        orn: '🌌', c1: '#0e586e', c2: '#c084fc', price: 520 },
+    { id: 'naga',     n: 'Naga Giok',           orn: '🐉', c1: '#0e7a62', c2: '#ffd85a', price: 720 },
+    { id: 'royal',    n: 'Royal Greatest',      orn: '👑', c1: '#6b4108', c2: '#ffe27a', price: 980 },
+  ];
+  const notifPic = {};
+  function notifURL(id) {
+    if (notifPic[id]) return notifPic[id];
+    const it = NOTIF_ITEMS.find((x) => x.id === id) || NOTIF_ITEMS[0];
+    const c = document.createElement('canvas'); c.width = 64; c.height = 40;
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 64, 40);
+    gr.addColorStop(0, it.c1); gr.addColorStop(1, '#101428');
+    g.fillStyle = gr; g.beginPath(); g.roundRect(2, 6, 60, 28, 14); g.fill();
+    g.strokeStyle = it.c2; g.lineWidth = 3; g.stroke();
+    g.font = '18px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(it.orn, 32, 21);
+    return (notifPic[id] = c.toDataURL());
+  }
+  PA.NOTIF_ITEMS = NOTIF_ITEMS;
+  PA.notifURL = notifURL;
+
   const BANNERS = [
     { id: 'umpan', n: 'Peti Umpan', tag: 'Stok 5–15×', cost: 50, d: 'Satu jenis umpan pilihan, langsung masuk tas (5–15 buah).',
       img: (x) => PA.baitURL(x.id), name: (x) => x.name,
@@ -35,6 +62,10 @@
       img: (x) => PA.petURL(x.id), name: (x) => x.n,
       all: () => D.PETS.filter((x) => x.price > 0), has: (x) => S().pets.includes(x.id),
       give: (x) => { S().pets.push(x.id); return 'Baru · Pet'; } },
+    { id: 'notif', n: 'Peti Notif', tag: 'Bingkai Notif', cost: 250, d: 'Bingkai animasi Notif Global (Naga Giok, Koi Lampion, Royal Greatest, dll).',
+      img: (x) => notifURL(x.id), name: (x) => x.orn + ' ' + x.n,
+      all: () => NOTIF_ITEMS, has: (x) => (S().notifOwn || []).includes(x.id),
+      give: (x) => { if (!S().notifOwn) S().notifOwn = []; S().notifOwn.push(x.id); return 'Baru · Lemari'; } },
     { id: 'kunci', n: 'Peti Kunci', tag: 'Dungeon', cost: 60, d: 'Kunci untuk masuk dungeon tingkat 2 ke atas.',
       img: () => keyURL(), name: (x) => x.name, repeat: true, all: () => KEYS,
       give: (x) => { S().dkeys = (S().dkeys | 0) + x.q; return 'Punya ' + S().dkeys + ' kunci'; } },
@@ -153,7 +184,7 @@
     const feat = rows.slice(0, 2);
     const topItem = feat[0] || null;
     const count = s.gpity ? s.gpity[b.id] | 0 : 0, rare = pool.some((x) => tierOf(b, x) >= 2);
-    const art = (PA.GACHA_ART && PA.GACHA_ART[b.id]) || '';
+    const art = (PA.GACHA_ART && (PA.GACHA_ART[b.id] || PA.GACHA_ART.pet)) || '';
     const artStyle = art ? 'background-image:url("' + art + '")' : '';
     const rateBtn = (cls) => h('button', { class: 'btn sm ' + (cls || 'gbtn-rate'), onclick: () => { const el = $('gisi'); if (el) el.scrollIntoView({ block: 'start' }); } }, 'Lihat peluang');
     const sparkles = () => h('div', { class: 'gspk', 'aria-hidden': 'true' },

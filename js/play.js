@@ -76,17 +76,21 @@ PA.Play = (function () {
     if (inp.aimOn || fs.st !== 'idle') P.dir = dirOf(P.aim); // bidik: badan selalu menghadap bidikan, boleh sambil berjalan (strafe)
     P.aimShow = Math.max(0, P.aimShow - dt);
     updatePet(dt);
-    // area + penemuan + interaksi
+    // interaksi real-time tiap frame agar tombol langsung hilang saat menjauh dari NPC
+    if (Play.mode === 'world') {
+      Play.near = P.fly ? null : Wd.nearestInter(P.x, P.y);
+    } else {
+      Play.near = PA.Aqua ? PA.Aqua.nearest(P.x, P.y) : null;
+    }
+    // area + penemuan
     areaT += dt; hidT += dt; saveT += dt;
     if (areaT > 0.2) {
       areaT = 0;
       if (Play.mode === 'world') {
         const a = Wd.areaAt(P.x, P.y);
         if (!P.area || P.area.id !== a.id) { P.area = a; G.area = a; PA.Audio.setLoc(Math.max(0, D.LOCS.indexOf(D.LI[a.loc] || D.LOCS[0]))); G.emit('area', a); }
-        Play.near = P.fly ? null : Wd.nearestInter(P.x, P.y);
-      } else {
-        Play.near = PA.Aqua ? PA.Aqua.nearest(P.x, P.y) : null;
-        if (P.area && P.area.id !== 'aq') { P.area = G.area = { id: 'aq', name: 'Rumah Akuarium', loc: 'danau' }; G.emit('area', P.area); }
+      } else if (P.area && P.area.id !== 'aq') {
+        P.area = G.area = { id: 'aq', name: 'Rumah Akuarium', loc: 'danau' }; G.emit('area', P.area);
       }
     }
     if (hidT > 0.3 && Play.mode === 'world' && !Play.sail) { hidT = 0; checkHidden(); }
@@ -111,7 +115,7 @@ PA.Play = (function () {
         if (moveEnt(o2, 0, vy)) { pet.y = o2.y; mv = true; }
       }
       pet.moving = mv;
-      if (Math.abs(dx) > 1.5) pet.dir = dx > 0 ? 3 : 2;
+      if (Math.abs(dx) > 0.4) pet.dir = dx > 0 ? 3 : 2;
       pet.wt += dt;
     } else pet.wt += dt * 0.25;
   }

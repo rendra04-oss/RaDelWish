@@ -84,7 +84,7 @@
   }
 
   /* ---------- tab Lemari ---------- */
-  const SUBS = [['avatar', 'Avatar'], ['pakaian', 'Pakaian'], ['aksesori', 'Aksesori'], ['outfit', 'Outfit'], ['title', 'Title']];
+  const SUBS = [['avatar', 'Avatar'], ['pakaian', 'Pakaian'], ['aksesori', 'Aksesori'], ['outfit', 'Outfit'], ['title', 'Title'], ['notif', 'Notif']];
   const GROUPS = { pakaian: [['top', 'Atasan'], ['pants', 'Bawahan'], ['shoes', 'Sepatu']], aksesori: [['hat', 'Topi'], ['face', 'Wajah'], ['back', 'Punggung'], ['aura', 'Aura']] };
   let sub = 'avatar', slotP = 'top', slotA = 'hat', sel = '', tryOn = {}, viewDir = 0, delArm = -1;
   const previewSrc = () => { const s = S(), cos = curCos(); Object.keys(tryOn).forEach((k) => { cos[k] = tryOn[k]; }); return { char: s.char, look: s.look, cos }; };
@@ -209,6 +209,48 @@
     return wrap;
   }
 
+  const NOTIF_IDX = { auto: 0, naga: 1, lampion: 2, kapten: 3, sapphire: 4, inferno: 5, neon: 6, prism: 7, royal: 8 };
+  function paneNotif() {
+    const s = S(), u = U(), wrap = h('div', { class: 'list' });
+    if (!s.set) s.set = {};
+    const own = s.notifOwn || [];
+    const curIdx = s.set.notifStyle | 0;
+    wrap.appendChild(h('p', { class: 'small dim lmhint' }, 'Pilih bingkai animasi Notif Global milikmu. Buka lebih banyak di Toko → Gacha → Peti Notif.'));
+    const equip = (id) => {
+      s.set.notifStyle = NOTIF_IDX[id] || 0;
+      s.notifEquip = id;
+      G.save();
+      PA.Audio.play('unlock');
+      u.refresh();
+    };
+    const test = (id) => {
+      const sample = D.FISH.find((x) => x.ri >= 10) || D.FISH[D.FISH.length - 1];
+      if (PA.UI && PA.UI.showFishBanner) PA.UI.showFishBanner(s.name || 'Pemancing', sample, 16.9, id === 'auto' ? 'royal' : id);
+      PA.Audio.play('unlock');
+    };
+    // Otomatis (selalu terbuka)
+    wrap.appendChild(h('div', { class: 'item ncard' + (curIdx === 0 ? ' eq' : '') },
+      h('div', { class: 'grow' },
+        h('h4', null, '✨ Otomatis (Sesuai Langka)'),
+        h('p', { class: 'small dim' }, 'Model berubah otomatis mengikuti rarity ikan.')),
+      h('div', { class: 'act' },
+        h('button', { class: 'btn sm', onclick: () => test('auto') }, 'Tes'),
+        curIdx === 0 ? h('button', { class: 'btn sm', disabled: true }, 'Dipakai')
+          : h('button', { class: 'btn sm ok', onclick: () => equip('auto') }, 'Pakai'))));
+    (PA.NOTIF_ITEMS || []).forEach((it) => {
+      const ok = own.includes(it.id), on = curIdx === NOTIF_IDX[it.id];
+      wrap.appendChild(h('div', { class: 'item ncard' + (on ? ' eq' : ok ? '' : ' lock') },
+        h('div', { class: 'nprev fbm-' + it.id }, h('span', null, it.orn), h('b', null, it.n)),
+        h('div', { class: 'grow' },
+          h('h4', null, it.orn + ' ' + it.n),
+          h('p', { class: 'small dim' }, ok ? 'Terbuka · Siap dipakai' : 'Terkunci · Peti Notif (Gacha)')),
+        h('div', { class: 'act' },
+          h('button', { class: 'btn sm', onclick: () => test(it.id) }, 'Tes'),
+          on ? h('button', { class: 'btn sm', disabled: true }, 'Dipakai')
+            : h('button', { class: 'btn sm ' + (ok ? 'ok' : ''), disabled: !ok, onclick: () => equip(it.id) }, ok ? 'Pakai' : 'Terkunci'))));
+    });
+    return wrap;
+  }
   function paneTitle() {
     const s = S(), u = U(), wrap = h('div', null);
     wrap.appendChild(h('p', { class: 'small dim lmhint' }, 'Title tampil di atas namamu dan terlihat semua pemain. Buka dengan mencapai syaratnya.'));
@@ -230,7 +272,7 @@
     const wrap = h('div', { class: 'lm' }), main = h('div', { class: 'lmm' });
     wrap.appendChild(previewCard());
     main.appendChild(h('div', { class: 'sub' }, SUBS.map(([id, n]) => h('button', { class: 'btn sm' + (sub === id ? ' on' : ''), onclick: () => { if (sub !== id) { sub = id; sel = ''; tryOn = {}; delArm = -1; PA.Audio.play('tab'); u.refresh(); } } }, n))));
-    main.appendChild(sub === 'avatar' ? paneAvatar() : sub === 'pakaian' || sub === 'aksesori' ? paneItems(sub) : sub === 'outfit' ? paneOutfit() : paneTitle());
+    main.appendChild(sub === 'avatar' ? paneAvatar() : sub === 'pakaian' || sub === 'aksesori' ? paneItems(sub) : sub === 'outfit' ? paneOutfit() : sub === 'notif' ? paneNotif() : paneTitle());
     wrap.appendChild(main); b.appendChild(wrap);
   }
   const prevClose = U().onClose;

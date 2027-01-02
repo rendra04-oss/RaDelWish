@@ -151,6 +151,7 @@ PA.UI = (function () {
         ['gacha:gaya', 'Peti Gaya', '🎁'],
         ['gacha:pet', 'Peti Pet', '🐾'],
         ['gacha:umpan', 'Peti Umpan', '🪱'],
+        ['gacha:notif', 'Peti Notif', '📢'],
         ['gacha:kunci', 'Peti Kunci', '🗝️'],
       ]),
       grp('koleksi', 'Koleksi', 'rod', [

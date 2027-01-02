@@ -595,7 +595,7 @@
         fx.drawImage(cv, 0, fr % 2 === 1 ? -1 : 0);
         return fc;
       });
-      const sh = { left, right: left.map(flip), w: 32, h: 32, floats: P.kind === 'dragon' || ['jelly', 'ghost', 'fishpet'].includes(P.kind) };
+      const sh = { left: left.map(flip), right: left, w: 32, h: 32, floats: P.kind === 'dragon' || ['jelly', 'ghost', 'fishpet'].includes(P.kind) };
       return (petCache[id] = sh);
     }
     const left = [0, 1, 2, 3].map((fr) => { const res = PA.renderGrid(drawPet(P, fr), {}); return PA.toCanvas(res.rgba, res.w, res.h); });

@@ -1026,7 +1026,7 @@ PA.Render = (function () {
     const hd = sh.hand[DIRN[P.dir]], hxp = dx + hd[0], hyp = dy + hd[1];
     const ra = rodAngle(P, fs, rod);
     const len = 23 + Math.min(8, rod.p);
-    const tip = PA.drawRod(ctx, rod, hxp, hyp, ra.ang, ra.bend, TT, len, hdOn ? { noDraw: true } : null);
+    const tip = PA.drawRod(ctx, rod, hxp, hyp, ra.ang, ra.bend, TT, len, null);
     if (hdOn) PA.RodHD.queue('me', rod, tip.pts, fs.st !== 'idle', fs.st === 'reel');
     FS.tip = tip; FS.hand = [hxp, hyp]; ROD_HAND = [hxp, hyp];
   }
@@ -1550,7 +1550,7 @@ PA.Render = (function () {
   function init(canvas) {
     cv = canvas;
     try {
-      if (PA.RodHD) { hd = document.createElement('canvas'); hd.id = 'hdfx'; hd.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;image-rendering:auto'; cv.parentNode.insertBefore(hd, cv.nextSibling); hg = hd.getContext('2d'); hdOn = !!hg; }
+      if (PA.RodHD) { hd = document.createElement('canvas'); hd.id = 'hdfx'; hd.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;image-rendering:auto;z-index:1'; cv.parentNode.insertBefore(hd, cv.nextSibling); hg = hd.getContext('2d'); hdOn = !!hg; }
     } catch (e) { hd = null; hg = null; hdOn = false; }
     prepWater(); zoomC = zoomT = zoomSaved = clampZ(fovToZoom(PA.G.state.set.fov || 70)); resize(); snapCam();
     window.addEventListener('resize', resize);
@@ -1738,7 +1738,7 @@ PA.Render = (function () {
       hs.rod = (dx, dy, sh) => {
         const hd = sh.hand[DIRN[e.dir]], a = o.aim || 0, idle = !o.st || o.st === 'idle';
         const ang = idle ? Math.atan2(RODV[e.dir][1], RODV[e.dir][0]) : Math.atan2(Math.sin(a) * 0.75 - 0.5, Math.cos(a)); const bend = o.st === 'bite' ? 0.6 + Math.sin(TT * 40) * 0.1 : o.st === 'reel' ? 0.7 : 0.3;
-        const tip = PA.drawRod(ctx, rodo, dx + hd[0], dy + hd[1], ang, bend, TT, 20, hdOn ? { noDraw: true } : null);
+        const tip = PA.drawRod(ctx, rodo, dx + hd[0], dy + hd[1], ang, bend, TT, 20, null);
         if (hdOn) PA.RodHD.queue('u' + o.uid, rodo, tip.pts, !idle, o.st === 'reel');
         if (o.bx != null && !idle) { const bx = o.bx - cam.x, by = o.by - cam.y; lineTo(tip.x, tip.y, bx, by - 1, o.st === 'wait' ? 4 : 1, '#e6eef0', 0.8); bobberDraw(bx, by, o.st === 'bite' ? 2 : 0, rodo); if (o.st === 'wait' && Math.random() < 0.02) ring(o.bx, o.by, 8, 1, '#ffffff'); if (o.st === 'bite') { R(bx - 3, by - 20, 6, 10, '#ffe27a'); R(bx - 1, by - 19, 3, 5, '#d83a2a'); } if (PARTS() && Math.random() < dt60() * 10) emit('p', o.bx + (Math.random() - 0.5) * 8, o.by, { vy: -6, life: 0.8, max: 0.8, col: ac || '#ffffff', sz: 1 }); }
       };
@@ -1750,7 +1750,7 @@ PA.Render = (function () {
     const hd = HOLDS.get(key), M = PA.MP, Hd = PA.Hud;
     const top = y - 36; // selalu tetap di atas kepala player meski memegang ikan raksasa
     const tt = ti && PA.D.STI[ti] && ti !== 'pemula' ? PA.D.STI[ti] : null;
-    const isVip = key === 'me' && G.state && G.state.vip;
+    const isVip = key === 'me' && PA.G && PA.G.state && PA.G.state.vip;
     const nt = tag(key === 'me' ? 'me' : 'u' + key.slice(1), name, x, top, cls + (tt ? ' has-ti' : '') + (isVip ? ' has-vip' : ''), 0);
     if (nt) {
       if (isVip) {
