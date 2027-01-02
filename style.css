@@ -3251,3 +3251,36 @@ input.vx-in:disabled { opacity: .45; }
 .fbm-neon     { --fb-bg: linear-gradient(100deg, #0a102e, #2b145c 50%, #08263d); --fb-bd: #4ef2ff; --fb-out: #a21caf; }
 .fbm-prism    { --fb-bg: linear-gradient(100deg, #1a1044, #0d586e 50%, #4c1456); --fb-bd: #a6f6ff; --fb-out: #7e22ce; }
 .fbm-royal    { --fb-bg: linear-gradient(100deg, #251240, #6f4208 50%, #190d2e); --fb-bd: #ffe27a; --fb-out: #a16207; }
+
+/* === v4.25.1: KILL LAG pada kartu Toko Rod Power 7–10 (tetap cakep, 60 FPS saat swipe!) === */
+.item.rodc.rp-7, .item.rodc.rp-8, .item.rodc.rp-9, .item.rodc.rp-10 {
+  animation: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  contain: layout paint style;
+  transform: translateZ(0);
+}
+.item.rodc.rp-7::before, .item.rodc.rp-8::before, .item.rodc.rp-9::before, .item.rodc.rp-10::before,
+.item.rodc.rp-7::after, .item.rodc.rp-8::after, .item.rodc.rp-9::after, .item.rodc.rp-10::after,
+.item.rodc.rp-9 .ic img, .item.rodc.rp-10 .ic img,
+.ra-badge, .ra-title {
+  animation: none !important;
+  filter: none !important;
+}
+.item.rodc.rp-7::after, .item.rodc.rp-8::after, .item.rodc.rp-9::after, .item.rodc.rp-10::after {
+  display: none !important;
+}
+.item.rodc .ic img {
+  filter: none !important;
+  will-change: auto !important;
+}
+
+/* === v4.25.2: Web Auto-Landscape & Fullscreen Prompt (khusus HP portrait) === */
+#rot-hint { display: none; position: fixed; inset: 0; z-index: 99999; background: #0d1d29; color: #fff; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+#rot-hint .rh-box { max-width: 280px; background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.18); border-radius: 18px; padding: 20px 18px; }
+#rot-hint b { display: block; font-size: 1.15rem; margin-bottom: 6px; color: #ffe27a; }
+#rot-hint p { margin: 0 0 14px; font-size: .88rem; opacity: .88; }
+@media (max-width: 900px) and (orientation: portrait) {
+  #rot-hint { display: flex; }
+}
