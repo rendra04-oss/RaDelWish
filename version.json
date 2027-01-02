@@ -1,1 +1,1 @@
-{ "build": 112, "name": "4.24.3", "file": "dist/radelwish-mania.html", "notes": "Bangunan Toko dan Salon pakai sprite rumah Pixel 16" }
+{"build": 113, "name": "4.24.4", "file": "dist/radelwish-mania.html", "notes": "Rust Tahap 1 (ABI v4) di atas v4.24.3 (bldart.js tetap utuh)"}
