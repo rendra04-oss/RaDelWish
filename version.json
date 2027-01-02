@@ -1,6 +1,6 @@
 {
-  "build": 109,
-  "name": "4.24.0",
+  "build": 110,
+  "name": "4.24.1",
   "file": "dist/radelwish-mania.html",
-  "notes": "FINAL ALL-IN-ONE: Fix bug kritis nick atas kepala player hilang (ReferenceError G -> PA.G di charTags) + redesign penuh 8 model Notifikasi Global pakai double-bezel metalik & SVG emblem eksklusif + semua fitur sebelumnya"
+  "notes": "Fix kritis OTA (var BUILD disinkronkan ke 110 agar cocok dengan version.json dan tidak lagi ditolak 'bundel tidak valid') + semua fitur & fix v4.24.0"
 }
