@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=113;window.PA_BUILD=BUILD;window.PA_VERSION='4.24.4';
+(function(){var BUILD=119;window.PA_BUILD=BUILD;window.PA_VERSION='4.24.10';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -6095,7 +6095,7 @@ PA.IMGART.w_salon0 = {"w": 144, "h": 202, "n": 1, "ax": 72, "p": "616982b1c5da90
   D.IL = {}; D.ISLES.forEach((i) => (D.IL[i.id] = i));
   D.ATDIR = { W: 'barat', E: 'timur', N: 'utara', S: 'selatan', NW: 'barat laut', NE: 'timur laut', SW: 'barat daya', SE: 'tenggara' };
   /* lama pelayaran (detik): jarak ÷ kecepatan kapal; kapal mahal = cepat sampai */
-  D.sailSecs = (isle, boat) => { const spd = boat && boat.spd ? boat.spd : 1; return Math.max(3, Math.min(30, Math.round((16 * (isle.far || 1) / spd) * 10) / 10)); };
+  D.sailSecs = (isle, boat) => { const spd = Math.max(1, Math.min(6, boat && boat.spd ? boat.spd : 1)); const t = (spd - 1) / 5; return Math.round((20 - 15 * t) * 10) / 10; };
 
   /* ---------- ROD (Power 1-10) ---------- */
   // skin: warna shaft/aksen/ujung/reel. fx: partikel khas. mb: bias bobot mutasi.
@@ -7676,6 +7676,58 @@ PA.Audio = (function () {
   };
 })();
 
+/* SoundFX unik per animasi joran (Web Audio synth — 0 MB, langsung jalan offline) */
+(function () {
+  const MAP = {
+    ember:  { f: [220, 440, 330], t: 'sawtooth', d: 0.22 },
+    fire:   { f: [196, 392, 523], t: 'sawtooth', d: 0.24 },
+    snow:   { f: [880, 1175, 1568], t: 'sine', d: 0.26 },
+    ice:    { f: [988, 1318, 1760], t: 'triangle', d: 0.24 },
+    spark:  { f: [523, 784, 1046], t: 'triangle', d: 0.18 },
+    storm:  { f: [140, 620, 90], t: 'square', d: 0.28 },
+    bolt:   { f: [180, 880, 110], t: 'square', d: 0.22 },
+    void:   { f: [130, 98, 196], t: 'sine', d: 0.32 },
+    sakura: { f: [659, 880, 1109], t: 'sine', d: 0.24 },
+    nature: { f: [392, 494, 587], t: 'triangle', d: 0.20 },
+    jade:   { f: [440, 659, 880], t: 'triangle', d: 0.22 },
+    gold:   { f: [587, 880, 1175], t: 'triangle', d: 0.25 },
+    royal:  { f: [523, 659, 1046], t: 'sine', d: 0.28 },
+    cosmic: { f: [293, 587, 1175], t: 'sine', d: 0.30 },
+  };
+  let _ac = null;
+  function getAC() {
+    if (_ac) return _ac;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    try { _ac = new Ctx(); } catch (e) { return null; }
+    return _ac;
+  }
+  window.PA = window.PA || {};
+  PA.Audio = PA.Audio || {};
+  PA.Audio.rodFx = function (fx, kind) {
+    try {
+      if (PA.G && PA.G.state && PA.G.state.set && PA.G.state.set.muted) return;
+      const ac = getAC(); if (!ac) return;
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      const cfg = MAP[String(fx || 'none').toLowerCase()];
+      if (!cfg) return;
+      const now = ac.currentTime, mul = kind === 'bite' ? 1.25 : 1.0;
+      cfg.f.forEach((freq, i) => {
+        const osc = ac.createOscillator(), gn = ac.createGain();
+        osc.type = cfg.t;
+        osc.frequency.setValueAtTime(freq * mul, now + i * 0.045);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(60, freq * mul * (kind === 'bite' ? 1.35 : 0.85)), now + i * 0.045 + cfg.d);
+        gn.gain.setValueAtTime(0.0001, now + i * 0.045);
+        gn.gain.linearRampToValueAtTime(0.055, now + i * 0.045 + 0.02);
+        gn.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + cfg.d);
+        osc.connect(gn); gn.connect(ac.destination);
+        osc.start(now + i * 0.045);
+        osc.stop(now + i * 0.045 + cfg.d + 0.02);
+      });
+    } catch (e) { /* abaikan */ }
+  };
+})();
+
 ;
 /* js/config.js */
 window.PA_FIREBASE_CONFIG = {
@@ -9231,17 +9283,12 @@ PA.Net = (function () {
     { id: 'hantu', n: 'Hantu', kind: 'ghost', d: 'Hantu kecil ramah. Takut dengan lampu kilat.', col: '#e4ecff', col2: '#8aa0e8', price: 1500000, lvl: 48, perk: { admin: 0.1, mut: 0.006 }, pd: 'ADMIN +10% · mutasi +0,6%' },
     { id: 'drako', n: 'Drako', kind: 'dragon', d: 'Naga bayi merah. Sesekali bersin api kecil.', col: '#e8503a', col2: '#ffd070', price: 5000000, lvl: 58, perk: { admin: 0.18, luck: 0.04 }, pd: 'ADMIN +18% · Luck +4%' },
     { id: 'pecel', n: 'Iwak Pecel Mini', kind: 'fishpet', d: 'Iwak pecel kecil yang melayang. Hadiah bagi yang pernah menangkap yang asli.', col: '#c8863a', col2: '#58b848', price: 0, lvl: 1, need: 'iwak_pecel', perk: { admin: 0.3, luck: 0.06, val: 0.1 }, pd: 'ADMIN +30% · Luck +6% · Harga +10%' },
-    { id: 'naga_emas', n: 'Naga Emas', kind: 'dragon', d: 'Naga emas muda. Sisiknya berkilau seperti harta karun.', col: '#f0c030', col2: '#fff0a0', price: 20000000, lvl: 66, perk: { admin: 0.3, luck: 0.08, val: 0.1 }, pd: 'ADMIN +30% · Luck +8% · Harga +10%' },
     { id: 'rubah_biru', n: 'Kitsune Biru', kind: 'fox2', d: 'Rubah ekor sembilan penuh api biru. Mutasi suka padanya.', col: '#cfe8ff', col2: '#3a6ae8', price: 35000000, lvl: 72, perk: { mut: 0.03, luck: 0.1, xp: 0.1 }, pd: 'Mutasi +3% · Luck +10% · XP +10%' },
     { id: 'hantu_semesta', n: 'Hantu Semesta', kind: 'ghost', d: 'Hantu yang menelan bintang. Dunia terasa lebih beruntung.', col: '#6a4ae8', col2: '#ffd0ff', price: 60000000, lvl: 80, perk: { admin: 0.5, luck: 0.12, mut: 0.04 }, pd: 'ADMIN +50% · Luck +12% · Mutasi +4%' },
     { id: 'paus_mini', n: 'Paus Langit', kind: 'fishpet', d: 'Paus mungil yang berenang di udara dan menarik ikan langka.', col: '#58c8f8', col2: '#e8fcff', price: 120000000, lvl: 88, perk: { admin: 0.7, luck: 0.15, val: 0.2, speed: 0.1 }, pd: 'ADMIN +70% · Luck +15% · Harga +20% · Cepat +10%' },
-    { id: 'naga_es', n: 'Naga Kristal Es', kind: 'dragon', d: 'Naga es biru berkilau. Membawa aura tenang di air.', col: '#48b8f8', col2: '#d8f8ff', price: 28000000, lvl: 68, perk: { luck: 0.1, ctrl: 0.08, xp: 0.1 }, pd: 'Luck +10% · Zona tarik +8% · XP +10%' },
-    { id: 'naga_ungu', n: 'Naga Amethyst', kind: 'dragon', d: 'Naga ungu misterius. Ahli menarik mutasi langka.', col: '#9b48e8', col2: '#f0b8ff', price: 48000000, lvl: 74, perk: { mut: 0.035, luck: 0.12, admin: 0.35 }, pd: 'Mutasi +3,5% · Luck +12% · ADMIN +35%' },
-    { id: 'naga_pelangi', n: 'Naga Pelangi', kind: 'dragon', d: 'Naga ular pelangi penjaga danau suci.', col: '#ff70a0', col2: '#70f0c8', price: 85000000, lvl: 82, perk: { mut: 0.045, val: 0.18, luck: 0.14 }, pd: 'Mutasi +4,5% · Harga +18% · Luck +14%' },
-    { id: 'naga_void', n: 'Naga Void', kind: 'dragon', d: 'Naga sayap malam dari dimensi bintang.', col: '#3a3880', col2: '#5ca8ff', price: 160000000, lvl: 92, perk: { admin: 0.85, luck: 0.18, mut: 0.05, val: 0.22 }, pd: 'ADMIN +85% · Luck +18% · Mutasi +5% · Harga +22%' },
   ];
   D.PI = {}; D.PETS.forEach((p) => (D.PI[p.id] = p));
-  PA.G.petPerk = function () { const p = D.PI[PA.G.state.pet]; return (p && PA.G.state.pets.includes(p.id) && p.perk) || {}; };
+  PA.G.petPerk = function () { if (PA.G.state.pet && !D.PI[PA.G.state.pet]) PA.G.state.pet = 'oren'; const p = D.PI[PA.G.state.pet]; return (p && PA.G.state.pets.includes(p.id) && p.perk) || {}; };
   /* ganti karakter / beli & pakai pet */
   PA.G.charUse = function (id) { if (!D.CI[id]) return false; id = D.CI[id].id; PA.G.state.char = id; PA.G.emit('char', id); PA.G.save(); return true; };
   PA.G.petUse = function (id) { const s = PA.G.state; if (!D.PI[id] || !s.pets.includes(id)) return false; s.pet = id; PA.G.emit('pet', id); PA.G.save(); return true; };
@@ -9741,7 +9788,7 @@ PA.Net = (function () {
     return g;
   }
   /* PA.petSheet(id) → { left:[4], right:[4], w, h } */
-  const CUSTOM_PET_URI = {"oren": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACYUlEQVR42u1WzWsTQRT/bZuSJZuVVFrBeKmI7GFxQTx4KIh/wiqSSyl+tFB7aEFJUaHgKkgrWFp6qU3ph9jciike9FZFCB40LgYrSE6C5FBKl5LsGtjieIi7pmY/ZtePi/md3rwZfvPmvd+bGaCFFlpo4X8H87sEkigQyy5ufmJo5wKTu83nVxfIu6UMeZ3NkMb1kigQdW2FFBbmiLq2Qty42rzIldE+3yCYXQOXpqYQN5uXfdO+4vLMTPjUvn+bJ14BSKJAJFEgz1aniSQK5Mn8XWL5LPtpRrF9gTQgiQKZvn8H127cdq2fJApk8tZV1PSK74GU2awjT8SN+PGjJd8M0W7uhTYn4rl711H98gH9F694qtdp8+efxxx9bnpyzEC1souxyUXf1qnqOgAgznG2z6huIXn85L51xuaWK4djALpRo0rfg8X1nzUe7QMAjMhF29c5vw5tSMaIXES5RFkCC+PDKc8WtLKTHpCRHpB/SJpBuaTaa7Shur9cUsFyPN1NaPU/ALAcj5sTD92V3RuDkjfscXrwAuKxaKAucAxgfDiFeOIganoFe6aJSEeHcwSFXJ08b9hZaNSD3+au94CVBZbj/dusIQi/clGLEAD2TJOukU+dAwo5KL0xx+nzGZUJ9RpaArT0QIszZ5N49bLsm3rfLgj1fAL25qFvwn+NwAGwHI8oGwv9+AQOoPvIUdtezm2AT3SBaW9HouswlnMbiLKxJvtA5yHqA0V8A0j2oDvZg49vXkDXa03jYydO16/vBvuvlECZzWJ7R3Mdb+9oSPUP/vlP6a8fS9oxbRd9B2KJIU//lM7TAAAAAElFTkSuQmCC", "shiba": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABcklEQVR42u2VP0sDMRjGnysdRcdA6CdwLoKLaO3mLAEF6S4INxzX3UWpcF/hKCgUO7i4neXwCzjaqdMRyKeIg815Vy7JRfyz5JkuvOR9frx5kgO8vLy8vLy8vP5ZwW80JYRI9S2ECP4U4O7qSPb7e+WaRakRoqMrvD1dy4ebc+kKcDwYAAA4LwAAs8kIhBBZnYoVIJ/GEgDCJHMe/ftyiZ3trdre2WSk3dPVFV4Wi9rodOdKCJER2wUAUErXxhmScAgWpUjCoRG6qwsQpbRmoNaf4+UlDKUUlPbKmjIMkwxCiOBsfO8G8NW4V5pXQ6VqTXp8fsXpyQE4L6zpN94CQohsOjfOC615FWKer1oDNIZQCBGwKC2TvAlhWruYG6/h+vwCFqXWJlUIF3MjwGZDZRImGXRQbWBbh7Dp+qlkA8Dhxa01Mz+ifBprX7EqQD6N5SXbd345O23O1/aYCCECzgvM8xVssN/6GammpoC5/AGr+gAH7q2jKylVTwAAAABJRU5ErkJggg==", "kerok": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEk0lEQVR42u2Xf0yUdRzHX8/z8OxEOMFKQH4conJGhITdFYqzXFk4W+ZkRmPYlkXWLJm5leJyZeVyes2saS3Wlit/ZDr/0JhMZExA1IlKiPJDAo4rvSDg8OQ4juuP8x7uuDs8Ha1/+m7fP+7zfZ7v+/V8Pp/v5/s5+H8EMWRJcsqS5PzvhCfjFGfw70O4BUfP9vZ2pyxJztf3zxt3iBBP8R+N73gt5sXvAqC0tBSA716rYsepjXyw8HOn3eEQxgNADCQOEO50ALC6oMAFaZOoH6gk98ALjJcnxLEW5xXEMismBpXDwayYGOwTXEDypB7yf50/LskpuD2QvSiNlMIwdOn6O2QhdNrP0nFM5Ou3ynnWkIHJaMFqHKTnajeLtz+ubLJ38WkA7icsCsDN9sOsXLVZWUheL6NLzSQESbH9jZGf323BJg/Qc6MX/fvJXpvdD4jgmYRHD24EYG6mDkABmrIuAp02lmFsGAqPkxafhn3IjjG0F91ijdeGnUYzZW9cCxpEGH0M3RD+QNI2aHhMO11ZL95fTlxqhM+mttsD1DVYaSi6gjo2ne6OC0JQAP4gRo+Klk4OXTpJvD6R/m4L0dEqopNVXs+oVMN0dVkxm1RcLu+j70hDQG/4nAK7wyEsXfFZQIAFM+JIDYmi64KZYdMwJrPd1wM2kfDwcJK0MgCTlqUEPLZ+j6E/iLmZOiUkb76YjaY3FNEySJhFFVSyBYIYsw5cutzsY3ND5OyZw6uGDCbXW9mRuk6Z9woh3O1u+HjTCtJnz/QSB1hbs5tnMpOxTrRwPPciPxR/5PXue/UGjn7b5bPn6HwQgrmgAkHkHd7O/IVamk3NmA29PhAAM9cWjQkg3g3A7nAIH35yUAlH9ZnzI2u1cKLkmlIrPAuZezTv/HTMMIjBJJAnhGdeHNyynrfzdFQfqCQ7LcMvRPWZ8+x9ZZmXbeKCRAUi6JIpS5LzOf005j//hGJbXZBLqXhK+V1SV0uOZUHAPfL3HWGoywqAtaINu8MhiMGKFx54CTFSTVVNg2JfuWozgnxbET+7xzrmPm5xTy+IwYjr1jyJPitBsXlCOO2hlNTVUld2g2152V7vHlJXeM3lGxICd0SBxIsqlvLIdI3PWlVNA/nfPz2SJ01hoHfVjqYs0/g0JACt1TdYs+Qr33jeES+pq6XxWC8vP6r1W7iC7gn9fT3A1uJKhnKyAooDLIlM8Q5PjetYuscvWzuCB3ALt2kdii1BM53fm2r4pu0ip8sKvcRLd/9B8uxYn9wwG3pdt6et7976gZPLEtD022gPd10yqpZO4qYMI3a4gDbtfGrkrvipm9g/pXt2uxvKWtHm6wGV8Rbt8WEA9NQaicyI5zpw4ssJ9Fhk/jrXhs0oExOVyBf9FiovtDEl6kG0D4cT5zQxdTiCnqtmnENqtnX2o/8tl137GggZsCHbRFqbboJNrdQBIVAIDFMjWK7uxvbQA5gGQknq7ySx0ftrB7ckgShTf/QW54x9XJclFs1RE+IUmHal1ef50dV1zEro7+4e3dX4e8YzdxIbpbv2hePy7yYQVDBN6T+YswPX/kYWNQAAAABJRU5ErkJggg==", "drako": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEZklEQVR42u2VS2xVVRSGv73vefWc++K+aUH64EKphRaiJYAY0IgIAzBBDAOJTmTswBgTBsYYMXHgUKMDo9FEY0LSSBioGAzhDQlgkaIJUugjlLZQe+09955zz3YieHtpa03UUf/p2nuvf63/X2sL/hsoAA0TUAgh8FQJQNQe1P6NRFEs2usyLAssNukZZGGCBqGTSSviccjuXoLx1sHae2JaRnNNvBqbHfWd9A4OsRidFaEoEQVxEeKhxjCWuoMuXBIv5LHe6J4xzz8ikDVSalE5YE/DSs4O9LLATBMLNHzPJYdG0nKI+xIpPWxLoHsVDKfCgKPY3Xdp2nxiltZWx9QmIjy/fD1vXj2Ck8wxMnqXMpIAj3Vamk5iJHyPRlPHZpI1uQT9fg8bB4qzFiqm07Q6FsZSjybq6R3r5xYKKXVsTaNZJllOjOayRAsFdOk2oWKJlUs16tvSuIkxnI9P/G2Xp1R5oHMb7144xhgT1TFlmhEoeVSAlBPBqghG3AK2ZhHxfdZaOeKuSaOmEQ0qOEqSFIPkt2bIH+6ZEwH1XdcO3jtzmJ1bt/PakaOMeXenxMEgJEApSVK3EJ5im2ygNdBpScSIFsZpztZhWgVKIUW+9/KcfCYBzm19kVfPdHMVj7AeJRltQidSQ7QsFKCkYtJz6TCTnA+GMJtSGHdu0rbIJZyYJNEVJt97WfyZWFTJqmokVvf2gDo98TOb7RRGJs/7h75mgdIY1Aw8v8YgQiKUoIigvzTOk2Ihhb47XEykcW8otnfaiE2t8Pmp+1d0zebppg2qOHKH28UxLrnXVHVnZM/jXVw8dR5Dy/DO9ZP46SxPZNpoa2uvNSUQEAgwCFitZcgqg4WWQXZ0DIsRwud+4EbP4JQbnl/h0C/fipOFUS6510StLKLG/QJQHzWuZ1/fjwRq4q+4NDClie77bBELadNj5HxJR9Zi49DxGcc5hEmIED4aS4jxKzfFAx6o0ovhfTvoniijSUXz4jYlMFRImhBIKr7LUmMBOCbDdoEVWYeNQ8dnNXmFEmUmRcBvjJjuA12VtYwvnDjH4OQoO5NZCpMBphWhEoRxQnFsYUJ9hqOFEb6Ph9k1cnUuC/SeEcVE6bZw7NwUErUEROqpDl5vaeTL/QdYW/LIuRXeljleqc/zUjoPN2/wWbSFzbeKNIXTZDGn8crM+6ZYdvnisedmXcXq0Jp1jF5xWWbH2Dv6Exvqoiy1dPL1TQz4Y+yJxek+28+HdUUeLptcSeicH76GmrrApkWd3qCOpRbxyNDpWc+pvcTU/roOpSOr5tdUQgupg2aL+qAuryJCV3uS7erZcKva7KxSgrCapRsKYatn4u1qNgkAlKM5fMo4KT2MR1BVVQnhW/RWNIbNMF/ZXSx3YZzfaVGwK7WKh+KtmDI9hUws0qB0DHYlOng5Fp52DO9jS2iJ+qbSN5cPa9oRXkMER9rIIKCrfhmBJ7ly+zppfD5h6IH3xAw/4f8BwTzmMY95zGMewB9j3Y7fVklJdwAAAABJRU5ErkJggg==", "naga_emas": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAELUlEQVR42u1WfUzUdRx+fsdx3B0cx8tJh/KiQCfvwUoOh9iCqGQgzKaOGrpaG72pDIvmenXDYtKaFJTYolwWWo4MMqAFyKJMBo7JywAxSOCQk+PluEBe5OkP7AbOkdxh/cOz/f75fb+/3+f5fJ/v8/l8AOvBrsMxxP8AZm8QEcB/H9x07kUWBHuzv2gr9b/t/YeERURES/1gqnonn407hs1xXug+/wuEBh0GChIBQLjnmY817WKcyoknIwO4TQaaSl/icE0GB+v3WSyDeCmav3/gPAINI/CL8UHu8zH4vaoUw9OTeFgbbXFS8yUgLxfSFaBxeOT2jNiSFY6hOjHSdm1A94QRChsHhCTFYdueFLilnrb+eJsqd3K4wo9DI300GYzs/qPNTIKtWQySgG+t0bAqeRPbCzYz2QE8G+vNPD/FsriACoCQO/JgsppZTyaab/XNzjd5IU1DNcR8Ao7MXb+JJbEatmVGUl+cZHVw8UBVMDE5A4WdPUzGHlR+fA3bX7PDR6VKDEyNsnB3EWydFVgtX4VoZzXqrtZCNwr0j8uxNSwMt4ha7ADhdv+qFavQ/OU6qJLrzOsegoBYH1+4ukihtZNBIjLA1sYBCdWXrLae6FYQ89Pc1gZnQbdg0yexNii70gOhR4oLnb1o6RYhofrSAgl78tZYX4iy3ztEJ3cjyj/tW1BYAkI8oMQkpp274OWiwBtXO4V56xwrUUMyqbTehhkZu3Ht5xfQ2KAwv+wqT8KQ02NI9ImCx7Q/0ls7ME820vQZbk4IcPOMhiXl2EzgclsjbCGGenwA3+mNc5WvUsvmGhEeefsY7JVSZHb+inlyzaH8KP66EQ3TqAG6vKctvwyG3maSjdTnSjle+yrPPaWgJ8B9ng8yQhDu2Gy6TruxIlHFdx/w4szxZOssyakhcvArDn0jpzE7nCnh4XfV4cYq45elJXNidpA/pvtTV+VG0ykZDfkKfr0x4K5+nqHR0NpeIHx/ohoXa0egmpmBXEn0tcuw44AeE4WPw3D0mUWJfNDRIbysUlt3Eg5iNXNSX+fJKBH5w/30hpSntvgzDOB403McrfD81wC5wVFLJjG/klGAEsejg+Br34oau7WQavcgLWw/bF3WgYZGSGZVEBKvLzZ8MFMVisODFlZIiURKAOSJeB5J3UjY2PKLCJA/redUuYxj5a5Md190/GL6aq3lMggQEQCuF0kpEs9ZzwMCz24JZX4k2LpfQzFEbNpx3x1JfB4Uwu3uwUsisGAiImYBAGc+lGN25oYAAL0iMKmsCU6ww1jPBDRewaiUx6Ps0SIoHfv5UIoW9cV/or1NhuZhJb7trxUsuQNMcA+EXi5GXFArDpXMmDcErvXFqO4Kao6E4ky+GK+0XBQA8ODeHIh03TDVN8A7MgL6KTu8U5xz7wfTFaxgBcuNvwGJe94sRzOvagAAAABJRU5ErkJggg==", "naga_ungu": "data:image/png;base64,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", "naga_es": "data:image/png;base64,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", "naga_pelangi": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFG0lEQVR42u2XeVCVZRTGfx9eMFFkufeqgIqDKIiKKCqZS1cSc5dG03SIEZdRZlxyzNF0BlxyakqyzGUmzS1zGzVRU1y5SoXEDooLcuVCgiAIl0VQltMfJeEyLlfwr86f7/u973nOc87znvPBy5vQBGbxss57NHcHYELfydKUgJ7pPHxpmADciN0i/zqWN8WAGBK38WeRCWPSDlmw7AB2FnAy6UcaAGkaJkbPWSIVhbfErQVi1H8qCiqZeXabNGvnJJbdxoqtjadMshstIfSUd2nZuEAWrl4nWfeLRWflLfYaC9m1cLmo27wnKPbiG7lZxqWFi0+MXtQzNooVneR0QGjjAvBo5ii0sxa7FojcjBJ7S0vBRiXBv4ZJS2sn8Zy3RuxnrhJ1UKjYDJ0hlrwlV4eFvD6ICkO6LPcbJSnhq+XWmVAR0355n54yHi9p7zlCsHQWRWkhgETqZsiAc/ESctQgXkuCpVGKsCQ3ntW7ZlPezY2yq7nYOcxn3DsjuEk2VumJUH1bEakEUHw+V5NxVM/+4z/Qq42L2bJ8DIDzoCClPL8VHmUGdhk7YvK0JazkJG/PX4WBgv+kUXlRxiw+QedAdzyrW5Fw4qTZrCsv8fopj6KrqbxGXvIOJu4uIbZUS6/OXQm8Z2Dx+jClwbeNBkBKss+ApWC6foqIJEtyNf5sP5JGyKoFfDd8FA8eJOCjOBF9NxlznD/vkEjVRTCVsCAym7qCDiRduUlWdj5V589Qqipj/5QP2HM6g4iyWKq1WjCmmgVC9Q91GqDw0QWSmXKezV/v4K7dhyT+3pJbmQcpv5ZAgNqRLPs6vprkS1VGNZNVagY278r63m4UPKylIu/Kqxfh6JXLwMu1fiE1dhPqukwUxwmU59eSErGKnx2tMZWlszPrHBeKU4hJrMEl6BY9XUuZ6u6Fd1QOaDzMUoLy5KGilC84svYP1uS54X25ht8KIimzMVFpKniM3ocJ4VKVl8rOMUbua3tyfHJ3ojfMUcyRoQIoqDQoiisOPUZSmGlBp5paiooy0dW5UllZ/VR0Ww5c4tiFYsbqfOnXwYm0GD0r1u15rZdQeuiC5fS8QJGTB8Wn1QDZNGyqzHUdLOd1c8Xfyrlh95O6/Eipi/1eikaGyiDFT3RjF4vSpa+YU4T16bis385wPXLqYWc+vrAIZ1srSqtzaO3mQ/isWnIMViy8uI3rxmii5i7FPrczp1OLuCFG3Ms8WDRiImsz4s2WoQQ6DCHqXgYmBLdPppK8cTdBh7+l2CKT4KG9cdIbqJiix91FS0x+Bc49fNiYnkK+ryO2CTEcytG/cg00e+S8NbbEVd5QAiI2rbjn3BaHHLiTHsfdfdGo4hwp8e1InrVw9rZw/EImhVX32fDXNS5ZlOLSxYYpGicO34hdaVYKfLXexN5NVgD5aXwQAAZQKu8niWzZS9zWFgSGJpFrVYRyvZi+dlVcKqnAwW8gFdFnUPUfj/OhRPN7gap1H6kpTXyaPq0i2iFTmJXmwLGsZG621dAsx0jHdu1oP7A/KVG/oHbRkp507mV7y7PtI9cJz6te6T79s/p9/2EzpVPXwQKI77TpjTYFCSpveWLQbDDhtG264fOJ1it9NP0eA9DRrpt4+E0XLK1ltKutAHI2eJrEB01sFFAvzpnGSyis73TyQL8M9cUEFu7VMrS8OaX9tQQc+tL8/D+PkX2X74iVbtKTkUpp3jfif2S7+M3e+kbS8qK9N/aL9r81if0N8G1bhY0sgYMAAAAASUVORK5CYII=", "naga_void": "data:image/png;base64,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"};
+  const CUSTOM_PET_URI = {"oren": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACYUlEQVR42u1WzWsTQRT/bZuSJZuVVFrBeKmI7GFxQTx4KIh/wiqSSyl+tFB7aEFJUaHgKkgrWFp6qU3ph9jciike9FZFCB40LgYrSE6C5FBKl5LsGtjieIi7pmY/ZtePi/md3rwZfvPmvd+bGaCFFlpo4X8H87sEkigQyy5ufmJo5wKTu83nVxfIu6UMeZ3NkMb1kigQdW2FFBbmiLq2Qty42rzIldE+3yCYXQOXpqYQN5uXfdO+4vLMTPjUvn+bJ14BSKJAJFEgz1aniSQK5Mn8XWL5LPtpRrF9gTQgiQKZvn8H127cdq2fJApk8tZV1PSK74GU2awjT8SN+PGjJd8M0W7uhTYn4rl711H98gH9F694qtdp8+efxxx9bnpyzEC1souxyUXf1qnqOgAgznG2z6huIXn85L51xuaWK4djALpRo0rfg8X1nzUe7QMAjMhF29c5vw5tSMaIXES5RFkCC+PDKc8WtLKTHpCRHpB/SJpBuaTaa7Shur9cUsFyPN1NaPU/ALAcj5sTD92V3RuDkjfscXrwAuKxaKAucAxgfDiFeOIganoFe6aJSEeHcwSFXJ08b9hZaNSD3+au94CVBZbj/dusIQi/clGLEAD2TJOukU+dAwo5KL0xx+nzGZUJ9RpaArT0QIszZ5N49bLsm3rfLgj1fAL25qFvwn+NwAGwHI8oGwv9+AQOoPvIUdtezm2AT3SBaW9HouswlnMbiLKxJvtA5yHqA0V8A0j2oDvZg49vXkDXa03jYydO16/vBvuvlECZzWJ7R3Mdb+9oSPUP/vlP6a8fS9oxbRd9B2KJIU//lM7TAAAAAElFTkSuQmCC", "shiba": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABcklEQVR42u2VP0sDMRjGnysdRcdA6CdwLoKLaO3mLAEF6S4INxzX3UWpcF/hKCgUO7i4neXwCzjaqdMRyKeIg815Vy7JRfyz5JkuvOR9frx5kgO8vLy8vLy8vP5ZwW80JYRI9S2ECP4U4O7qSPb7e+WaRakRoqMrvD1dy4ebc+kKcDwYAAA4LwAAs8kIhBBZnYoVIJ/GEgDCJHMe/ftyiZ3trdre2WSk3dPVFV4Wi9rodOdKCJER2wUAUErXxhmScAgWpUjCoRG6qwsQpbRmoNaf4+UlDKUUlPbKmjIMkwxCiOBsfO8G8NW4V5pXQ6VqTXp8fsXpyQE4L6zpN94CQohsOjfOC615FWKer1oDNIZQCBGwKC2TvAlhWruYG6/h+vwCFqXWJlUIF3MjwGZDZRImGXRQbWBbh7Dp+qlkA8Dhxa01Mz+ifBprX7EqQD6N5SXbd345O23O1/aYCCECzgvM8xVssN/6GammpoC5/AGr+gAH7q2jKylVTwAAAABJRU5ErkJggg==", "kerok": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEk0lEQVR42u2Xf0yUdRzHX8/z8OxEOMFKQH4conJGhITdFYqzXFk4W+ZkRmPYlkXWLJm5leJyZeVyes2saS3Wlit/ZDr/0JhMZExA1IlKiPJDAo4rvSDg8OQ4juuP8x7uuDs8Ha1/+m7fP+7zfZ7v+/V8Pp/v5/s5+H8EMWRJcsqS5PzvhCfjFGfw70O4BUfP9vZ2pyxJztf3zxt3iBBP8R+N73gt5sXvAqC0tBSA716rYsepjXyw8HOn3eEQxgNADCQOEO50ALC6oMAFaZOoH6gk98ALjJcnxLEW5xXEMismBpXDwayYGOwTXEDypB7yf50/LskpuD2QvSiNlMIwdOn6O2QhdNrP0nFM5Ou3ynnWkIHJaMFqHKTnajeLtz+ubLJ38WkA7icsCsDN9sOsXLVZWUheL6NLzSQESbH9jZGf323BJg/Qc6MX/fvJXpvdD4jgmYRHD24EYG6mDkABmrIuAp02lmFsGAqPkxafhn3IjjG0F91ijdeGnUYzZW9cCxpEGH0M3RD+QNI2aHhMO11ZL95fTlxqhM+mttsD1DVYaSi6gjo2ne6OC0JQAP4gRo+Klk4OXTpJvD6R/m4L0dEqopNVXs+oVMN0dVkxm1RcLu+j70hDQG/4nAK7wyEsXfFZQIAFM+JIDYmi64KZYdMwJrPd1wM2kfDwcJK0MgCTlqUEPLZ+j6E/iLmZOiUkb76YjaY3FNEySJhFFVSyBYIYsw5cutzsY3ND5OyZw6uGDCbXW9mRuk6Z9woh3O1u+HjTCtJnz/QSB1hbs5tnMpOxTrRwPPciPxR/5PXue/UGjn7b5bPn6HwQgrmgAkHkHd7O/IVamk3NmA29PhAAM9cWjQkg3g3A7nAIH35yUAlH9ZnzI2u1cKLkmlIrPAuZezTv/HTMMIjBJJAnhGdeHNyynrfzdFQfqCQ7LcMvRPWZ8+x9ZZmXbeKCRAUi6JIpS5LzOf005j//hGJbXZBLqXhK+V1SV0uOZUHAPfL3HWGoywqAtaINu8MhiMGKFx54CTFSTVVNg2JfuWozgnxbET+7xzrmPm5xTy+IwYjr1jyJPitBsXlCOO2hlNTVUld2g2152V7vHlJXeM3lGxICd0SBxIsqlvLIdI3PWlVNA/nfPz2SJ01hoHfVjqYs0/g0JACt1TdYs+Qr33jeES+pq6XxWC8vP6r1W7iC7gn9fT3A1uJKhnKyAooDLIlM8Q5PjetYuscvWzuCB3ALt2kdii1BM53fm2r4pu0ip8sKvcRLd/9B8uxYn9wwG3pdt6et7976gZPLEtD022gPd10yqpZO4qYMI3a4gDbtfGrkrvipm9g/pXt2uxvKWtHm6wGV8Rbt8WEA9NQaicyI5zpw4ssJ9Fhk/jrXhs0oExOVyBf9FiovtDEl6kG0D4cT5zQxdTiCnqtmnENqtnX2o/8tl137GggZsCHbRFqbboJNrdQBIVAIDFMjWK7uxvbQA5gGQknq7ySx0ftrB7ckgShTf/QW54x9XJclFs1RE+IUmHal1ef50dV1zEro7+4e3dX4e8YzdxIbpbv2hePy7yYQVDBN6T+YswPX/kYWNQAAAABJRU5ErkJggg=="};
   const CUSTOM_PET_IMG = {};
   Object.keys(CUSTOM_PET_URI).forEach((k) => {
     const im = new Image();
@@ -10098,13 +10145,14 @@ PA.World = (function () {
     blob(46, 68, 22, 18, T.GRASS, AI.padang, 0.5);
     blob(96, 96, 30, 11, T.GRASS, AI.selatan, 0.5);
     blob(96, 66, 22, 16, T.GRASS, AI.desa, 0.25);
-    /* air tawar: banyak area mancing */
-    lake(96, 80, 14, 6.5, 'danau', 0.3, 'Danau Tenang');
-    lake(46, 78, 7, 4, 'danau', 0.3, 'Danau Barat');
-    lake(150, 82, 6, 3.4, 'danau', 0.3, 'Danau Pasir');
-    lake(77, 60, 4.2, 3, 'kolam', 0.25, 'Kolam Kecil');
-    lake(122, 66, 3.8, 2.7, 'kolam', 0.25, 'Kolam Pelangi');
-    lake(70, 38, 3.8, 2.6, 'kolam', 0.25, 'Kolam Pinus');
+    /* air tawar rapi (tanpa genangan kecil di tengah desa): 1 danau utama + 2 danau samping + 1 kolam rahasia tersembunyi di ujung hutan */
+    lake(96, 81, 16, 7.5, 'danau', 0.28, 'Danau Tenang');
+    lake(44, 79, 8.5, 4.8, 'danau', 0.28, 'Danau Barat');
+    lake(152, 82, 8.0, 4.5, 'danau', 0.28, 'Danau Pasir');
+    /* Zona eksklusif / kolam tersembunyi jauh di pojok utara-barat hutan (bukan di tengah desa) */
+    blob(34, 24, 11, 8, T.FOREST, AI.hutan, 0.45);
+    lake(34, 24, 5.2, 3.6, 'kolam', 0.2, 'Kolam Rahasia');
+    hidden.push({ id: 'pemula_kolam_rahasia', x: 34 * TS, y: 24 * TS, r: 10 * TS, msg: 'Kamu menemukan ZONA RAHASIA: Kolam Tersembunyi!', name: 'Kolam Rahasia', sec: true });
     brushLine([[136, 20], [126, 26], [116, 32], [106, 38], [98, 43], [90, 49], [84, 54]], 2.1, (x, y) => { const i = idx(x, y); ter[i] = T.WATER; zon[i] = ZI.sungai + 1; wnm[i] = 0; });
     const rv = (wn.push({ name: 'Sungai Hutan', sec: false }), wn.length);
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const i = idx(x, y); if (ter[i] === T.WATER && zon[i] === ZI.sungai + 1) wnm[i] = rv; }
@@ -10124,14 +10172,13 @@ PA.World = (function () {
     road([[96, 60], [110, 76], [110, 90], [100, 98], [96, 104]], 3);
     road([[96, 62], [96, 70]], 3);
     road([[98, 70], [120, 71]], 2);
-    pier([[120, 70], [122, 65]], 1);
     pier([[96, 70], [96, 80]], 1.7);
     pier([[88, 74], [88, 79]], 1);
     pier([[168, 71], [189, 71]], 1.7); pier([[184, 66], [184, 76]], 1.2);
     pier([[96, 106], [96, 119]], 1.4);
     pier([[28, 68], [9, 68]], 1.4);
     pier([[80, 18], [80, 7]], 1.4);
-    pier([[77, 62], [77, 66]], 1); pier([[46, 75], [46, 81]], 1); pier([[150, 78], [150, 85]], 1); pier([[72, 38], [70, 40]], 1);
+pier([[46, 75], [46, 81]], 1); pier([[150, 78], [150, 85]], 1);
     pier([[110, 92], [110, 96]], 1);
   }
 
@@ -10833,8 +10880,8 @@ PA.Play = (function () {
   const pet = { x: 0, y: 0, dir: 3, wt: 0, moving: false, hop: 0 };
   const inp = { mx: 0, my: 0, aimOn: false, ax: 0, ay: 0 };
   const Play = { P, pet, inp, mode: 'world', near: null, fade: null, sail: null, inited: false, speed: 54 };
-  let areaT = 0, hidT = 0, saveT = 0, trail = [];
-  const sceneOf = () => (Play.mode === 'aq' && PA.Aqua ? PA.Aqua : Wd);
+  let areaT = 0, hidT = 0, saveT = 0, trail = [], doorCd = 0, doorLatch = null;
+  const sceneOf = () => (Play.mode === 'aq' && PA.Aqua ? PA.Aqua : (Play.mode === 'int' && PA.Interior ? PA.Interior : Wd));
 
   /* arah 4 dari sudut */
   const dirOf = (a) => { const c = Math.cos(a), s = Math.sin(a); return Math.abs(s) >= Math.abs(c) ? (s > 0 ? 0 : 1) : (c > 0 ? 3 : 2); };
@@ -10862,7 +10909,7 @@ PA.Play = (function () {
   Play.facingDir = () => dirOf(P.aim);
 
   /* ---------- gerak ---------- */
-  function moveEnt(e, dx, dy) { return Play.mode === 'aq' && PA.Aqua ? PA.Aqua.move(e, dx, dy) : Wd.move(e, dx, dy, e.fly); }
+  function moveEnt(e, dx, dy) { return Play.mode === 'aq' && PA.Aqua ? PA.Aqua.move(e, dx, dy) : (Play.mode === 'int' && PA.Interior ? PA.Interior.move(e, dx, dy) : Wd.move(e, dx, dy, e.fly)); }
   Play.hasWings = () => { const s = S(), id = s.cos && s.cos.back; return !!(id && PA.Cosm && PA.Cosm.int.WINGS[id]); };
   const land = () => { P.fly = false; if (Wd.blockedAt(P.x, P.y) && P.gx != null) { P.x = P.gx; P.y = P.gy; } };
   Play.toggleFly = function () {
@@ -10899,10 +10946,23 @@ PA.Play = (function () {
     P.aimShow = Math.max(0, P.aimShow - dt);
     updatePet(dt);
     // interaksi real-time tiap frame agar tombol langsung hilang saat menjauh dari NPC
+    if (doorCd > 0) doorCd = Math.max(0, doorCd - dt);
     if (Play.mode === 'world') {
       Play.near = P.fly ? null : Wd.nearestInter(P.x, P.y);
+    } else if (Play.mode === 'int') {
+      Play.near = PA.Interior ? PA.Interior.nearest(P.x, P.y) : null;
     } else {
       Play.near = PA.Aqua ? PA.Aqua.nearest(P.x, P.y) : null;
+    }
+    // Auto-masuk / auto-keluar lingkaran pintu tanpa mencet tombol
+    if (!Play.near) doorLatch = null;
+    else if (doorCd <= 0 && !Play.fade && !Play.sail && G.fs.st === 'idle' && !P.fly && doorLatch !== Play.near.id) {
+      const n = Play.near, a = n.act;
+      const isDoor = a === 'akuarium_room' || a === 'aq_exit' || a === 'int_exit' || (PA.Interior && PA.Interior.has(a));
+      if (isDoor && Math.hypot(P.x - n.x, P.y - n.y) <= Math.max(11, (n.r || 16) - 2)) {
+        doorLatch = n.id; doorCd = 0.9;
+        Play.interact();
+      }
     }
     // area + penemuan
     areaT += dt; hidT += dt; saveT += dt;
@@ -11008,10 +11068,13 @@ PA.Play = (function () {
     const act = n.act;
     if (act === 'akuarium_room') { Play.enterAq(); return true; }
     if (act === 'aq_exit') { Play.exitAq(); return true; }
+    if (act === 'int_exit') { Play.exitRoom(); return true; }
+    if (Play.mode === 'world' && PA.Interior && PA.Interior.has(act)) { Play.enterRoom(act); return true; }
     if (act === 'pulang') { if (PA.Sail) PA.Sail.askReturn(); return true; }
     const vz = PA.Aqua && PA.Aqua.visiting();
     if (act === 'aq_tank') { if (vz) U().toast(PA.Aqua.labelFor(n.slot), ''); else U().open('akuarium', { sub: 'tank' }); return true; }
     if (act === 'aq_deco') { if (vz) U().toast('Konsol milik ' + vz.n, ''); else U().open('akuarium', { sub: 'tema' }); return true; }
+    if (act === 'aq_npc') { U().toast('Penjaga Akuarium: "Rawat ikanmu di kolam & ganti tema lewat Konsol!"', 'good'); return true; }
     if (act === 'npctut') { U().guide(); return true; }
     if (act === 'npcshop') { U().toast('Bu Warung: "Umpan dan joran murah di sini! Ikan hasil tangkapanmu juga kubeli."', 'good'); U().open('toko'); return true; }
     if (act === 'npcbait') {
@@ -11035,13 +11098,38 @@ PA.Play = (function () {
     });
     PA.Audio.play('click');
   };
+  Play.enterRoom = function (kind) {
+    if (!PA.Interior || !PA.Interior.has(kind)) return;
+    Play.startFade(() => {
+      if (Play.mode === 'world') S().pos = { x: Math.round(P.fly ? P.gx : P.x), y: Math.round(P.fly ? P.gy : P.y) };
+      PA.Interior.setRoom(kind);
+      Play.mode = 'int'; P.fly = false;
+      const sp = PA.Interior.spawn(); P.x = sp.x; P.y = sp.y; P.dir = 1; P.aim = -Math.PI / 2;
+      pet.x = P.x - 14; pet.y = P.y + 4; Play.near = null; doorCd = 0.6; doorLatch = 'int_exit'; areaT = 1;
+      G.emit('intenter', kind);
+    });
+    PA.Audio.play('click');
+  };
+  Play.exitRoom = function () {
+    const curR = PA.Interior ? PA.Interior.current() : null;
+    const dAct = curR ? curR.doorAct : 'toko';
+    Play.startFade(() => {
+      Play.mode = 'world';
+      const door = Wd.inter.find((i) => i.act === dAct);
+      P.x = door ? door.x : Wd.spawn.x; P.y = door ? door.y + 18 : Wd.spawn.y; P.dir = 0; P.aim = Math.PI / 2;
+      if (Wd.boxBlocked(P.x, P.y)) { P.x = Wd.spawn.x; P.y = Wd.spawn.y; }
+      pet.x = P.x - 14; pet.y = P.y - 4; Play.near = null; doorCd = 0.9; doorLatch = dAct; areaT = 1; P.area = null;
+      G.emit('intexit', dAct);
+    });
+    PA.Audio.play('back');
+  };
   Play.exitAq = function () {
     Play.startFade(() => {
       Play.mode = 'world'; if (PA.Aqua) PA.Aqua.setVisit(null);
       const p = S().pos; const door = Wd.inter.find((i) => i.act === 'akuarium_room');
       P.x = door ? door.x : Wd.spawn.x; P.y = door ? door.y + 14 : Wd.spawn.y; P.dir = 0; P.aim = Math.PI / 2;
       if (p && Wd.boxBlocked(P.x, P.y)) { P.x = Wd.spawn.x; P.y = Wd.spawn.y; }
-      pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null; areaT = 1; P.area = null;
+      pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null; doorCd = 0.9; doorLatch = 'akuarium_room'; areaT = 1; P.area = null;
       G.emit('aqexit');
     });
     PA.Audio.play('back');
@@ -11515,9 +11603,10 @@ PA.Aqua = (function () {
   }
   /* titik interaksi */
   const INTER = [];
-  INTER.push({ act: 'aq_tank', slot: 0, x: PAN.x, y: PAN.y + 9, r: 22, label: 'Panel Ikan' });
-  INTER.push({ act: 'aq_deco', x: CON.x, y: CON.y + 9, r: 22, label: 'Konsol Tema' });
-  INTER.push({ act: 'aq_exit', x: CX, y: RH - 8, r: 18, label: 'Pintu Keluar' });
+  INTER.push({ id: 'aq_tank', act: 'aq_tank', slot: 0, x: PAN.x, y: PAN.y + 9, r: 22, label: 'Panel Ikan' });
+  INTER.push({ id: 'aq_deco', act: 'aq_deco', x: CON.x, y: CON.y + 9, r: 22, label: 'Konsol Tema' });
+  INTER.push({ id: 'aq_npc', act: 'aq_npc', x: CX, y: 74, r: 24, label: 'Penjaga Akuarium' });
+  INTER.push({ id: 'aq_exit', act: 'aq_exit', x: CX, y: RH - 12, r: 18, label: 'Pintu Keluar' });
   function nearest(px, py) {
     let best = null, bd = 1e9;
     for (let i = 0; i < INTER.length; i++) { const o = INTER[i], d = Math.hypot(o.x - px, o.y - py); if (d < o.r && d < bd) { bd = d; best = o; } }
@@ -11529,9 +11618,39 @@ PA.Aqua = (function () {
     ctx.fillStyle = '#070d14'; ctx.fillRect(0, 0, W, H);
     ctx.drawImage(bg.c, ox, oy);
     drawPool(ctx, ox, oy, T, W, H, th);
+    if (PA.Interior && PA.Interior.drawRing) {
+      PA.Interior.drawRing(ctx, ox + CX, oy + RH - 12, 16, '#7affb2', T, 'Keluar');
+      PA.Interior.drawRing(ctx, ox + CX, oy + 76, 14, th.gl || '#62e0ff', T, '');
+    }
   }
   function items(ctx, cam, T, ents) {
     const th = ensure(), [ox, oy] = camPt(cam), W = ctx.canvas.width;
+    // NPC Penjaga Akuarium di anjungan atas kolam
+    ents.push({
+      y: 72,
+      f: () => {
+        ctx.save(); ctx.translate(ox + CX, oy + 70);
+        const bob = Math.round(Math.sin(T * 3.2) * 0.7);
+        ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(-6, 5, 12, 3);
+        ctx.fillStyle = '#1f7aa8'; ctx.fillRect(-5, -6 + bob, 10, 12);
+        ctx.fillStyle = '#7ce8ff'; ctx.fillRect(-4, -3 + bob, 8, 2);
+        ctx.fillStyle = '#f2c7a2'; ctx.fillRect(-4, -14 + bob, 8, 8);
+        ctx.fillStyle = '#1a3552'; ctx.fillRect(-5, -16 + bob, 10, 4);
+        ctx.fillStyle = '#181818'; ctx.fillRect(-2, -10 + bob, 1.5, 1.5); ctx.fillRect(1, -10 + bob, 1.5, 1.5);
+        ctx.font = 'bold 5.5px monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#0d1520'; ctx.fillText('Penjaga Akuarium', 0.7, -19.3 + bob);
+        ctx.fillStyle = '#9cf2ff'; ctx.fillText('Penjaga Akuarium', 0, -20 + bob);
+        const P = PA.Play && PA.Play.P;
+        if (P && Math.hypot(P.x - CX, P.y - 74) < 42) {
+          const msg = 'Koleksi ikanmu keren!';
+          ctx.font = 'bold 5px monospace';
+          const bw = ctx.measureText(msg).width + 8;
+          ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.fillRect(-bw / 2, -33 + bob, bw, 10);
+          ctx.fillStyle = '#0f2336'; ctx.fillText(msg, 0, -26 + bob);
+        }
+        ctx.restore();
+      }
+    });
     ents.push({ y: PAN.y, f: () => {
       const sx = ox + PAN.x - 14, sy = oy + PAN.y - 24; ctx.drawImage(furn(th, 'console'), sx, sy);
       ctx.fillStyle = th.gl; ctx.globalAlpha = 0.5 + 0.4 * Math.sin(T * 2); ctx.fillRect(sx + 8, sy + 4, 12, 2); ctx.globalAlpha = 1;
@@ -11616,6 +11735,382 @@ PA.Aqua = (function () {
     tint: () => cur().tint, theme: cur, previewURL, boxBlocked, pack, unpack, labelFor: (sl) => itemLabel(AQD()[sl], sl),
     fishPoints: () => fp.slice(), setVisit: (v) => { VIS = v || null; bg = { id: '', c: null }; }, visiting: () => VIS, slots: SLOTS,
   };
+})();
+
+;
+/* js/interior.js */
+'use strict';
+/* ============================================================
+   RADELWISH MANIA — INTERIOR BANGUNAN (2.5D Voxel-Shaded Ringan)
+   Ruangan walkable untuk Toko, Salon & Lemari Gaya, dan Kuil Skill.
+   Terinspirasi palet hangat voxel room: dinding bervolume, cahaya jendela,
+   karpet pandu ke konter, serta lingkaran interaksi otomatis masuk/keluar.
+   ============================================================ */
+PA.Interior = (function () {
+  const RW = 224, RH = 152, WALLH = 44;
+  let cur = 'toko';
+
+  const ROOMS = {
+    toko: {
+      id: 'toko', name: 'Toko Pancing', doorAct: 'toko',
+      fl: ['#9b6d3f', '#8a5f34', '#6d4824'], wl: ['#f0dfc2', '#dbc39b'], trim: '#5c3c22',
+      rug: ['#b83b3b', '#e2b857'], accent: '#ffd36b', glow: '#ffcf66',
+      counter: { x: 64, y: 58, w: 96, h: 18, top: '#b87d44', front: '#7c4f26', edge: '#d9a466' },
+      npc: { name: 'Bu Warung', role: 'toko', greet: 'Pilih joran & umpan!', x: 112, y: 54, col: '#e85d75', acc: '#fff3d6', hair: '#3b2416', skin: '#f5c7a3' },
+      station: { id: 'int_toko', label: 'Toko & Umpan', act: 'toko', x: 112, y: 84, r: 16 },
+      exit: { id: 'int_exit', label: 'Keluar', act: 'int_exit', x: 112, y: 138, r: 14 },
+      props: [
+        { k: 'crate', x: 20, y: 62, w: 18, h: 16, c: '#a66e38' },
+        { k: 'crate', x: 20, y: 80, w: 16, h: 14, c: '#8f5d2d' },
+        { k: 'rack', x: 180, y: 48, w: 28, h: 28, c: '#5c3d22' },
+        { k: 'plant', x: 188, y: 114, w: 14, h: 16, c: '#4ba352' },
+        { k: 'barrel', x: 22, y: 114, w: 16, h: 18, c: '#7a4f2b' },
+      ],
+    },
+    gaya: {
+      id: 'gaya', name: 'Salon & Lemari Gaya', doorAct: 'gaya',
+      fl: ['#e8d8e6', '#d8c4d9', '#bfa6c4'], wl: ['#f9ecf4', '#ebd2e4'], trim: '#945c8a',
+      rug: ['#a84f91', '#f7b2de'], accent: '#ff9be2', glow: '#ffaee8',
+      counter: { x: 68, y: 58, w: 88, h: 16, top: '#f7d6eb', front: '#b876a1', edge: '#ffffff' },
+      npc: { name: 'Penata Gaya', role: 'gaya', greet: 'Mau ganti outfit?', x: 112, y: 54, col: '#b868ff', acc: '#ff9be2', hair: '#2a1638', skin: '#f6cab2' },
+      station: { id: 'int_gaya', label: 'Lemari & Gaya', act: 'gaya', x: 112, y: 84, r: 16 },
+      exit: { id: 'int_exit', label: 'Keluar', act: 'int_exit', x: 112, y: 138, r: 14 },
+      props: [
+        { k: 'mirror', x: 26, y: 20, w: 26, h: 24, c: '#9fe8ff' },
+        { k: 'mirror', x: 172, y: 20, w: 26, h: 24, c: '#9fe8ff' },
+        { k: 'wardrobe', x: 18, y: 56, w: 22, h: 26, c: '#8f4d78' },
+        { k: 'wardrobe', x: 184, y: 56, w: 22, h: 26, c: '#8f4d78' },
+        { k: 'plant', x: 20, y: 114, w: 14, h: 16, c: '#54b878' },
+        { k: 'plant', x: 190, y: 114, w: 14, h: 16, c: '#54b878' },
+      ],
+    },
+    skill: {
+      id: 'skill', name: 'Kuil Skill', doorAct: 'skill',
+      fl: ['#4a5368', '#3e4659', '#313847'], wl: ['#5f6b85', '#4c566e'], trim: '#d4af5a',
+      rug: ['#7e3044', '#f2cf72'], accent: '#7ce8ff', glow: '#6de3ff',
+      counter: { x: 82, y: 58, w: 60, h: 16, top: '#6d7a96', front: '#41495c', edge: '#f2cf72' },
+      npc: { name: 'Tetua Kuil', role: 'skill', greet: 'Asah skill-mu!', x: 112, y: 54, col: '#4a8fd9', acc: '#ffd966', hair: '#e8edf7', skin: '#f0c5a0' },
+      station: { id: 'int_skill', label: 'Altar Skill', act: 'skill', x: 112, y: 84, r: 16 },
+      exit: { id: 'int_exit', label: 'Keluar', act: 'int_exit', x: 112, y: 138, r: 14 },
+      props: [
+        { k: 'pillar', x: 24, y: 40, w: 14, h: 36, c: '#7a86a3' },
+        { k: 'pillar', x: 186, y: 40, w: 14, h: 36, c: '#7a86a3' },
+        { k: 'brazier', x: 56, y: 58, w: 12, h: 16, c: '#ff9a3c' },
+        { k: 'brazier', x: 156, y: 58, w: 12, h: 16, c: '#ff9a3c' },
+        { k: 'pillar', x: 24, y: 108, w: 14, h: 28, c: '#6f7b96' },
+        { k: 'pillar', x: 186, y: 108, w: 14, h: 28, c: '#6f7b96' },
+      ],
+    },
+  };
+
+  const room = () => ROOMS[cur] || ROOMS.toko;
+  const bounds = { w: RW, h: RH };
+
+  function setRoom(id) {
+    if (!ROOMS[id]) return false;
+    cur = id;
+    return true;
+  }
+  function current() { return room(); }
+  function has(id) { return !!ROOMS[id]; }
+  function spawn() { return { x: 112, y: 116 }; }
+
+  function blocked(x, y) {
+    const r = room();
+    if (x < 18 || x > RW - 18 || y < WALLH + 14 || y > RH - 8) return true;
+    const c = r.counter;
+    if (x > c.x - 5 && x < c.x + c.w + 5 && y > c.y - 4 && y < c.y + c.h + 5) return true;
+    for (let i = 0; i < r.props.length; i++) {
+      const p = r.props[i];
+      if (p.k === 'mirror') continue;
+      if (x > p.x - 3 && x < p.x + p.w + 3 && y > p.y + p.h - 14 && y < p.y + p.h + 3) return true;
+    }
+    return false;
+  }
+
+  function move(e, dx, dy) {
+    const nx = e.x + dx, ny = e.y + dy;
+    if (!blocked(nx, e.y)) e.x = nx;
+    if (!blocked(e.x, ny)) e.y = ny;
+  }
+
+  function nearest(x, y) {
+    const r = room();
+    const dExit = Math.hypot(x - r.exit.x, y - r.exit.y);
+    const dSt = Math.hypot(x - r.station.x, y - r.station.y);
+    if (dExit <= r.exit.r + 3) return r.exit;
+    if (dSt <= r.station.r + 4) return r.station;
+    return null;
+  }
+
+  function drawRing(ctx, x, y, rad, col, t, label) {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 5);
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    // outer soft halo
+    ctx.globalAlpha = 0.22 + pulse * 0.18;
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.ellipse(0, 0, rad + 2, (rad + 2) * 0.58, 0, 0, Math.PI * 2); ctx.fill();
+    // crisp dashed ring
+    ctx.globalAlpha = 0.85 + pulse * 0.15;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.lineDashOffset = -t * 14;
+    ctx.beginPath(); ctx.ellipse(0, 0, rad - 1, (rad - 1) * 0.56, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    // inner dot
+    ctx.globalAlpha = 0.5 + pulse * 0.4;
+    ctx.beginPath(); ctx.ellipse(0, 0, 3, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+    // subtle label
+    if (label) {
+      ctx.globalAlpha = 0.92;
+      ctx.font = 'bold 6px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0d1520';
+      ctx.fillText(label, 1, -rad * 0.72 + 1);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(label, 0, -rad * 0.72);
+    }
+    ctx.restore();
+  }
+
+  function drawBack(ctx, cam, TT, W, H) {
+    const r = room();
+    const ox = -cam.x, oy = -cam.y;
+    ctx.save();
+    ctx.fillStyle = '#0e1520';
+    ctx.fillRect(0, 0, W, H);
+    ctx.translate(ox, oy);
+
+    // Outer frame shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(-4, -4, RW + 8, RH + 10);
+
+    // Back wall (2.5D voxel volume)
+    ctx.fillStyle = r.wl[0];
+    ctx.fillRect(0, 0, RW, WALLH);
+    // Wall panels / lower wainscoting
+    ctx.fillStyle = r.wl[1];
+    ctx.fillRect(0, WALLH - 16, RW, 16);
+    for (let x = 0; x < RW; x += 28) {
+      ctx.fillStyle = 'rgba(0,0,0,0.06)';
+      ctx.fillRect(x, 0, 2, WALLH - 16);
+      ctx.fillRect(x + 2, WALLH - 14, 24, 10);
+    }
+    // Trim bar
+    ctx.fillStyle = r.trim;
+    ctx.fillRect(0, 0, RW, 5);
+    ctx.fillRect(0, WALLH - 3, RW, 3);
+
+    // Windows with warm diagonal light shafts
+    const wins = r.id === 'skill' ? [70, 142] : [60, 148];
+    wins.forEach((wx) => {
+      ctx.fillStyle = r.trim;
+      ctx.fillRect(wx - 2, 10, 20, 20);
+      ctx.fillStyle = r.id === 'skill' ? '#70cfff' : '#ffeec4';
+      ctx.fillRect(wx, 12, 16, 16);
+      ctx.fillStyle = r.trim;
+      ctx.fillRect(wx + 7, 12, 2, 16);
+      ctx.fillRect(wx, 19, 16, 2);
+      // Light shaft
+      ctx.save();
+      ctx.globalAlpha = 0.08;
+      ctx.fillStyle = r.glow;
+      ctx.beginPath();
+      ctx.moveTo(wx, 28); ctx.lineTo(wx + 16, 28);
+      ctx.lineTo(wx + 34, WALLH + 34); ctx.lineTo(wx + 4, WALLH + 34);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    });
+
+    // Floor tiles (voxel shaded)
+    const ts = 16;
+    for (let y = WALLH; y < RH; y += ts) {
+      for (let x = 0; x < RW; x += ts) {
+        const alt = ((x / ts) + (y / ts)) & 1;
+        ctx.fillStyle = r.fl[alt];
+        ctx.fillRect(x, y, ts, ts);
+        ctx.fillStyle = r.fl[2];
+        ctx.fillRect(x, y + ts - 1, ts, 1);
+        if (r.id === 'toko') ctx.fillRect(x, y, ts, 1);
+      }
+    }
+
+    // Side walls (2.5D bevel)
+    ctx.fillStyle = r.trim;
+    ctx.fillRect(0, 0, 8, RH);
+    ctx.fillRect(RW - 8, 0, 8, RH);
+    ctx.fillRect(0, RH - 6, RW, 6);
+    // Open doorway cutout at bottom center
+    ctx.fillStyle = '#1b2638';
+    ctx.fillRect(r.exit.x - 16, RH - 6, 32, 6);
+
+    // Carpet runner guiding from exit straight to counter/altar
+    ctx.fillStyle = r.rug[0];
+    ctx.fillRect(r.exit.x - 18, r.station.y - 4, 36, RH - 6 - (r.station.y - 4));
+    ctx.fillStyle = r.rug[1];
+    ctx.fillRect(r.exit.x - 16, r.station.y - 2, 2, RH - 8 - (r.station.y - 2));
+    ctx.fillRect(r.exit.x + 14, r.station.y - 2, 2, RH - 8 - (r.station.y - 2));
+
+    // Guide line (dashed arrows from exit ring to station ring)
+    ctx.save();
+    ctx.strokeStyle = r.accent;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.lineDashOffset = TT * 18;
+    ctx.beginPath();
+    ctx.moveTo(r.exit.x, r.exit.y - r.exit.r * 0.6);
+    ctx.lineTo(r.station.x, r.station.y + r.station.r * 0.6);
+    ctx.stroke();
+    ctx.restore();
+
+    // Auto-enter station ring + auto-exit door ring
+    drawRing(ctx, r.station.x, r.station.y, r.station.r, r.accent, TT, r.station.label);
+    drawRing(ctx, r.exit.x, r.exit.y, r.exit.r, '#7affb2', TT, 'Keluar');
+
+    // Mirror prop (drawn on wall)
+    r.props.filter((p) => p.k === 'mirror').forEach((p) => {
+      ctx.fillStyle = '#d4a65e';
+      ctx.fillRect(p.x - 2, p.y - 2, p.w + 4, p.h + 4);
+      ctx.fillStyle = p.c;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fillRect(p.x + 3, p.y + 2, 4, p.h - 4);
+    });
+
+    // Room title badge on top wall
+    ctx.font = 'bold 7px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(10,16,26,0.72)';
+    const tw = ctx.measureText(r.name).width + 12;
+    ctx.fillRect(RW / 2 - tw / 2, 7, tw, 12);
+    ctx.fillStyle = r.accent;
+    ctx.fillText(r.name, RW / 2, 16);
+
+    ctx.restore();
+  }
+
+  function drawVoxelProp(ctx, p, TT) {
+    // Ground contact shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fillRect(p.x + 1, p.y + p.h - 3, p.w, 5);
+    if (p.k === 'crate' || p.k === 'barrel') {
+      ctx.fillStyle = p.c;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fillRect(p.x, p.y, p.w, 4);
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.fillRect(p.x, p.y + p.h - 4, p.w, 4);
+      ctx.fillRect(p.x + 2, p.y + 6, p.w - 4, 2);
+    } else if (p.k === 'rack' || p.k === 'wardrobe') {
+      ctx.fillStyle = p.c;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      ctx.fillRect(p.x + 2, p.y + 2, p.w - 4, 5);
+      ctx.fillStyle = p.k === 'rack' ? '#ffd36b' : '#ffb8ea';
+      ctx.fillRect(p.x + 5, p.y + 10, 3, p.h - 14);
+      ctx.fillRect(p.x + p.w - 8, p.y + 10, 3, p.h - 14);
+    } else if (p.k === 'plant') {
+      ctx.fillStyle = '#a85a32';
+      ctx.fillRect(p.x + 2, p.y + p.h - 7, p.w - 4, 7);
+      ctx.fillStyle = p.c;
+      ctx.fillRect(p.x, p.y + 2, p.w, 8);
+      ctx.fillRect(p.x + 2, p.y - 2, p.w - 4, 6);
+    } else if (p.k === 'pillar') {
+      ctx.fillStyle = p.c;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = '#9aa8c4';
+      ctx.fillRect(p.x - 1, p.y, p.w + 2, 5);
+      ctx.fillRect(p.x - 1, p.y + p.h - 5, p.w + 2, 5);
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.fillRect(p.x + 2, p.y + 5, 3, p.h - 10);
+    } else if (p.k === 'brazier') {
+      const flk = Math.sin(TT * 11 + p.x) * 1.5;
+      ctx.fillStyle = '#333b4d';
+      ctx.fillRect(p.x, p.y + 6, p.w, p.h - 6);
+      ctx.fillStyle = '#ff7b24';
+      ctx.fillRect(p.x + 2, p.y + 1 + flk * 0.4, p.w - 4, 7);
+      ctx.fillStyle = '#ffe56b';
+      ctx.fillRect(p.x + 4, p.y + 3 + flk * 0.5, p.w - 8, 4);
+    }
+  }
+
+  function items(ctx, cam, TT, ents) {
+    const r = room();
+    const ox = -cam.x, oy = -cam.y;
+    // NPC unik di tiap bangunan (dengan aksesori peran & balon sapaan)
+    ents.push({
+      y: r.npc.y,
+      f: () => {
+        const n = r.npc;
+        ctx.save(); ctx.translate(ox + n.x, oy + n.y);
+        const bob = Math.round(Math.sin(TT * 3.5) * 0.7);
+        // Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(-6, 5, 12, 3);
+        // Body & role outfit
+        ctx.fillStyle = n.col; ctx.fillRect(-5, -6 + bob, 10, 12);
+        if (n.role === 'toko') {
+          // Celemek Bu Warung
+          ctx.fillStyle = n.acc; ctx.fillRect(-3, -2 + bob, 6, 8);
+        } else if (n.role === 'gaya') {
+          // Syal & pita salon
+          ctx.fillStyle = n.acc; ctx.fillRect(-5, -5 + bob, 10, 2);
+          ctx.fillRect(2, -17 + bob, 3, 2);
+        } else if (n.role === 'skill') {
+          // Jubah emas & tongkat kristal Tetua Kuil
+          ctx.fillStyle = n.acc; ctx.fillRect(-1, -6 + bob, 2, 12);
+          ctx.fillStyle = '#6d4c2a'; ctx.fillRect(7, -12 + bob, 2, 18);
+          ctx.fillStyle = '#7ce8ff'; ctx.fillRect(6, -15 + bob, 4, 4);
+        }
+        // Head & Hair
+        ctx.fillStyle = n.skin; ctx.fillRect(-4, -14 + bob, 8, 8);
+        ctx.fillStyle = n.hair; ctx.fillRect(-5, -16 + bob, 10, 4);
+        if (n.role === 'skill') { ctx.fillRect(-3, -7 + bob, 6, 3); } // janggut putih Tetua
+        // Eyes
+        ctx.fillStyle = '#181818'; ctx.fillRect(-2, -10 + bob, 1.5, 1.5); ctx.fillRect(1, -10 + bob, 1.5, 1.5);
+        // Name tag
+        ctx.font = 'bold 5.5px monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#0d1520'; ctx.fillText(n.name, 0.7, -19.3 + bob);
+        ctx.fillStyle = '#ffe58a'; ctx.fillText(n.name, 0, -20 + bob);
+        // Greeting bubble saat pemain dekat
+        const P = PA.Play && PA.Play.P;
+        if (P && Math.hypot(P.x - r.station.x, P.y - r.station.y) < 34 && n.greet) {
+          ctx.font = 'bold 5px monospace';
+          const bw = ctx.measureText(n.greet).width + 8;
+          ctx.fillStyle = 'rgba(255,255,255,0.94)';
+          ctx.fillRect(-bw / 2, -33 + bob, bw, 10);
+          ctx.fillStyle = '#182436';
+          ctx.fillText(n.greet, 0, -26 + bob);
+        }
+        ctx.restore();
+      }
+    });
+    // Voxel counter / altar
+    const c = r.counter;
+    ents.push({
+      y: c.y + c.h,
+      f: () => {
+        ctx.save(); ctx.translate(ox, oy);
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.fillRect(c.x + 2, c.y + c.h - 2, c.w, 6);
+        ctx.fillStyle = c.top; ctx.fillRect(c.x, c.y, c.w, 9);
+        ctx.fillStyle = c.edge; ctx.fillRect(c.x, c.y + 8, c.w, 2);
+        ctx.fillStyle = c.front; ctx.fillRect(c.x, c.y + 10, c.w, c.h - 8);
+        ctx.restore();
+      }
+    });
+    // Depth-sorted props
+    r.props.filter((p) => p.k !== 'mirror').forEach((p) => {
+      ents.push({
+        y: p.y + p.h,
+        f: () => { ctx.save(); ctx.translate(ox, oy); drawVoxelProp(ctx, p, TT); ctx.restore(); }
+      });
+    });
+  }
+
+  return { ROOMS, bounds, setRoom, current, has, spawn, move, nearest, drawBack, items, drawRing };
 })();
 
 ;
@@ -12062,6 +12557,14 @@ PA.Render = (function () {
     return WOODP[tone];
   }
 
+  /* ---------- 2.5D/3D Terraform & Elevation (baked, 0 overhead FPS) ---------- */
+  function tfHeight(wx, wy, t) {
+    if (t === T.WATER) return 0;
+    if (t === T.WOOD) return 0.9;
+    const base = t === T.CLIFF ? 3.2 : (t === T.SAND || t === T.WET) ? 0.55 : t === T.PATH ? 1.15 : 1.45;
+    const hill = (vn(wx, wy, 26, 131) - 0.5) * 1.15 + (vn(wx, wy, 10, 137) - 0.5) * 0.42;
+    return Math.max(0.25, base + (t === T.CLIFF ? hill * 0.65 : hill));
+  }
   function bake(cx, cy) {
     const X0 = cx * CH, Y0 = cy * CH;
     for (let j = 0; j < SZ; j++) { const wy = Y0 + j - PADN; for (let i = 0; i < SZ; i++) tt[j * SZ + i] = terrAt(X0 + i - PADN, wy); }
@@ -12097,9 +12600,19 @@ PA.Render = (function () {
             r *= dk * tv; g *= dk * tv; b *= (1 - 0.14 * ff * ff) * tv;
             if (ff < 0.3) { const k = (0.3 - ff) * 0.45; r += (150 - r) * k * 0.5; g += (215 - g) * k * 0.4; b += (170 - b) * k * 0.3; }
           }
-          // bayangan dermaga di air
+          // bayangan dermaga + tebing pantai 3D (AO & drop shadow dari daratan utara/barat)
           const above = tt[(j + PADN - 3) * SZ + (i + PADN)];
           if (above === T.WOOD) { r *= 0.72; g *= 0.74; b *= 0.8; }
+          const n1 = tt[(j + PADN - 1) * SZ + (i + PADN)], n2 = tt[(j + PADN - 2) * SZ + (i + PADN)], w1 = tt[(j + PADN) * SZ + (i + PADN - 1)];
+          if (n1 !== T.WATER && n1 !== T.WOOD) {
+            // Dinding tepi pulau 3D tepat di bawah garis pantai
+            if (n1 === T.CLIFF) { r = r * 0.38 + 44; g = g * 0.38 + 46; b = b * 0.38 + 58; }
+            else { r *= 0.62; g *= 0.64; b *= 0.70; }
+          } else if (n2 !== T.WATER && n2 !== T.WOOD) {
+            r *= 0.78; g *= 0.80; b *= 0.86;
+          } else if (w1 !== T.WATER && w1 !== T.WOOD) {
+            r *= 0.84; g *= 0.86; b *= 0.90;
+          }
           // jarak ke daratan (buih)
           let dl = 9;
           for (let rr = 1; rr <= 3 && dl === 9; rr++) {
@@ -12167,6 +12680,29 @@ PA.Render = (function () {
           }
           const below = t === T.CLIFF && tt[(j + PADN + 2) * SZ + (i + PADN)] !== T.CLIFF;
           col = landRGB(t, wx, wy, edge, below);
+          // 2.5D/3D Terraform: hill-shading arah matahari (NW -> SE) + teras kontur + bibir pantai 3D
+          {
+            const hC = tfHeight(wx, wy, t);
+            const tE = tt[(j + PADN) * SZ + (i + PADN + 1)], tW = tt[(j + PADN) * SZ + (i + PADN - 1)];
+            const tS = tt[(j + PADN + 1) * SZ + (i + PADN)], tN = tt[(j + PADN - 1) * SZ + (i + PADN)];
+            const gx = tfHeight(wx + 2, wy, tE) - tfHeight(wx - 2, wy, tW);
+            const gy = tfHeight(wx, wy + 2, tS) - tfHeight(wx, wy - 2, tN);
+            let shade = 1.0 - (gx * 0.14 + gy * 0.18);
+            // Teras kontur halus (efek lapisan voxel bertingkat)
+            const terrBand = Math.abs((hC * 1.8) % 1 - 0.08);
+            if (terrBand < 0.05 && t !== T.SAND && t !== T.WET) shade *= 0.93;
+            // Highlight bibir utara/barat & bayangan bibir selatan di dekat air / jurang
+            if (tN === T.WATER) shade *= 1.10;
+            if (tS === T.WATER) shade *= 0.82;
+            if (tN === T.CLIFF && t !== T.CLIFF) shade *= 0.72;
+            if (tW === T.CLIFF && t !== T.CLIFF) shade *= 0.84;
+            shade = shade < 0.62 ? 0.62 : shade > 1.24 ? 1.24 : shade;
+            col = [
+              Math.min(255, Math.max(0, Math.round(col[0] * shade))),
+              Math.min(255, Math.max(0, Math.round(col[1] * shade))),
+              Math.min(255, Math.max(0, Math.round(col[2] * shade)))
+            ];
+          }
           if (t === T.SAND || t === T.PATH || t === T.WET) { // pasir basah tergerus ombak: gelap + riak buih di ujung sapuan
             let ld = 99; const li = j + PADN, lj = i + PADN;
             for (let st = 1; st <= 4 && ld === 99; st++) for (let q = 0; q < 8; q++) {
@@ -12280,9 +12816,26 @@ PA.Render = (function () {
   }
   function drawRings() {
     for (let i = 0; i < rings.length; i++) {
-      const r = rings[i], sx = r.x - cam.x, sy = r.y - cam.y; if (sx < -50 || sy < -30 || sx > W + 50 || sy > H + 30) continue;
-      ctx.globalAlpha = clamp(r.life / r.max, 0, 1) * 0.75; ctx.strokeStyle = r.col; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.ellipse(Math.round(sx) + 0.5, Math.round(sy) + 0.5, r.r, r.r * 0.55, 0, 0, 6.2832); ctx.stroke();
+      const r = rings[i], sx = r.x - cam.x, sy = r.y - cam.y; if (sx < -60 || sy < -40 || sx > W + 60 || sy > H + 40) continue;
+      const a = clamp(r.life / r.max, 0, 1);
+      const rx = r.r, ry = r.r * 0.52;
+      ctx.save();
+      ctx.translate(Math.round(sx) + 0.5, Math.round(sy) + 0.5);
+      // Cahaya lembut di dalam riak
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = a * 0.22;
+      ctx.fillStyle = r.col;
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.2832); ctx.fill();
+      // Cincin luar bercahaya + cincin dalam kontras
+      ctx.globalAlpha = a * 0.85;
+      ctx.strokeStyle = r.col;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.2832); ctx.stroke();
+      ctx.globalAlpha = a * 0.55;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.68, ry * 0.68, 0, 0, 6.2832); ctx.stroke();
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
@@ -12300,7 +12853,7 @@ PA.Render = (function () {
   const AMB = { gua: [118, 150, 196], hampa: [150, 110, 170], palung: [96, 140, 160], vulkan: [255, 232, 210], rawa: [214, 232, 214], awan: [255, 250, 255], salju: [238, 244, 255], bintang: [86, 92, 160] };
   let amb = [255, 255, 255], ambDark = 0;
   function ambient(dt) {
-    const G = PA.G, area = G.area ? G.area.id : 'desa', inRoom = PA.Play.mode === 'aq';
+    const G = PA.G, area = G.area ? G.area.id : 'desa', inRoom = PA.Play.mode === 'aq' || PA.Play.mode === 'int';
     let d = G.daylight();
     if (area === 'bintang') d = Math.min(d, 0.04);
     const night = [74, 92, 156], day = [255, 255, 255];
@@ -12550,10 +13103,49 @@ PA.Render = (function () {
     if (k === 'rebahan') return { ox: 0, oy: 0, dir: null, rot: Math.min(1, age / 0.22) };
     return null;
   }
-  function drawAura(x, y, col, k) {
-    const r = 13 + Math.round(k * 6), sx = Math.round(x - cam.x - r), sy = Math.round(y - cam.y - r * 0.82 - 9);
-    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(0.85, (0.2 + 0.1 * Math.sin(TT * 3.2)) * (0.6 + k));
-    ctx.drawImage(glow(col, r), sx, sy); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  function drawAura(x, y, col, k, rod) {
+    const r = 13 + Math.round(k * 6), cx = Math.round(x - cam.x), cy = Math.round(y - cam.y - 2);
+    const sx = cx - r, sy = Math.round(y - cam.y - r * 0.82 - 9);
+    const c1 = (rod && rod.anim && rod.anim.c1) || col || '#8fd8ff';
+    const c2 = (rod && rod.anim && rod.anim.c2) || '#ffffff';
+    const pwr = (rod && rod.p) || Math.round(k * 6);
+    const fx = (rod && (rod.fx || (rod.anim && rod.anim.circle))) || 'none';
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = Math.min(0.85, (0.22 + 0.1 * Math.sin(TT * 3.2)) * (0.6 + k));
+    ctx.drawImage(glow(c1, r), sx, sy);
+    // HD Magic Circle di bawah kaki sesuai tipe & tier joran
+    if (pwr >= 3 || fx !== 'none') {
+      const mr = 10 + Math.min(12, pwr * 1.15);
+      ctx.translate(cx, cy);
+      ctx.scale(1, 0.44);
+      // Ring luar berputar
+      ctx.rotate(TT * (fx === 'storm' || fx === 'bolt' ? 2.4 : 1.1));
+      ctx.globalAlpha = Math.min(0.75, 0.28 + pwr * 0.045);
+      ctx.strokeStyle = c1; ctx.lineWidth = 1.4;
+      ctx.setLineDash(fx === 'nature' ? [5, 3] : fx === 'ember' ? [3, 2] : [6, 3]);
+      ctx.beginPath(); ctx.arc(0, 0, mr, 0, 6.2832); ctx.stroke();
+      ctx.setLineDash([]);
+      // Ring dalam + rune bintang berlawanan arah
+      ctx.rotate(-TT * 2.1);
+      ctx.strokeStyle = c2; ctx.lineWidth = 1.0;
+      const sides = pwr >= 9 ? 6 : pwr >= 6 ? 5 : 4;
+      ctx.beginPath();
+      for (let i = 0; i <= sides; i++) {
+        const a = (i / sides) * 6.2832;
+        const px = Math.cos(a) * mr * 0.72, py = Math.sin(a) * mr * 0.72;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      // Orbit titik cahaya HD
+      const orbs = Math.min(6, 2 + Math.floor(pwr / 2));
+      ctx.fillStyle = c2;
+      for (let i = 0; i < orbs; i++) {
+        const a = (i / orbs) * 6.2832;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * mr, Math.sin(a) * mr, 1.8, 0, 6.2832); ctx.fill();
+      }
+    }
+    ctx.restore();
   }
   /* ikan yang dipegang / dipratinjau di atas kepala; mengembalikan tingginya */
   /* panjang ikan (piksel dunia) menurut BERAT; tingkat Giant+ menurut pulau (1 pulau ≈ 480 px) */
@@ -12722,7 +13314,7 @@ PA.Render = (function () {
     const shR = oy < -2 ? 5 : (walk ? Math.max(5.6, 7 - Math.abs(walkWave) * 0.9) : 7);
     if (cs) drawTrail(e, x, y - lift, cs, opt.moving);
     shadow(x - cam.x, y - cam.y - 1, shR);
-    if (opt.aura) drawAura(x, y, opt.aura.col, opt.aura.k);
+    if (opt.aura) drawAura(x, y, opt.aura.col, opt.aura.k, opt.rod ? PA.G.rodOf() : null);
     if (fx && fx.rot) {
       ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y - 2)); ctx.rotate(-Math.PI / 2 * fx.rot); blitHD(sh.right[0], -Math.round(sh.w / 2), -sh.feetY); ctx.restore();
       return { dx, dy, sh };
@@ -12742,10 +13334,9 @@ PA.Render = (function () {
     ctx.restore();
     if (cs) cosHD(cs, dx, dy, sh, dir, 1);
     if (rodCb && dir !== 1) rodCb(dx, dy, sh);
-    if (rodCb && ROD_HAND && !opt.hold) { // dua tangan menggenggam joran: tangan utama di gagang, tangan bantu sedikit di belakangnya
+    if (rodCb && ROD_HAND && !opt.hold && dir !== 1) { // satu lengan & satu tangan bersih memegang gagang joran (saat balik badan disembunyikan di belakang badan)
       const hx = ROD_HAND[0] + Math.sin(TT * 9) * (opt.reeling ? 1 : 0.2), hy = ROD_HAND[1], sgn = ROD_HAND[0] >= dx + sh.w / 2 ? 1 : -1;
-      drawArm(dx + sh.w / 2 + 5 * sgn, dy + 22, hx, hy, 1.5 * sgn, '#e9eef5'); // satu lengan lurus ke gagang
-      ctx.save(); ctx.beginPath(); ctx.arc(hx - 3 * sgn, hy + 1.5, 2.4, 0, 7); ctx.fillStyle = '#3b2216'; ctx.fill(); ctx.beginPath(); ctx.arc(hx - 3 * sgn, hy + 1.5, 1.7, 0, 7); ctx.fillStyle = '#f7d0aa'; ctx.fill(); ctx.restore(); // tangan kedua menempel di joran
+      drawArm(dx + sh.w / 2 + 5 * sgn, dy + 22, hx, hy, 1.5 * sgn, '#e9eef5');
     }
     if (opt.hold) drawHold(opt.hold, x + ox, y + oy, sh, opt.holdKey || 'me', opt.holdLabel || '');
     return { dx, dy, sh };
@@ -12888,7 +13479,7 @@ PA.Render = (function () {
     const ra = rodAngle(P, fs, rod);
     const len = 23 + Math.min(8, rod.p);
     const tip = PA.drawRod(ctx, rod, hxp, hyp, ra.ang, ra.bend, TT, len, null);
-    if (hdOn) PA.RodHD.queue('me', rod, tip.pts, fs.st !== 'idle', fs.st === 'reel');
+    if (hdOn && P.dir !== 1) PA.RodHD.queue('me', rod, tip.pts, fs.st !== 'idle', fs.st === 'reel');
     FS.tip = tip; FS.hand = [hxp, hyp]; ROD_HAND = [hxp, hyp];
   }
 
@@ -13424,6 +14015,10 @@ PA.Render = (function () {
       const b = PA.Aqua.bounds;
       camTx = b.w <= W ? -(W - b.w) / 2 : clamp(P.x - W / 2, 0, b.w - W);
       camTy = b.h <= H ? -(H - b.h) / 2 : clamp(P.y - 14 - H / 2, 0, b.h - H);
+    } else if (PA.Play.mode === 'int' && PA.Interior) {
+      const b = PA.Interior.bounds;
+      camTx = b.w <= W ? -(W - b.w) / 2 : clamp(P.x - W / 2, 0, b.w - W);
+      camTy = b.h <= H ? -(H - b.h) / 2 : clamp(P.y - 8 - H / 2, 0, b.h - H);
     } else {
       let fx = P.x, fy = P.y - 12; const fs = PA.G.fs, c = fs.cast;
       if (c && (fs.st === 'cast' || fs.st === 'wait' || fs.st === 'bite' || fs.st === 'reel' || fs.st === 'result')) { fx = lerp(fx, c.x, 0.45); fy = lerp(fy, c.y, 0.45); }
@@ -13480,15 +14075,43 @@ PA.Render = (function () {
     ctx.setTransform(Q, 0, 0, Q, sx * Q, sy * Q);
     ambient(dt);
     lights.length = 0; lavaVis.length = 0; glints.length = 0;
-    const inRoom = Pl.mode === 'aq' && PA.Aqua;
+    const inAq = Pl.mode === 'aq' && PA.Aqua;
+    const inInt = Pl.mode === 'int' && PA.Interior;
+    const inRoom = inAq || inInt;
     const ents = [];
-    if (inRoom) {
+    if (inAq) {
       PA.Aqua.drawBack(ctx, cam, TT, W, H);
+    } else if (inInt) {
+      PA.Interior.drawBack(ctx, cam, TT, W, H);
     } else {
       // bake budget pertama kali: pastikan chunk sekitar siap
       drawGround();
       drawUnderwater(dt);
       drawRings();
+      // Lingkaran interaksi + garis panduan di depan setiap pintu bangunan (auto-masuk)
+      if (Wd.inter && PA.Interior && PA.Interior.drawRing) {
+        const x0 = cam.x - 40, x1 = cam.x + W + 40, y0 = cam.y - 40, y1 = cam.y + H + 40;
+        for (let i = 0; i < Wd.inter.length; i++) {
+          const it = Wd.inter[i];
+          if (it.x < x0 || it.x > x1 || it.y < y0 || it.y > y1) continue;
+          const isBld = it.act === 'akuarium_room' || PA.Interior.has(it.act);
+          if (!isBld) continue;
+          const col = it.act === 'gaya' ? '#ff9be2' : it.act === 'skill' ? '#7ce8ff' : it.act === 'akuarium_room' ? '#62e0ff' : '#ffd36b';
+          // Guide line dari depan pintu ke tengah lingkaran
+          ctx.save();
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([3, 3]);
+          ctx.lineDashOffset = -TT * 12;
+          ctx.beginPath();
+          ctx.moveTo(Math.round(it.x - cam.x), Math.round(it.y - cam.y - 10));
+          ctx.lineTo(Math.round(it.x - cam.x), Math.round(it.y - cam.y + 4));
+          ctx.stroke();
+          ctx.restore();
+          PA.Interior.drawRing(ctx, it.x - cam.x, it.y - cam.y + 4, 13, col, TT, 'Masuk');
+        }
+      }
     }
     // entitas
     const chId = s.char || 'cewek';
@@ -13515,7 +14138,8 @@ PA.Render = (function () {
     OPETS.forEach((q, u) => { if (frameNo - q.seen > 30) OPETS.delete(u); });
     // objek terlihat
     objVis.length = 0;
-    if (inRoom) PA.Aqua.items(ctx, cam, TT, ents);
+    if (inAq) PA.Aqua.items(ctx, cam, TT, ents);
+    else if (inInt) PA.Interior.items(ctx, cam, TT, ents);
     else {
       const objs = Wd.objs, x0 = cam.x - 60, x1 = cam.x + W + 60, y0 = cam.y - 4, y1 = cam.y + H + 90;
       for (let i = 0; i < objs.length; i++) { const o = objs[i]; if (o.y < y0 || o.y > y1 + 0 || o.x < x0 || o.x > x1) continue; if (o.water) continue; objVis.push(o); }
@@ -13667,14 +14291,14 @@ PA.Render = (function () {
       const r = PA.G.rodOf && PA.G.rodOf();
       if (r && r.p >= 7 && r.anim) spawnPvfx('splash', spot.x, spot.y, r.anim.tier === 'max' ? 0.78 : r.anim.tier === 'med' ? 0.62 : 0.48, true);
     }
-    PA.Audio.play('splash');
+    PA.Audio.play('splash'); if (PA.Audio.rodFx) { const rf = PA.G.rodOf && PA.G.rodOf(); if (rf) PA.Audio.rodFx(rf.fx || (rf.anim && rf.anim.circle) || 'none', 'cast'); }
   });
   PA.G.on('bite', () => {
     const spot = (PA.G.fs && PA.G.fs.cast) || lastBob;
     if (spot) {
       lastBob = { x: spot.x, y: spot.y };
       splash(spot.x, spot.y, 8);
-      ring(spot.x, spot.y, 16, 0.7, '#ffffff');
+      ring(spot.x, spot.y, 16, 0.7, '#ffffff'); if (PA.Audio.rodFx) { const rf = PA.G.rodOf && PA.G.rodOf(); if (rf) PA.Audio.rodFx(rf.fx || (rf.anim && rf.anim.circle) || 'none', 'bite'); }
       const r = PA.G.rodOf && PA.G.rodOf();
       if (r && r.p >= 7 && r.anim) {
         const fx = (r.anim.fx && r.anim.fx[0]) || 'splash';
@@ -15645,7 +16269,7 @@ PA.Cloud = (function () {
   function feather(g, x0, y0, x1, y1, w, col, tip, out, edge) {
     const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l * w * 0.62, ny = dx / l * w * 0.62, mx = x0 + dx * 0.55, my = y0 + dy * 0.55;
     const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, col); gr.addColorStop(0.62, col); gr.addColorStop(1, tip);
-    g.fillStyle = gr; g.strokeStyle = out; g.lineWidth = 0.8;
+    g.fillStyle = gr; g.strokeStyle = out; g.lineWidth = 1.05;
     g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx + nx, my + ny, x1, y1); g.quadraticCurveTo(mx - nx, my - ny, x0, y0); g.fill(); g.stroke();
     g.strokeStyle = edge; g.globalAlpha = 0.6; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx + nx * 0.1, my + ny * 0.1, x0 + dx * 0.86, y0 + dy * 0.86); g.stroke(); g.globalAlpha = 1;
   }
@@ -17650,10 +18274,74 @@ PA.Sail = (function () {
   }
 
   /* ---------- gambar adegan ---------- */
+  /* ---------- tema background & efek HD unik tiap kapal ---------- */
+  const BOAT_THEME = {
+    rakit:    { sky: ['#8ed8f8', '#c6f0ff', '#fff0c8'], water: ['#2e9ab8', '#1c6d92', '#104460'], fx: 'leaf',   col: '#88e86a', col2: '#fff2a0' },
+    bebek:    { sky: ['#78c8ff', '#ffd6f0', '#fff7b8'], water: ['#35b5e8', '#1d82c4', '#134e85'], fx: 'bubble', col: '#fff59d', col2: '#ffffff' },
+    layar:    { sky: ['#4ea4f0', '#8cd2ff', '#eaf8ff'], water: ['#2288cc', '#155c99', '#0c3566'], fx: 'wind',   col: '#ffffff', col2: '#bfeaff' },
+    semangka: { sky: ['#ff9c8a', '#ffd09c', '#fff4b8'], water: ['#28b59a', '#167d75', '#0b4a4a'], fx: 'seed',   col: '#ff5268', col2: '#6aff88' },
+    nelayan:  { sky: ['#38587a', '#5f86a8', '#b8cddb'], water: ['#1f5a78', '#123850', '#091f30'], fx: 'spark',  col: '#9ce6ff', col2: '#ffd980' },
+    speed:    { sky: ['#12224a', '#2654a8', '#60c8ff'], water: ['#0f5fa8', '#083a75', '#041f48'], fx: 'turbo',  col: '#5ef2ff', col2: '#ffffff' },
+    neko:     { sky: ['#ff9cd4', '#ffd0eb', '#fff0f8'], water: ['#6088d8', '#3c5cb0', '#233675'], fx: 'sakura', col: '#ffb8df', col2: '#ffffff' },
+    pesiar:   { sky: ['#1f3a6e', '#d67080', '#ffd080'], water: ['#1c5a98', '#103766', '#081e3d'], fx: 'luxury', col: '#ffe89a', col2: '#ffffff' },
+    galleon:  { sky: ['#381c18', '#b8502a', '#ffd26a'], water: ['#1f466e', '#112948', '#071426'], fx: 'gold',   col: '#ffd34d', col2: '#ff8a3d' },
+    naga:     { sky: ['#0c0a2e', '#3c1868', '#a83279'], water: ['#18124a', '#0c082e', '#050318'], fx: 'dragon', col: '#ff6a30', col2: '#b878ff' },
+  };
+  function drawBoatFX(g, bt, bx, WY, bob, t, LW, LH, HY, velN) {
+    const th = BOAT_THEME[bt.id] || BOAT_THEME.rakit;
+    // Glow aura di sekitar lambung sesuai kapal
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const gr = g.createRadialGradient(bx, WY + bob - 4, 2, bx, WY + bob - 4, 34 + bt.tier * 3);
+    gr.addColorStop(0, th.col + '55');
+    gr.addColorStop(0.55, th.col2 + '22');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(bx - 70, WY - 70, 140, 120);
+    // Sun / aurora rays di langit
+    g.globalAlpha = 0.09 + 0.04 * Math.sin(t * 1.6);
+    g.fillStyle = th.col2;
+    for (let i = 0; i < 4; i++) {
+      const rx = LW * (0.15 + i * 0.23) + Math.sin(t * 0.4 + i) * 14;
+      g.beginPath(); g.moveTo(rx, 0); g.lineTo(rx + 28, 0); g.lineTo(rx - 18, HY); g.lineTo(rx - 44, HY); g.closePath(); g.fill();
+    }
+    // Partikel khas tiap kapal (HD smooth)
+    const cnt = 10 + Math.min(18, bt.tier * 2);
+    for (let i = 0; i < cnt; i++) {
+      const life = ((t * (1.2 + velN * 1.5) + i * 0.37) % 1);
+      const px = bx - V.bw * 0.38 - life * (52 + bt.tier * 6 + velN * 42);
+      const py = WY + bob - 2 - Math.sin(life * 3.14 + i) * (th.fx === 'dragon' || th.fx === 'sakura' ? 14 : 6) + ((i % 3) - 1) * 3;
+      g.globalAlpha = (1 - life) * 0.85;
+      g.fillStyle = (i & 1) ? th.col : th.col2;
+      if (th.fx === 'turbo' || th.fx === 'wind' || th.fx === 'dragon') {
+        g.fillRect(px - 6, py - 1, 8 + life * 10, th.fx === 'dragon' ? 2.4 : 1.4);
+      } else if (th.fx === 'bubble' || th.fx === 'luxury' || th.fx === 'gold') {
+        g.beginPath(); g.arc(px, py - life * 8, 1.2 + (i % 3) * 0.6, 0, 6.2832); g.fill();
+      } else {
+        g.beginPath(); g.ellipse(px, py, 2.2, 1.2, life * 4 + i, 0, 6.2832); g.fill();
+      }
+    }
+    // Cincin sihir kecil di bawah haluan untuk kapal Tier 7+
+    if (bt.tier >= 7) {
+      g.globalAlpha = 0.38 + 0.15 * Math.sin(t * 5);
+      g.strokeStyle = th.col;
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.ellipse(bx + V.bw * 0.18, WY + bob + 2, 14 + bt.tier * 0.6, 4.2, 0, 0, 6.2832);
+      g.stroke();
+    }
+    g.restore();
+  }
   function scene() {
     const LW = V.LW, LH = V.LH, HY = V.HY, WY = V.WY, bx = V.bx, t = V.t, ph = V.scroll;
     g.setTransform(V.u, 0, 0, V.u, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     const p = clamp(ph / V.D, 0, 1), pl = palette(ease(clamp((p - 0.35) / 0.5, 0, 1)));
+    const bth = BOAT_THEME[V.boat.id];
+    if (bth) {
+      const k = 0.68;
+      pl.sky = [mixA(pl.sky[0], hx(bth.sky[0]), k), mixA(pl.sky[1], hx(bth.sky[1]), k), mixA(pl.sky[2], hx(bth.sky[2]), k)];
+      pl.water = [mixA(pl.water[0], hx(bth.water[0]), k), mixA(pl.water[1], hx(bth.water[1]), k), mixA(pl.water[2], hx(bth.water[2]), k)];
+    }
     /* langit */
     let gr = g.createLinearGradient(0, 0, 0, HY); gr.addColorStop(0, rgb(pl.sky[0])); gr.addColorStop(0.55, rgb(pl.sky[1])); gr.addColorStop(1, rgb(pl.sky[2]));
     g.fillStyle = gr; g.fillRect(0, 0, LW, HY + 1);
@@ -17690,6 +18378,7 @@ PA.Sail = (function () {
     if (st.on) drawAv(V.deck.x, V.deck.y, V.deck.ah, -1, 0);
     g.restore();
     if (!st.on) drawAv(st.x, st.y, V.deck.ah, st.fr, 0);
+    drawBoatFX(g, V.boat, bx, WY, bob, t, LW, LH, HY, V.velN);
     /* lapisan air di depan lambung */
     const fy = WY + bob * 0.3 - 1;
     g.fillStyle = seaGr; g.beginPath(); g.moveTo(bx - V.bw, fy + 1);
@@ -17732,14 +18421,10 @@ PA.Sail = (function () {
     else if (V.t < V.tS) { p = clamp(V.scroll / V.D, 0, 1); txt = Math.max(0, Math.ceil(V.tS - V.t)) + ' dtk'; }
     else { p = 1; txt = 'Tiba!'; }
     e.prog.style.width = (p * 100).toFixed(1) + '%'; if (e.eta.textContent !== txt) e.eta.textContent = txt;
-    const can = V.t >= V.tB + Math.max(3, V.secs * 0.35) && V.t < V.tS - 2.5;
-    if (can !== V.canSkip) { V.canSkip = can; e.skip.style.display = can ? '' : 'none'; }
+    V.canSkip = false;
   }
-  function skipNow() {
-    if (!V || V.done || !V.canSkip) return;
-    V.t = Math.max(V.t, V.tS - 1.2); V.flash = 1; V.parts.length = 0; V.foam.length = 0; V.canSkip = false; if (V.el) V.el.skip.style.display = 'none'; play('click');
-  }
-  function onKey(e) { if (V && V.canSkip && (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape')) { e.preventDefault(); e.stopPropagation(); skipNow(); } }
+  function skipNow() {}
+  function onKey() {}
 
   /* ---------- siklus hidup ---------- */
   function injectCss() {
@@ -17781,12 +18466,12 @@ PA.Sail = (function () {
     injectCss();
     const h = PA.UI.h, b = V.boat;
     cvs = h('canvas', { class: 'sl-cv' });
-    const prog = h('i'), eta = h('span', { class: 'sl-eta' }), skip = h('button', { class: 'btn sm sl-skip', style: 'display:none', onclick: skipNow }, 'Lewati ▸▸');
+    const prog = h('i'), eta = h('span', { class: 'sl-eta' });
     root = h('div', { id: 'sail', class: 'sail' }, cvs,
       h('div', { class: 'sl-top' }, h('div', { class: 'sl-route' }, h('b', null, V.title), h('small', null, V.sub)),
         h('div', { class: 'sl-boat' }, h('img', { class: 'sl-bimg', src: boatURL(b.id), alt: '' }), h('span', null, b.name, h('small', null, 'Tier ' + b.tier + ' · ×' + b.spd.toFixed(1))))),
-      h('div', { class: 'sl-bot' }, h('div', { class: 'sl-prog' }, prog), eta, skip));
-    V.el = { prog, eta, skip }; document.body.appendChild(root);
+      h('div', { class: 'sl-bot' }, h('div', { class: 'sl-prog' }, prog), eta));
+    V.el = { prog, eta }; document.body.appendChild(root);
     g = cvs.getContext('2d'); resize();
     window.addEventListener('resize', resize); window.addEventListener('keydown', onKey, true);
   }
