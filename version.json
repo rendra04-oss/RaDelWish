@@ -1,1 +1,6 @@
-{ "build": 98, "name": "4.22.1", "file": "dist/radelwish-mania.html", "notes": "Avatar cowok/cewek kini sprite NPC (cewek baju biru; cowok versi lain NPC pria), warga berjalan dihapus, Pemandu jadi pria" }
+{
+  "build": 105,
+  "name": "4.23.0",
+  "file": "dist/radelwish-mania.html",
+  "notes": "Merge di atas RaDelWish (12) (avatar NPC tetap utuh) + Title beranimasi bersayap/beremblem GPU-only + Toko Accordion & 5 Banner Gacha pixel-art + Tag VIP dengan benefit penuh (+30% Koin, +25% XP, +20% Luck, +10 Slot Tas)"
+}
