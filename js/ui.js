@@ -16,7 +16,7 @@
 
   const closeMenu = () => PA.Hud.closePops();
 
-  const NEAR_VERB = { toko: 'Masuk Toko', akuarium_room: 'Masuk Akuarium', gaya: 'Buka Lemari', karakter: 'Rumah Pet', skill: 'Kuil Skill', misi: 'Papan Misi', peta: 'Peta Dunia', tas: 'Statistik & Tas', aq_exit: 'Keluar', aq_tank: 'Atur Ikan Pajangan', aq_deco: 'Ganti Tema', pelabuhan: 'Naik Kapal', pulang: 'Pulang Naik Kapal' };
+  const NEAR_VERB = { toko: 'Masuk Toko', akuarium_room: 'Masuk Akuarium', gaya: 'Buka Lemari', karakter: 'Rumah Pet', skill: 'Kuil Skill', misi: 'Papan Misi', peta: 'Peta Dunia', tas: 'Statistik & Tas', aq_exit: 'Keluar', aq_tank: 'Atur Ikan Pajangan', aq_deco: 'Ganti Tema', npctut: 'Bicara: Pemandu', npcshop: 'Bicara: Bu Warung', pelabuhan: 'Naik Kapal', pulang: 'Pulang Naik Kapal' };
   function hud(force) {
     const s = S(), fs = G.fs, rod = G.rodOf(), bait = G.baitOf();
     if (force) for (const k in cache) delete cache[k];
@@ -445,6 +445,20 @@
       h('div', { class: 'btns' }, step ? h('button', { class: 'btn', onclick: () => tutorial(step - 1) }, 'Kembali') : h('button', { class: 'btn', onclick: () => tutorial(99) }, 'Lewati'), h('button', { class: 'btn cta', onclick: () => { PA.Audio.play('click'); tutorial(step + 1); } }, step === TUT.length - 1 ? 'Mulai!' : 'Lanjut'))));
   }
   U.tutorial = () => tutorial(0);
+  /* NPC Pemandu: daftar langkah pemula, centangnya dihitung dari progres asli pemain */
+  U.guide = function () {
+    const st = S().stats || {}, dex = Object.keys(S().dex || {}).length;
+    const L = [['Lempar kail pertamamu', st.casts >= 1, 'Tahan tombol MANCING, geser ke arah air, lalu lepas.'],
+      ['Tangkap seekor ikan', st.catches >= 1, 'Saat tanda seru muncul, tekan ANGKAT! dan tahan untuk menarik.'],
+      ['Jual ikan di Toko', st.earned > 0, 'Dekati Toko, tekan AKSI, lalu jual ikan dari tas.'],
+      ['Tangkap 5 jenis ikan', dex >= 5, 'Coba umpan dan spot berbeda supaya jenisnya beragam.'],
+      ['Beli joran yang lebih bagus', (S().rods || []).length > 1, 'Joran kuat lebih cepat menarik ikan besar.']];
+    const nx = L.find((r) => !r[1]), t = $('tut'); t.innerHTML = ''; t.hidden = false;
+    t.appendChild(h('div', { class: 'dlgbox px' }, h('h3', { style: 'margin:.1rem 0 .4rem' }, 'Pemandu: langkah pemula'),
+      ...L.map((r) => h('p', { style: 'margin:.15rem 0' }, (r[1] ? '✔ ' : '◻ ') + r[0])),
+      h('p', { style: 'margin:.5rem 0 .2rem;opacity:.85' }, nx ? 'Selanjutnya: ' + nx[2] : 'Semua langkah selesai. Coba Dungeon dari Peta Dunia!'),
+      h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: () => tutorial(0) }, 'Ulangi panduan'), h('button', { class: 'btn cta', onclick: () => { t.hidden = true; } }, 'Tutup'))));
+  };
 
   /* ---------- reset / muat ulang ---------- */
   U.afterReset = function () {

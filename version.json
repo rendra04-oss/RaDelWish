@@ -1,6 +1,1 @@
-{
-  "build": 96,
-  "name": "4.21.6",
-  "file": "dist/radelwish-mania.html",
-  "notes": "Integrasi hybrid Rust/WASM (js/rust_bridge.js, ABI checksum di rust/src/lib.rs, auto-copy core.wasm ke www/rust/, status Engine Inti di Pengaturan)"
-}
+{ "build": 97, "name": "4.22.0", "file": "dist/radelwish-mania.html", "notes": "NPC Pemandu (daftar langkah pemula dari progres asli) dan NPC Bu Warung (toko) di Desa RaDelWish" }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=96;window.PA_BUILD=BUILD;window.PA_VERSION='4.21.6';
+(function(){var BUILD=97;window.PA_BUILD=BUILD;window.PA_VERSION='4.22.0';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -9140,6 +9140,7 @@ PA.World = (function () {
       lamp4();
       // warga desa: berjalan bolak-balik (dx = jarak dalam piksel dunia)
       [[86, 57, 0, 48], [98, 57, 1, 32], [92, 62, 2, 56]].forEach(([x, y, v, dx]) => place({ kind: 'villager', x: x * TS, y: y * TS + 4, v, dx, fp: null }));
+      [['Pemandu', 2, 95, 61, 'npctut'], ['Bu Warung', 1, 85, 56, 'npcshop']].forEach(([nm, v, x, y, act]) => { const o = place({ kind: 'npc', v, x: x * TS + 4, y: (y + 1) * TS, fp: [x, y, 1, 1], label: nm, act }); reserve(x - 1, y - 1, 3, 3); inter.push({ id: act, label: 'Bicara: ' + nm, x: o.x, y: o.y + 4, r: 16, act, kind: 'npc', npc: nm }); });
       place({ kind: 'well', x: 101 * TS, y: 56 * TS, fp: [100, 55, 2, 1] }); reserve(99, 54, 4, 3);
       [[94, 70], [94, 77]].forEach(([x, y]) => place({ kind: 'lamp', x: x * TS + 3, y: y * TS, fp: null, onWood: true }));
       [[184, 66], [184, 76]].forEach(([x, y]) => place({ kind: 'lamp', x: x * TS + 6, y: y * TS, fp: null, onWood: true }));
@@ -9895,6 +9896,8 @@ PA.Play = (function () {
     const vz = PA.Aqua && PA.Aqua.visiting();
     if (act === 'aq_tank') { if (vz) U().toast(PA.Aqua.labelFor(n.slot), ''); else U().open('akuarium', { sub: 'tank' }); return true; }
     if (act === 'aq_deco') { if (vz) U().toast('Konsol milik ' + vz.n, ''); else U().open('akuarium', { sub: 'tema' }); return true; }
+    if (act === 'npctut') { U().guide(); return true; }
+    if (act === 'npcshop') { U().toast('Bu Warung: "Umpan dan joran murah di sini! Ikan hasil tangkapanmu juga kubeli."', 'good'); U().open('toko'); return true; }
     if (act === 'npcbait') {
       const M = Wd.mapInfo(Wd.cur), bt = D.BAITS.find((b) => b.isle === Wd.cur);
       U().toast((n.npc || 'Pedagang') + ': "Selamat datang di ' + M.name + '! ' + (bt ? 'Coba ' + bt.name + ' dariku, hanya ada di sini.' : 'Semoga ikanmu besar-besar!') + '"', 'good');
@@ -20505,7 +20508,7 @@ PA.Sail = (function () {
 
   const closeMenu = () => PA.Hud.closePops();
 
-  const NEAR_VERB = { toko: 'Masuk Toko', akuarium_room: 'Masuk Akuarium', gaya: 'Buka Lemari', karakter: 'Rumah Pet', skill: 'Kuil Skill', misi: 'Papan Misi', peta: 'Peta Dunia', tas: 'Statistik & Tas', aq_exit: 'Keluar', aq_tank: 'Atur Ikan Pajangan', aq_deco: 'Ganti Tema', pelabuhan: 'Naik Kapal', pulang: 'Pulang Naik Kapal' };
+  const NEAR_VERB = { toko: 'Masuk Toko', akuarium_room: 'Masuk Akuarium', gaya: 'Buka Lemari', karakter: 'Rumah Pet', skill: 'Kuil Skill', misi: 'Papan Misi', peta: 'Peta Dunia', tas: 'Statistik & Tas', aq_exit: 'Keluar', aq_tank: 'Atur Ikan Pajangan', aq_deco: 'Ganti Tema', npctut: 'Bicara: Pemandu', npcshop: 'Bicara: Bu Warung', pelabuhan: 'Naik Kapal', pulang: 'Pulang Naik Kapal' };
   function hud(force) {
     const s = S(), fs = G.fs, rod = G.rodOf(), bait = G.baitOf();
     if (force) for (const k in cache) delete cache[k];
@@ -20934,6 +20937,20 @@ PA.Sail = (function () {
       h('div', { class: 'btns' }, step ? h('button', { class: 'btn', onclick: () => tutorial(step - 1) }, 'Kembali') : h('button', { class: 'btn', onclick: () => tutorial(99) }, 'Lewati'), h('button', { class: 'btn cta', onclick: () => { PA.Audio.play('click'); tutorial(step + 1); } }, step === TUT.length - 1 ? 'Mulai!' : 'Lanjut'))));
   }
   U.tutorial = () => tutorial(0);
+  /* NPC Pemandu: daftar langkah pemula, centangnya dihitung dari progres asli pemain */
+  U.guide = function () {
+    const st = S().stats || {}, dex = Object.keys(S().dex || {}).length;
+    const L = [['Lempar kail pertamamu', st.casts >= 1, 'Tahan tombol MANCING, geser ke arah air, lalu lepas.'],
+      ['Tangkap seekor ikan', st.catches >= 1, 'Saat tanda seru muncul, tekan ANGKAT! dan tahan untuk menarik.'],
+      ['Jual ikan di Toko', st.earned > 0, 'Dekati Toko, tekan AKSI, lalu jual ikan dari tas.'],
+      ['Tangkap 5 jenis ikan', dex >= 5, 'Coba umpan dan spot berbeda supaya jenisnya beragam.'],
+      ['Beli joran yang lebih bagus', (S().rods || []).length > 1, 'Joran kuat lebih cepat menarik ikan besar.']];
+    const nx = L.find((r) => !r[1]), t = $('tut'); t.innerHTML = ''; t.hidden = false;
+    t.appendChild(h('div', { class: 'dlgbox px' }, h('h3', { style: 'margin:.1rem 0 .4rem' }, 'Pemandu: langkah pemula'),
+      ...L.map((r) => h('p', { style: 'margin:.15rem 0' }, (r[1] ? '✔ ' : '◻ ') + r[0])),
+      h('p', { style: 'margin:.5rem 0 .2rem;opacity:.85' }, nx ? 'Selanjutnya: ' + nx[2] : 'Semua langkah selesai. Coba Dungeon dari Peta Dunia!'),
+      h('div', { class: 'btns' }, h('button', { class: 'btn', onclick: () => tutorial(0) }, 'Ulangi panduan'), h('button', { class: 'btn cta', onclick: () => { t.hidden = true; } }, 'Tutup'))));
+  };
 
   /* ---------- reset / muat ulang ---------- */
   U.afterReset = function () {
