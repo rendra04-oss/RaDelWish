@@ -497,6 +497,7 @@
     const sh = { w: a.w / 2, h: a.h / 2, feetY: 31, id: k, key, hi: {} };
     ['down', 'right', 'up'].forEach((n, i) => { sh.hi[n] = fr.slice(i * 4, i * 4 + 4); sh[n] = sh.hi[n].map(lo); });
     sh.hi.left = sh.hi.right.map(flip); sh.left = sh.right.map(flip);
+    if (fr[12]) { sh.hi.blink = [fr[12]]; sh.blink = [lo(fr[12])]; } // bingkai ke-13 = mata terpejam (arah bawah)
     sh.hand = { down: [sh.w / 2 + 6, 24], up: [sh.w / 2 - 6, 24], left: [sh.w / 2 - 7, 24], right: [sh.w / 2 + 7, 24] };
     return (sheetCache[key] = sh);
   }

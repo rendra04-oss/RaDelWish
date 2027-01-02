@@ -953,7 +953,7 @@ PA.Render = (function () {
     if (tilt) ctx.rotate(tilt);
     ctx.scale(sxA, syA);
     ctx.translate(-pvX, -pvY);
-    if (sh.hi) { const hc = sh.hi[dn][fr]; ctx.drawImage(hc, Math.round(dx0 * Q) / Q, Math.round(dy0 * Q) / Q, hc.width / 2, hc.height / 2); } // avatar sprite NPC: gambar 2x lalu diperkecil, seperti NPC lain
+    if (sh.hi) { const hc = !walk && dn === 'down' && sh.hi.blink && (TT + seed * 1.7) % (3.3 + (seed * 0.53) % 1.9) < 0.14 ? sh.hi.blink[0] : sh.hi[dn][fr]; ctx.drawImage(hc, Math.round(dx0 * Q) / Q, Math.round(dy0 * Q) / Q, hc.width / 2, hc.height / 2); } // avatar sprite NPC: gambar 2x lalu diperkecil, seperti NPC lain
     else blitHD(sh[dn][fr], dx0, dy0);
     ctx.restore();
     if (cs) cosHD(cs, dx, dy, sh, dir, 1);
