@@ -472,6 +472,7 @@ pier([[46, 75], [46, 81]], 1); pier([[150, 78], [150, 85]], 1);
       bld('aq', 102, 46, 9, 8, 'Rumah Akuarium', 'akuarium_room');
       bld('salon', 82, 63, 6, 4, 'Salon & Lemari Gaya', 'gaya');
       bld('shrine', 104, 63, 5, 4, 'Kuil Skill', 'skill');
+      bld('shrine', 92, 46, 5, 4, 'Guild Petualang', 'guild');
       board('board', 90, 54, 'Papan Misi', 'misi');
       board('sign', 101, 52, 'Peta Dunia', 'peta');
       board('sign', 91, 68, 'Statistik & Tas', 'tas');

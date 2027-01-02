@@ -4,7 +4,7 @@
 (function () {
   const D = PA.D, G = PA.G, U = PA.UI, h = U.h;
   const S = () => G.state;
-  const T = 16, CW = 6, CH = 5, CELL = 5;
+  const T = 16, CW = 10, CH = 8, CELL = 5;
   const $ = (id) => document.getElementById(id);
   const snd = (n) => { try { PA.Audio.play(n); } catch (e) { /* abaikan */ } };
 
@@ -15,6 +15,14 @@
     { n: 'Takhta Wyrm', lvl: 40, keys: 3, mobs: ['basilisk', 'wisp', 'hellhound'], boss: 'wyrm', bn: 'Wyrm Purba', col: '#b070ff', hp: 520, dmg: 40, bhp: 12000, gem: 5, bgem: 350, coin: 60000, relic: 'Sisik Wyrm', rgem: 700, tint: 'rgba(20,20,90,.3)' },
   ];
   const MOB = { slime: [1, 26], dire_bat: [0.7, 46], giant_spider: [1.2, 36], wisp: [0.8, 34], hellhound: [1.3, 44], basilisk: [1.8, 26] };
+  const MOB_NAME = {
+    slime: 'Slime Lumut',
+    dire_bat: 'Kelelawar Gua',
+    giant_spider: 'Laba-laba Bayangan',
+    wisp: 'Roh Bara',
+    hellhound: 'Anjing Neraka',
+    basilisk: 'Basilisk Purba'
+  };
   const SKILLS = [
     { id: 'atk', n: 'Kekuatan', d: 'Serangan +12% per tingkat' },
     { id: 'hp', n: 'Ketahanan', d: 'Nyawa +12% per tingkat' },
@@ -27,9 +35,17 @@
   const lv = (id) => dsk()[id] | 0;
   const rodNow = () => D.RODS.find((r) => r.id === S().rod) || D.RODS[0];
   const skillName = () => ROD_SKILL[D.RODS.indexOf(rodNow()) % 4];
+  const roleNow = () => {
+    const rid = S().role || 'knight';
+    return (PA.GUILD_ROLES && PA.GUILD_ROLES[rid]) || { name: 'Knight', hp: 1, atk: 1, spd: 1, cd: 0.38, reach: 30, ranged: false, col: '#7ad8ff' };
+  };
   const heroStats = () => {
-    const s = S(), r = rodNow();
-    return { hp: Math.round((100 + s.lvl * 8 + r.p * 15) * (1 + 0.12 * lv('hp'))), atk: Math.round((10 + r.p * 7 + s.lvl) * (1 + 0.12 * lv('atk'))) };
+    const s = S(), r = rodNow(), rl = roleNow();
+    return {
+      hp: Math.round((100 + s.lvl * 8 + r.p * 15) * (1 + 0.12 * lv('hp')) * (rl.hp || 1)),
+      atk: Math.round((10 + r.p * 7 + s.lvl) * (1 + 0.12 * lv('atk')) * (rl.atk || 1)),
+      spd: Math.round(78 * (rl.spd || 1))
+    };
   };
   const learn = (id) => {
     const s = S(), k = SKILLS.find((x) => x.id === id);
@@ -40,7 +56,7 @@
   /* ---------- gambar ---------- */
   const imgs = {};
   const img = (u) => imgs[u] || (imgs[u] = Object.assign(new Image(), { src: u }));
-  const preload = () => { Object.values(PA.DGART.m).forEach((m) => img(m.u)); img(PA.DGART.tiles); };
+  const preload = () => { Object.values(PA.DGART.m).forEach((m) => img(m.u)); img(PA.DGART.tiles); if (PA.DgSfx) PA.DgSfx.preload(); if (PA.GUILD_ROLES) Object.values(PA.GUILD_ROLES).forEach((r) => { img(r.idle.u); img(r.walk.u); img(r.attack.u); }); else if (PA.DGHERO) { img(PA.DGHERO.idle.u); img(PA.DGHERO.walk.u); img(PA.DGHERO.attack.u); } };
 
   /* ---------- peta ---------- */
   function makeMaze() {
@@ -87,28 +103,42 @@
   let holding = false;
 
   const cellPos = (cx, cy) => ({ x: (cx * CELL + 3) * T, y: (cy * CELL + 3) * T });
-  function mob(type, x, y, t) {
+  function mob(type, x, y, t, bonusLv) {
     const [m, spd] = MOB[type];
-    return { type, x, y, hp: t.hp * m, max: t.hp * m, dmg: t.dmg, spd, cd: 1, wind: 0, hurt: 0, stun: 0, face: 1, t: Math.random() * 9, r: 5 };
+    const mlv = Math.max(1, t.lvl + (bonusLv | 0));
+    const scale = 1 + (mlv - t.lvl) * 0.14;
+    const maxHp = Math.round(t.hp * m * scale);
+    const dmg = Math.max(1, Math.round(t.dmg * (1 + (mlv - t.lvl) * 0.1)));
+    return {
+      type, name: MOB_NAME[type] || type, lvl: mlv,
+      x, y, hp: maxHp, max: maxHp, dmg, spd,
+      cd: 1, wind: 0, atkAnim: 0, atkAng: 0, hurt: 0, stun: 0,
+      face: 1, t: Math.random() * 9, r: 5
+    };
   }
   function newRun(i) {
     const t = TIERS[i], map = makeMaze(), hs = heroStats();
-    const cells = [];
-    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (x + y > 1) cells.push([x, y]);
-    cells.sort(() => Math.random() - 0.5);
-    const door = cells.reduce((a, c) => (c[0] + c[1] > a[0] + a[1] ? c : a), cells[0]);
+    const allCells = [];
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) allCells.push([x, y]);
+    // Acak posisi spawn setiap kali masuk dungeon
+    const start = allCells[Math.floor(Math.random() * allCells.length)];
+    const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+    const cells = allCells.filter((c) => dist(c, start) >= 2).sort(() => Math.random() - 0.5);
+    const door = cells.reduce((a, c) => (dist(c, start) > dist(a, start) ? c : a), cells[0]);
     const mobs = [];
-    for (let k = 0; k < 10 + i * 3; k++) {
+    const totalMobs = 16 + i * 4;
+    for (let k = 0; k < totalMobs; k++) {
       const c = cells[k % cells.length], p = cellPos(c[0], c[1]);
-      mobs.push(mob(t.mobs[k % t.mobs.length], p.x + (Math.random() * 20 - 10), p.y + (Math.random() * 20 - 10), t));
+      const dBonus = Math.floor(dist(c, start) * 0.65) + Math.floor(Math.random() * 4);
+      mobs.push(mob(t.mobs[k % t.mobs.length], p.x + (Math.random() * 20 - 10), p.y + (Math.random() * 20 - 10), t, dBonus));
     }
     const kind = Math.floor(Math.random() * 3), need = kind === 0 ? mobs.length : kind === 1 ? Math.ceil(mobs.length * 0.6) : 3;
     const gems = kind === 2 ? cells.filter((c) => c !== door).slice(0, 3).map((c) => cellPos(c[0], c[1])) : [];
-    const p = cellPos(0, 0);
+    const p = cellPos(start[0], start[1]);
     return { tier: i, t, map, phase: 'maze', mobs, shots: [], zones: [], texts: [], crystals: gems, door: cellPos(door[0], door[1]),
       cond: { kind, need, got: 0 }, earned: 0, seen: new Uint8Array(map.w * map.h), flow: null, flowT: 0, time: 0, boss: null, end: null,
       p: { x: p.x, y: p.y, hp: hs.hp, max: hs.hp, atk: hs.atk, fx: 1, fy: 0, cd: 0, skill: 0, inv: 0, swing: 0, walk: 0 },
-      pet: S().pet && D.PI[S().pet] ? { id: S().pet, x: p.x - 12, y: p.y, cd: 1 } : null };
+      pet: S().pet && D.PI[S().pet] ? { id: S().pet, x: p.x - 14, y: p.y + 4, cd: 1, face: 1, hop: 0, lunge: null } : null };
   }
   const condText = () => {
     const c = R.cond;
@@ -117,7 +147,7 @@
   const say = (x, y, text, col) => R.texts.push({ x, y, text, col, t: 0.8 });
   function gain(n) { const s = S(); s.gems = (s.gems | 0) + n; R.earned += n; }
 
-  function hit(e, dmg) {
+  function hit(e, dmg) { if (PA.DgSfx) PA.DgSfx.play(e.hp - dmg <= 0 ? 'death' : 'hit', 0.45);
     if (e.hp <= 0) return;
     const d = PA.Rust ? PA.Rust.dungeonDmg(dmg, 1, 0) : Math.max(1, Math.round(dmg));
     e.hp -= d; e.hurt = 0.15; say(e.x, e.y - 14, String(d), '#fff');
@@ -144,15 +174,21 @@
     if (best) { const d = bd || 1; p.fx = (best.x - p.x) / d; p.fy = (best.y - p.y) / d; }
   }
   function attack() {
-    const p = R.p;
+    const p = R.p, rl = roleNow();
     if (!R || R.end || p.cd > 0) return;
-    aim(); p.cd = 0.38; p.swing = 0.18; snd('click');
-    targets().filter((e) => inArc(e, 30)).forEach((e) => hit(e, p.atk));
+    aim(); p.cd = rl.cd || 0.38; p.swing = 0.18; if (PA.DgSfx) PA.DgSfx.play(rl.ranged ? 'magic' : 'slash', rl.ranged ? 0.42 : 0.52); else snd('click');
+    if (rl.ranged) {
+      const spd = rl.proj === 'arrow' ? 210 : 155;
+      const rad = rl.proj === 'arrow' ? 3.5 : 5.5;
+      R.shots.push({ x: p.x + p.fx * 6, y: p.y - 6 + p.fy * 6, vx: p.fx * spd, vy: p.fy * spd, dmg: p.atk, mine: true, col: rl.col || '#b88aff', r: rad, t: 1.1, done: new Set() });
+    } else {
+      targets().filter((e) => inArc(e, rl.reach || 30)).forEach((e) => hit(e, p.atk));
+    }
   }
   function skill() {
     const p = R.p;
     if (!R || R.end || p.skill > 0) return;
-    aim(); p.skill = 7 * (1 - 0.08 * lv('cd')); p.swing = 0.25; snd('unlock');
+    aim(); p.skill = 7 * (1 - 0.08 * lv('cd')); p.swing = 0.25; if (PA.DgSfx) PA.DgSfx.play(D.RODS.indexOf(rodNow()) % 4 === 3 ? 'heal' : 'magic', 0.6); else snd('unlock');
     const k = D.RODS.indexOf(rodNow()) % 4, col = rodNow().skin.acc;
     if (k === 1) { R.shots.push({ x: p.x, y: p.y - 6, vx: p.fx * 150, vy: p.fy * 150, dmg: p.atk * 2.5, mine: true, col, r: 10, t: 1.2, done: new Set() }); return; }
     const reach = [44, 0, 70, 40][k], mult = [2.2, 0, 1.8, 1.5][k];
@@ -217,8 +253,19 @@
       return;
     }
     if (e === R.boss) { e.skill -= dt; if (e.skill <= 0) { e.skill = 3.2 - R.tier * 0.25; bossSkill(e); } }
-    if (e.wind > 0) { e.wind -= dt; if (e.wind <= 0 && d < e.r + 18) hurt(e.dmg); return; }
-    if (d < e.r + 11) { if (e.cd <= 0) { e.wind = 0.4; e.cd = 1.3; } return; }
+    if (e.atkAnim > 0) e.atkAnim -= dt;
+    if (e.wind > 0) {
+      e.wind -= dt;
+      e.atkAng = Math.atan2(dy, dx);
+      e.face = dx < 0 ? -1 : 1;
+      if (e.wind <= 0) {
+        e.atkAnim = 0.24;
+        move(R.map, e, Math.cos(e.atkAng) * 7, Math.sin(e.atkAng) * 7, 4);
+        if (PA.DgSfx) PA.DgSfx.play('claw', 0.45); if (d < e.r + 20) hurt(e.dmg);
+      }
+      return;
+    }
+    if (d < e.r + 13) { if (e.cd <= 0) { e.wind = 0.42; e.atkAng = Math.atan2(dy, dx); e.cd = 1.35; } return; }
     if (d > 150 && e !== R.boss) return;
     let ax = dx / d, ay = dy / d;
     if (R.flow) { // ikuti petak yang lebih dekat ke pemain
@@ -242,22 +289,63 @@
     if (len > 0.15) {
       const n = Math.max(1, len); mx /= n; my /= n;
       p.fx = mx / (len / n); p.fy = my / (len / n); p.walk += dt;
-      move(R.map, p, mx * 78 * dt, my * 78 * dt, 5);
+      move(R.map, p, mx * (heroStats().spd || 78) * dt, my * (heroStats().spd || 78) * dt, 5);
     } else p.walk = 0;
     if (holding || key.atk) attack();
     const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T), m = R.map;
-    for (let j = Math.max(0, ty - 5); j <= Math.min(m.h - 1, ty + 5); j++) for (let i = Math.max(0, tx - 7); i <= Math.min(m.w - 1, tx + 7); i++) R.seen[j * m.w + i] = 1;
+    const rad = R.phase === 'arena' ? 25 : 4;
+    for (let j = Math.max(0, ty - rad); j <= Math.min(m.h - 1, ty + rad); j++) {
+      for (let i = Math.max(0, tx - rad); i <= Math.min(m.w - 1, tx + rad); i++) {
+        if ((i - tx) * (i - tx) + (j - ty) * (j - ty) <= rad * rad + 2) R.seen[j * m.w + i] = 1;
+      }
+    }
     R.flowT -= dt;
     if (R.flowT <= 0 || !R.flow) { R.flowT = 0.3; R.flow = flow(m, tx, ty); }
     targets().forEach((e) => { if (!R.end) enemy(e, dt); });
 
     const pet = R.pet;
     if (pet) {
-      const gx = p.x - p.fx * 16 - pet.x, gy = p.y - p.fy * 10 - pet.y;
-      pet.x += gx * Math.min(1, dt * 6); pet.y += gy * Math.min(1, dt * 6); pet.cd -= dt;
-      if (pet.cd <= 0) {
-        const e = targets().find((o) => Math.hypot(o.x - p.x, o.y - p.y) < 70);
-        if (e) { pet.cd = 1.1; pet.x = e.x - 6; pet.y = e.y; hit(e, p.atk * 0.25 * (1 + 0.25 * lv('pet'))); }
+      pet.cd -= dt;
+      if (pet.lunge) {
+        const lg = pet.lunge, e = lg.target;
+        lg.t += dt;
+        const speed = 175 * dt;
+        if (lg.phase === 'go') {
+          if (!e || e.hp <= 0 || lg.t > 0.65) { lg.phase = 'back'; }
+          else {
+            const dx = e.x - pet.x, dy = e.y - pet.y, dist = Math.hypot(dx, dy) || 1;
+            pet.face = dx < 0 ? -1 : 1;
+            pet.hop += dt * 16;
+            if (dist <= 11) {
+              hit(e, p.atk * 0.28 * (1 + 0.25 * lv('pet')));
+              say(e.x, e.y - 12, '🐾', '#ffe082');
+              lg.phase = 'back';
+            } else {
+              pet.x += (dx / dist) * Math.min(speed, dist);
+              pet.y += (dy / dist) * Math.min(speed, dist);
+            }
+          }
+        } else {
+          const txp = p.x - p.fx * 15, typ = p.y - p.fy * 10;
+          const dx = txp - pet.x, dy = typ - pet.y, dist = Math.hypot(dx, dy) || 1;
+          pet.face = dx < 0 ? -1 : 1;
+          pet.hop += dt * 12;
+          if (dist <= 6 || lg.t > 1.4) pet.lunge = null;
+          else {
+            pet.x += (dx / dist) * Math.min(speed * 0.85, dist);
+            pet.y += (dy / dist) * Math.min(speed * 0.85, dist);
+          }
+        }
+      } else {
+        const gx = p.x - p.fx * 15 - pet.x, gy = p.y - p.fy * 10 - pet.y;
+        const gd = Math.hypot(gx, gy);
+        if (gd > 1.5) { pet.face = gx < 0 ? -1 : 1; pet.hop += dt * 10; }
+        pet.x += gx * Math.min(1, dt * 6.5);
+        pet.y += gy * Math.min(1, dt * 6.5);
+        if (pet.cd <= 0) {
+          const e = targets().find((o) => o.hp > 0 && Math.hypot(o.x - p.x, o.y - p.y) < 76);
+          if (e) { pet.cd = 1.25; pet.lunge = { target: e, phase: 'go', t: 0 }; }
+        }
       }
     }
     R.shots = R.shots.filter((s) => {
@@ -303,14 +391,49 @@
       ctx.fillStyle = z.col; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 6.2832); ctx.fill();
       ctx.globalAlpha = 1; ctx.strokeStyle = z.col; ctx.lineWidth = 1; ctx.stroke();
     });
-    const list = targets().map((e) => ({ y: e.y, f: () => drawEnemy(e) }));
+    const isTileVis = (wx, wy) => {
+      if (R.phase === 'arena') return true;
+      const txi = Math.floor(wx / T), tyi = Math.floor(wy / T);
+      if (txi < 0 || tyi < 0 || txi >= m.w || tyi >= m.h) return false;
+      return !!R.seen[tyi * m.w + txi];
+    };
+    const list = targets().filter((e) => e === R.boss || isTileVis(e.x, e.y)).map((e) => ({ y: e.y, f: () => drawEnemy(e) }));
     list.push({ y: p.y, f: drawHero });
     if (R.pet) list.push({ y: R.pet.y, f: () => {
       const sh = PA.petSheet(R.pet.id);
-      ctx.drawImage((p.fx < 0 ? sh.left : sh.right)[Math.floor(R.time * 6) % 4], Math.round(R.pet.x - sh.w / 2), Math.round(R.pet.y - sh.h + 2));
+      const bounce = R.pet.lunge ? Math.abs(Math.sin(R.pet.hop)) * 4 : Math.abs(Math.sin(R.pet.hop)) * 1.4;
+      const dirArr = R.pet.face < 0 ? sh.left : sh.right;
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(Math.round(R.pet.x), Math.round(R.pet.y + 1), 5, 2.5, 0, 0, 6.2832); ctx.fill();
+      ctx.drawImage(dirArr[Math.floor(R.time * (R.pet.lunge ? 12 : 6)) % 4], Math.round(R.pet.x - sh.w / 2), Math.round(R.pet.y - sh.h + 2 - bounce));
     } });
     list.sort((a, b) => a.y - b.y).forEach((o) => o.f());
     R.shots.forEach((s) => { ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r / 2, 0, 6.2832); ctx.fill(); });
+    // Blindness / Fog-of-War: hitam pekat untuk area belum dieksplor, redup untuk area yang sudah dilewati tapi jauh
+    if (R.phase === 'maze') {
+      const ptx = p.x / T, pty = p.y / T;
+      for (let y = Math.max(0, Math.floor(camy / T)); y < Math.min(m.h, Math.ceil((camy + H) / T)); y++) {
+        for (let x = Math.max(0, Math.floor(camx / T)); x < Math.min(m.w, Math.ceil((camx + W) / T)); x++) {
+          const seen = R.seen[y * m.w + x];
+          const d = Math.hypot(x + 0.5 - ptx, y + 0.5 - pty);
+          if (!seen) {
+            ctx.fillStyle = '#05050b';
+            ctx.fillRect(x * T, y * T, T, T);
+          } else if (d > 4.2) {
+            const al = Math.min(0.62, (d - 4.2) * 0.24);
+            ctx.fillStyle = 'rgba(5,6,14,' + al.toFixed(2) + ')';
+            ctx.fillRect(x * T, y * T, T, T);
+          }
+        }
+      }
+      // Cahaya obor hangat di sekitar player
+      ctx.save();
+      const rg = ctx.createRadialGradient(p.x, p.y - 4, 8, p.x, p.y - 4, 72);
+      rg.addColorStop(0, 'rgba(255,215,130,0.14)');
+      rg.addColorStop(1, 'rgba(255,215,130,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(p.x, p.y - 4, 72, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
     ctx.font = '900 8px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 2; ctx.strokeStyle = '#000';
     R.texts.forEach((t) => { ctx.strokeText(t.text, t.x, t.y); ctx.fillStyle = t.col; ctx.fillText(t.text, t.x, t.y); });
     ctx.restore();
@@ -318,32 +441,104 @@
   }
   function drawEnemy(e) {
     const a = PA.DGART.m[e.type], sheet = img(a.u);
-    const striking = e.wind > 0 || (e.dash && e.dash.warn <= 0);
-    const fr = striking ? Math.min(5, Math.floor((1 - Math.max(0, e.wind) / 0.4) * 5)) : Math.floor(e.t * 8) % 6;
-    ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+    const striking = e.wind > 0 || e.atkAnim > 0 || (e.dash && e.dash.warn <= 0);
+    const fr = striking ? Math.min(5, Math.floor((1 - Math.max(0, e.wind) / 0.42) * 5)) : Math.floor(e.t * 8) % 6;
+    const lungeX = e.atkAnim > 0 ? Math.cos(e.atkAng || 0) * Math.sin((e.atkAnim / 0.24) * Math.PI) * 5 : (e.wind > 0 ? -Math.cos(e.atkAng || 0) * 2.5 : 0);
+    const lungeY = e.atkAnim > 0 ? Math.sin(e.atkAng || 0) * Math.sin((e.atkAnim / 0.24) * Math.PI) * 5 : (e.wind > 0 ? -Math.sin(e.atkAng || 0) * 2 : 0);
+    ctx.save(); ctx.translate(Math.round(e.x + lungeX), Math.round(e.y + lungeY));
+    // Telegraph merah saat monster ancang-ancang menyerang
+    if (e.wind > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,70,50,0.85)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(0, 1, e.r + 7, 5.5, 0, 0, 6.2832); ctx.stroke();
+      ctx.restore();
+    }
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, 1, e.r + 3, 4, 0, 0, 6.2832); ctx.fill();
     ctx.save(); if (e.face < 0) ctx.scale(-1, 1);
-    if (e.hurt > 0) ctx.globalAlpha = 0.5;
+    if (e.hurt > 0) ctx.globalAlpha = 0.55;
     ctx.drawImage(sheet, fr * a.w, striking ? a.h : 0, a.w, a.h, -a.px, -a.py, a.w, a.h);
     ctx.restore(); ctx.globalAlpha = 1;
-    if (e !== R.boss && e.hp < e.max) { ctx.fillStyle = '#300'; ctx.fillRect(-9, -a.py + 4, 18, 2); ctx.fillStyle = '#ff5040'; ctx.fillRect(-9, -a.py + 4, 18 * e.hp / e.max, 2); }
+    // Efek tebasan / cakaran monster saat menyerang
+    if (e.atkAnim > 0) {
+      ctx.save();
+      ctx.strokeStyle = '#ff6a4a';
+      ctx.lineWidth = 2.4;
+      ctx.globalAlpha = Math.min(1, e.atkAnim / 0.24);
+      const ang = e.atkAng || 0;
+      ctx.beginPath(); ctx.arc(Math.cos(ang) * 4, -5 + Math.sin(ang) * 4, e.r + 10, ang - 0.9, ang + 0.9); ctx.stroke();
+      ctx.strokeStyle = '#fff3b0';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(Math.cos(ang) * 4, -5 + Math.sin(ang) * 4, e.r + 9, ang - 0.65, ang + 0.65); ctx.stroke();
+      ctx.restore();
+    }
+    if (e !== R.boss) {
+      const topY = -a.py - 2;
+      if (e.name) {
+        ctx.font = '900 5.5px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 1.6; ctx.strokeStyle = '#000';
+        const lbl = e.name + ' Lv' + (e.lvl || 1);
+        ctx.strokeText(lbl, 0, topY - 1);
+        ctx.fillStyle = (e.lvl || 1) >= R.t.lvl + 5 ? '#ffb060' : '#ffe8a0';
+        ctx.fillText(lbl, 0, topY - 1);
+      }
+      ctx.fillStyle = '#300'; ctx.fillRect(-10, topY + 1, 20, 2.5);
+      ctx.fillStyle = '#ff5040'; ctx.fillRect(-10, topY + 1, Math.max(0, 20 * e.hp / e.max), 2.5);
+    }
     ctx.restore();
   }
   function drawHero() {
     const p = R.p, s = S(), sh = R.sheet, rod = rodNow();
     const dir = Math.abs(p.fx) > Math.abs(p.fy) ? (p.fx < 0 ? 'left' : 'right') : p.fy < 0 ? 'up' : 'down';
     const x = Math.round(p.x), y = Math.round(p.y);
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 7, 3, 0, 0, 6.2832); ctx.fill();
-    const sword = () => { // joran berubah jadi pedang, warnanya mengikuti joran
-      const base = Math.atan2(p.fy, p.fx), a = p.swing > 0 ? base - 1.4 + (1 - p.swing / 0.18) * 2.8 : base + 0.9;
+    const rl = roleNow(), H = (PA.GUILD_ROLES && rl.idle) ? { fw: 40, fh: 40, idle: rl.idle, walk: rl.walk, attack: rl.attack } : PA.DGHERO;
+    ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 8, 3.5, 0, 0, 6.2832); ctx.fill();
+    const base = Math.atan2(p.fy, p.fx);
+    const drawSlash = () => {
+      if (p.swing > 0) {
+        ctx.save();
+        ctx.strokeStyle = rod.skin.tip || '#a8f0ff';
+        ctx.globalAlpha = Math.min(1, p.swing * 4.5);
+        ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.arc(x, y - 9, 23, base - 1.3, base + 1.3); ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(x, y - 9, 22, base - 0.95, base + 0.95); ctx.stroke();
+        ctx.restore();
+      }
+    };
+    const blink = p.inv > 0 && Math.floor(R.time * 12) % 2;
+    if (H) {
+      const row = { down: 0, left: 1, right: 2, up: 3 }[dir] || 0;
+      const anim = p.swing > 0 ? H.attack : (p.walk ? H.walk : H.idle);
+      const fr = p.swing > 0
+        ? Math.min(anim.n - 1, Math.floor((1 - Math.max(0, p.swing) / 0.18) * anim.n))
+        : Math.floor((p.walk ? p.walk * 10 : R.time * 5)) % anim.n;
+      const sheet = img(anim.u);
+      const dw = 40, dh = 40; // crisp RPG Knight scaled neatly to dungeon tiles
+      if (!blink && sheet.complete && sheet.naturalWidth) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(sheet, fr * H.fw, row * H.fh, H.fw, H.fh, x - dw / 2, y - dh + 10, dw, dh);
+        ctx.imageSmoothingEnabled = false;
+        ctx.restore();
+      }
+      drawSlash();
+      ctx.fillStyle = '#fff'; ctx.font = '900 6px sans-serif'; ctx.textAlign = 'center';
+      ctx.lineWidth = 1.6; ctx.strokeStyle = '#000';
+      ctx.strokeText(s.name, x, y - 28); ctx.fillText(s.name, x, y - 28);
+      return;
+    }
+    const sword = () => {
+      const a = p.swing > 0 ? base - 1.4 + (1 - p.swing / 0.18) * 2.8 : base + 0.9;
       ctx.save(); ctx.translate(x + Math.cos(base) * 5, y - 9 + Math.sin(base) * 3); ctx.rotate(a);
       ctx.fillStyle = rod.skin.reel; ctx.fillRect(0, -1, 4, 2); ctx.fillRect(3, -4, 2, 8);
       ctx.fillStyle = rod.skin.acc; ctx.fillRect(5, -2, 13, 4); ctx.fillStyle = rod.skin.tip; ctx.fillRect(5, -1, 14, 1);
       ctx.restore();
-      if (p.swing > 0) { ctx.strokeStyle = rod.skin.tip; ctx.globalAlpha = p.swing * 4; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - 9, 22, base - 1.3, base + 1.3); ctx.stroke(); ctx.globalAlpha = 1; }
+      drawSlash();
     };
     if (dir === 'up') sword();
-    if (!(p.inv > 0 && Math.floor(R.time * 12) % 2)) ctx.drawImage(sh[dir][p.walk ? Math.floor(p.walk * 8) % 4 : 0], x - Math.round(sh.w / 2), y - sh.feetY);
+    if (!blink) ctx.drawImage(sh[dir][p.walk ? Math.floor(p.walk * 8) % 4 : 0], x - Math.round(sh.w / 2), y - sh.feetY);
     if (dir !== 'up') sword();
     ctx.fillStyle = '#fff'; ctx.font = '900 6px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s.name, x, y - sh.feetY - 1);
   }

@@ -340,31 +340,87 @@
     else { draw1(-1, -4); draw1(1, 4); }
     if (W.halo) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,240,170,.12)'; g.beginPath(); g.ellipse(cx, cy + 6, 20, 16, 0, 0, 6.2832); g.fill(); g.restore(); }
   }
-  function drawAura(g, id, gx, gy, t) { if (C.ext.aura[id]) return C.ext.aura[id](g, id, gx, gy, t); // aura tebal: cincin berpendar (pita), partikel besar, efek khas per jenis
-    const n = 30, spin = t * (id === 'petir' ? 5 : 2);
-    const col = { sakura: ['#ffb0cc', '#ff7aa8'], air: ['#a8e8ff', '#4ab8f0'], petir: ['#fff27a', '#ffffff'], galaksi: ['#c8b8ff', '#7a58e8'], pelangi: null, hampa: ['#ff3b4e', '#5a2a9a'], au_daun: ['#b8f070', '#3aa848'], au_salju: ['#ffffff', '#8ad0ff'], au_emas: ['#fff2a0', '#e8a818'] }[id];
-    const base = col ? col[1] : '#ffffff', rim = col ? col[0] : '#ffffff';
-    g.save(); g.globalCompositeOperation = 'lighter';
-    const gr = g.createRadialGradient(gx, gy, 1, gx, gy, 20); gr.addColorStop(0, base + '88'); gr.addColorStop(0.6, base + '44'); gr.addColorStop(1, base + '00'); g.fillStyle = gr; g.beginPath(); g.ellipse(gx, gy, 20, 9, 0, 0, 6.2832); g.fill();
-    // pita cincin (tebal) + garis terang tipis di tepi luar
-    const band = (rx, ry, w, c, al) => { g.globalAlpha = al; g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(gx, gy, rx, ry, 0, 0, 6.2832); g.stroke(); };
-    if (id === 'pelangi') { const hue = (t * 90) % 360; band(12, 5, 3.4, 'hsl(' + hue + ',95%,60%)', 0.55); band(12.5, 5.3, 1.4, 'hsl(' + ((hue + 80) % 360) + ',100%,75%)', 0.8); band(9, 3.7, 1.6, 'hsl(' + ((hue + 200) % 360) + ',95%,65%)', 0.55); }
-    else { band(12, 5, 3.4, base, 0.5); band(12.6, 5.3, 1.3, rim, 0.8); band(8.6, 3.5, 1.4, base, 0.4); }
-    g.restore();
-    g.globalCompositeOperation = 'source-over';
-    if (id === 'air') { for (let k = 0; k < 2; k++) { const q = (t * 0.6 + k * 0.5) % 1; g.save(); g.globalAlpha = (1 - q) * 0.8; g.strokeStyle = '#e8fbff'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(gx, gy, 5 + q * 16, 2 + q * 6.5, 0, 0, 6.2832); g.stroke(); g.restore(); } }
-    for (let i = 0; i < n; i++) {
-      const a = spin + i * (6.2832 / n), rx = 12 + (id === 'air' ? Math.sin(t * 3 + i) * 1.4 : 0), x = gx + Math.cos(a) * rx, y = gy + Math.sin(a) * rx * 0.42;
-      const c = id === 'pelangi' ? 'hsl(' + ((i * 12 + t * 90) % 360 | 0) + ',95%,62%)' : (i % 3 === 0 ? col[1] : col[0]);
-      if (id === 'petir') { if ((i + Math.floor(t * 12)) % 3 === 0) { px(g, x - 1, y - 3, 2, 5, c); px(g, x + 1, y - 1, 2, 2, '#fff'); px(g, x - 2, y + 1, 2, 2, c); } continue; }
-      px(g, x - 1, y - 1, i % 2 ? 3 : 2, 2, c);
-      if (i % 5 === 0) px(g, x, y - 3 - Math.round(Math.sin(t * 3 + i) * 1.5), 2, 2, rim); // percik naik
-      if (id === 'galaksi' && Math.sin(t * 4 + i) > 0.5) star(g, x, y - 3, '#fff');
-      if (id === 'hampa' && i % 3 === 0) { px(g, gx + Math.cos(a * -1.5) * 6 - 1, gy + Math.sin(a * -1.5) * 2.4 - 1, 2, 2, '#ff3b4e'); px(g, x - 1, y - 4 - (i % 4), 1, 3, '#5a2a9a'); }
+  function drawAura(g, id, gx, gy, t) {
+    if (C.ext.aura[id]) return C.ext.aura[id](g, id, gx, gy, t);
+    const col = {
+      sakura: ['#ffd0e4', '#ff6aa2'],
+      air: ['#c0f2ff', '#3aa8f0'],
+      petir: ['#fff58a', '#ffd020'],
+      galaksi: ['#dcc8ff', '#6a48e8'],
+      pelangi: null,
+      hampa: ['#ff4860', '#5a1e90'],
+      au_daun: ['#c8ff80', '#2ea840'],
+      au_salju: ['#ffffff', '#7ad0ff'],
+      au_emas: ['#fff4b0', '#e8a210']
+    }[id];
+    const hue = (t * 95) % 360;
+    const rim = col ? col[0] : 'hsl(' + ((hue + 60) % 360 | 0) + ',100%,78%)';
+    const base = col ? col[1] : 'hsl(' + (hue | 0) + ',95%,58%)';
+    const cy = gy - 14; // pusat badan penuh (kaki -> kepala)
+    const pulse = 0.5 + 0.5 * Math.sin(t * 4.2);
+
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    // Selubung cahaya vertikal membungkus seluruh badan (bukan cincin lantai)
+    const rg = g.createRadialGradient(gx, cy, 2, gx, cy, 20);
+    if (id === 'pelangi') {
+      rg.addColorStop(0, 'hsla(' + (hue | 0) + ',95%,68%,0.55)');
+      rg.addColorStop(0.55, 'hsla(' + ((hue + 120) % 360 | 0) + ',95%,58%,0.28)');
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+    } else {
+      rg.addColorStop(0, base + '7a');
+      rg.addColorStop(0.55, base + '33');
+      rg.addColorStop(1, base + '00');
     }
-    if (id === 'petir') { const f = Math.floor(t * 9) % 4; for (let k = 0; k < 3; k++) { const a0 = (f + k * 2.1) * 1.3, x0 = gx + Math.cos(a0) * 10, y0 = gy + Math.sin(a0) * 4; g.strokeStyle = '#fffbd0'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, y0 - 9); g.lineTo(x0 + 2, y0 - 5); g.lineTo(x0 - 1, y0 - 4); g.lineTo(x0 + 1, y0 + 1); g.stroke(); } }
-    if (id === 'sakura') { for (let i = 0; i < 5; i++) { const q = (t * 0.7 + i / 5) % 1; const x = gx + Math.sin(t + i * 2.1) * 10, y = gy - 16 + q * 16; px(g, x - 1, y, 3, 2, '#ffc0d8'); px(g, x, y + 1, 2, 1, '#ff8ab0'); } }
-    if (id === 'hampa') { g.fillStyle = 'rgba(30,8,40,.5)'; g.beginPath(); g.ellipse(gx, gy, 10, 4, 0, 0, 6.2832); g.fill(); }
+    g.fillStyle = rg;
+    g.beginPath();
+    g.ellipse(gx, cy, 13.5 + pulse * 1.8, 19.5 + pulse * 2.2, 0, 0, 6.2832);
+    g.fill();
+
+    // Lapisan inti tipis di bahu & dada
+    g.globalAlpha = 0.34 + 0.16 * pulse;
+    g.strokeStyle = rim;
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.ellipse(gx, cy - 1, 10.5 + pulse * 1.2, 16.5 + pulse * 1.4, 0, 0, 6.2832);
+    g.stroke();
+    g.restore();
+
+    // Partikel energi mengalir naik menyelubungi seluruh badan
+    g.save();
+    const count = id === 'hampa' || id === 'galaksi' ? 12 : 9;
+    for (let i = 0; i < count; i++) {
+      const speed = id === 'petir' ? 1.8 : 0.72 + (i % 3) * 0.18;
+      const q = (t * speed + i / count) % 1;
+      const side = Math.sin(t * 2.8 + i * 2.1);
+      const x = gx + side * (8 + (i % 3) * 2.4);
+      const y = gy - 1 - q * 31;
+      const al = Math.min(1, Math.sin(q * Math.PI) * 1.35);
+      const pc = id === 'pelangi' ? 'hsl(' + ((i * 35 + t * 110) % 360 | 0) + ',100%,70%)' : (i % 2 ? rim : base);
+      g.globalAlpha = al;
+      if (id === 'petir') {
+        if ((i + Math.floor(t * 10)) % 2 === 0) {
+          g.strokeStyle = '#fffbd0'; g.lineWidth = 1.4;
+          g.beginPath(); g.moveTo(x - 1, y - 4); g.lineTo(x + 2, y - 1); g.lineTo(x - 1, y + 1); g.lineTo(x + 1, y + 4); g.stroke();
+        }
+      } else if (id === 'galaksi' && i % 2 === 0) {
+        star(g, x, y, i % 4 === 0 ? '#ffffff' : rim);
+      } else if (id === 'sakura' || id === 'au_daun') {
+        px(g, x - 1, y, 3, 2, pc);
+        px(g, x, y + 1, 2, 1, rim);
+      } else if (id === 'air' || id === 'au_salju') {
+        px(g, x - 1, y - 1, 2, 2, pc);
+        px(g, x, y - 1, 1, 1, '#ffffff');
+      } else {
+        px(g, x - 1, y - 1, 2, 3, pc);
+      }
+    }
+    if (id === 'hampa') {
+      g.globalAlpha = 0.28 + 0.14 * pulse;
+      g.fillStyle = '#24083a';
+      g.beginPath(); g.ellipse(gx, cy, 9.5, 14.5, 0, 0, 6.2832); g.fill();
+    }
+    g.restore();
   }
   /* fase 0 = di belakang karakter (aura, punggung bila tak menghadap atas); fase 1 = di depan (topi, punggung saat menghadap atas) */
   C.draw = function (g, cs, dx, dy, sh, dir, t, phase, only) {

@@ -773,13 +773,12 @@ PA.Render = (function () {
   }
   /* ikan yang dipegang / dipratinjau di atas kepala; mengembalikan tingginya */
   /* panjang ikan (piksel dunia) menurut BERAT; tingkat Giant+ menurut pulau (1 pulau ≈ 480 px) */
-  const KGT = [[0.01, 7], [0.1, 10], [1, 15], [10, 24], [100, 38], [1000, 56]], ISL = 480;
+  const RAR_LEN = [30, 35, 40, 46, 52, 58, 65, 72, 80, 88], ISL = 480;
   function fishLen(item) {
+    const f = item && D.FI ? D.FI[item.id] : null;
+    const ri = f ? Math.max(0, Math.min(RAR_LEN.length - 1, f.ri | 0)) : 0;
     const kg = Math.max(0.01, item.kg || 0.01);
-    let L;
-    if (kg <= KGT[0][0]) L = KGT[0][1];
-    else if (kg >= KGT[KGT.length - 1][0]) L = KGT[KGT.length - 1][1] * (1 + Math.log10(kg / 1000) * 0.5);
-    else { let i = 1; while (kg > KGT[i][0]) i++; const a = KGT[i - 1], b = KGT[i], k = Math.log(kg / a[0]) / Math.log(b[0] / a[0]); L = a[1] + (b[1] - a[1]) * k; }
+    let L = RAR_LEN[ri] + Math.min(18, Math.log10(1 + kg) * 6);
     const z = item.size && D.MI[item.size];
     if (z && z.isl) L = Math.max(L, z.isl * ISL);
     return L;
@@ -805,18 +804,22 @@ PA.Render = (function () {
     const it = hold.item, f = D.FI[it.id]; if (!f) return 0;
     const spr = PA.fishSprite(f, it.mut || null);
     const sc = fishLen(it) / Math.max(spr.w, spr.h), hw = spr.w * sc, hh = spr.h * sc;
-    const bob = Math.sin(TT * 3 + (x % 7)) * 1.4, cx = Math.round(x - cam.x), cy = Math.round(y - cam.y - sh.feetY - Math.min(hh / 2 + 4, 64) + bob);
+    const bob = Math.sin(TT * 3 + (x % 7)) * 1.4, cx = Math.round(x - cam.x);
+    const drawH = Math.min(hh, 96);
+    const baseLift = 52; // selalu di atas baris nick + title (top = y - 36)
+    const cy = Math.round(y - cam.y - baseLift - drawH / 2 + bob);
     const mut = it.mut && D.MI[it.mut] ? D.MI[it.mut] : null, col = mut ? mut.col : D.RAR[f.ri].color;
-    if (mut || f.ri >= 4) { const gr = Math.round(Math.max(hw, hh) * 0.9 + 6); ctx.globalAlpha = hold.held ? 0.38 : 0.3; ctx.drawImage(glow(col, gr), cx - gr, cy - gr); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    if (mut || f.ri >= 3) { const gr = Math.min(82, Math.round(Math.max(hw, drawH) * 0.72 + 6)); ctx.globalAlpha = hold.held ? 0.36 : 0.28; ctx.drawImage(glow(col, gr), cx - gr, cy - gr); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     if (hold.held !== false) {
-      const bx = Math.round(x - cam.x), shy = Math.round(y - cam.y - sh.feetY) + 22, reach = Math.min(Math.max(hw * 0.32, 6), 11), hy2 = Math.max(shy - 11, cy + Math.min(hh * 0.25, 6)) + Math.sin(TT * 3 + 1) * 0.5;
+      const bx = Math.round(x - cam.x), shy = Math.round(y - cam.y - sh.feetY) + 22, reach = Math.min(Math.max(hw * 0.26, 7), 12), hy2 = Math.max(shy - 14, shy - 18) + Math.sin(TT * 3 + 1) * 0.5;
       drawArm(bx - 7, shy, bx - reach, hy2, -5, '#e9eef5'); drawArm(bx + 7, shy, bx + reach, hy2, 5, '#e9eef5');
     }
     const fr = spr.frames[Math.floor(TT * 14) % spr.frames.length];
-    ctx.save(); ctx.globalAlpha = 1; ctx.translate(cx, cy); ctx.rotate(Math.sin(TT * 2.2) * 0.07); ctx.scale(sc, sc); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(fishHD(fr), -spr.w / 2, -spr.h / 2, spr.w, spr.h); ctx.imageSmoothingEnabled = false; ctx.restore(); ctx.globalAlpha = 1;
-    if (PARTS() && Math.random() < 0.12) FX.spark(x + (Math.random() - 0.5) * Math.min(hw, 60), y - sh.feetY - Math.min(hh / 2 + 4, 64));
-    HOLDS.set(key, { h: Math.min(Math.round(hh) + 5, 70), label, col: D.RAR[f.ri].color });
-    return Math.min(Math.round(hh) + 5, 70);
+    ctx.save(); ctx.globalAlpha = 1; ctx.translate(cx, cy); ctx.rotate(Math.sin(TT * 2.2) * 0.06); ctx.scale(sc, sc); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(fishHD(fr), -spr.w / 2, -spr.h / 2, spr.w, spr.h); ctx.imageSmoothingEnabled = false; ctx.restore(); ctx.globalAlpha = 1;
+    if (PARTS() && Math.random() < 0.14) FX.spark(x + (Math.random() - 0.5) * Math.min(hw, 74), y - baseLift - drawH / 2);
+    const topY = y - baseLift - drawH - 8;
+    HOLDS.set(key, { h: Math.round(drawH) + 8, topY, label, col: D.RAR[f.ri].color });
+    return Math.round(drawH) + 8;
   }
   /* ---------- sprite HD: perhalus tepi piksel (EPX) lalu gambar pada resolusi layar ---------- */
   let hdMap = new WeakMap();
@@ -953,7 +956,7 @@ PA.Render = (function () {
     if (tilt) ctx.rotate(tilt);
     ctx.scale(sxA, syA);
     ctx.translate(-pvX, -pvY);
-    if (sh.hi) { const hc = !walk && dn === 'down' && sh.hi.blink && (TT + seed * 1.7) % (3.3 + (seed * 0.53) % 1.9) < 0.14 ? sh.hi.blink[0] : sh.hi[dn][fr]; ctx.drawImage(hc, Math.round(dx0 * Q) / Q, Math.round(dy0 * Q) / Q, hc.width / 2, hc.height / 2); } // avatar sprite NPC: gambar 2x lalu diperkecil, seperti NPC lain
+    if (sh.hi) { const hc = sh.hi[dn][fr]; ctx.drawImage(hc, Math.round(dx0 * Q) / Q, Math.round(dy0 * Q) / Q, hc.width / 2, hc.height / 2); } // avatar sprite NPC: gambar 2x lalu diperkecil, seperti NPC lain
     else blitHD(sh[dn][fr], dx0, dy0);
     ctx.restore();
     if (cs) cosHD(cs, dx, dy, sh, dir, 1);
@@ -967,7 +970,7 @@ PA.Render = (function () {
   }
   function drawPet(id, p, x, y) {
     const sh = PA.petSheet(id), fr = p.moving ? Math.floor(p.wt * 8) % 4 : (Math.floor(p.wt * 2) % 2) * (sh.floats ? 1 : 0);
-    const img = sh.hiR ? (p.dir === 2 ? sh.hiL : sh.hiR)[p.moving ? Math.floor(p.wt * 12) % sh.nw : sh.nw + Math.floor(p.wt * 5) % sh.ni] : (p.dir === 2 ? sh.left : sh.right)[fr]; // pet hewan: bingkai animasi resolusi penuh
+    const img = (p.dir === 2 ? sh.left : sh.right)[fr];
     const pWave = Math.sin(TT * (p.moving ? 10 : 3.2) + x * 0.05);
     const hover = sh.floats ? Math.sin(TT * 3) * 1.7 - 3 : (p.moving ? -Math.abs(pWave) * 1.6 : pWave * 0.35);
     const pSy = sh.floats ? 1 : (1 + (p.moving ? -Math.abs(pWave) * 0.04 : pWave * 0.025));
@@ -977,7 +980,7 @@ PA.Render = (function () {
     ctx.save();
     ctx.translate(px, py + hover);
     ctx.scale(pSx, pSy);
-    if (sh.hiR) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, Math.round(-sh.w / 2 * Q) / Q, Math.round((-sh.h + 3) * Q) / Q, sh.w, sh.h); ctx.imageSmoothingEnabled = false; } else blitHD(img, -sh.w / 2, -sh.h + 3);
+    blitHD(img, -sh.w / 2, -sh.h + 3);
     ctx.restore();
   }
 
@@ -1103,7 +1106,7 @@ PA.Render = (function () {
     const ra = rodAngle(P, fs, rod);
     const len = 23 + Math.min(8, rod.p);
     const tip = PA.drawRod(ctx, rod, hxp, hyp, ra.ang, ra.bend, TT, len, null);
-    if (hdOn && P.dir !== 1) PA.RodHD.queue('me', rod, tip.pts, fs.st !== 'idle', fs.st === 'reel');
+    if (hdOn) PA.RodHD.queue('me', rod, tip.pts, fs.st !== 'idle', fs.st === 'reel');
     FS.tip = tip; FS.hand = [hxp, hyp]; ROD_HAND = [hxp, hyp];
   }
 
@@ -1881,9 +1884,10 @@ PA.Render = (function () {
     }
     let ey = top - 16;
     if (hd) {
-      const t = tag('h' + key, hd.label, x, top - 15, 'hold', 0);
+      const hy = typeof hd.topY === 'number' ? Math.min(top - 16, hd.topY) : (top - 15);
+      const t = tag('h' + key, hd.label, x, hy, 'hold', 0);
       if (t) t.el.style.setProperty('--rc', hd.col);
-      ey -= 16;
+      ey = hy - 16;
     }
     const sid = key === 'me' ? PA.Net && PA.Net.uid : key.slice(1), say = M && M.saidOf && sid ? M.saidOf(sid) : '';
     if (say) { tag('b' + key, say, x, ey, 'bub', 0); ey -= 26; }

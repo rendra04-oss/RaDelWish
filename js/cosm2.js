@@ -331,8 +331,9 @@
   const A = C.ext.aura;
   function glow(g, gx, gy, col, rx, ry, a) {
     g.save(); g.globalCompositeOperation = 'lighter';
-    const gr = g.createRadialGradient(gx, gy, 1, gx, gy, rx); gr.addColorStop(0, col + (a || '55')); gr.addColorStop(1, col + '00');
-    g.fillStyle = gr; g.beginPath(); g.ellipse(gx, gy, rx, ry, 0, 0, 6.2832); g.fill(); g.restore();
+    const cy = gy - 14, rX = Math.max(12, rx * 0.72), rY = Math.max(17, ry * 2.1);
+    const gr = g.createRadialGradient(gx, cy, 2, gx, cy, rY); gr.addColorStop(0, col + (a || '55')); gr.addColorStop(1, col + '00');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(gx, cy, rX, rY, 0, 0, 6.2832); g.fill(); g.restore();
   }
   const heartCv = {};
   function heart(g, x, y, col, big) {

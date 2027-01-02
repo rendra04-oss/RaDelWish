@@ -95,13 +95,13 @@
     const view = mountView(cv, previewSrc, () => viewDir);
     const turn = (k) => { viewDir = DIRS[(DIRS.indexOf(viewDir) + k + 4) % 4]; view.redraw(); PA.Audio.play('click'); };
     cv.onclick = () => turn(1);
+    const tiEl = h('div', { class: 'lmtitle' }, C.titleEl(D.STI[s.title] ? s.title : 'pemula', true));
     return h('div', { class: 'lmv' },
-      h('div', { class: 'lmstage' }, cv,
+      h('div', { class: 'lmstage' }, tiEl, cv,
         h('button', { class: 'lmturn l', 'aria-label': 'Putar ke kiri', onclick: () => turn(-1) }, '‹'),
         h('button', { class: 'lmturn r', 'aria-label': 'Putar ke kanan', onclick: () => turn(1) }, '›')),
       h('div', { class: 'lminfo' },
         h('div', { class: 'lmnm' }, h('b', null, s.name || 'Pemancing'), ' ', h('span', { class: 'tag' }, 'Lv ' + s.lvl)),
-        C.titleEl(D.STI[s.title] ? s.title : 'pemula', true),
         h('p', { class: 'lmbonus' }, nz.length ? C.bonusText(Object.fromEntries(nz)) : 'Belum ada bonus gaya')),
       h('div', { class: 'lmbtns' },
         h('button', { class: 'btn sm', onclick: () => { tryOn = {}; G.cosRandom(); PA.Audio.play('unlock'); U().refresh(); } }, 'Acak'),

@@ -89,7 +89,7 @@ PA.Play = (function () {
     if (!Play.near) doorLatch = null;
     else if (doorCd <= 0 && !Play.fade && !Play.sail && G.fs.st === 'idle' && !P.fly && doorLatch !== Play.near.id) {
       const n = Play.near, a = n.act;
-      const isDoor = a === 'akuarium_room' || a === 'aq_exit' || a === 'int_exit' || (PA.Interior && PA.Interior.has(a));
+      const isDoor = a === 'akuarium_room' || a === 'aq_exit' || a === 'int_exit' || a === 'guild' || (PA.Interior && PA.Interior.has(a));
       if (isDoor && Math.hypot(P.x - n.x, P.y - n.y) <= Math.max(11, (n.r || 16) - 2)) {
         doorLatch = n.id; doorCd = 0.9;
         Play.interact();
@@ -210,6 +210,7 @@ PA.Play = (function () {
     if (act === 'aq_deco') { if (vz) U().toast('Konsol milik ' + vz.n, ''); else U().open('akuarium', { sub: 'tema' }); return true; }
     if (act === 'aq_npc') { U().toast('Penjaga Akuarium: "Rawat ikanmu di kolam & ganti tema lewat Konsol!"', 'good'); return true; }
     if (act === 'npctut') { U().guide(); return true; }
+    if (act === 'guild') { if (PA.Guild && PA.Guild.open) PA.Guild.open(); return true; }
     if (act === 'npcshop') { U().toast('Bu Warung: "Umpan dan joran murah di sini! Ikan hasil tangkapanmu juga kubeli."', 'good'); U().open('toko'); return true; }
     if (act === 'npcbait') {
       const M = Wd.mapInfo(Wd.cur), bt = D.BAITS.find((b) => b.isle === Wd.cur);
