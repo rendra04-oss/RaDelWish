@@ -3284,3 +3284,39 @@ input.vx-in:disabled { opacity: .45; }
 @media (max-width: 900px) and (orientation: portrait) {
   #rot-hint { display: flex; }
 }
+
+/* === v4.25.4: Title Preview di atas avatar dalam .lmstage === */
+.lmstage .lmtitle {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  max-width: calc(100% - 10px);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.lmstage .lmtitle .tbadge,
+.lmstage .lmtitle .ti,
+.lmstage .lmtitle .nti,
+.lmstage .lmtitle [class*="tr"] {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  font-size: clamp(.5rem, 1.45vw, .64rem) !important;
+  padding: .12rem .38rem !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  line-height: 1.15 !important;
+}
+.lmstage .lmtitle .tbadge i,
+.lmstage .lmtitle .nti i {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

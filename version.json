@@ -1,1 +1,6 @@
-{ "build": 124, "name": "4.25.4", "file": "dist/radelwish-mania.html", "notes": "15 pet hewan baru beranimasi (Wild Animals, Free Animal Pack)" }
+{
+  "build": 129,
+  "name": "4.26.2",
+  "file": "dist/radelwish-mania.html",
+  "notes": "Merge (14) 15 pet baru + Rod HD + Fish rarity size + Aura full-body + Lemari title + Dungeon fog/level/anim + Craftpix + Guild 5 role + RPG SFX + PixelHUDUI"
+}
