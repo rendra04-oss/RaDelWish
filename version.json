@@ -1,6 +1,6 @@
 {
-  "build": 105,
-  "name": "4.23.0",
+  "build": 106,
+  "name": "4.23.1",
   "file": "dist/radelwish-mania.html",
-  "notes": "Merge di atas RaDelWish (12) (avatar NPC tetap utuh) + Title beranimasi bersayap/beremblem GPU-only + Toko Accordion & 5 Banner Gacha pixel-art + Tag VIP dengan benefit penuh (+30% Koin, +25% XP, +20% Luck, +10 Slot Tas)"
+  "notes": "Sinkronisasi penuh 8 model Notifikasi Global (Naga Giok, Koi Lampion, Kapten Harta Karun, Sapphire, Inferno, Neon Cyber, Cosmic Prism, Royal Greatest) di Pengaturan -> Notifikasi Global + CSS animasi GPU-only"
 }

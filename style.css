@@ -3063,3 +3063,122 @@ input.vx-in:disabled { opacity: .45; }
   border-color: #ffe27a;
   color: #fff6c9;
 }
+
+/* === v4.23.1 Global Catch Banner (8 Model Beranimasi) === */
+@keyframes fbmEnter {
+  0% { opacity: 0; transform: translateY(-18px) scale(.88); }
+  14% { opacity: 1; transform: translateY(3px) scale(1.03); }
+  22% { opacity: 1; transform: translateY(0) scale(1); }
+  88% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-12px) scale(.94); }
+}
+@keyframes fbmSheen {
+  0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
+  15% { opacity: .45; }
+  45% { transform: translateX(300%) skewX(-18deg); opacity: 0; }
+  100% { transform: translateX(300%) skewX(-18deg); opacity: 0; }
+}
+@keyframes fbmOrnL {
+  0%, 100% { transform: rotate(-6deg) translateY(0); }
+  50% { transform: rotate(6deg) translateY(-3px); }
+}
+@keyframes fbmOrnR {
+  0%, 100% { transform: rotate(6deg) translateY(0); }
+  50% { transform: rotate(-6deg) translateY(-3px); }
+}
+@keyframes fbmFishBob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-3px) rotate(3deg); }
+}
+@keyframes fbmOddsBeat {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+.annbox.fishban.fbm {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding: .34rem .72rem;
+  border-radius: 999px;
+  border: 2.5px solid var(--fb-bd, #ffe27a);
+  outline: 2px solid var(--fb-out, rgba(0,0,0,.55));
+  background: var(--fb-bg, linear-gradient(90deg, #0b4a4a, #0e6f63 50%, #0a3c3c));
+  color: #fff;
+  overflow: visible;
+  box-shadow: 0 6px 18px rgba(0,0,0,.42);
+  will-change: transform, opacity;
+  animation: fbmEnter 4.8s cubic-bezier(.22,1,.36,1) both;
+}
+.annbox.fishban.fbm::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+  width: 36%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: fbmSheen 3.2s ease-in-out infinite;
+}
+.fbm .fb-orn {
+  font-size: 1.55rem;
+  line-height: 1;
+  flex-shrink: 0;
+  will-change: transform;
+}
+.fbm .fb-ol { animation: fbmOrnL 2.1s ease-in-out infinite; margin-left: -.55rem; }
+.fbm .fb-or { animation: fbmOrnR 2.1s ease-in-out infinite; margin-right: -.55rem; }
+.fbm .fb-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: .42rem;
+}
+.fbm .fb-av {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 50%;
+  background: #fff8e8;
+  color: #2b2116;
+  font-weight: 900;
+  font-size: .92rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--fb-bd, #ffe27a);
+  flex-shrink: 0;
+}
+.fbm .fb-who {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  font-size: .82rem;
+  color: #fff;
+  white-space: nowrap;
+}
+.fbm .fb-fish, .fbm img {
+  will-change: transform;
+  animation: fbmFishBob 2.2s ease-in-out infinite;
+}
+.fbm .fb-odds {
+  padding: .08rem .42rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--fb-bd, #ffe27a);
+  background: rgba(10, 14, 28, .72);
+  font-size: .62rem;
+  font-weight: 900;
+  will-change: transform;
+  animation: fbmOddsBeat 1.8s ease-in-out infinite;
+}
+
+/* 8 Distinct Color Themes */
+.fbm-naga     { --fb-bg: linear-gradient(90deg, #07443e, #0e7a62 52%, #083d37); --fb-bd: #ffd85a; --fb-out: #0b6e4f; }
+.fbm-lampion  { --fb-bg: linear-gradient(90deg, #5e0d1a, #8e1925 52%, #4a0a14); --fb-bd: #ffcc5c; --fb-out: #ff6a2b; }
+.fbm-kapten   { --fb-bg: linear-gradient(90deg, #3c220a, #6b3d12 52%, #2e1806); --fb-bd: #f7c948; --fb-out: #a05e12; }
+.fbm-sapphire { --fb-bg: linear-gradient(90deg, #0b2d6b, #1458a8 52%, #0a2457); --fb-bd: #80e5ff; --fb-out: #2e88ff; }
+.fbm-inferno  { --fb-bg: linear-gradient(90deg, #5c1306, #b82c0e 52%, #470d04); --fb-bd: #ffb74d; --fb-out: #ff5722; }
+.fbm-neon     { --fb-bg: linear-gradient(90deg, #0f1738, #2b145c 52%, #0b2e47); --fb-bd: #4ef2ff; --fb-out: #e040fb; }
+.fbm-prism    { --fb-bg: linear-gradient(90deg, #1d144a, #0e586e 50%, #56185e); --fb-bd: #a6f6ff; --fb-out: #c084fc; }
+.fbm-royal    { --fb-bg: linear-gradient(90deg, #2b1647, #6b4108 50%, #1c1033); --fb-bd: #ffe27a; --fb-out: #d49f1a; }
