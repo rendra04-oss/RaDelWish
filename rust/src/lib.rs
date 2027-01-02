@@ -353,11 +353,16 @@ mod tests {
     }
 }
 
-// ---- Tambahan ABI Hybrid JS <-> Rust (v4.21.6) ----
+// ---- Rust Tahap 1: Core Anti-Tamper Math & Economy (ABI v4, v4.24.4) ----
 static mut SCRATCH: [u8; 4096] = [0; 4096];
 
+#[inline]
+fn round_js(x: f64) -> i32 {
+    (x + 0.5).floor() as i32
+}
+
 #[no_mangle]
-pub extern "C" fn rw_abi_version() -> u32 { 2 }
+pub extern "C" fn rw_abi_version() -> u32 { 4 }
 
 #[no_mangle]
 pub extern "C" fn rw_alloc(len: usize) -> *mut u8 {
@@ -378,4 +383,125 @@ pub extern "C" fn rw_hash_fnv(ptr: *const u8, len: usize) -> u32 {
         i += 1;
     }
     h
+}
+
+#[no_mangle]
+pub extern "C" fn rw_save_checksum(ptr: *const u8, len: usize) -> u32 {
+    if ptr.is_null() { return 0; }
+    let bytes = unsafe { core::slice::from_raw_parts(ptr, len) };
+    let mut h: u32 = 0x811c9dc5 ^ 0x52574d34; // salt "RWM4"
+    let mut i = 0;
+    while i < bytes.len() {
+        h ^= bytes[i] as u32;
+        h = h.wrapping_mul(0x01000193);
+        h = h.rotate_left(5);
+        i += 1;
+    }
+    h ^= h >> 16;
+    h = h.wrapping_mul(0x85ebca6b);
+    h ^= h >> 13;
+    h
+}
+
+#[no_mangle]
+pub extern "C" fn rw_calc_vip_luck(luck: f64, is_vip: u32) -> f64 {
+    if is_vip != 0 { luck * 1.20 } else { luck }
+}
+
+#[no_mangle]
+pub extern "C" fn rw_calc_vip_val(val: f64, is_vip: u32) -> f64 {
+    if is_vip != 0 { val * 1.30 } else { val }
+}
+
+#[no_mangle]
+pub extern "C" fn rw_calc_xp(base: f64, is_vip: u32) -> i32 {
+    let mult = if is_vip != 0 { 1.25 } else { 1.0 };
+    let v = round_js(base * mult);
+    if v < 0 { 0 } else { v }
+}
+
+#[no_mangle]
+pub extern "C" fn rw_bag_cap(bag_up: i32, is_vip: u32) -> i32 {
+    let up = if bag_up < 0 { 0 } else { bag_up };
+    30 + up * 10 + if is_vip != 0 { 10 } else { 0 }
+}
+
+#[no_mangle]
+pub extern "C" fn rw_gacha_cost(unit: i32, is_multi: u32) -> i32 {
+    let u = if unit < 0 { 0 } else { unit };
+    u * if is_multi != 0 { 8 } else { 1 }
+}
+
+#[no_mangle]
+pub extern "C" fn rw_gacha_refund(cost: i32, tier: u32) -> i32 {
+    let rate = match tier {
+        0 => 0.25,
+        1 => 0.30,
+        2 => 0.35,
+        _ => 0.40,
+    };
+    let r = round_js((cost as f64) * rate);
+    if r < 1 { 1 } else { r }
+}
+
+#[no_mangle]
+pub extern "C" fn rw_gacha_pity_next(cur: i32, tier: u32, max_pity: i32) -> i32 {
+    if tier >= 2 { return 0; }
+    let next = (if cur < 0 { 0 } else { cur }) + 1;
+    if max_pity > 0 && next >= max_pity { max_pity } else { next }
+}
+
+#[no_mangle]
+pub extern "C" fn rw_dungeon_dmg(atk: f64, mult: f64, def_val: f64) -> i32 {
+    let raw = round_js(atk * mult - def_val);
+    if raw < 1 { 1 } else { raw }
+}
+
+#[no_mangle]
+pub extern "C" fn rw_calc_odds_mult(base: f64, admin: f64, min_odds: f64) -> f64 {
+    let denom = if admin < 0.0001 { 0.0001 } else { admin };
+    let v = base / denom;
+    if v < min_odds { min_odds } else if v > base { base } else { v }
+}
+
+#[cfg(test)]
+mod rust_tahap1_tests {
+    use super::*;
+
+    #[test]
+    fn abi_v4_and_vip_economy() {
+        assert_eq!(rw_abi_version(), 4);
+        assert!((rw_calc_vip_luck(10.0, 0) - 10.0).abs() < 1e-9);
+        assert!((rw_calc_vip_luck(10.0, 1) - 12.0).abs() < 1e-9);
+        assert!((rw_calc_vip_val(100.0, 1) - 130.0).abs() < 1e-9);
+        assert_eq!(rw_calc_xp(100.0, 0), 100);
+        assert_eq!(rw_calc_xp(100.0, 1), 125);
+        assert_eq!(rw_bag_cap(2, 0), 50);
+        assert_eq!(rw_bag_cap(2, 1), 60);
+    }
+
+    #[test]
+    fn gacha_and_dungeon_math() {
+        assert_eq!(rw_gacha_cost(200, 0), 200);
+        assert_eq!(rw_gacha_cost(200, 1), 1600);
+        assert_eq!(rw_gacha_refund(200, 0), 50);
+        assert_eq!(rw_gacha_refund(200, 3), 80);
+        assert_eq!(rw_gacha_pity_next(5, 0, 30), 6);
+        assert_eq!(rw_gacha_pity_next(5, 2, 30), 0);
+        assert_eq!(rw_dungeon_dmg(50.0, 1.2, 10.0), 50);
+        assert_eq!(rw_dungeon_dmg(5.0, 1.0, 99.0), 1);
+        assert!((rw_calc_odds_mult(1000.0, 2.0, 50.0) - 500.0).abs() < 1e-9);
+        assert!((rw_calc_odds_mult(1000.0, 50.0, 50.0) - 50.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn checksum_is_deterministic_and_non_zero() {
+        let a = b"radelwish_save_v4";
+        let b = b"radelwish_save_v5";
+        let ca = rw_save_checksum(a.as_ptr(), a.len());
+        let cb = rw_save_checksum(b.as_ptr(), b.len());
+        assert_ne!(ca, 0);
+        assert_ne!(ca, cb);
+        assert_eq!(ca, rw_save_checksum(a.as_ptr(), a.len()));
+    }
 }
