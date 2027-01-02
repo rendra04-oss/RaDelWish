@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* OTA: jika ada bundel pembaruan yang sudah diunduh (lebih baru dari APK), jalankan itu. Naikkan BUILD tiap rilis (samakan dengan version.json). */
-(function(){var BUILD=110;window.PA_BUILD=BUILD;window.PA_VERSION='4.24.1';
+(function(){var BUILD=111;window.PA_BUILD=BUILD;window.PA_VERSION='4.24.2';
 try{var ls=window.localStorage,b=+ls.getItem('pa_ota_b')||0,h=ls.getItem('pa_ota_h'),tr=+ls.getItem('pa_ota_try')||0;
 if(b>BUILD&&h){if(tr>=2){ls.removeItem('pa_ota_h');ls.removeItem('pa_ota_b');ls.removeItem('pa_ota_try');}
 else{ls.setItem('pa_ota_try',String(tr+1));if(window.Capacitor)ls.setItem('pa_app','1');location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));}}if(window.Capacitor)ls.setItem('pa_app','1');}catch(e){}})();
@@ -9532,28 +9532,47 @@ PA.Net = (function () {
   };
   /* avatar bawaan = sprite NPC (js/avatarnpc.js). Memakai gaya Lemari (baju/celana/sepatu/tampilan) kembali ke badan buatan. */
   const baseSheet = PA.charSheet;
-  function npcSheet(id) {
-    if (sheetCache[id] && sheetCache[id].hi) return sheetCache[id];
-    const a = PA.imgDecode('a_' + id), px = a.w * a.h, fr = [];
+  /* warna sprite yang bisa diganti gaya Lemari: [warna utama, bayangan/sorot...]; tiap piksel diberi peran lewat warna aslinya */
+  const ROLES = {
+    cowok: { hair: [[150, 96, 58], [112, 70, 40], [190, 130, 84]], top: [[246, 249, 255], [203, 219, 252], [237, 244, 255]], bottom: [[56, 72, 128], [36, 48, 92], [84, 104, 166]], skin: [[255, 200, 168], [233, 162, 128], [255, 218, 197]], shoeRow: 54 },
+    cewek: { hair: [[255, 139, 31], [230, 110, 0], [255, 167, 85]], top: [[237, 244, 255], [196, 196, 196]], bottom: [[0, 134, 255], [0, 100, 229], [59, 162, 255]], skin: [[255, 200, 168], [233, 162, 128], [255, 218, 197]], shoes: [[155, 101, 58], [184, 125, 78]] }
+  };
+  const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+  function npcSheet(k, cs) {
+    const key = PA.charKey(k, cs);
+    if (sheetCache[key] && sheetCache[key].hi) return sheetCache[key];
+    const S = PA.charSpec(k, cs), R = ROLES[k], tg = {};
+    if (cs && cs.top) tg.top = S.top;
+    if (cs && cs.pants) tg.bottom = S.bottom;
+    if (cs && cs.shoes) tg.shoes = S.shoes;
+    if (cs && cs.look) { tg.skin = S.skin; tg.hair = S.hair; }
+    const inList = (l, c) => l && l.some((q) => q[0] === c[0] && q[1] === c[1] && q[2] === c[2]);
+    const tint = (role, list, c) => { const t = PA.hex2rgb(tg[role]), f = lum(c) / lum(list[0]); return [Math.min(255, t[0] * f) | 0, Math.min(255, t[1] * f) | 0, Math.min(255, t[2] * f) | 0]; };
+    const recolor = (c, y) => {
+      if (R.shoeRow && y >= R.shoeRow && (inList(R.bottom, c) ? y >= 57 : c[0] === 237 && c[1] === 244 && c[2] === 255)) { if (tg.shoes) return tint('shoes', [c], c); }   // cowok: sepatu = baris paling bawah
+      for (const role in tg) { const list = R[role]; if (!inList(list, c) || (role === 'top' && y < 32)) continue; return tint(role, list, c); }
+      return c;
+    };
+    const a = PA.imgDecode('a_' + k), px = a.w * a.h, fr = [];
     for (let f = 0; f < a.n; f++) {
       const rgba = new Uint8ClampedArray(px * 4);
-      for (let i = 0; i < px; i++) { const c = a.pal[a.idx[f * px + i]]; if (c) rgba.set([c[0], c[1], c[2], 255], i * 4); }
+      for (let i = 0; i < px; i++) { const c0 = a.pal[a.idx[f * px + i]]; if (c0) { const c = Object.keys(tg).length ? recolor(c0, (i / a.w) | 0) : c0; rgba.set([c[0], c[1], c[2], 255], i * 4); } }
       fr.push(PA.toCanvas(rgba, a.w, a.h));
     }
     const lo = (c) => { const o = document.createElement('canvas'); o.width = a.w / 2; o.height = a.h / 2; const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height); return o; };
-    const sh = { w: a.w / 2, h: a.h / 2, feetY: 31, id, key: id, hi: {} };
+    const sh = { w: a.w / 2, h: a.h / 2, feetY: 31, id: k, key, hi: {} };
     ['down', 'right', 'up'].forEach((n, i) => { sh.hi[n] = fr.slice(i * 4, i * 4 + 4); sh[n] = sh.hi[n].map(lo); });
     sh.hi.left = sh.hi.right.map(flip); sh.left = sh.right.map(flip);
     sh.hand = { down: [sh.w / 2 + 6, 24], up: [sh.w / 2 - 6, 24], left: [sh.w / 2 - 7, 24], right: [sh.w / 2 + 7, 24] };
-    return (sheetCache[id] = sh);
+    return (sheetCache[key] = sh);
   }
-  const isNpc = (id, cs) => { const k = PA.charKey(id, cs); return (k === 'cowok' || k === 'cewek') && PA.IMGART && PA.IMGART['a_' + k] ? k : ''; };
-  PA.charSheet = (id, cs) => { const k = isNpc(id, cs); return k ? npcSheet(k) : baseSheet(id, cs); };
+  const isNpc = (id) => { const k = PA.charId(id); return (k === 'cowok' || k === 'cewek') && PA.IMGART && PA.IMGART['a_' + k] ? k : ''; };
+  PA.charSheet = (id, cs) => { const k = isNpc(id); return k ? npcSheet(k, cs) : baseSheet(id, cs); };
   /* satu bingkai saja (ikon & pratinjau kecil): jauh lebih murah daripada charSheet penuh */
   const frameCache = {}; let frameN = 0;
   PA.charFrame = function (id, cs, dir) {
     dir = dir || 'down';
-    if (isNpc(id, cs)) return npcSheet(isNpc(id, cs))[dir][0];
+    if (isNpc(id)) return PA.charSheet(id, cs)[dir][0];
     const key = PA.charKey(id, cs) + '#' + dir;
     if (frameCache[key]) return frameCache[key];
     const S = PA.charSpec(id, cs);

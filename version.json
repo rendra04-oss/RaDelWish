@@ -1,6 +1,1 @@
-{
-  "build": 110,
-  "name": "4.24.1",
-  "file": "dist/radelwish-mania.html",
-  "notes": "Fix kritis OTA (var BUILD disinkronkan ke 110 agar cocok dengan version.json dan tidak lagi ditolak 'bundel tidak valid') + semua fitur & fix v4.24.0"
-}
+{ "build": 111, "name": "4.24.2", "file": "dist/radelwish-mania.html", "notes": "Gaya Lemari (baju, celana, sepatu, warna kulit dan rambut) kini tampil di avatar sprite NPC" }
