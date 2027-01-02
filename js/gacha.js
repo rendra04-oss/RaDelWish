@@ -84,8 +84,8 @@
     const all = b.all().slice().sort((a, c) => a.price - c.price), q = all.indexOf(x) / all.length;
     return q >= 0.95 ? 3 : q >= 0.8 ? 2 : q >= 0.5 ? 1 : 0;
   }
-  const refundOf = (b, tier) => Math.max(1, Math.round(b.cost * (DUP_RATE[tier] || 0.25)));
-  const costOf = (b, n) => b.cost * (n === MULTI ? MULTI_PAY : 1);
+  const refundOf = (b, tier) => (PA.Rust ? PA.Rust.gachaRefund(b.cost, tier) : Math.max(1, Math.round(b.cost * (DUP_RATE[tier] || 0.25))));
+  const costOf = (b, n) => (PA.Rust ? PA.Rust.gachaCost(b.cost, n === MULTI) : (b.cost * (n === MULTI ? MULTI_PAY : 1)));
 
   function pull(id, n) {
     n = n === MULTI ? MULTI : 1;
@@ -102,7 +102,7 @@
       const x = pick((s.gpity[id] | 0) + 1 >= PITY && rare.length ? rare : pool, Math.random());
       const tier = tierOf(b, x);
       if (tier > bestTier) bestTier = tier;
-      s.gpity[id] = tier >= 2 ? 0 : (s.gpity[id] | 0) + 1;
+      s.gpity[id] = PA.Rust ? PA.Rust.gachaPityNext(s.gpity[id] | 0, tier, PITY) : (tier >= 2 ? 0 : (s.gpity[id] | 0) + 1);
       const isDup = !b.repeat && b.has(x);
       let note = '', refund = 0;
       if (isDup) {

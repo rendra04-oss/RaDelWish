@@ -119,7 +119,8 @@
 
   function hit(e, dmg) {
     if (e.hp <= 0) return;
-    e.hp -= dmg; e.hurt = 0.15; say(e.x, e.y - 14, String(Math.round(dmg)), '#fff');
+    const d = PA.Rust ? PA.Rust.dungeonDmg(dmg, 1, 0) : Math.max(1, Math.round(dmg));
+    e.hp -= d; e.hurt = 0.15; say(e.x, e.y - 14, String(d), '#fff');
     if (e.hp > 0) return;
     if (e === R.boss) { win(); return; }
     R.mobs.splice(R.mobs.indexOf(e), 1);
