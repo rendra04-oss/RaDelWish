@@ -130,6 +130,7 @@
     const cb = G.cosBonus ? G.cosBonus() : {};
     luck += cb.luck || 0; speed += cb.speed || 0; mut += cb.mut || 0; val += cb.val || 0;
     luck *= rc('luck'); speed *= rc('speed'); mut *= rc('mut'); val *= rc('coin'); admin *= rc('adm');
+    if (s.vip) { luck *= 1.20; val *= 1.30; }
     const strength = 1 + sk('str') * 0.04;
     const ctrl = rod.ctrl + (G.wx().ctrl || 0) + sk('ctrl') * 0.03 + 0.14 /* bantuan tarik tetap: Sedang */ + (pk.ctrl || 0);
     const aB = loc.aBase || D.ADMIN_BASE_ODDS, aM = loc.aMin || D.ADMIN_MIN_ODDS;
@@ -247,7 +248,7 @@
   G.addXp = function (n) {
     const s = G.state;
     if (s.lvl >= D.MAX_LV) return;
-    s.xp += Math.round(n);
+    s.xp += Math.round(n * (s.vip ? 1.25 : 1));
     let up = 0;
     while (s.lvl < D.MAX_LV && s.xp >= D.xpNeed(s.lvl)) {
       s.xp -= D.xpNeed(s.lvl); s.lvl++; up++;
@@ -294,7 +295,7 @@
 
   /* panjang ikan (cm) dari berat: tampilan saja */
   G.lenCm = (kg) => Math.max(1, Math.round(Math.cbrt(Math.max(0.001, kg)) * 460) / 10);
-  G.bagCap = () => 30 + G.state.bagUp * 10;
+  G.bagCap = () => 30 + G.state.bagUp * 10 + (G.state.vip ? 10 : 0);
   G.bagCost = () => Math.round(400 * Math.pow(1.9, G.state.bagUp));
 
   G.keep = function (item) {

@@ -431,7 +431,29 @@
 
   /* ---------- UI: pembantu (tab Lemari & profil ada di lemari.js) ---------- */
   const U = () => PA.UI;
-  function titleEl(id, big) { const t = C.titleOf(id); const w = document.createElement('span'); w.className = 'tw tr' + (t.ti || 0); const e = document.createElement('span'); e.className = 'stl ti-' + t.anim + (big ? ' big' : ''); e.textContent = t.n; w.appendChild(e); return w; }
+  const TI_ICONS = ['✦', '🌊', '✨', '👑'];
+  function titleEl(id, big) {
+    const t = C.titleOf(id), ti = Math.min(3, Math.max(0, t.ti || 0));
+    const w = document.createElement('span');
+    w.className = 'tw tr' + ti + (big ? ' big' : '');
+    if (ti >= 1) {
+      const wl = document.createElement('i'); wl.className = 'tw-wing l'; wl.setAttribute('aria-hidden', 'true'); wl.textContent = ti >= 3 ? '🪽' : '❮';
+      w.appendChild(wl);
+    }
+    const ic = document.createElement('i'); ic.className = 'tw-ico'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = TI_ICONS[ti];
+    w.appendChild(ic);
+    const e = document.createElement('span'); e.className = 'stl ti-' + t.anim + (big ? ' big' : ''); e.textContent = t.n;
+    w.appendChild(e);
+    if (ti >= 2) {
+      const sp = document.createElement('i'); sp.className = 'tw-sheen'; sp.setAttribute('aria-hidden', 'true');
+      w.appendChild(sp);
+    }
+    if (ti >= 1) {
+      const wr = document.createElement('i'); wr.className = 'tw-wing r'; wr.setAttribute('aria-hidden', 'true'); wr.textContent = ti >= 3 ? '🪽' : '❯';
+      w.appendChild(wr);
+    }
+    return w;
+  }
   C.titleEl = titleEl;
   /* ---------- profil pemain ---------- */
   const wt = (m) => (m >= 60 ? Math.floor(m / 60) + ' jam ' + (m % 60) + ' mnt' : m + ' mnt');

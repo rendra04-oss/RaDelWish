@@ -120,9 +120,11 @@
   }
 
   /* ---------- menu ---------- */
-  function tab(box) {
+  function tab(box, opts) {
     const s = S();
-    const b = BANNERS.find((x) => x.id === sel), pool = b.pool(), all = b.all();
+    const embed = !!(opts && opts.embed);
+    if (embed && opts.bannerId) sel = opts.bannerId;
+    const b = BANNERS.find((x) => x.id === sel) || BANNERS[0], pool = b.pool(), all = b.all();
     const total = pool.reduce((a, x) => a + weight(x), 0);
     const owned = (x) => !b.repeat && b.has(x);
     const rows = all.slice().sort((a, c) => tierOf(b, c) - tierOf(b, a) || c.price - a.price);
@@ -151,25 +153,74 @@
     const feat = rows.slice(0, 2);
     const topItem = feat[0] || null;
     const count = s.gpity ? s.gpity[b.id] | 0 : 0, rare = pool.some((x) => tierOf(b, x) >= 2);
-    const banner = h('div', { class: 'gsplit g-' + b.id },
-      h('div', { class: 'gsplit-l' },
-        topItem ? h('div', { class: 'gsplit-hero' },
-          h('img', { src: b.img(topItem), alt: '' }),
-          h('span', { class: 'gt t' + tierOf(b, topItem) }, TIERS[tierOf(b, topItem)] + ' · ' + b.tag)) : null,
-        h('div', { class: 'gsplit-feat' }, feat.map((x) =>
-          h('figure', null,
-            h('img', { src: b.img(x), alt: '' }),
-            h('figcaption', null, h('b', null, b.name(x)), h('span', null, TIERS[tierOf(b, x)])))))),
-      h('div', { class: 'gsplit-r' },
-        h('div', { class: 'gtop' },
-          h('h3', null, b.n),
-          h('button', { class: 'btn sm gbtn-rate', onclick: () => { const el = $('gisi'); if (el) el.scrollIntoView({ block: 'start' }); } }, 'Lihat peluang')),
-        h('div', { class: 'gpity' },
-          rare ? [h('small', null, 'Epic+ dijamin dalam ', h('b', null, String(PITY - count)), ' peti'), h('div', { class: 'gbar' }, h('i', { style: 'width:' + (count / PITY * 100) + '%' }))]
-            : h('small', null, 'Peti ini tanpa jaminan')),
-        h('p', { class: 'gdesc' }, b.d),
-        h('div', { class: 'gfoot' },
-          buy(1, 'Buka 1×', 'one'), buy(MULTI, 'Buka ' + MULTI + '×', 'many'))));
+    const art = (PA.GACHA_ART && PA.GACHA_ART[b.id]) || '';
+    const artStyle = art ? 'background-image:url("' + art + '")' : '';
+    const rateBtn = (cls) => h('button', { class: 'btn sm ' + (cls || 'gbtn-rate'), onclick: () => { const el = $('gisi'); if (el) el.scrollIntoView({ block: 'start' }); } }, 'Lihat peluang');
+    const sparkles = () => h('div', { class: 'gspk', 'aria-hidden': 'true' },
+      h('i', { style: 'left:14%;top:22%;--sd:0s' }),
+      h('i', { style: 'left:48%;top:16%;--sd:.7s' }),
+      h('i', { style: 'left:78%;top:28%;--sd:1.4s' }),
+      h('i', { style: 'left:30%;top:58%;--sd:1.1s' }),
+      h('i', { style: 'left:66%;top:52%;--sd:.35s' }));
+    const isSplit = b.id === 'joran' || b.id === 'gaya';
+    const topPct = topItem ? pct(weight(topItem) / total * 100) : '';
+    let banner;
+    if (isSplit) {
+      banner = h('div', { class: 'gsplit g-' + b.id },
+        h('div', { class: 'gsplit-l has-art', style: artStyle },
+          sparkles(),
+          h('div', { class: 'gsheen', 'aria-hidden': 'true' }),
+          h('div', { class: 'gsplit-scrim' }),
+          topItem ? h('div', { class: 'gsplit-hero' },
+            h('img', { class: 'gfloat', src: b.img(topItem), alt: '' }),
+            h('span', { class: 'gt gpill-rate t' + tierOf(b, topItem) }, TIERS[tierOf(b, topItem)] + ' · ' + topPct)) : null,
+          h('div', { class: 'gsplit-feat' }, feat.map((x) =>
+            h('figure', null,
+              h('img', { src: b.img(x), alt: '' }),
+              h('figcaption', null,
+                h('b', null, b.name(x)),
+                h('span', null, b.id === 'joran' ? '⚡ ' + (x.p || 1) : TIERS[tierOf(b, x)])))))),
+        h('div', { class: 'gsplit-r' },
+          h('div', { class: 'gtop' }, h('h3', null, b.n), rateBtn('gbtn-rate')),
+          h('div', { class: 'gpity' },
+            rare ? [h('small', null, 'Epic+ dijamin dalam ', h('b', null, String(PITY - count)), ' peti'), h('div', { class: 'gbar' }, h('i', { style: 'width:' + (count / PITY * 100) + '%' }))]
+              : h('small', null, 'Peti ini tanpa jaminan')),
+          h('p', { class: 'gdesc' }, b.d),
+          h('div', { class: 'gfoot' },
+            buy(1, 'Buka 1×', 'one'), buy(MULTI, 'Buka ' + MULTI + '×', 'many'))));
+    } else {
+      const f0 = feat[0] || null, f1 = feat[1] || null;
+      const fChip = (x, sideCls) => x ? h('div', { class: 'ghero-item ' + sideCls },
+        h('img', { class: 'gfloat', src: b.img(x), alt: '' }),
+        h('div', null,
+          h('b', null, b.name(x)),
+          h('span', { class: 'ghero-tier t' + tierOf(b, x) }, TIERS[tierOf(b, x)]))) : null;
+      banner = h('div', { class: 'ghero g-' + b.id },
+        h('div', { class: 'ghero-top', style: artStyle },
+          sparkles(),
+          h('div', { class: 'gsheen', 'aria-hidden': 'true' }),
+          h('div', { class: 'ghero-scrim' }),
+          h('div', { class: 'ghero-hdr' },
+            h('div', { class: 'ghero-ttl' },
+              h('h3', null, b.n),
+              h('span', { class: 'ghero-sub' }, b.tag)),
+            rateBtn('ghero-rate')),
+          h('div', { class: 'ghero-items' },
+            fChip(f0, 'left'),
+            fChip(f1, 'right'))),
+        h('div', { class: 'ghero-bar' },
+          h('div', { class: 'ghero-ico' }, topItem ? h('img', { src: b.img(topItem), alt: '' }) : gem()),
+          h('div', { class: 'ghero-pity' },
+            rare ? [
+              h('div', { class: 'ghero-ptxt' }, 'Epic+ dijamin dalam ', h('b', null, String(PITY - count)), ' peti ', h('em', null, count + '/' + PITY)),
+              h('div', { class: 'gbar' }, h('i', { style: 'width:' + (count / PITY * 100) + '%' }))
+            ] : [
+              h('div', { class: 'ghero-ptxt' }, h('b', null, b.tag), ' · Tanpa jaminan'),
+              h('div', { class: 'gbar' }, h('i', { style: 'width:100%;opacity:.35' }))
+            ]),
+          h('div', { class: 'ghero-acts' },
+            buy(1, 'Buka 1×', 'one'), buy(MULTI, 'Buka ' + MULTI + '×', 'many'))));
+    }
     const main = h('div', { class: 'gmain' }, banner);
     if (last) {
       const resBox = h('div', { class: 'gres-wrap' },
@@ -195,7 +246,7 @@
           h('span', { class: 'gmeta' }, tierChip(tr), isOwn ? h('em', { class: 'gref' }, '✓ +' + refundOf(b, tr) + ' Gems') : null)),
         h('span', { class: 'gpc' }, state));
     })));
-    box.appendChild(h('div', { class: 'gx' }, side, main));
+    box.appendChild(embed ? h('div', { class: 'gx embed' }, main) : h('div', { class: 'gx' }, side, main));
     box.appendChild(h('p', { class: 'small dim' },
       'RDW Gems didapat dari mengalahkan monster dan boss dungeon. Duplikat otomatis dikonversi menjadi RDW Gems: Common 25%, Rare 30%, Epic 35%, Legendary 40% dari harga peti.'));
   }

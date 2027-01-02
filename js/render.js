@@ -1750,8 +1750,12 @@ PA.Render = (function () {
     const hd = HOLDS.get(key), M = PA.MP, Hd = PA.Hud;
     const top = y - 36; // selalu tetap di atas kepala player meski memegang ikan raksasa
     const tt = ti && PA.D.STI[ti] && ti !== 'pemula' ? PA.D.STI[ti] : null;
-    const nt = tag(key === 'me' ? 'me' : 'u' + key.slice(1), name, x, top, cls + (tt ? ' has-ti' : ''), 0);
+    const isVip = key === 'me' && G.state && G.state.vip;
+    const nt = tag(key === 'me' ? 'me' : 'u' + key.slice(1), name, x, top, cls + (tt ? ' has-ti' : '') + (isVip ? ' has-vip' : ''), 0);
     if (nt) {
+      if (isVip) {
+        if (!nt.vipEl) { nt.vipEl = document.createElement('b'); nt.vipEl.className = 'nvip vip-tag'; nt.vipEl.textContent = '👑 VIP'; nt.sp.parentNode.insertBefore(nt.vipEl, nt.sp); }
+      } else if (nt.vipEl) { nt.vipEl.remove(); nt.vipEl = null; }
       if (tt) {
         if (!nt.tiEl) { nt.tiEl = document.createElement('em'); nt.tiEl.className = 'nti'; nt.sp.parentNode.insertBefore(nt.tiEl, nt.sp); }
         if (!nt.tiIn) { nt.tiIn = document.createElement('i'); nt.tiEl.appendChild(nt.tiIn); }

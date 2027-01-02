@@ -131,3 +131,15 @@ PA.fmtTime = function (sec) {
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
   return h > 0 ? `${h}j ${m}m` : m > 0 ? `${m}m ${s}d` : `${s}d`;
 };
+  PA.fmtShort = function (n) {
+    n = +n || 0;
+    const neg = n < 0 ? '-' : '';
+    const a = Math.abs(n);
+    if (a >= 1e15) return neg + (a / 1e15).toFixed(a >= 1e16 ? 1 : 2).replace(/\.0+$/, '') + 'Q';
+    if (a >= 1e12) return neg + (a / 1e12).toFixed(a >= 1e13 ? 1 : 2).replace(/\.0+$/, '') + 'T';
+    if (a >= 1e9)  return neg + (a / 1e9).toFixed(a >= 1e10 ? 1 : 2).replace(/\.0+$/, '') + 'B';
+    if (a >= 1e6)  return neg + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.0+$/, '') + 'M';
+    if (a >= 1e3)  return neg + (a / 1e3).toFixed(a >= 1e4 ? 1 : 2).replace(/\.0+$/, '') + 'K';
+    return neg + Math.round(a);
+  };
+

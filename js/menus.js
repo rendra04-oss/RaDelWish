@@ -116,30 +116,136 @@ PA.UI = (function () {
   /* ============================================================
      TOKO
      ============================================================ */
+  const shopOpen = { gacha: true, koleksi: false, pass: false };
+  const VIP_COST = 2500;
   function tabShop(b) {
-    const s = S(), k = sub.toko || 'joran';
-    b.appendChild(subBar('toko', [['joran', 'Joran'], ['umpan', 'Umpan'], ['tas', 'Tas'], ['gacha', 'Gacha']], 'joran'));
-    if (k === 'gacha') { PA.Gacha.tab(b); return; }
-    const list = h('div', { class: 'list' }); b.appendChild(list);
-    const sect = (t, n) => list.appendChild(h('div', { class: 'sect' }, t + (n != null ? ' (' + n + ')' : '')));
-    if (k === 'joran') {
-      list.classList.add('rgrid');
-      b.insertBefore(h('p', { class: 'small dim', style: 'margin:.1rem 0 .3rem' }, 'Makin langka ikannya, makin kuat joran (⚡) yang dibutuhkan. Joran lemah = senar putus.'), list);
+    const s = S();
+    // default view: gacha Peti Joran
+    let k = sub.toko || 'gacha:joran';
+    if (k === 'joran') k = 'col:rod';
+    if (k === 'umpan') k = 'col:bait';
+    if (k === 'gacha') k = 'gacha:joran';
+    if (k === 'tas') k = 'pass:tas';
+
+    const go = (id) => () => { sub.toko = id; PA.Audio.play('tab'); refresh(); };
+    const grp = (gid, label, iconKey, kids) => {
+      const open = !!shopOpen[gid];
+      const hdr = h('button', {
+        class: 'acc-hdr' + (open ? ' open' : ''),
+        onclick: () => { shopOpen[gid] = !shopOpen[gid]; PA.Audio.play('tab'); refresh(); }
+      },
+        iconKey === 'bait' ? h('img', { class: 'ico', src: PA.baitURL(s.bait || (D.BAITS[0] && D.BAITS[0].id) || 'cacing'), alt: '' }) : ico(iconKey),
+        h('span', null, label),
+        h('i', { class: 'acc-chev' }, open ? '▾' : '▸'));
+      const box = h('div', { class: 'acc-kids' + (open ? ' open' : '') },
+        kids.map(([id, nm, ic]) => h('button', {
+          class: 'acc-kid' + (k === id ? ' on' : ''),
+          onclick: go(id)
+        }, ic ? h('span', { class: 'acc-dot' }, ic) : null, h('span', null, nm))));
+      return h('div', { class: 'acc-grp' }, hdr, box);
+    };
+
+    const side = h('div', { class: 'toko-side acc-side' },
+      grp('gacha', 'Gacha', 'gem', [
+        ['gacha:joran', 'Peti Joran', '🎣'],
+        ['gacha:gaya', 'Peti Gaya', '🎁'],
+        ['gacha:pet', 'Peti Pet', '🐾'],
+        ['gacha:umpan', 'Peti Umpan', '🪱'],
+        ['gacha:kunci', 'Peti Kunci', '🗝️'],
+      ]),
+      grp('koleksi', 'Koleksi', 'rod', [
+        ['col:rod', 'Rod', '⚡'],
+        ['col:bait', 'Umpan', '🪝'],
+        ['col:pet', 'Pet', '⭐'],
+      ]),
+      grp('pass', 'Pass & Tas', 'bag', [
+        ['pass:vip', 'VIP Pass', '👑'],
+        ['pass:tas', 'Tas', '🎒'],
+      ])
+    );
+
+    const main = h('div', { class: 'toko-main' });
+    if (k.startsWith('gacha:')) {
+      PA.Gacha.tab(main, { embed: true, bannerId: k.slice(6) });
+    } else if (k === 'col:rod') {
       const own = D.RODS.filter((r) => s.rods.includes(r.id)).sort((a, c) => (c.id === s.rod) - (a.id === s.rod) || c.p - a.p || c.luck - a.luck);
       const rest = D.RODS.filter((r) => !s.rods.includes(r.id)).sort((a, c) => a.p - c.p || a.price - c.price);
       const can = rest.filter((r) => s.lvl >= r.lvl), lock = rest.filter((r) => s.lvl < r.lvl);
-      if (own.length) { sect('Milikmu', own.length); own.forEach((r) => list.appendChild(rodItem(r))); }
-      if (can.length) { sect('Bisa dibeli', can.length); can.forEach((r) => list.appendChild(rodItem(r))); }
-      if (lock.length) { sect('Terkunci', lock.length); lock.forEach((r) => list.appendChild(lockedRow(r.name, 'Lv ' + r.lvl, PA.rodURL(r), '⚡×' + r.p))); }
-    } else if (k === 'umpan') {
-      list.appendChild(baitPanel());
-    } else {
+      const allRods = own.concat(can, lock);
+      main.appendChild(h('div', { class: 'rod-topinfo' },
+        h('span', { class: 'rod-cnt' }, `${own.length}/${D.RODS.length} dimiliki · Geser ke samping →`),
+        h('span', { class: 'rod-hint' }, 'Makin tinggi ⚡, makin kuat lawan ikan langka.')));
+      main.appendChild(h('div', { class: 'rod-carousel' }, allRods.map((r) => rodItem(r))));
+    } else if (k === 'col:bait') {
+      main.appendChild(baitPanel());
+    } else if (k === 'col:pet') {
+      const pets = (D.PETS || []).filter((p) => p && p.id);
+      const ownPets = s.pets || [];
+      main.appendChild(h('div', { class: 'rod-topinfo' },
+        h('span', { class: 'rod-cnt' }, `Pet (${ownPets.length}/${pets.length} dimiliki)`),
+        h('span', { class: 'rod-hint' }, 'Buka Peti Pet di Gacha atau beli langsung.')));
+      main.appendChild(h('div', { class: 'pet-grid' }, pets.map((p) => {
+        const has = ownPets.includes(p.id), eq = s.pet === p.id;
+        return h('div', { class: 'pet-card' + (eq ? ' eq' : has ? ' own' : '') },
+          h('img', { src: PA.petURL(p.id), alt: p.n }),
+          h('b', null, p.n),
+          h('small', null, p.d || 'Teman setia pemancing'),
+          eq ? h('button', { class: 'btn sm rbtn-eq', disabled: true }, '✓ Dipakai')
+            : has ? h('button', { class: 'btn sm on rbtn-use', onclick: () => { s.pet = p.id; G.save(); PA.Audio.play('click'); refresh(); } }, 'Pakai')
+            : h('button', { class: 'btn sm cta', disabled: (s.coins || 0) < (p.price || 0), onclick: () => { if ((s.coins || 0) >= (p.price || 0)) { s.coins -= (p.price || 0); s.pets.push(p.id); G.save(); PA.Audio.play('buy'); toast(p.n + ' dibeli!', 'good'); } else PA.Audio.play('error'); refresh(); } }, coin(p.price || 0)));
+      })));
+    } else if (k === 'pass:vip') {
+      const isVip = !!s.vip;
+      main.appendChild(h('div', { class: 'vip-card' + (isVip ? ' active' : '') },
+        h('div', { class: 'vip-hdr' },
+          h('span', { class: 'vip-crown' }, '👑'),
+          h('div', null,
+            h('h3', null, 'Status VIP ', h('span', { class: 'vip-tag' }, '👑 VIP')),
+            h('p', null, isVip ? 'VIP aktif permanen di akunmu!' : 'Aktifkan tag VIP eksklusif permanen dengan RDW Gems.'))),
+        h('div', { class: 'vip-perks' },
+          h('span', null, '💰 +30% Koin jual ikan'),
+          h('span', null, '⭐ +25% XP mancing & misi'),
+          h('span', null, '🍀 +20% Luck'),
+          h('span', null, '🎒 +10 Slot Tas permanen'),
+          h('span', null, '👑 Tag emas [VIP] di PP & dunia'),
+          h('span', null, '✨ Tampil di Notif Global')),
+        isVip
+          ? h('button', { class: 'btn sm rbtn-eq vip-btn', disabled: true }, '✓ VIP Aktif Permanen')
+          : h('button', {
+              class: 'btn cta vip-btn',
+              disabled: (s.gems | 0) < VIP_COST,
+              onclick: () => {
+                if ((s.gems | 0) < VIP_COST) { PA.Audio.play('error'); return; }
+                s.gems -= VIP_COST; s.vip = true;
+                G.save();
+                PA.Audio.play('unlock');
+                toast('👑 Tag VIP Aktif Permanen!', 'good');
+                if (PA.UI && PA.UI.hud) PA.UI.hud(true);
+                refresh();
+              }
+            }, ico('gem'), ' Aktifkan · ' + fmt(VIP_COST) + ' Gems')));
+    } else if (k === 'pass:tas') {
       const cost = G.bagCost();
-      list.appendChild(h('div', { class: 'item' },
-        h('div', { class: 'ic' }, h('img', { src: PA.iconURL('bag'), style: 'width:2.2rem', alt: '' })),
-        h('div', { class: 'grow' }, h('h4', null, 'Perluas Tas'), h('p', null, `Kapasitas sekarang ${G.bagCap()} ikan. Setiap upgrade +10 slot.`)),
-        h('div', { class: 'act' }, h('button', { class: 'btn sm cta', disabled: s.coins < cost, onclick: () => { if (G.buyBag()) { PA.Audio.play('buy'); toast('Tas diperluas +10', 'good'); } else PA.Audio.play('error'); refresh(); } }, coin(cost)))));
+      const cap = G.bagCap();
+      const list = h('div', { class: 'tas-grid' }, [
+        h('div', { class: 'tas-card' },
+          h('img', { src: PA.iconURL('bag'), alt: '' }),
+          h('b', null, '+10 Slot Tas'),
+          h('small', null, `Kapasitas sekarang: ${cap} ikan`),
+          h('button', { class: 'btn sm cta', disabled: s.coins < cost, onclick: () => { if (G.buyBag()) { PA.Audio.play('buy'); toast('Tas diperluas +10', 'good'); } else PA.Audio.play('error'); refresh(); } }, coin(cost))),
+        h('div', { class: 'tas-card' },
+          h('img', { src: PA.iconURL('bag'), alt: '' }),
+          h('b', null, '+30 Slot Tas'),
+          h('small', null, 'Paket hemat 3× upgrade'),
+          h('button', { class: 'btn sm cta', disabled: s.coins < cost * 3, onclick: () => { let ok = 0; for (let i = 0; i < 3; i++) { if (G.buyBag()) ok++; } if (ok) { PA.Audio.play('buy'); toast(`Tas diperluas +${ok * 10}`, 'good'); } else PA.Audio.play('error'); refresh(); } }, coin(cost * 3))),
+      ]);
+      main.appendChild(h('div', { class: 'rod-topinfo' },
+        h('span', { class: 'rod-cnt' }, `Tas Ikan · ${s.bag.length}/${cap} terisi`),
+        h('span', { class: 'rod-hint' }, 'Permanen di akunmu.')));
+      main.appendChild(list);
     }
+
+    b.appendChild(h('div', { class: 'toko-wrap' }, side, main));
   }
   function statLine(parts) { return parts.filter(Boolean).join(' · '); }
   /* baris ringkas untuk barang yang masih terkunci (satu baris, tanpa tombol beli) */
@@ -153,9 +259,11 @@ PA.UI = (function () {
   function rodItem(r) {
     const s = S(), own = s.rods.includes(r.id), eq = s.rod === r.id, cur = D.RODS.find((x) => x.id === s.rod) || D.RODS[0];
     let btn;
-    if (eq) btn = h('button', { class: 'btn sm', disabled: true }, '✓ Dipakai');
-    else if (own) btn = h('button', { class: 'btn sm on', onclick: () => { G.equipRod(r.id); PA.Audio.play('click'); refresh(); } }, 'Pakai');
-    else btn = h('button', { class: 'btn sm cta', disabled: s.coins < r.price, onclick: () => { const res = G.buyRod(r.id); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); if (res === 'ok') toast(r.name + ' dibeli!', 'good'); refresh(); } }, coin(r.price));
+    const locked = !own && s.lvl < (r.lvl || 1);
+    if (eq) btn = h('button', { class: 'btn sm rbtn-eq', disabled: true }, '✓ Dipakai');
+    else if (own) btn = h('button', { class: 'btn sm on rbtn-use', onclick: () => { G.equipRod(r.id); PA.Audio.play('click'); refresh(); } }, 'Pakai');
+    else if (locked) btn = h('button', { class: 'btn sm rbtn-lock', disabled: true }, 'Butuh Lv ' + r.lvl);
+    else btn = h('button', { class: 'btn sm cta rbtn-buy', disabled: s.coins < r.price, onclick: () => { const res = G.buyRod(r.id); PA.Audio.play(res === 'ok' ? 'buy' : 'error'); if (res === 'ok') toast(r.name + ' dibeli!', 'good'); refresh(); } }, coin(r.price));
     const bars = ROD_STATS.map(([k, n]) => {
       const v = r[k] || 0, d = Math.round((v - (cur[k] || 0)) * 100), max = Math.max(...D.RODS.map((x) => x[k] || 0)) || 1;
       return h('div', { class: 'stb' }, h('span', null, n), h('div', { class: 'stbar' }, h('i', { class: 'k-' + k, style: 'width:' + Math.min(100, (v / max) * 100) + '%' })),
@@ -163,7 +271,7 @@ PA.UI = (function () {
     });
     const ac1 = (r.anim && r.anim.c1) || (r.skin && r.skin.acc) || '#c8b080';
     const ac2 = (r.anim && r.anim.c2) || (r.skin && r.skin.reel) || ac1;
-    const cardCls = 'item rodc rp-' + r.p + (r.anim ? ' has-anim' : '') + (eq ? ' eq' : '');
+    const cardCls = 'item rodc rp-' + r.p + (r.anim ? ' has-anim' : '') + (eq ? ' eq' : '') + (locked ? ' is-lock' : '');
     return h('div', { class: cardCls, style: '--ac1:' + ac1 + ';--ac2:' + ac2 },
       h('div', { class: 'rhead' }, h('div', { class: 'ic' }, h('img', { src: PA.rodURL(r), alt: '' })),
         h('div', { class: 'grow' },
@@ -564,18 +672,20 @@ PA.UI = (function () {
     b.appendChild(sw('notifGlobal', 'Tampilkan notif global', 'Muncul saat player mendapat ikan Eternal ke atas.'));
     b.appendChild(sel('notifStyle', 'Model banner notif', [
       [0, 'Otomatis (Sesuai Langka)'],
-      [1, 'Klasik'],
-      [2, 'Sapphire'],
-      [3, 'Inferno'],
-      [4, 'Neon Cyber'],
-      [5, 'Cosmic Prism'],
-      [6, 'Royal Greatest']
+      [1, '🐉 Naga Giok'],
+      [2, '🏮 Koi Lampion'],
+      [3, '☠️ Kapten Harta Karun'],
+      [4, '💎 Sapphire'],
+      [5, '🔥 Inferno'],
+      [6, '⚡ Neon Cyber'],
+      [7, '🌌 Cosmic Prism'],
+      [8, '👑 Royal Greatest']
     ], 'Makin langka ikannya, makin keren animasi & model banner otomatisnya.'));
     b.appendChild(h('div', { class: 'setrow' },
       h('div', { class: 'lab' }, 'Tes model notif', h('small', null, 'Lihat langsung contoh banner sesuai pilihan di atas.')),
       h('button', { class: 'btn sm on', onclick: () => {
         const sample = D.FISH.find((x) => x.ri >= 10) || D.FISH[D.FISH.length - 1];
-        const styles = [null, 'klasik', 'sapphire', 'inferno', 'neon', 'prism', 'royal'];
+        const styles = [null, 'naga', 'lampion', 'kapten', 'sapphire', 'inferno', 'neon', 'prism', 'royal'];
         const chosen = styles[set.notifStyle || 0] || 'royal';
         PA.UI.showFishBanner && PA.UI.showFishBanner(S().name || 'Sheraphine', sample, 16.9, chosen);
         PA.Audio.play('unlock');

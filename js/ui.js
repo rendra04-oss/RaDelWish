@@ -21,14 +21,22 @@
     const s = S(), fs = G.fs, rod = G.rodOf(), bait = G.baitOf();
     if (force) for (const k in cache) delete cache[k];
     setText('lv', String(s.lvl));
+    const pn = $('pname');
+    if (pn && cache.vip !== !!s.vip) {
+      cache.vip = !!s.vip;
+      let vb = pn.parentNode && pn.parentNode.querySelector('.nvip');
+      if (s.vip) {
+        if (!vb && pn.parentNode) { vb = h('span', { class: 'nvip vip-tag' }, '👑 VIP'); pn.parentNode.insertBefore(vb, pn.nextSibling); }
+      } else if (vb) { vb.remove(); }
+    }
     if (PA.Cosm && cache.ttl !== s.title) { cache.ttl = s.title; $('title').replaceChildren(PA.Cosm.titleEl(s.title)); }
     const need = D.xpNeed(s.lvl);
     const pct = s.lvl >= D.MAX_LV ? 100 : Math.min(100, (s.xp / need) * 100);
     const fill = $('xpfill'); const w = pct.toFixed(1) + '%'; if (cache.xpw !== w) { cache.xpw = w; fill.style.width = w; }
     setText('xptxt', s.lvl >= D.MAX_LV ? 'MAX' : fmt(s.xp) + '/' + fmt(need));
-    setText('coinn', PA.fmtFull(s.coins));
+    setText('coinn', PA.fmtShort(s.coins));
     if ($('gems').hidden !== !s.gems) $('gems').hidden = !s.gems;
-    setText('gemn', PA.fmtFull(s.gems | 0));
+    setText('gemn', PA.fmtShort(s.gems));
     setText('locname', G.area ? G.area.name : '');
     setText('clock', G.fmtClock());
     setSrc('wicon', PA.iconURL({ rain: 'rain', snow: 'snow', storm: 'storm', sakura: 'sakura', heat: 'heat' }[G.env.weather] || (G.isNight() ? 'moon' : 'sun')));
@@ -283,28 +291,57 @@
     hud(true);
   }
   let _fbT = 0;
-  const NOTIF_STYLES = ['auto', 'klasik', 'sapphire', 'inferno', 'neon', 'prism', 'royal'];
+  const NOTIF_STYLES = ['auto', 'naga', 'lampion', 'kapten', 'sapphire', 'inferno', 'neon', 'prism', 'royal'];
+  const NOTIF_ORN = {
+    naga:     ['🐉', '🔮'],
+    lampion:  ['🐠', '🏮'],
+    kapten:   ['☠️', '🧰'],
+    sapphire: ['❄️', '💎'],
+    inferno:  ['🔥', '⚡'],
+    neon:     ['⚡', '💠'],
+    prism:    ['🌌', '🪐'],
+    royal:    ['👑', '✨'],
+  };
   U.showFishBanner = function (who, f, kg, forceStyle) {
     const an = $('announce'); if (!an || !f) return;
     const st = (S().set || {});
     if (!forceStyle && st.notifGlobal === false) return;
     const r = D.RAR[f.ri] || D.RAR[8];
+    const whoName = who || 'Pemancing';
+    if (!forceStyle && f.ri >= 8) {
+      try {
+        const key = 'pa_global_recs';
+        const arr = JSON.parse(localStorage.getItem(key) || '[]');
+        arr.unshift({ who: whoName, fish: f.name, ri: f.ri, kg: kg || 0, t: Date.now() });
+        localStorage.setItem(key, JSON.stringify(arr.slice(0, 20)));
+      } catch {}
+    }
     let pick = forceStyle || NOTIF_STYLES[st.notifStyle || 0] || 'auto';
     if (pick === 'auto') {
-      pick = f.ri >= 10 ? 'royal' : f.ri >= 9 ? 'inferno' : f.ri >= 8 ? 'prism' : 'sapphire';
+      pick = f.ri >= 10 ? 'royal' : f.ri >= 9 ? 'naga' : f.ri >= 8 ? 'lampion' : 'sapphire';
     }
+    if (!NOTIF_ORN[pick]) pick = 'naga';
+    const [oL, oR] = NOTIF_ORN[pick];
+    const init = String(whoName).trim().charAt(0).toUpperCase() || 'P';
+    const odds = f.ri >= 10 ? '1 in 1M+' : f.ri >= 9 ? '1 in 100K' : f.ri >= 8 ? '1 in 19.8K' : 'GLOBAL';
     an.textContent = '';
-    const box = h('div', { class: 'annbox fishban fb-' + pick + (r.prism ? ' prism' : ''), style: `--rc:${r.color}` });
+    const box = h('div', { class: 'annbox fishban fbm fbm-' + pick, style: `--rc:${r.color}` });
+    box.appendChild(h('span', { class: 'fb-orn fb-ol', 'aria-hidden': 'true' }, oL));
+    const inner = h('div', { class: 'fb-inner' });
+    inner.appendChild(h('span', { class: 'fb-av' }, init));
+    inner.appendChild(h('b', { class: 'fb-who' }, (whoName === (S().name || 'Pemancing') && S().vip) ? h('span', { class: 'vip-tag' }, '👑 VIP') : null, whoName));
     try {
       const src = PA.fishSprite(f).frames[0], ic = h('canvas', { class: 'fbic', width: src.width, height: src.height, style: 'object-fit:contain' });
-      ic.getContext('2d').drawImage(src, 0, 0); box.appendChild(ic);
+      ic.getContext('2d').drawImage(src, 0, 0); inner.appendChild(ic);
     } catch (e) { /* abaikan */ }
     const tx = h('div', { class: 'fbtx' },
-      h('small', null, r.name.toUpperCase() + ' · GLOBAL'),
-      h('b', null, `${who} mendapat ${f.name}`),
-      h('span', null, kg ? PA.fmtKg(kg) : '')
+      h('b', { class: 'fb-fish' }, f.name),
+      h('div', { class: 'fb-meta' }, h('em', null, r.name), h('span', { class: 'fb-odds' }, odds)),
+      h('span', { class: 'fb-kg' }, kg ? PA.fmtKg(kg) : '')
     );
-    box.appendChild(tx);
+    inner.appendChild(tx);
+    box.appendChild(inner);
+    box.appendChild(h('span', { class: 'fb-orn fb-or', 'aria-hidden': 'true' }, oR));
     an.appendChild(box);
     clearTimeout(_fbT);
     _fbT = setTimeout(() => { if (an.contains(box)) box.remove(); }, 5400);

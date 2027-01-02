@@ -138,7 +138,11 @@
     peta: () => { const s = G.state; addAll(s.locs, D.LOCS.map((l) => l.id)); D.LOCS.forEach((l) => { if (l.hidden) s.found[l.id] = 1; }); (D.ISLES || []).forEach((i) => (s.found[i.id] = 1)); },
     kapal: () => { const s = G.state; if (!Array.isArray(s.boats)) s.boats = []; addAll(s.boats, D.BOATS.map((b) => b.id)); if (!s.boat) s.boat = D.BOATS[D.BOATS.length - 1].id; },
     pet: () => addAll(G.state.pets, D.PETS.map((p) => p.id)),
-    pakaian: () => { const s = G.state; if (!Array.isArray(s.cosOwn)) s.cosOwn = []; addAll(s.cosOwn, D.COSM.map((c) => c.id)); }
+    pakaian: () => { const s = G.state; if (!Array.isArray(s.cosOwn)) s.cosOwn = []; addAll(s.cosOwn, D.COSM.map((c) => c.id)); },
+    title: () => { const s = G.state; if (!Array.isArray(s.titles)) s.titles = []; addAll(s.titles, (D.STITLES || []).map((t) => t.id)); },
+    tema: () => { const s = G.state; if (!Array.isArray(s.aqThemes)) s.aqThemes = []; addAll(s.aqThemes, (D.AQT || []).map((t) => t.id)); },
+    prestasi: () => { const s = G.state; s.ach = s.ach || {}; (D.ACH || []).forEach((a) => (s.ach[a.id] = 1)); },
+    dex: () => { const s = G.state; s.dex = s.dex || {}; (D.FISH || []).forEach((f) => { if (f.rar !== 'trash' && !s.dex[f.id]) s.dex[f.id] = { n: 1, best: f.w ? f.w[1] : 1, first: Date.now() }; }); }
   };
   function setWeather(v) {
     pow.wx = v; savePow();
@@ -197,7 +201,51 @@
         const id = F.tp; if (G.fs.st !== 'idle') return U.toast('Selesaikan memancing dulu', 'warn');
         if (!G.state.locs.includes(id)) G.state.locs.push(id);
         U.close(); PA.Play.teleportTo(id);
-      }, 'cta'))));
+      }, 'cta')),
+      row(btn('Pulang ke Desa', () => { U.close(); if (PA.Play && PA.Play.teleportTo) PA.Play.teleportTo('pemula'); }, ''))));
+    b.appendChild(card('Gems, Bintang & Tas Super',
+      note(fmt(s.gems || 0) + ' Gems · ' + fmt(s.stars || 0) + ' Bintang · Tas ' + (s.bag ? s.bag.length : 0) + '/' + (G.bagCap ? G.bagCap() : 0)),
+      row(
+        btn('+1.000 Gems', () => { s.gems = Math.max(0, Math.round((s.gems || 0) + 1000)); done('+1.000 Gems'); }, 'cta'),
+        btn('+50.000 Gems', () => { s.gems = Math.max(0, Math.round((s.gems || 0) + 50000)); done('+50.000 Gems'); }),
+        btn('+10 Bintang', () => { s.stars = (s.stars || 0) + 10; done('+10 Bintang'); }),
+        btn('+50 Poin Skill', () => { s.sp = (s.sp || 0) + 50; done('+50 Poin Skill'); })),
+      row(
+        inp('mygem', 'Jumlah Gems', 'number'),
+        btn('Set Gems', () => { const n = numOf('mygem'); if (n == null) return badNum(); s.gems = Math.max(0, Math.min(9e12, Math.round(n))); done('Gems diatur'); }),
+        btn('Toggle VIP', () => { S().vip = !S().vip; G.save(); toast(S().vip ? '👑 VIP AKTIF' : 'VIP Nonaktif', S().vip ? 'good' : 'warn'); if (PA.UI && PA.UI.hud) PA.UI.hud(true); refresh(); }),
+        btn('Max Level', () => { setLevel(D.MAX_LV); done('Level MAX (' + D.MAX_LV + ')'); }),
+        btn('Reset Koin = 0', () => { s.coins = 0; done('Koin direset ke 0'); }))));
+    b.appendChild(card('Buka Lengkap & Misi',
+      row(
+        un('Semua Title', 'title'),
+        un('Tema Akuarium', 'tema'),
+        un('Semua Prestasi', 'prestasi'),
+        un('Lengkapi Indeks Ikan', 'dex')),
+      row(
+        btn('Selesaikan Misi Harian', () => { if (s.quests && Array.isArray(s.quests.list)) s.quests.list.forEach((q) => (q.prog = q.n)); done('Semua misi harian siap diklaim!'); }, 'cta'),
+        btn('Perluas Tas +100', () => { s.bagLv = (s.bagLv || 0) + 10; done('Kapasitas tas +100 slot!'); }),
+        btn('Buka Semua Skill Max', () => { s.sp = (s.sp || 0) + 200; done('+200 poin skill untuk max skill!'); }))));
+    b.appendChild(card('Dungeon, Banner & Visual',
+      row(
+        btn('Tes Banner Greatest', () => { const f = D.FISH.find((x) => x.ri >= 10) || D.FISH[D.FISH.length - 1]; U.showFishBanner && U.showFishBanner(s.name || 'Dev', f, 25.4, 'royal'); }, 'cta'),
+        btn('Tes Naga Giok', () => { const f = D.FISH.find((x) => x.ri >= 8) || D.FISH[D.FISH.length - 1]; U.showFishBanner && U.showFishBanner(s.name || 'Dev', f, 12.4, 'naga'); }),
+        btn('Tes Koi Lampion', () => { const f = D.FISH.find((x) => x.ri >= 9) || D.FISH[D.FISH.length - 1]; U.showFishBanner && U.showFishBanner(s.name || 'Dev', f, 12.4, 'lampion'); })),
+      row(
+        btn('FOV 70 (Normal)', () => { s.set.fov = 70; PA.Render && PA.Render.setFov && PA.Render.setFov(70); done('FOV 70'); }),
+        btn('FOV 95', () => { s.set.fov = 95; PA.Render && PA.Render.setFov && PA.Render.setFov(95); done('FOV 95'); }),
+        btn('FOV 110 (Pro)', () => { s.set.fov = 110; PA.Render && PA.Render.setFov && PA.Render.setFov(110); done('FOV 110 Pro'); }))));
+    {
+      const rst = PA.Rust ? PA.Rust.status() : { ready: false };
+      const sum = PA.Rust && PA.Rust.hashText ? ('0x' + PA.Rust.hashText(JSON.stringify({ l: s.lvl, c: s.coins, g: s.gems })).toString(16).toUpperCase()) : '-';
+      b.appendChild(card('Diagnostik & Engine Inti',
+        note('Engine: ' + (rst.ready ? ('RUST/WASM Aktif (ABI v' + rst.abi + ' · ' + rst.source + ')') : 'JavaScript Fallback')),
+        note('Save Checksum: ' + sum + ' · Build: ' + (window.PA_BUILD || '?') + ' (v' + (window.PA_VERSION || '?') + ')'),
+        row(
+          btn('Salin Kode Save', () => { try { navigator.clipboard.writeText(G.exportSave()); U.toast('Save disalin!', 'good'); } catch { U.toast('Gagal menyalin otomatis', 'warn'); } }, 'cta'),
+          btn('Reset Pengaturan Dev', () => { resetPow(); done('Semua pengganda & paksa cuaca direset'); }),
+          btn('Bersihkan Rekor Lokal', () => { try { localStorage.removeItem('pa_global_recs'); } catch {} done('Rekor global lokal dibersihkan'); }))));
+    }
   }
 
   /* ============================================================
