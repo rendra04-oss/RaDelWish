@@ -132,7 +132,7 @@
     const fs = G.fs;
     if (fs.st === 'charge') {
       const p = fs.power;
-      if (Play.releaseCast()) { castCount++; PA.Audio.play('cast'); if (fs.perfect) { PA.Audio.play('perfect'); U.toast('PERFECT CAST!  Luck +10%', 'good'); } else if (p < 0.2) U.toast('Lemparan pendek', ''); }
+      if (Play.releaseCast()) { castCount++; PA.Audio.play('cast'); if (PA.Audio.rodFx) { const rf = G.rodOf && G.rodOf(); if (rf) PA.Audio.rodFx(rf.fx || (rf.anim && rf.anim.circle) || 'none', 'cast'); } if (fs.perfect) { PA.Audio.play('perfect'); U.toast('PERFECT CAST!  Luck +10%', 'good'); } else if (p < 0.2) U.toast('Lemparan pendek', ''); }
       else PA.Audio.play('error');
     }
   }
@@ -145,7 +145,30 @@
   let musicOn = false;
   function startMusicOnce() { if (musicOn) return; musicOn = true; applyAudio(); PA.Audio.startMusic(); tryLandscape(); }
   function applyAudio() { const set = S().set; PA.Audio.setMusic(set.mute ? 0 : set.music); PA.Audio.setSfx(set.mute ? 0 : set.sfx); }
-  function tryLandscape() { try { if (screen.orientation && screen.orientation.lock && window.innerHeight > window.innerWidth) screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* abaikan */ } }
+  function enterFullscreenLandscape() {
+    try {
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      const lock = () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
+      if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+        const res = req.call(el, { navigationUI: 'hide' });
+        if (res && typeof res.then === 'function') res.then(lock).catch(lock);
+        else lock();
+      } else {
+        lock();
+      }
+    } catch (e) { /* abaikan */ }
+  }
+  PA.enterFullscreenLandscape = enterFullscreenLandscape;
+  function tryLandscape() { enterFullscreenLandscape(); }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (t && (t.closest('#splash button') || t.id === 'btn-play' || t.id === 'rot-btn')) {
+      enterFullscreenLandscape();
+    }
+  }, true);
+
 
   /* ---------- analog ---------- */
   function makeStick(el, cb) {

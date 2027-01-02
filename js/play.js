@@ -102,7 +102,10 @@ PA.Play = (function () {
       if (Play.mode === 'world') {
         const a = Wd.areaAt(P.x, P.y);
         if (!P.area || P.area.id !== a.id) { P.area = a; G.area = a; PA.Audio.setLoc(Math.max(0, D.LOCS.indexOf(D.LI[a.loc] || D.LOCS[0]))); G.emit('area', a); }
-      } else if (P.area && P.area.id !== 'aq') {
+      } else if (Play.mode === 'int' && PA.Interior) {
+        const cr = PA.Interior.current();
+        if (!P.area || P.area.id !== 'int_' + cr.id) { P.area = G.area = { id: 'int_' + cr.id, name: cr.name, loc: 'danau' }; G.emit('area', P.area); }
+      } else if (!P.area || P.area.id !== 'aq') {
         P.area = G.area = { id: 'aq', name: 'Rumah Akuarium', loc: 'danau' }; G.emit('area', P.area);
       }
     }

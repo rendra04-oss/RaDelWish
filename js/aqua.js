@@ -447,30 +447,13 @@ PA.Aqua = (function () {
   }
   function items(ctx, cam, T, ents) {
     const th = ensure(), [ox, oy] = camPt(cam), W = ctx.canvas.width;
-    // NPC Penjaga Akuarium di anjungan atas kolam
+    // NPC Penjaga Akuarium pakai sprite asli (bukan kotak)
     ents.push({
       y: 72,
       f: () => {
-        ctx.save(); ctx.translate(ox + CX, oy + 70);
-        const bob = Math.round(Math.sin(T * 3.2) * 0.7);
-        ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(-6, 5, 12, 3);
-        ctx.fillStyle = '#1f7aa8'; ctx.fillRect(-5, -6 + bob, 10, 12);
-        ctx.fillStyle = '#7ce8ff'; ctx.fillRect(-4, -3 + bob, 8, 2);
-        ctx.fillStyle = '#f2c7a2'; ctx.fillRect(-4, -14 + bob, 8, 8);
-        ctx.fillStyle = '#1a3552'; ctx.fillRect(-5, -16 + bob, 10, 4);
-        ctx.fillStyle = '#181818'; ctx.fillRect(-2, -10 + bob, 1.5, 1.5); ctx.fillRect(1, -10 + bob, 1.5, 1.5);
-        ctx.font = 'bold 5.5px monospace'; ctx.textAlign = 'center';
-        ctx.fillStyle = '#0d1520'; ctx.fillText('Penjaga Akuarium', 0.7, -19.3 + bob);
-        ctx.fillStyle = '#9cf2ff'; ctx.fillText('Penjaga Akuarium', 0, -20 + bob);
         const P = PA.Play && PA.Play.P;
-        if (P && Math.hypot(P.x - CX, P.y - 74) < 42) {
-          const msg = 'Koleksi ikanmu keren!';
-          ctx.font = 'bold 5px monospace';
-          const bw = ctx.measureText(msg).width + 8;
-          ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.fillRect(-bw / 2, -33 + bob, bw, 10);
-          ctx.fillStyle = '#0f2336'; ctx.fillText(msg, 0, -26 + bob);
-        }
-        ctx.restore();
+        const near = P && Math.hypot(P.x - CX, P.y - 74) < 46;
+        if (PA.Interior && PA.Interior.drawRealNpc) PA.Interior.drawRealNpc(ctx, ox + CX, oy + 76, 'cowok', 'Penjaga Akuarium', 'Koleksi ikanmu keren!', near, T, '#9cf2ff');
       }
     });
     ents.push({ y: PAN.y, f: () => {

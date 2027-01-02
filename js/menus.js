@@ -652,6 +652,7 @@ PA.UI = (function () {
     b.appendChild(h('div', { class: 'sect' }, 'Kenyamanan mata & kontrol'));
     b.appendChild(sw('comfort', 'Mode nyaman mata', 'Warna lebih lembut dan sedikit lebih redup.', () => document.body.classList.toggle('comfort', set.comfort)));
     b.appendChild(sw('reduceFx', 'Kurangi efek', 'Partikel & kilau dikurangi (hemat baterai).'));
+    b.appendChild(sw('showFps', 'Tampilkan FPS', 'Munculkan angka FPS real-time di pojok kiri atas.'));
     b.appendChild(sw('vibrate', 'Getar', 'Getar saat ikan menggigit (perangkat mobile).'));
     b.appendChild(sel('autoSell', 'Jual otomatis', [[-1, 'Tidak'], [0, 'Sampah'], [1, '≤ Common'], [2, '≤ Uncommon'], [3, '≤ Rare']], 'Ikan biasa langsung dijual (ikan baru & bermutasi tetap ditampilkan).'));
     b.appendChild(sw('skipCard', 'Lewati kartu ikan biasa', 'Kartu hanya muncul untuk Rare ke atas, ikan baru, atau mutasi.'));

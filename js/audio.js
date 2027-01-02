@@ -228,7 +228,7 @@ PA.Audio = (function () {
     },
     level() {
       playClip('level', 0.92, 1.0, { wet: 0.25 });
-      [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.055, { delay: i * 0.09, wet: 0.35 }));
+      [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.16, { delay: i * 0.09, wet: 0.35 }));
     },
     thunder() { tone(46, 1.4, 'sawtooth', 0.05, { attack: 0.02, wet: 0.7 }); tone(70, 0.9, 'triangle', 0.05, { delay: 0.08, wet: 0.6 }); tone(33, 1.8, 'sine', 0.08, { delay: 0.15, wet: 0.8 }); },
     unlock() {
@@ -348,7 +348,7 @@ PA.Audio = (function () {
   PA.Audio = PA.Audio || {};
   PA.Audio.rodFx = function (fx, kind) {
     try {
-      if (PA.G && PA.G.state && PA.G.state.set && PA.G.state.set.muted) return;
+      if (PA.G && PA.G.state && PA.G.state.set && PA.G.state.set.mute) return;
       const ac = getAC(); if (!ac) return;
       if (ac.state === 'suspended') ac.resume().catch(() => {});
       const cfg = MAP[String(fx || 'none').toLowerCase()];
@@ -360,7 +360,7 @@ PA.Audio = (function () {
         osc.frequency.setValueAtTime(freq * mul, now + i * 0.045);
         osc.frequency.exponentialRampToValueAtTime(Math.max(60, freq * mul * (kind === 'bite' ? 1.35 : 0.85)), now + i * 0.045 + cfg.d);
         gn.gain.setValueAtTime(0.0001, now + i * 0.045);
-        gn.gain.linearRampToValueAtTime(0.055, now + i * 0.045 + 0.02);
+        gn.gain.linearRampToValueAtTime(0.16, now + i * 0.045 + 0.02);
         gn.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + cfg.d);
         osc.connect(gn); gn.connect(ac.destination);
         osc.start(now + i * 0.045);

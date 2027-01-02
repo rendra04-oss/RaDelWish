@@ -251,7 +251,7 @@ PA.Render = (function () {
           if (n1 !== T.WATER && n1 !== T.WOOD) {
             // Dinding tepi pulau 3D tepat di bawah garis pantai
             if (n1 === T.CLIFF) { r = r * 0.38 + 44; g = g * 0.38 + 46; b = b * 0.38 + 58; }
-            else { r *= 0.62; g *= 0.64; b *= 0.70; }
+            else { r *= 0.50; g *= 0.54; b *= 0.62; }
           } else if (n2 !== T.WATER && n2 !== T.WOOD) {
             r *= 0.78; g *= 0.80; b *= 0.86;
           } else if (w1 !== T.WATER && w1 !== T.WOOD) {
@@ -331,16 +331,16 @@ PA.Render = (function () {
             const tS = tt[(j + PADN + 1) * SZ + (i + PADN)], tN = tt[(j + PADN - 1) * SZ + (i + PADN)];
             const gx = tfHeight(wx + 2, wy, tE) - tfHeight(wx - 2, wy, tW);
             const gy = tfHeight(wx, wy + 2, tS) - tfHeight(wx, wy - 2, tN);
-            let shade = 1.0 - (gx * 0.14 + gy * 0.18);
+            let shade = 1.0 - (gx * 0.26 + gy * 0.30);
             // Teras kontur halus (efek lapisan voxel bertingkat)
             const terrBand = Math.abs((hC * 1.8) % 1 - 0.08);
-            if (terrBand < 0.05 && t !== T.SAND && t !== T.WET) shade *= 0.93;
+            if (terrBand < 0.075 && t !== T.SAND && t !== T.WET) shade *= 0.85;
             // Highlight bibir utara/barat & bayangan bibir selatan di dekat air / jurang
-            if (tN === T.WATER) shade *= 1.10;
-            if (tS === T.WATER) shade *= 0.82;
+            if (tN === T.WATER) shade *= 1.16;
+            if (tS === T.WATER) shade *= 0.72;
             if (tN === T.CLIFF && t !== T.CLIFF) shade *= 0.72;
             if (tW === T.CLIFF && t !== T.CLIFF) shade *= 0.84;
-            shade = shade < 0.62 ? 0.62 : shade > 1.24 ? 1.24 : shade;
+            shade = shade < 0.54 ? 0.54 : shade > 1.28 ? 1.28 : shade;
             col = [
               Math.min(255, Math.max(0, Math.round(col[0] * shade))),
               Math.min(255, Math.max(0, Math.round(col[1] * shade))),
@@ -748,46 +748,26 @@ PA.Render = (function () {
     return null;
   }
   function drawAura(x, y, col, k, rod) {
-    const r = 13 + Math.round(k * 6), cx = Math.round(x - cam.x), cy = Math.round(y - cam.y - 2);
-    const sx = cx - r, sy = Math.round(y - cam.y - r * 0.82 - 9);
     const c1 = (rod && rod.anim && rod.anim.c1) || col || '#8fd8ff';
     const c2 = (rod && rod.anim && rod.anim.c2) || '#ffffff';
-    const pwr = (rod && rod.p) || Math.round(k * 6);
-    const fx = (rod && (rod.fx || (rod.anim && rod.anim.circle))) || 'none';
+    const cx = Math.round(x - cam.x), cy = Math.round(y - cam.y);
+    const rBig = 18 + Math.round(k * 7);
+    const pulse = 0.5 + 0.5 * Math.sin(TT * 4.2);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = Math.min(0.85, (0.22 + 0.1 * Math.sin(TT * 3.2)) * (0.6 + k));
-    ctx.drawImage(glow(c1, r), sx, sy);
-    // HD Magic Circle di bawah kaki sesuai tipe & tier joran
-    if (pwr >= 3 || fx !== 'none') {
-      const mr = 10 + Math.min(12, pwr * 1.15);
-      ctx.translate(cx, cy);
-      ctx.scale(1, 0.44);
-      // Ring luar berputar
-      ctx.rotate(TT * (fx === 'storm' || fx === 'bolt' ? 2.4 : 1.1));
-      ctx.globalAlpha = Math.min(0.75, 0.28 + pwr * 0.045);
-      ctx.strokeStyle = c1; ctx.lineWidth = 1.4;
-      ctx.setLineDash(fx === 'nature' ? [5, 3] : fx === 'ember' ? [3, 2] : [6, 3]);
-      ctx.beginPath(); ctx.arc(0, 0, mr, 0, 6.2832); ctx.stroke();
-      ctx.setLineDash([]);
-      // Ring dalam + rune bintang berlawanan arah
-      ctx.rotate(-TT * 2.1);
-      ctx.strokeStyle = c2; ctx.lineWidth = 1.0;
-      const sides = pwr >= 9 ? 6 : pwr >= 6 ? 5 : 4;
-      ctx.beginPath();
-      for (let i = 0; i <= sides; i++) {
-        const a = (i / sides) * 6.2832;
-        const px = Math.cos(a) * mr * 0.72, py = Math.sin(a) * mr * 0.72;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-      // Orbit titik cahaya HD
-      const orbs = Math.min(6, 2 + Math.floor(pwr / 2));
-      ctx.fillStyle = c2;
-      for (let i = 0; i < orbs; i++) {
-        const a = (i / orbs) * 6.2832;
-        ctx.beginPath(); ctx.arc(Math.cos(a) * mr, Math.sin(a) * mr, 1.8, 0, 6.2832); ctx.fill();
-      }
+    // Selubung aura penuh menutupi seluruh badan (kaki -> torso -> kepala)
+    ctx.globalAlpha = Math.min(0.65, (0.20 + 0.14 * pulse) * (0.65 + k));
+    ctx.drawImage(glow(c1, rBig), cx - rBig, cy - rBig - 14);
+    ctx.globalAlpha = Math.min(0.45, (0.14 + 0.12 * pulse) * (0.6 + k));
+    ctx.drawImage(glow(c2, Math.round(rBig * 0.72)), cx - Math.round(rBig * 0.72), cy - Math.round(rBig * 0.72) - 18);
+    // 4 percikan energi vertikal membungkus badan (super ringan, 0 lag)
+    for (let i = 0; i < 4; i++) {
+      const ph = ((TT * 1.4 + i * 0.25) % 1);
+      const wx = cx + Math.sin(TT * 3.8 + i * 1.7) * (8 + k * 2.5);
+      const wy = cy - 2 - ph * 28;
+      ctx.globalAlpha = (1 - ph) * 0.78;
+      ctx.fillStyle = (i & 1) ? c2 : c1;
+      ctx.fillRect(Math.round(wx), Math.round(wy), 2, 3);
     }
     ctx.restore();
   }
@@ -1951,6 +1931,28 @@ PA.Render = (function () {
     }
   });
 
+
+  /* ---------- Penghitung FPS ringan (opsional via Pengaturan) ---------- */
+  let _fpsEl = null, _fpsCnt = 0, _fpsLast = performance.now();
+  function tickFps() {
+    const show = !!(PA.G && PA.G.state && PA.G.state.set && PA.G.state.set.showFps);
+    if (!show) { if (_fpsEl && _fpsEl.style.display !== 'none') _fpsEl.style.display = 'none'; return; }
+    if (!_fpsEl) {
+      _fpsEl = document.createElement('div');
+      _fpsEl.id = 'fps-badge';
+      _fpsEl.style.cssText = 'position:fixed;left:8px;top:8px;z-index:9999;padding:2px 7px;border-radius:8px;background:rgba(10,16,28,.78);border:1px solid rgba(255,255,255,.25);font:900 11px/1.2 monospace;color:#6dff8a;pointer-events:none;font-variant-numeric:tabular-nums;';
+      document.body.appendChild(_fpsEl);
+    }
+    _fpsEl.style.display = '';
+    _fpsCnt++;
+    const now = performance.now();
+    if (now - _fpsLast >= 400) {
+      const fps = Math.round((_fpsCnt * 1000) / (now - _fpsLast));
+      _fpsCnt = 0; _fpsLast = now;
+      _fpsEl.textContent = fps + ' FPS';
+      _fpsEl.style.color = fps >= 50 ? '#6dff8a' : fps >= 30 ? '#ffd859' : '#ff6b6b';
+    }
+  }
   const API = {
     init, frame, emit, FX, burst, splash, ghostPop, clearGhosts, resize, ring,
     fishHD: (fr) => fishHD(fr),
