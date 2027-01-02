@@ -245,10 +245,74 @@ PA.Sail = (function () {
   }
 
   /* ---------- gambar adegan ---------- */
+  /* ---------- tema background & efek HD unik tiap kapal ---------- */
+  const BOAT_THEME = {
+    rakit:    { sky: ['#8ed8f8', '#c6f0ff', '#fff0c8'], water: ['#2e9ab8', '#1c6d92', '#104460'], fx: 'leaf',   col: '#88e86a', col2: '#fff2a0' },
+    bebek:    { sky: ['#78c8ff', '#ffd6f0', '#fff7b8'], water: ['#35b5e8', '#1d82c4', '#134e85'], fx: 'bubble', col: '#fff59d', col2: '#ffffff' },
+    layar:    { sky: ['#4ea4f0', '#8cd2ff', '#eaf8ff'], water: ['#2288cc', '#155c99', '#0c3566'], fx: 'wind',   col: '#ffffff', col2: '#bfeaff' },
+    semangka: { sky: ['#ff9c8a', '#ffd09c', '#fff4b8'], water: ['#28b59a', '#167d75', '#0b4a4a'], fx: 'seed',   col: '#ff5268', col2: '#6aff88' },
+    nelayan:  { sky: ['#38587a', '#5f86a8', '#b8cddb'], water: ['#1f5a78', '#123850', '#091f30'], fx: 'spark',  col: '#9ce6ff', col2: '#ffd980' },
+    speed:    { sky: ['#12224a', '#2654a8', '#60c8ff'], water: ['#0f5fa8', '#083a75', '#041f48'], fx: 'turbo',  col: '#5ef2ff', col2: '#ffffff' },
+    neko:     { sky: ['#ff9cd4', '#ffd0eb', '#fff0f8'], water: ['#6088d8', '#3c5cb0', '#233675'], fx: 'sakura', col: '#ffb8df', col2: '#ffffff' },
+    pesiar:   { sky: ['#1f3a6e', '#d67080', '#ffd080'], water: ['#1c5a98', '#103766', '#081e3d'], fx: 'luxury', col: '#ffe89a', col2: '#ffffff' },
+    galleon:  { sky: ['#381c18', '#b8502a', '#ffd26a'], water: ['#1f466e', '#112948', '#071426'], fx: 'gold',   col: '#ffd34d', col2: '#ff8a3d' },
+    naga:     { sky: ['#0c0a2e', '#3c1868', '#a83279'], water: ['#18124a', '#0c082e', '#050318'], fx: 'dragon', col: '#ff6a30', col2: '#b878ff' },
+  };
+  function drawBoatFX(g, bt, bx, WY, bob, t, LW, LH, HY, velN) {
+    const th = BOAT_THEME[bt.id] || BOAT_THEME.rakit;
+    // Glow aura di sekitar lambung sesuai kapal
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const gr = g.createRadialGradient(bx, WY + bob - 4, 2, bx, WY + bob - 4, 34 + bt.tier * 3);
+    gr.addColorStop(0, th.col + '55');
+    gr.addColorStop(0.55, th.col2 + '22');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(bx - 70, WY - 70, 140, 120);
+    // Sun / aurora rays di langit
+    g.globalAlpha = 0.09 + 0.04 * Math.sin(t * 1.6);
+    g.fillStyle = th.col2;
+    for (let i = 0; i < 4; i++) {
+      const rx = LW * (0.15 + i * 0.23) + Math.sin(t * 0.4 + i) * 14;
+      g.beginPath(); g.moveTo(rx, 0); g.lineTo(rx + 28, 0); g.lineTo(rx - 18, HY); g.lineTo(rx - 44, HY); g.closePath(); g.fill();
+    }
+    // Partikel khas tiap kapal (HD smooth)
+    const cnt = 10 + Math.min(18, bt.tier * 2);
+    for (let i = 0; i < cnt; i++) {
+      const life = ((t * (1.2 + velN * 1.5) + i * 0.37) % 1);
+      const px = bx - V.bw * 0.38 - life * (52 + bt.tier * 6 + velN * 42);
+      const py = WY + bob - 2 - Math.sin(life * 3.14 + i) * (th.fx === 'dragon' || th.fx === 'sakura' ? 14 : 6) + ((i % 3) - 1) * 3;
+      g.globalAlpha = (1 - life) * 0.85;
+      g.fillStyle = (i & 1) ? th.col : th.col2;
+      if (th.fx === 'turbo' || th.fx === 'wind' || th.fx === 'dragon') {
+        g.fillRect(px - 6, py - 1, 8 + life * 10, th.fx === 'dragon' ? 2.4 : 1.4);
+      } else if (th.fx === 'bubble' || th.fx === 'luxury' || th.fx === 'gold') {
+        g.beginPath(); g.arc(px, py - life * 8, 1.2 + (i % 3) * 0.6, 0, 6.2832); g.fill();
+      } else {
+        g.beginPath(); g.ellipse(px, py, 2.2, 1.2, life * 4 + i, 0, 6.2832); g.fill();
+      }
+    }
+    // Cincin sihir kecil di bawah haluan untuk kapal Tier 7+
+    if (bt.tier >= 7) {
+      g.globalAlpha = 0.38 + 0.15 * Math.sin(t * 5);
+      g.strokeStyle = th.col;
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.ellipse(bx + V.bw * 0.18, WY + bob + 2, 14 + bt.tier * 0.6, 4.2, 0, 0, 6.2832);
+      g.stroke();
+    }
+    g.restore();
+  }
   function scene() {
     const LW = V.LW, LH = V.LH, HY = V.HY, WY = V.WY, bx = V.bx, t = V.t, ph = V.scroll;
     g.setTransform(V.u, 0, 0, V.u, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     const p = clamp(ph / V.D, 0, 1), pl = palette(ease(clamp((p - 0.35) / 0.5, 0, 1)));
+    const bth = BOAT_THEME[V.boat.id];
+    if (bth) {
+      const k = 0.68;
+      pl.sky = [mixA(pl.sky[0], hx(bth.sky[0]), k), mixA(pl.sky[1], hx(bth.sky[1]), k), mixA(pl.sky[2], hx(bth.sky[2]), k)];
+      pl.water = [mixA(pl.water[0], hx(bth.water[0]), k), mixA(pl.water[1], hx(bth.water[1]), k), mixA(pl.water[2], hx(bth.water[2]), k)];
+    }
     /* langit */
     let gr = g.createLinearGradient(0, 0, 0, HY); gr.addColorStop(0, rgb(pl.sky[0])); gr.addColorStop(0.55, rgb(pl.sky[1])); gr.addColorStop(1, rgb(pl.sky[2]));
     g.fillStyle = gr; g.fillRect(0, 0, LW, HY + 1);
@@ -285,6 +349,7 @@ PA.Sail = (function () {
     if (st.on) drawAv(V.deck.x, V.deck.y, V.deck.ah, -1, 0);
     g.restore();
     if (!st.on) drawAv(st.x, st.y, V.deck.ah, st.fr, 0);
+    drawBoatFX(g, V.boat, bx, WY, bob, t, LW, LH, HY, V.velN);
     /* lapisan air di depan lambung */
     const fy = WY + bob * 0.3 - 1;
     g.fillStyle = seaGr; g.beginPath(); g.moveTo(bx - V.bw, fy + 1);
@@ -327,14 +392,10 @@ PA.Sail = (function () {
     else if (V.t < V.tS) { p = clamp(V.scroll / V.D, 0, 1); txt = Math.max(0, Math.ceil(V.tS - V.t)) + ' dtk'; }
     else { p = 1; txt = 'Tiba!'; }
     e.prog.style.width = (p * 100).toFixed(1) + '%'; if (e.eta.textContent !== txt) e.eta.textContent = txt;
-    const can = V.t >= V.tB + Math.max(3, V.secs * 0.35) && V.t < V.tS - 2.5;
-    if (can !== V.canSkip) { V.canSkip = can; e.skip.style.display = can ? '' : 'none'; }
+    V.canSkip = false;
   }
-  function skipNow() {
-    if (!V || V.done || !V.canSkip) return;
-    V.t = Math.max(V.t, V.tS - 1.2); V.flash = 1; V.parts.length = 0; V.foam.length = 0; V.canSkip = false; if (V.el) V.el.skip.style.display = 'none'; play('click');
-  }
-  function onKey(e) { if (V && V.canSkip && (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape')) { e.preventDefault(); e.stopPropagation(); skipNow(); } }
+  function skipNow() {}
+  function onKey() {}
 
   /* ---------- siklus hidup ---------- */
   function injectCss() {
@@ -376,12 +437,12 @@ PA.Sail = (function () {
     injectCss();
     const h = PA.UI.h, b = V.boat;
     cvs = h('canvas', { class: 'sl-cv' });
-    const prog = h('i'), eta = h('span', { class: 'sl-eta' }), skip = h('button', { class: 'btn sm sl-skip', style: 'display:none', onclick: skipNow }, 'Lewati ▸▸');
+    const prog = h('i'), eta = h('span', { class: 'sl-eta' });
     root = h('div', { id: 'sail', class: 'sail' }, cvs,
       h('div', { class: 'sl-top' }, h('div', { class: 'sl-route' }, h('b', null, V.title), h('small', null, V.sub)),
         h('div', { class: 'sl-boat' }, h('img', { class: 'sl-bimg', src: boatURL(b.id), alt: '' }), h('span', null, b.name, h('small', null, 'Tier ' + b.tier + ' · ×' + b.spd.toFixed(1))))),
-      h('div', { class: 'sl-bot' }, h('div', { class: 'sl-prog' }, prog), eta, skip));
-    V.el = { prog, eta, skip }; document.body.appendChild(root);
+      h('div', { class: 'sl-bot' }, h('div', { class: 'sl-prog' }, prog), eta));
+    V.el = { prog, eta }; document.body.appendChild(root);
     g = cvs.getContext('2d'); resize();
     window.addEventListener('resize', resize); window.addEventListener('keydown', onKey, true);
   }

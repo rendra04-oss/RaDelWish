@@ -294,7 +294,7 @@
   function feather(g, x0, y0, x1, y1, w, col, tip, out, edge) {
     const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l * w * 0.62, ny = dx / l * w * 0.62, mx = x0 + dx * 0.55, my = y0 + dy * 0.55;
     const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, col); gr.addColorStop(0.62, col); gr.addColorStop(1, tip);
-    g.fillStyle = gr; g.strokeStyle = out; g.lineWidth = 0.8;
+    g.fillStyle = gr; g.strokeStyle = out; g.lineWidth = 1.05;
     g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx + nx, my + ny, x1, y1); g.quadraticCurveTo(mx - nx, my - ny, x0, y0); g.fill(); g.stroke();
     g.strokeStyle = edge; g.globalAlpha = 0.6; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx + nx * 0.1, my + ny * 0.1, x0 + dx * 0.86, y0 + dy * 0.86); g.stroke(); g.globalAlpha = 1;
   }

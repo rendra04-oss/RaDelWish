@@ -140,7 +140,7 @@
   D.IL = {}; D.ISLES.forEach((i) => (D.IL[i.id] = i));
   D.ATDIR = { W: 'barat', E: 'timur', N: 'utara', S: 'selatan', NW: 'barat laut', NE: 'timur laut', SW: 'barat daya', SE: 'tenggara' };
   /* lama pelayaran (detik): jarak ÷ kecepatan kapal; kapal mahal = cepat sampai */
-  D.sailSecs = (isle, boat) => { const spd = boat && boat.spd ? boat.spd : 1; return Math.max(3, Math.min(30, Math.round((16 * (isle.far || 1) / spd) * 10) / 10)); };
+  D.sailSecs = (isle, boat) => { const spd = Math.max(1, Math.min(6, boat && boat.spd ? boat.spd : 1)); const t = (spd - 1) / 5; return Math.round((20 - 15 * t) * 10) / 10; };
 
   /* ---------- ROD (Power 1-10) ---------- */
   // skin: warna shaft/aksen/ujung/reel. fx: partikel khas. mb: bias bobot mutasi.

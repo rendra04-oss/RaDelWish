@@ -460,9 +460,26 @@ PA.Render = (function () {
   }
   function drawRings() {
     for (let i = 0; i < rings.length; i++) {
-      const r = rings[i], sx = r.x - cam.x, sy = r.y - cam.y; if (sx < -50 || sy < -30 || sx > W + 50 || sy > H + 30) continue;
-      ctx.globalAlpha = clamp(r.life / r.max, 0, 1) * 0.75; ctx.strokeStyle = r.col; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.ellipse(Math.round(sx) + 0.5, Math.round(sy) + 0.5, r.r, r.r * 0.55, 0, 0, 6.2832); ctx.stroke();
+      const r = rings[i], sx = r.x - cam.x, sy = r.y - cam.y; if (sx < -60 || sy < -40 || sx > W + 60 || sy > H + 40) continue;
+      const a = clamp(r.life / r.max, 0, 1);
+      const rx = r.r, ry = r.r * 0.52;
+      ctx.save();
+      ctx.translate(Math.round(sx) + 0.5, Math.round(sy) + 0.5);
+      // Cahaya lembut di dalam riak
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = a * 0.22;
+      ctx.fillStyle = r.col;
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.2832); ctx.fill();
+      // Cincin luar bercahaya + cincin dalam kontras
+      ctx.globalAlpha = a * 0.85;
+      ctx.strokeStyle = r.col;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, 6.2832); ctx.stroke();
+      ctx.globalAlpha = a * 0.55;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.68, ry * 0.68, 0, 0, 6.2832); ctx.stroke();
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
@@ -730,10 +747,49 @@ PA.Render = (function () {
     if (k === 'rebahan') return { ox: 0, oy: 0, dir: null, rot: Math.min(1, age / 0.22) };
     return null;
   }
-  function drawAura(x, y, col, k) {
-    const r = 13 + Math.round(k * 6), sx = Math.round(x - cam.x - r), sy = Math.round(y - cam.y - r * 0.82 - 9);
-    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(0.85, (0.2 + 0.1 * Math.sin(TT * 3.2)) * (0.6 + k));
-    ctx.drawImage(glow(col, r), sx, sy); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  function drawAura(x, y, col, k, rod) {
+    const r = 13 + Math.round(k * 6), cx = Math.round(x - cam.x), cy = Math.round(y - cam.y - 2);
+    const sx = cx - r, sy = Math.round(y - cam.y - r * 0.82 - 9);
+    const c1 = (rod && rod.anim && rod.anim.c1) || col || '#8fd8ff';
+    const c2 = (rod && rod.anim && rod.anim.c2) || '#ffffff';
+    const pwr = (rod && rod.p) || Math.round(k * 6);
+    const fx = (rod && (rod.fx || (rod.anim && rod.anim.circle))) || 'none';
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = Math.min(0.85, (0.22 + 0.1 * Math.sin(TT * 3.2)) * (0.6 + k));
+    ctx.drawImage(glow(c1, r), sx, sy);
+    // HD Magic Circle di bawah kaki sesuai tipe & tier joran
+    if (pwr >= 3 || fx !== 'none') {
+      const mr = 10 + Math.min(12, pwr * 1.15);
+      ctx.translate(cx, cy);
+      ctx.scale(1, 0.44);
+      // Ring luar berputar
+      ctx.rotate(TT * (fx === 'storm' || fx === 'bolt' ? 2.4 : 1.1));
+      ctx.globalAlpha = Math.min(0.75, 0.28 + pwr * 0.045);
+      ctx.strokeStyle = c1; ctx.lineWidth = 1.4;
+      ctx.setLineDash(fx === 'nature' ? [5, 3] : fx === 'ember' ? [3, 2] : [6, 3]);
+      ctx.beginPath(); ctx.arc(0, 0, mr, 0, 6.2832); ctx.stroke();
+      ctx.setLineDash([]);
+      // Ring dalam + rune bintang berlawanan arah
+      ctx.rotate(-TT * 2.1);
+      ctx.strokeStyle = c2; ctx.lineWidth = 1.0;
+      const sides = pwr >= 9 ? 6 : pwr >= 6 ? 5 : 4;
+      ctx.beginPath();
+      for (let i = 0; i <= sides; i++) {
+        const a = (i / sides) * 6.2832;
+        const px = Math.cos(a) * mr * 0.72, py = Math.sin(a) * mr * 0.72;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      // Orbit titik cahaya HD
+      const orbs = Math.min(6, 2 + Math.floor(pwr / 2));
+      ctx.fillStyle = c2;
+      for (let i = 0; i < orbs; i++) {
+        const a = (i / orbs) * 6.2832;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * mr, Math.sin(a) * mr, 1.8, 0, 6.2832); ctx.fill();
+      }
+    }
+    ctx.restore();
   }
   /* ikan yang dipegang / dipratinjau di atas kepala; mengembalikan tingginya */
   /* panjang ikan (piksel dunia) menurut BERAT; tingkat Giant+ menurut pulau (1 pulau ≈ 480 px) */
@@ -902,7 +958,7 @@ PA.Render = (function () {
     const shR = oy < -2 ? 5 : (walk ? Math.max(5.6, 7 - Math.abs(walkWave) * 0.9) : 7);
     if (cs) drawTrail(e, x, y - lift, cs, opt.moving);
     shadow(x - cam.x, y - cam.y - 1, shR);
-    if (opt.aura) drawAura(x, y, opt.aura.col, opt.aura.k);
+    if (opt.aura) drawAura(x, y, opt.aura.col, opt.aura.k, opt.rod ? PA.G.rodOf() : null);
     if (fx && fx.rot) {
       ctx.save(); ctx.translate(Math.round(x - cam.x), Math.round(y - cam.y - 2)); ctx.rotate(-Math.PI / 2 * fx.rot); blitHD(sh.right[0], -Math.round(sh.w / 2), -sh.feetY); ctx.restore();
       return { dx, dy, sh };
@@ -922,10 +978,9 @@ PA.Render = (function () {
     ctx.restore();
     if (cs) cosHD(cs, dx, dy, sh, dir, 1);
     if (rodCb && dir !== 1) rodCb(dx, dy, sh);
-    if (rodCb && ROD_HAND && !opt.hold) { // dua tangan menggenggam joran: tangan utama di gagang, tangan bantu sedikit di belakangnya
+    if (rodCb && ROD_HAND && !opt.hold && dir !== 1) { // satu lengan & satu tangan bersih memegang gagang joran (saat balik badan disembunyikan di belakang badan)
       const hx = ROD_HAND[0] + Math.sin(TT * 9) * (opt.reeling ? 1 : 0.2), hy = ROD_HAND[1], sgn = ROD_HAND[0] >= dx + sh.w / 2 ? 1 : -1;
-      drawArm(dx + sh.w / 2 + 5 * sgn, dy + 22, hx, hy, 1.5 * sgn, '#e9eef5'); // satu lengan lurus ke gagang
-      ctx.save(); ctx.beginPath(); ctx.arc(hx - 3 * sgn, hy + 1.5, 2.4, 0, 7); ctx.fillStyle = '#3b2216'; ctx.fill(); ctx.beginPath(); ctx.arc(hx - 3 * sgn, hy + 1.5, 1.7, 0, 7); ctx.fillStyle = '#f7d0aa'; ctx.fill(); ctx.restore(); // tangan kedua menempel di joran
+      drawArm(dx + sh.w / 2 + 5 * sgn, dy + 22, hx, hy, 1.5 * sgn, '#e9eef5');
     }
     if (opt.hold) drawHold(opt.hold, x + ox, y + oy, sh, opt.holdKey || 'me', opt.holdLabel || '');
     return { dx, dy, sh };
@@ -1068,7 +1123,7 @@ PA.Render = (function () {
     const ra = rodAngle(P, fs, rod);
     const len = 23 + Math.min(8, rod.p);
     const tip = PA.drawRod(ctx, rod, hxp, hyp, ra.ang, ra.bend, TT, len, null);
-    if (hdOn) PA.RodHD.queue('me', rod, tip.pts, fs.st !== 'idle', fs.st === 'reel');
+    if (hdOn && P.dir !== 1) PA.RodHD.queue('me', rod, tip.pts, fs.st !== 'idle', fs.st === 'reel');
     FS.tip = tip; FS.hand = [hxp, hyp]; ROD_HAND = [hxp, hyp];
   }
 
@@ -1880,14 +1935,14 @@ PA.Render = (function () {
       const r = PA.G.rodOf && PA.G.rodOf();
       if (r && r.p >= 7 && r.anim) spawnPvfx('splash', spot.x, spot.y, r.anim.tier === 'max' ? 0.78 : r.anim.tier === 'med' ? 0.62 : 0.48, true);
     }
-    PA.Audio.play('splash');
+    PA.Audio.play('splash'); if (PA.Audio.rodFx) { const rf = PA.G.rodOf && PA.G.rodOf(); if (rf) PA.Audio.rodFx(rf.fx || (rf.anim && rf.anim.circle) || 'none', 'cast'); }
   });
   PA.G.on('bite', () => {
     const spot = (PA.G.fs && PA.G.fs.cast) || lastBob;
     if (spot) {
       lastBob = { x: spot.x, y: spot.y };
       splash(spot.x, spot.y, 8);
-      ring(spot.x, spot.y, 16, 0.7, '#ffffff');
+      ring(spot.x, spot.y, 16, 0.7, '#ffffff'); if (PA.Audio.rodFx) { const rf = PA.G.rodOf && PA.G.rodOf(); if (rf) PA.Audio.rodFx(rf.fx || (rf.anim && rf.anim.circle) || 'none', 'bite'); }
       const r = PA.G.rodOf && PA.G.rodOf();
       if (r && r.p >= 7 && r.anim) {
         const fx = (r.anim.fx && r.anim.fx[0]) || 'splash';

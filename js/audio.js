@@ -317,3 +317,55 @@ PA.Audio = (function () {
     get loadedCount() { return Object.keys(bufs).length; },
   };
 })();
+
+/* SoundFX unik per animasi joran (Web Audio synth — 0 MB, langsung jalan offline) */
+(function () {
+  const MAP = {
+    ember:  { f: [220, 440, 330], t: 'sawtooth', d: 0.22 },
+    fire:   { f: [196, 392, 523], t: 'sawtooth', d: 0.24 },
+    snow:   { f: [880, 1175, 1568], t: 'sine', d: 0.26 },
+    ice:    { f: [988, 1318, 1760], t: 'triangle', d: 0.24 },
+    spark:  { f: [523, 784, 1046], t: 'triangle', d: 0.18 },
+    storm:  { f: [140, 620, 90], t: 'square', d: 0.28 },
+    bolt:   { f: [180, 880, 110], t: 'square', d: 0.22 },
+    void:   { f: [130, 98, 196], t: 'sine', d: 0.32 },
+    sakura: { f: [659, 880, 1109], t: 'sine', d: 0.24 },
+    nature: { f: [392, 494, 587], t: 'triangle', d: 0.20 },
+    jade:   { f: [440, 659, 880], t: 'triangle', d: 0.22 },
+    gold:   { f: [587, 880, 1175], t: 'triangle', d: 0.25 },
+    royal:  { f: [523, 659, 1046], t: 'sine', d: 0.28 },
+    cosmic: { f: [293, 587, 1175], t: 'sine', d: 0.30 },
+  };
+  let _ac = null;
+  function getAC() {
+    if (_ac) return _ac;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    try { _ac = new Ctx(); } catch (e) { return null; }
+    return _ac;
+  }
+  window.PA = window.PA || {};
+  PA.Audio = PA.Audio || {};
+  PA.Audio.rodFx = function (fx, kind) {
+    try {
+      if (PA.G && PA.G.state && PA.G.state.set && PA.G.state.set.muted) return;
+      const ac = getAC(); if (!ac) return;
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      const cfg = MAP[String(fx || 'none').toLowerCase()];
+      if (!cfg) return;
+      const now = ac.currentTime, mul = kind === 'bite' ? 1.25 : 1.0;
+      cfg.f.forEach((freq, i) => {
+        const osc = ac.createOscillator(), gn = ac.createGain();
+        osc.type = cfg.t;
+        osc.frequency.setValueAtTime(freq * mul, now + i * 0.045);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(60, freq * mul * (kind === 'bite' ? 1.35 : 0.85)), now + i * 0.045 + cfg.d);
+        gn.gain.setValueAtTime(0.0001, now + i * 0.045);
+        gn.gain.linearRampToValueAtTime(0.055, now + i * 0.045 + 0.02);
+        gn.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + cfg.d);
+        osc.connect(gn); gn.connect(ac.destination);
+        osc.start(now + i * 0.045);
+        osc.stop(now + i * 0.045 + cfg.d + 0.02);
+      });
+    } catch (e) { /* abaikan */ }
+  };
+})();

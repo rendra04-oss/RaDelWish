@@ -322,13 +322,14 @@ PA.World = (function () {
     blob(46, 68, 22, 18, T.GRASS, AI.padang, 0.5);
     blob(96, 96, 30, 11, T.GRASS, AI.selatan, 0.5);
     blob(96, 66, 22, 16, T.GRASS, AI.desa, 0.25);
-    /* air tawar: banyak area mancing */
-    lake(96, 80, 14, 6.5, 'danau', 0.3, 'Danau Tenang');
-    lake(46, 78, 7, 4, 'danau', 0.3, 'Danau Barat');
-    lake(150, 82, 6, 3.4, 'danau', 0.3, 'Danau Pasir');
-    lake(77, 60, 4.2, 3, 'kolam', 0.25, 'Kolam Kecil');
-    lake(122, 66, 3.8, 2.7, 'kolam', 0.25, 'Kolam Pelangi');
-    lake(70, 38, 3.8, 2.6, 'kolam', 0.25, 'Kolam Pinus');
+    /* air tawar rapi (tanpa genangan kecil di tengah desa): 1 danau utama + 2 danau samping + 1 kolam rahasia tersembunyi di ujung hutan */
+    lake(96, 81, 16, 7.5, 'danau', 0.28, 'Danau Tenang');
+    lake(44, 79, 8.5, 4.8, 'danau', 0.28, 'Danau Barat');
+    lake(152, 82, 8.0, 4.5, 'danau', 0.28, 'Danau Pasir');
+    /* Zona eksklusif / kolam tersembunyi jauh di pojok utara-barat hutan (bukan di tengah desa) */
+    blob(34, 24, 11, 8, T.FOREST, AI.hutan, 0.45);
+    lake(34, 24, 5.2, 3.6, 'kolam', 0.2, 'Kolam Rahasia');
+    hidden.push({ id: 'pemula_kolam_rahasia', x: 34 * TS, y: 24 * TS, r: 10 * TS, msg: 'Kamu menemukan ZONA RAHASIA: Kolam Tersembunyi!', name: 'Kolam Rahasia', sec: true });
     brushLine([[136, 20], [126, 26], [116, 32], [106, 38], [98, 43], [90, 49], [84, 54]], 2.1, (x, y) => { const i = idx(x, y); ter[i] = T.WATER; zon[i] = ZI.sungai + 1; wnm[i] = 0; });
     const rv = (wn.push({ name: 'Sungai Hutan', sec: false }), wn.length);
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const i = idx(x, y); if (ter[i] === T.WATER && zon[i] === ZI.sungai + 1) wnm[i] = rv; }
@@ -348,14 +349,13 @@ PA.World = (function () {
     road([[96, 60], [110, 76], [110, 90], [100, 98], [96, 104]], 3);
     road([[96, 62], [96, 70]], 3);
     road([[98, 70], [120, 71]], 2);
-    pier([[120, 70], [122, 65]], 1);
     pier([[96, 70], [96, 80]], 1.7);
     pier([[88, 74], [88, 79]], 1);
     pier([[168, 71], [189, 71]], 1.7); pier([[184, 66], [184, 76]], 1.2);
     pier([[96, 106], [96, 119]], 1.4);
     pier([[28, 68], [9, 68]], 1.4);
     pier([[80, 18], [80, 7]], 1.4);
-    pier([[77, 62], [77, 66]], 1); pier([[46, 75], [46, 81]], 1); pier([[150, 78], [150, 85]], 1); pier([[72, 38], [70, 40]], 1);
+pier([[46, 75], [46, 81]], 1); pier([[150, 78], [150, 85]], 1);
     pier([[110, 92], [110, 96]], 1);
   }
 
