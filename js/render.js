@@ -201,6 +201,14 @@ PA.Render = (function () {
     return WOODP[tone];
   }
 
+  /* ---------- 2.5D/3D Terraform & Elevation (baked, 0 overhead FPS) ---------- */
+  function tfHeight(wx, wy, t) {
+    if (t === T.WATER) return 0;
+    if (t === T.WOOD) return 0.9;
+    const base = t === T.CLIFF ? 3.2 : (t === T.SAND || t === T.WET) ? 0.55 : t === T.PATH ? 1.15 : 1.45;
+    const hill = (vn(wx, wy, 26, 131) - 0.5) * 1.15 + (vn(wx, wy, 10, 137) - 0.5) * 0.42;
+    return Math.max(0.25, base + (t === T.CLIFF ? hill * 0.65 : hill));
+  }
   function bake(cx, cy) {
     const X0 = cx * CH, Y0 = cy * CH;
     for (let j = 0; j < SZ; j++) { const wy = Y0 + j - PADN; for (let i = 0; i < SZ; i++) tt[j * SZ + i] = terrAt(X0 + i - PADN, wy); }
@@ -236,9 +244,19 @@ PA.Render = (function () {
             r *= dk * tv; g *= dk * tv; b *= (1 - 0.14 * ff * ff) * tv;
             if (ff < 0.3) { const k = (0.3 - ff) * 0.45; r += (150 - r) * k * 0.5; g += (215 - g) * k * 0.4; b += (170 - b) * k * 0.3; }
           }
-          // bayangan dermaga di air
+          // bayangan dermaga + tebing pantai 3D (AO & drop shadow dari daratan utara/barat)
           const above = tt[(j + PADN - 3) * SZ + (i + PADN)];
           if (above === T.WOOD) { r *= 0.72; g *= 0.74; b *= 0.8; }
+          const n1 = tt[(j + PADN - 1) * SZ + (i + PADN)], n2 = tt[(j + PADN - 2) * SZ + (i + PADN)], w1 = tt[(j + PADN) * SZ + (i + PADN - 1)];
+          if (n1 !== T.WATER && n1 !== T.WOOD) {
+            // Dinding tepi pulau 3D tepat di bawah garis pantai
+            if (n1 === T.CLIFF) { r = r * 0.38 + 44; g = g * 0.38 + 46; b = b * 0.38 + 58; }
+            else { r *= 0.62; g *= 0.64; b *= 0.70; }
+          } else if (n2 !== T.WATER && n2 !== T.WOOD) {
+            r *= 0.78; g *= 0.80; b *= 0.86;
+          } else if (w1 !== T.WATER && w1 !== T.WOOD) {
+            r *= 0.84; g *= 0.86; b *= 0.90;
+          }
           // jarak ke daratan (buih)
           let dl = 9;
           for (let rr = 1; rr <= 3 && dl === 9; rr++) {
@@ -306,6 +324,29 @@ PA.Render = (function () {
           }
           const below = t === T.CLIFF && tt[(j + PADN + 2) * SZ + (i + PADN)] !== T.CLIFF;
           col = landRGB(t, wx, wy, edge, below);
+          // 2.5D/3D Terraform: hill-shading arah matahari (NW -> SE) + teras kontur + bibir pantai 3D
+          {
+            const hC = tfHeight(wx, wy, t);
+            const tE = tt[(j + PADN) * SZ + (i + PADN + 1)], tW = tt[(j + PADN) * SZ + (i + PADN - 1)];
+            const tS = tt[(j + PADN + 1) * SZ + (i + PADN)], tN = tt[(j + PADN - 1) * SZ + (i + PADN)];
+            const gx = tfHeight(wx + 2, wy, tE) - tfHeight(wx - 2, wy, tW);
+            const gy = tfHeight(wx, wy + 2, tS) - tfHeight(wx, wy - 2, tN);
+            let shade = 1.0 - (gx * 0.14 + gy * 0.18);
+            // Teras kontur halus (efek lapisan voxel bertingkat)
+            const terrBand = Math.abs((hC * 1.8) % 1 - 0.08);
+            if (terrBand < 0.05 && t !== T.SAND && t !== T.WET) shade *= 0.93;
+            // Highlight bibir utara/barat & bayangan bibir selatan di dekat air / jurang
+            if (tN === T.WATER) shade *= 1.10;
+            if (tS === T.WATER) shade *= 0.82;
+            if (tN === T.CLIFF && t !== T.CLIFF) shade *= 0.72;
+            if (tW === T.CLIFF && t !== T.CLIFF) shade *= 0.84;
+            shade = shade < 0.62 ? 0.62 : shade > 1.24 ? 1.24 : shade;
+            col = [
+              Math.min(255, Math.max(0, Math.round(col[0] * shade))),
+              Math.min(255, Math.max(0, Math.round(col[1] * shade))),
+              Math.min(255, Math.max(0, Math.round(col[2] * shade)))
+            ];
+          }
           if (t === T.SAND || t === T.PATH || t === T.WET) { // pasir basah tergerus ombak: gelap + riak buih di ujung sapuan
             let ld = 99; const li = j + PADN, lj = i + PADN;
             for (let st = 1; st <= 4 && ld === 99; st++) for (let q = 0; q < 8; q++) {
@@ -439,7 +480,7 @@ PA.Render = (function () {
   const AMB = { gua: [118, 150, 196], hampa: [150, 110, 170], palung: [96, 140, 160], vulkan: [255, 232, 210], rawa: [214, 232, 214], awan: [255, 250, 255], salju: [238, 244, 255], bintang: [86, 92, 160] };
   let amb = [255, 255, 255], ambDark = 0;
   function ambient(dt) {
-    const G = PA.G, area = G.area ? G.area.id : 'desa', inRoom = PA.Play.mode === 'aq';
+    const G = PA.G, area = G.area ? G.area.id : 'desa', inRoom = PA.Play.mode === 'aq' || PA.Play.mode === 'int';
     let d = G.daylight();
     if (area === 'bintang') d = Math.min(d, 0.04);
     const night = [74, 92, 156], day = [255, 255, 255];
@@ -1563,6 +1604,10 @@ PA.Render = (function () {
       const b = PA.Aqua.bounds;
       camTx = b.w <= W ? -(W - b.w) / 2 : clamp(P.x - W / 2, 0, b.w - W);
       camTy = b.h <= H ? -(H - b.h) / 2 : clamp(P.y - 14 - H / 2, 0, b.h - H);
+    } else if (PA.Play.mode === 'int' && PA.Interior) {
+      const b = PA.Interior.bounds;
+      camTx = b.w <= W ? -(W - b.w) / 2 : clamp(P.x - W / 2, 0, b.w - W);
+      camTy = b.h <= H ? -(H - b.h) / 2 : clamp(P.y - 8 - H / 2, 0, b.h - H);
     } else {
       let fx = P.x, fy = P.y - 12; const fs = PA.G.fs, c = fs.cast;
       if (c && (fs.st === 'cast' || fs.st === 'wait' || fs.st === 'bite' || fs.st === 'reel' || fs.st === 'result')) { fx = lerp(fx, c.x, 0.45); fy = lerp(fy, c.y, 0.45); }
@@ -1619,15 +1664,43 @@ PA.Render = (function () {
     ctx.setTransform(Q, 0, 0, Q, sx * Q, sy * Q);
     ambient(dt);
     lights.length = 0; lavaVis.length = 0; glints.length = 0;
-    const inRoom = Pl.mode === 'aq' && PA.Aqua;
+    const inAq = Pl.mode === 'aq' && PA.Aqua;
+    const inInt = Pl.mode === 'int' && PA.Interior;
+    const inRoom = inAq || inInt;
     const ents = [];
-    if (inRoom) {
+    if (inAq) {
       PA.Aqua.drawBack(ctx, cam, TT, W, H);
+    } else if (inInt) {
+      PA.Interior.drawBack(ctx, cam, TT, W, H);
     } else {
       // bake budget pertama kali: pastikan chunk sekitar siap
       drawGround();
       drawUnderwater(dt);
       drawRings();
+      // Lingkaran interaksi + garis panduan di depan setiap pintu bangunan (auto-masuk)
+      if (Wd.inter && PA.Interior && PA.Interior.drawRing) {
+        const x0 = cam.x - 40, x1 = cam.x + W + 40, y0 = cam.y - 40, y1 = cam.y + H + 40;
+        for (let i = 0; i < Wd.inter.length; i++) {
+          const it = Wd.inter[i];
+          if (it.x < x0 || it.x > x1 || it.y < y0 || it.y > y1) continue;
+          const isBld = it.act === 'akuarium_room' || PA.Interior.has(it.act);
+          if (!isBld) continue;
+          const col = it.act === 'gaya' ? '#ff9be2' : it.act === 'skill' ? '#7ce8ff' : it.act === 'akuarium_room' ? '#62e0ff' : '#ffd36b';
+          // Guide line dari depan pintu ke tengah lingkaran
+          ctx.save();
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([3, 3]);
+          ctx.lineDashOffset = -TT * 12;
+          ctx.beginPath();
+          ctx.moveTo(Math.round(it.x - cam.x), Math.round(it.y - cam.y - 10));
+          ctx.lineTo(Math.round(it.x - cam.x), Math.round(it.y - cam.y + 4));
+          ctx.stroke();
+          ctx.restore();
+          PA.Interior.drawRing(ctx, it.x - cam.x, it.y - cam.y + 4, 13, col, TT, 'Masuk');
+        }
+      }
     }
     // entitas
     const chId = s.char || 'cewek';
@@ -1654,7 +1727,8 @@ PA.Render = (function () {
     OPETS.forEach((q, u) => { if (frameNo - q.seen > 30) OPETS.delete(u); });
     // objek terlihat
     objVis.length = 0;
-    if (inRoom) PA.Aqua.items(ctx, cam, TT, ents);
+    if (inAq) PA.Aqua.items(ctx, cam, TT, ents);
+    else if (inInt) PA.Interior.items(ctx, cam, TT, ents);
     else {
       const objs = Wd.objs, x0 = cam.x - 60, x1 = cam.x + W + 60, y0 = cam.y - 4, y1 = cam.y + H + 90;
       for (let i = 0; i < objs.length; i++) { const o = objs[i]; if (o.y < y0 || o.y > y1 + 0 || o.x < x0 || o.x > x1) continue; if (o.water) continue; objVis.push(o); }

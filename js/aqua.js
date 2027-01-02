@@ -425,9 +425,10 @@ PA.Aqua = (function () {
   }
   /* titik interaksi */
   const INTER = [];
-  INTER.push({ act: 'aq_tank', slot: 0, x: PAN.x, y: PAN.y + 9, r: 22, label: 'Panel Ikan' });
-  INTER.push({ act: 'aq_deco', x: CON.x, y: CON.y + 9, r: 22, label: 'Konsol Tema' });
-  INTER.push({ act: 'aq_exit', x: CX, y: RH - 8, r: 18, label: 'Pintu Keluar' });
+  INTER.push({ id: 'aq_tank', act: 'aq_tank', slot: 0, x: PAN.x, y: PAN.y + 9, r: 22, label: 'Panel Ikan' });
+  INTER.push({ id: 'aq_deco', act: 'aq_deco', x: CON.x, y: CON.y + 9, r: 22, label: 'Konsol Tema' });
+  INTER.push({ id: 'aq_npc', act: 'aq_npc', x: CX, y: 74, r: 24, label: 'Penjaga Akuarium' });
+  INTER.push({ id: 'aq_exit', act: 'aq_exit', x: CX, y: RH - 12, r: 18, label: 'Pintu Keluar' });
   function nearest(px, py) {
     let best = null, bd = 1e9;
     for (let i = 0; i < INTER.length; i++) { const o = INTER[i], d = Math.hypot(o.x - px, o.y - py); if (d < o.r && d < bd) { bd = d; best = o; } }
@@ -439,9 +440,39 @@ PA.Aqua = (function () {
     ctx.fillStyle = '#070d14'; ctx.fillRect(0, 0, W, H);
     ctx.drawImage(bg.c, ox, oy);
     drawPool(ctx, ox, oy, T, W, H, th);
+    if (PA.Interior && PA.Interior.drawRing) {
+      PA.Interior.drawRing(ctx, ox + CX, oy + RH - 12, 16, '#7affb2', T, 'Keluar');
+      PA.Interior.drawRing(ctx, ox + CX, oy + 76, 14, th.gl || '#62e0ff', T, '');
+    }
   }
   function items(ctx, cam, T, ents) {
     const th = ensure(), [ox, oy] = camPt(cam), W = ctx.canvas.width;
+    // NPC Penjaga Akuarium di anjungan atas kolam
+    ents.push({
+      y: 72,
+      f: () => {
+        ctx.save(); ctx.translate(ox + CX, oy + 70);
+        const bob = Math.round(Math.sin(T * 3.2) * 0.7);
+        ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(-6, 5, 12, 3);
+        ctx.fillStyle = '#1f7aa8'; ctx.fillRect(-5, -6 + bob, 10, 12);
+        ctx.fillStyle = '#7ce8ff'; ctx.fillRect(-4, -3 + bob, 8, 2);
+        ctx.fillStyle = '#f2c7a2'; ctx.fillRect(-4, -14 + bob, 8, 8);
+        ctx.fillStyle = '#1a3552'; ctx.fillRect(-5, -16 + bob, 10, 4);
+        ctx.fillStyle = '#181818'; ctx.fillRect(-2, -10 + bob, 1.5, 1.5); ctx.fillRect(1, -10 + bob, 1.5, 1.5);
+        ctx.font = 'bold 5.5px monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#0d1520'; ctx.fillText('Penjaga Akuarium', 0.7, -19.3 + bob);
+        ctx.fillStyle = '#9cf2ff'; ctx.fillText('Penjaga Akuarium', 0, -20 + bob);
+        const P = PA.Play && PA.Play.P;
+        if (P && Math.hypot(P.x - CX, P.y - 74) < 42) {
+          const msg = 'Koleksi ikanmu keren!';
+          ctx.font = 'bold 5px monospace';
+          const bw = ctx.measureText(msg).width + 8;
+          ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.fillRect(-bw / 2, -33 + bob, bw, 10);
+          ctx.fillStyle = '#0f2336'; ctx.fillText(msg, 0, -26 + bob);
+        }
+        ctx.restore();
+      }
+    });
     ents.push({ y: PAN.y, f: () => {
       const sx = ox + PAN.x - 14, sy = oy + PAN.y - 24; ctx.drawImage(furn(th, 'console'), sx, sy);
       ctx.fillStyle = th.gl; ctx.globalAlpha = 0.5 + 0.4 * Math.sin(T * 2); ctx.fillRect(sx + 8, sy + 4, 12, 2); ctx.globalAlpha = 1;

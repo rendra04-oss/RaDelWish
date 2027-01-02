@@ -11,8 +11,8 @@ PA.Play = (function () {
   const pet = { x: 0, y: 0, dir: 3, wt: 0, moving: false, hop: 0 };
   const inp = { mx: 0, my: 0, aimOn: false, ax: 0, ay: 0 };
   const Play = { P, pet, inp, mode: 'world', near: null, fade: null, sail: null, inited: false, speed: 54 };
-  let areaT = 0, hidT = 0, saveT = 0, trail = [];
-  const sceneOf = () => (Play.mode === 'aq' && PA.Aqua ? PA.Aqua : Wd);
+  let areaT = 0, hidT = 0, saveT = 0, trail = [], doorCd = 0, doorLatch = null;
+  const sceneOf = () => (Play.mode === 'aq' && PA.Aqua ? PA.Aqua : (Play.mode === 'int' && PA.Interior ? PA.Interior : Wd));
 
   /* arah 4 dari sudut */
   const dirOf = (a) => { const c = Math.cos(a), s = Math.sin(a); return Math.abs(s) >= Math.abs(c) ? (s > 0 ? 0 : 1) : (c > 0 ? 3 : 2); };
@@ -40,7 +40,7 @@ PA.Play = (function () {
   Play.facingDir = () => dirOf(P.aim);
 
   /* ---------- gerak ---------- */
-  function moveEnt(e, dx, dy) { return Play.mode === 'aq' && PA.Aqua ? PA.Aqua.move(e, dx, dy) : Wd.move(e, dx, dy, e.fly); }
+  function moveEnt(e, dx, dy) { return Play.mode === 'aq' && PA.Aqua ? PA.Aqua.move(e, dx, dy) : (Play.mode === 'int' && PA.Interior ? PA.Interior.move(e, dx, dy) : Wd.move(e, dx, dy, e.fly)); }
   Play.hasWings = () => { const s = S(), id = s.cos && s.cos.back; return !!(id && PA.Cosm && PA.Cosm.int.WINGS[id]); };
   const land = () => { P.fly = false; if (Wd.blockedAt(P.x, P.y) && P.gx != null) { P.x = P.gx; P.y = P.gy; } };
   Play.toggleFly = function () {
@@ -77,10 +77,23 @@ PA.Play = (function () {
     P.aimShow = Math.max(0, P.aimShow - dt);
     updatePet(dt);
     // interaksi real-time tiap frame agar tombol langsung hilang saat menjauh dari NPC
+    if (doorCd > 0) doorCd = Math.max(0, doorCd - dt);
     if (Play.mode === 'world') {
       Play.near = P.fly ? null : Wd.nearestInter(P.x, P.y);
+    } else if (Play.mode === 'int') {
+      Play.near = PA.Interior ? PA.Interior.nearest(P.x, P.y) : null;
     } else {
       Play.near = PA.Aqua ? PA.Aqua.nearest(P.x, P.y) : null;
+    }
+    // Auto-masuk / auto-keluar lingkaran pintu tanpa mencet tombol
+    if (!Play.near) doorLatch = null;
+    else if (doorCd <= 0 && !Play.fade && !Play.sail && G.fs.st === 'idle' && !P.fly && doorLatch !== Play.near.id) {
+      const n = Play.near, a = n.act;
+      const isDoor = a === 'akuarium_room' || a === 'aq_exit' || a === 'int_exit' || (PA.Interior && PA.Interior.has(a));
+      if (isDoor && Math.hypot(P.x - n.x, P.y - n.y) <= Math.max(11, (n.r || 16) - 2)) {
+        doorLatch = n.id; doorCd = 0.9;
+        Play.interact();
+      }
     }
     // area + penemuan
     areaT += dt; hidT += dt; saveT += dt;
@@ -186,10 +199,13 @@ PA.Play = (function () {
     const act = n.act;
     if (act === 'akuarium_room') { Play.enterAq(); return true; }
     if (act === 'aq_exit') { Play.exitAq(); return true; }
+    if (act === 'int_exit') { Play.exitRoom(); return true; }
+    if (Play.mode === 'world' && PA.Interior && PA.Interior.has(act)) { Play.enterRoom(act); return true; }
     if (act === 'pulang') { if (PA.Sail) PA.Sail.askReturn(); return true; }
     const vz = PA.Aqua && PA.Aqua.visiting();
     if (act === 'aq_tank') { if (vz) U().toast(PA.Aqua.labelFor(n.slot), ''); else U().open('akuarium', { sub: 'tank' }); return true; }
     if (act === 'aq_deco') { if (vz) U().toast('Konsol milik ' + vz.n, ''); else U().open('akuarium', { sub: 'tema' }); return true; }
+    if (act === 'aq_npc') { U().toast('Penjaga Akuarium: "Rawat ikanmu di kolam & ganti tema lewat Konsol!"', 'good'); return true; }
     if (act === 'npctut') { U().guide(); return true; }
     if (act === 'npcshop') { U().toast('Bu Warung: "Umpan dan joran murah di sini! Ikan hasil tangkapanmu juga kubeli."', 'good'); U().open('toko'); return true; }
     if (act === 'npcbait') {
@@ -213,13 +229,38 @@ PA.Play = (function () {
     });
     PA.Audio.play('click');
   };
+  Play.enterRoom = function (kind) {
+    if (!PA.Interior || !PA.Interior.has(kind)) return;
+    Play.startFade(() => {
+      if (Play.mode === 'world') S().pos = { x: Math.round(P.fly ? P.gx : P.x), y: Math.round(P.fly ? P.gy : P.y) };
+      PA.Interior.setRoom(kind);
+      Play.mode = 'int'; P.fly = false;
+      const sp = PA.Interior.spawn(); P.x = sp.x; P.y = sp.y; P.dir = 1; P.aim = -Math.PI / 2;
+      pet.x = P.x - 14; pet.y = P.y + 4; Play.near = null; doorCd = 0.6; doorLatch = 'int_exit'; areaT = 1;
+      G.emit('intenter', kind);
+    });
+    PA.Audio.play('click');
+  };
+  Play.exitRoom = function () {
+    const curR = PA.Interior ? PA.Interior.current() : null;
+    const dAct = curR ? curR.doorAct : 'toko';
+    Play.startFade(() => {
+      Play.mode = 'world';
+      const door = Wd.inter.find((i) => i.act === dAct);
+      P.x = door ? door.x : Wd.spawn.x; P.y = door ? door.y + 18 : Wd.spawn.y; P.dir = 0; P.aim = Math.PI / 2;
+      if (Wd.boxBlocked(P.x, P.y)) { P.x = Wd.spawn.x; P.y = Wd.spawn.y; }
+      pet.x = P.x - 14; pet.y = P.y - 4; Play.near = null; doorCd = 0.9; doorLatch = dAct; areaT = 1; P.area = null;
+      G.emit('intexit', dAct);
+    });
+    PA.Audio.play('back');
+  };
   Play.exitAq = function () {
     Play.startFade(() => {
       Play.mode = 'world'; if (PA.Aqua) PA.Aqua.setVisit(null);
       const p = S().pos; const door = Wd.inter.find((i) => i.act === 'akuarium_room');
       P.x = door ? door.x : Wd.spawn.x; P.y = door ? door.y + 14 : Wd.spawn.y; P.dir = 0; P.aim = Math.PI / 2;
       if (p && Wd.boxBlocked(P.x, P.y)) { P.x = Wd.spawn.x; P.y = Wd.spawn.y; }
-      pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null; areaT = 1; P.area = null;
+      pet.x = P.x - 16; pet.y = P.y - 4; Play.near = null; doorCd = 0.9; doorLatch = 'akuarium_room'; areaT = 1; P.area = null;
       G.emit('aqexit');
     });
     PA.Audio.play('back');
