@@ -967,7 +967,7 @@ PA.Render = (function () {
   }
   function drawPet(id, p, x, y) {
     const sh = PA.petSheet(id), fr = p.moving ? Math.floor(p.wt * 8) % 4 : (Math.floor(p.wt * 2) % 2) * (sh.floats ? 1 : 0);
-    const img = (p.dir === 2 ? sh.left : sh.right)[fr];
+    const img = sh.hiR ? (p.dir === 2 ? sh.hiL : sh.hiR)[p.moving ? Math.floor(p.wt * 12) % sh.nw : sh.nw + Math.floor(p.wt * 5) % sh.ni] : (p.dir === 2 ? sh.left : sh.right)[fr]; // pet hewan: bingkai animasi resolusi penuh
     const pWave = Math.sin(TT * (p.moving ? 10 : 3.2) + x * 0.05);
     const hover = sh.floats ? Math.sin(TT * 3) * 1.7 - 3 : (p.moving ? -Math.abs(pWave) * 1.6 : pWave * 0.35);
     const pSy = sh.floats ? 1 : (1 + (p.moving ? -Math.abs(pWave) * 0.04 : pWave * 0.025));
@@ -977,7 +977,7 @@ PA.Render = (function () {
     ctx.save();
     ctx.translate(px, py + hover);
     ctx.scale(pSx, pSy);
-    blitHD(img, -sh.w / 2, -sh.h + 3);
+    if (sh.hiR) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, Math.round(-sh.w / 2 * Q) / Q, Math.round((-sh.h + 3) * Q) / Q, sh.w, sh.h); ctx.imageSmoothingEnabled = false; } else blitHD(img, -sh.w / 2, -sh.h + 3);
     ctx.restore();
   }
 
